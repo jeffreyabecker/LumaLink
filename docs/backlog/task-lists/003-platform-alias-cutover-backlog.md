@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: `IByteStream` and `IFileSystem` alias layers removed. Remaining execution work is transport and HTTP alias cutover.
+Current status: `IByteStream`, `IFileSystem`, `ITransportFactory`, and `IHttpServer` alias layers removed. Repo-owned transport and HTTP wiring now use direct canonical dependency symbols. Remaining work is documentation cleanup and final audit, with firmware build validation currently blocked by an unrelated outputs compile failure.
 
 ## Source Documents
 
@@ -69,8 +69,8 @@ This backlog is complete only when:
 |---|---|---|---|
 | byte-stream | `src/platform/IByteStream.h` | removed | completed; wrapper had no repo-owned consumers |
 | filesystem | `src/platform/IFileSystem.h` | removed | completed; former high-fan-out call sites now use direct filesystem types |
-| HTTP server | `src/platform/IHttpServer.h` | medium/high-fan-out alias wrapper | medium/high; used across HTTP, render-stream, web frontend |
-| transport factory | `src/platform/ITransportFactory.h` | alias wrapper plus helper function | medium; includes `createPlatformTransportFactory()` cutover work |
+| HTTP server | `src/platform/IHttpServer.h` | removed | completed; former HTTP, render-stream, and web-frontend call sites now use direct canonical server types |
+| transport factory | `src/platform/ITransportFactory.h` | removed | completed; helper already inlined and remaining transport wiring now uses direct canonical types |
 
 ## Phase 0 - Lock Execution Rules
 
@@ -85,16 +85,16 @@ This backlog is complete only when:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | PALIAS-04 | done | Remove or inline the `IByteStream` alias family by replacing any remaining or future uses with direct `lumalink::platform::buffers::*` symbols | PALIAS-02 | `src/platform/IByteStream.h` was deleted because it had no repo-owned consumers outside the wrapper itself |
-| PALIAS-05 | todo | Replace wrapper-only transport aliases `IServerTransport`, `IClientTransport`, `IPeerTransport`, and `PlatformTransportFactory` with their direct canonical symbols | PALIAS-02, PALIAS-03 | No repo-owned code depends on those transport aliases and the wrapper header no longer exists only to rename dependency types |
+| PALIAS-05 | done | Replace wrapper-only transport aliases `IServerTransport`, `IClientTransport`, `IPeerTransport`, and `PlatformTransportFactory` with their direct canonical symbols | PALIAS-02, PALIAS-03 | Wrapper-only transport aliases were removed with `src/platform/ITransportFactory.h`; repo-owned code now uses canonical transport symbols directly |
 | PALIAS-06 | done | Inline or remove `createPlatformTransportFactory()` at the actual owning composition root | PALIAS-03, PALIAS-05 | Factory construction now happens directly in `modules/network/firmware/NetworkModule.cpp` and the helper was removed from `src/platform/ITransportFactory.h` |
 
 ## Phase 2 - Transport And HTTP Wiring Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALIAS-07 | todo | Replace `ITransportFactory` alias usage in service registration and module wiring with `lumalink::platform::transport::ITransportFactory` | PALIAS-02, PALIAS-06 | HTTP and network modules plus `ServiceRegistry` no longer depend on the `ITransportFactory` alias |
-| PALIAS-08 | todo | Replace `HttpServer`, `FriendlyHttpServer`, and `HttpServerConfig` alias usage with direct `lumalink::http::server::*` symbols | PALIAS-02 | HTTP module wiring, route registration, render-stream wiring, and web-frontend lookups use canonical server types directly |
-| PALIAS-09 | todo | Re-evaluate whether `src/platform/IHttpServer.h` and `src/platform/ITransportFactory.h` still represent real seams after call-site replacement | PALIAS-07, PALIAS-08 | Each header is either removed or rewritten to express a genuine project-owned abstraction rather than an alias bundle |
+| PALIAS-07 | done | Replace `ITransportFactory` alias usage in service registration and module wiring with `lumalink::platform::transport::ITransportFactory` | PALIAS-02, PALIAS-06 | HTTP and network modules now use canonical transport factory types directly and no longer depend on the alias header |
+| PALIAS-08 | done | Replace `HttpServer`, `FriendlyHttpServer`, and `HttpServerConfig` alias usage with direct `lumalink::http::server::*` symbols | PALIAS-02 | HTTP module wiring, route registration, render-stream wiring, and web-frontend lookups now use canonical server types directly |
+| PALIAS-09 | done | Re-evaluate whether `src/platform/IHttpServer.h` and `src/platform/ITransportFactory.h` still represent real seams after call-site replacement | PALIAS-07, PALIAS-08 | Both headers were removed because they no longer expressed project-owned abstractions beyond dependency renaming |
 
 ## Phase 3 - Filesystem Fan-Out Cutover
 
@@ -109,9 +109,9 @@ This backlog is complete only when:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALIAS-14 | todo | Update the supporting mapping note to reflect what was removed, what survived as real seams, and any hotspot changes | PALIAS-09, PALIAS-13 | `docs/backlog/plan/lumalink-rename-replace-mapping.md` matches the landed code state |
-| PALIAS-15 | todo | Run firmware build and relevant native tests for the touched alias families | PALIAS-09, PALIAS-13 | At minimum the affected build and native test flows complete or known failures are documented as pre-existing |
-| PALIAS-16 | todo | Audit the tree for any remaining alias-family usages from the four target headers | PALIAS-14, PALIAS-15 | No compatibility-style alias usages remain in repo-owned code for the scoped headers |
+| PALIAS-14 | doing | Update the supporting mapping note to reflect what was removed, what survived as real seams, and any hotspot changes | PALIAS-09, PALIAS-13 | `docs/backlog/plan/lumalink-rename-replace-mapping.md` matches the landed code state |
+| PALIAS-15 | doing | Run firmware build and relevant native tests for the touched alias families | PALIAS-09, PALIAS-13 | `native_tests` passed; `pico2w` build is currently blocked by unrelated outputs descriptor compile failures outside the alias-cutover surface |
+| PALIAS-16 | doing | Audit the tree for any remaining alias-family usages from the four target headers | PALIAS-14, PALIAS-15 | Repo-owned transport and HTTP alias usages have been removed; final audit closes once supporting docs reflect that state |
 
 ## Suggested Execution Order
 

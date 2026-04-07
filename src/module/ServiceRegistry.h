@@ -1,13 +1,8 @@
 #pragma once
 
 #include <any>
-#include <memory>
 #include <string_view>
 #include <vector>
-
-#include <LumaLinkPlatform.h>
-#include "platform/IHttpServer.h"
-#include "platform/ITransportFactory.h"
 
 namespace PicoLED
 {

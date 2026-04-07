@@ -48,7 +48,7 @@ WebFrontendModule::~WebFrontendModule() = default;
 bool WebFrontendModule::initialize(ServiceRegistry& services)
 {
     filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
-    server_ = services.find<HttpServer>(ServiceRegistry::HttpServerServiceTag);
+    server_ = services.find<lumalink::http::server::HttpServerBase>(ServiceRegistry::HttpServerServiceTag);
     return true;
 }
 
@@ -67,7 +67,7 @@ bool WebFrontendModule::configure(ServiceRegistry& services)
 
     if (server_ == nullptr)
     {
-        server_ = services.find<HttpServer>(ServiceRegistry::HttpServerServiceTag);
+        server_ = services.find<lumalink::http::server::HttpServerBase>(ServiceRegistry::HttpServerServiceTag);
     }
 
     configured_ = configureStaticServing();
@@ -90,7 +90,8 @@ bool WebFrontendModule::configureStaticServing()
         return false;
     }
 
-    auto* webServer = dynamic_cast<FriendlyHttpServer*>(server_);
+    auto* webServer =
+        dynamic_cast<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>*>(server_);
     if (webServer == nullptr)
     {
         return false;

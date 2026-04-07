@@ -25,9 +25,7 @@
 #include "modules/http/firmware/HttpRenderingServices.h"
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
-#include "platform/IHttpServer.h"
 #include "platform/IRuntimeControlSurface.h"
-#include "platform/ITransportFactory.h"
 #include "render/OutputFactory.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
@@ -174,14 +172,15 @@ bool HttpModule::ensureServer(ServiceRegistry& services)
         return false;
     }
 
-    std::unique_ptr<IServerTransport> transport = transportFactory_->createServer(*listenPort_);
+    std::unique_ptr<lumalink::platform::transport::IServer> transport = transportFactory_->createServer(*listenPort_);
     if (transport == nullptr)
     {
         publishServices(services);
         return false;
     }
 
-    server_ = std::make_unique<FriendlyHttpServer>(std::move(transport));
+    server_ = std::make_unique<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>>(
+        std::move(transport));
     publishServices(services);
     return true;
 }
@@ -372,7 +371,8 @@ bool HttpModule::ensureServerTask()
 void HttpModule::refreshDependencies(ServiceRegistry& services)
 {
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
+    transportFactory_ =
+        services.find<lumalink::platform::transport::ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
     tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
     renderingManager_ = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
@@ -389,9 +389,11 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
 
 void HttpModule::publishServices(ServiceRegistry& services)
 {
-    services.set(ServiceRegistry::HttpServerServiceTag, static_cast<HttpServer*>(server_.get()));
+    services.set(ServiceRegistry::HttpServerServiceTag,
+                 static_cast<lumalink::http::server::HttpServerBase*>(server_.get()));
     services.set(ServiceRegistry::HttpServerConfigServiceTag,
-                 server_ == nullptr ? static_cast<HttpServerConfig*>(nullptr) : &server_->cfg());
+                 server_ == nullptr ? static_cast<lumalink::http::server::WebServerConfig*>(nullptr)
+                                   : &server_->cfg());
     // Publish OpenAPI accessor service if available
     services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
                  openApiAccessor_ == nullptr ? static_cast<IHttpOpenApiAccessor*>(nullptr) : openApiAccessor_.get());

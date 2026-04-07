@@ -1,8 +1,9 @@
 #pragma once
 
+#include <LumaLinkHttp.h>
+
 #include "kernel/PresetValueStore.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -17,7 +18,7 @@ class HttpPresetController
     [[nodiscard]] lumalink::http::handlers::HandlerResult setValue(JsonDocument&& body) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult removeValue(std::string_view key) const;
 
-    [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:

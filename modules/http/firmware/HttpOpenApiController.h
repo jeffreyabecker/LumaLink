@@ -1,7 +1,8 @@
 #pragma once
 
+#include <LumaLinkHttp.h>
+
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -14,7 +15,7 @@ class HttpOpenApiController
     void setAccessor(IHttpOpenApiAccessor* accessor) { accessor_ = accessor; }
 
     [[nodiscard]] lumalink::http::handlers::HandlerResult getOpenApiDocument() const;
-    [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
 
   private:
     IHttpOpenApiAccessor* accessor_ = nullptr;

@@ -154,7 +154,7 @@ lumalink::http::handlers::HandlerResult HttpRenderingReadController::getSegmentS
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-bool HttpRenderingReadController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpRenderingReadController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(

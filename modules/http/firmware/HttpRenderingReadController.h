@@ -1,8 +1,9 @@
 #pragma once
 
+#include <LumaLinkHttp.h>
+
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -20,7 +21,7 @@ class HttpRenderingReadController
     [[nodiscard]] lumalink::http::handlers::HandlerResult getSegmentsOverview() const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult getSegmentState(std::string_view segmentKey) const;
 
-    [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:

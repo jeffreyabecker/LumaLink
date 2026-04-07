@@ -206,7 +206,7 @@ lumalink::http::handlers::HandlerResult HttpPresetController::removeValue(std::s
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-bool HttpPresetController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpPresetController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(

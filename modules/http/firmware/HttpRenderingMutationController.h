@@ -1,8 +1,9 @@
 #pragma once
 
+#include <LumaLinkHttp.h>
+
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -35,7 +36,7 @@ class HttpRenderingMutationController
     [[nodiscard]] lumalink::http::handlers::HandlerResult applyDraft() const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult discardDraft() const;
 
-    [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:

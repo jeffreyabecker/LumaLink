@@ -1,6 +1,6 @@
 #pragma once
 
-#include "platform/IHttpServer.h"
+#include <LumaLinkHttp.h>
 
 namespace PicoLED
 {
@@ -10,6 +10,6 @@ class HttpRenderingReadController;
 
 [[nodiscard]] bool registerRenderingHttpRoutes(HttpRenderingReadController& readController,
 											   HttpRenderingMutationController& mutationController,
-											   HttpServerConfig& httpConfig);
+							   lumalink::http::server::WebServerConfig& httpConfig);
 
 } // namespace PicoLED

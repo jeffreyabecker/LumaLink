@@ -244,7 +244,7 @@ lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() cons
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-bool HttpSystemController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpSystemController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(

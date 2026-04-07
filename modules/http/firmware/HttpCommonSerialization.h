@@ -4,8 +4,9 @@
 #include <string>
 #include <string_view>
 
+#include <LumaLinkHttp.h>
+
 #include "kernel/EffectRegistration.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED::HttpCommonSerialization
 {

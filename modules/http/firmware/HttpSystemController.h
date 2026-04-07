@@ -1,8 +1,9 @@
 #pragma once
 
+#include <LumaLinkHttp.h>
+
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -20,7 +21,7 @@ class HttpSystemController
     [[nodiscard]] lumalink::http::handlers::HandlerResult setGlobalBrightness(JsonDocument&& body) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult getHardware() const;
 
-    [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     // Register OpenAPI fragments for this controller with the provided accessor.
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 

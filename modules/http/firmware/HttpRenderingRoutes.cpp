@@ -7,7 +7,8 @@ namespace PicoLED
 {
 
 bool registerRenderingHttpRoutes(HttpRenderingReadController& readController,
-                                 HttpRenderingMutationController& mutationController, HttpServerConfig& httpConfig)
+                                 HttpRenderingMutationController& mutationController,
+                                 lumalink::http::server::WebServerConfig& httpConfig)
 {
     return readController.registerRoutes(httpConfig) && mutationController.registerRoutes(httpConfig);
 }

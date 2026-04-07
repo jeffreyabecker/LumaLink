@@ -1,9 +1,10 @@
 #pragma once
 
+#include <LumaLinkHttp.h>
+
 #include "kernel/SceneApplicationService.h"
 #include "kernel/SceneManager.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -22,7 +23,7 @@ class HttpSceneController
     [[nodiscard]] lumalink::http::handlers::HandlerResult getHomepageSceneIds() const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult setHomepageSceneIds(JsonDocument&& body) const;
 
-    [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:

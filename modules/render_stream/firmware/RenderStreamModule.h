@@ -60,7 +60,7 @@ class RenderStreamModule : public Module
     [[nodiscard]] std::vector<uint8_t> snapshotToMsgPack(uint64_t sequence,
                                                          const std::vector<SegmentSnapshot>& segments) const;
 
-    HttpServerConfig* httpConfig_ = nullptr;
+    lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;
     RenderPipeline* renderPipeline_ = nullptr;
     Tasks* tasks_ = nullptr;
     Logger* logger_ = nullptr;

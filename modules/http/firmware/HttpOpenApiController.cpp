@@ -50,7 +50,7 @@ lumalink::http::handlers::HandlerResult HttpOpenApiController::getOpenApiDocumen
         lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"}, EmptyOpenApiDocumentJson));
 }
 
-bool HttpOpenApiController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpOpenApiController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(

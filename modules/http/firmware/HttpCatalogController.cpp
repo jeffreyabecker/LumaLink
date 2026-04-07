@@ -256,7 +256,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::setHomepagePalett
     return getHomepagePaletteIds();
 }
 
-bool HttpCatalogController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpCatalogController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/effects",

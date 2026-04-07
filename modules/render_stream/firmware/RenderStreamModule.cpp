@@ -15,7 +15,6 @@
 #include "PicoLedBuild.h"
 
 #include "observability/Logger.h"
-#include "platform/IHttpServer.h"
 #include "render/RenderPipeline.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
@@ -78,7 +77,7 @@ RenderStreamModule::~RenderStreamModule() = default;
 
 bool RenderStreamModule::initialize(ServiceRegistry& services)
 {
-    httpConfig_ = services.find<HttpServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+    httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
     renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
     tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
@@ -89,7 +88,8 @@ bool RenderStreamModule::configure(ServiceRegistry& services)
 {
     if (httpConfig_ == nullptr)
     {
-        httpConfig_ = services.find<HttpServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+        httpConfig_ =
+            services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
     }
 
     if (renderPipeline_ == nullptr)

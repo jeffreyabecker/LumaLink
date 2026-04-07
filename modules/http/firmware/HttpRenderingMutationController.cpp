@@ -317,7 +317,7 @@ lumalink::http::handlers::HandlerResult HttpRenderingMutationController::discard
                                    "Rendering draft could not be discarded");
 }
 
-bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpRenderingMutationController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(

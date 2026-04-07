@@ -7,6 +7,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
+#include <LumaLinkPlatform.h>
 
 #include "App.h"
 #include "observability/BootLog.h"
@@ -40,7 +41,7 @@ void serialBootLogSink(const PicoLED::LogEvent& event)
     ::Serial.println();
 }
 
-PicoLED::ArduinoFilesystemAdapter DefaultFileSystem(LittleFS);
+lumalink::platform::arduino::ArduinoFS DefaultFileSystem(LittleFS);
 PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
 PicoLED::ArduinoBoardIndicator DefaultBoardIndicator;
 PicoLED::FreeRTOSTaskRuntime DefaultTaskRuntime;
@@ -65,7 +66,7 @@ void prepareAppStartup(Logger& logger)
     Serial.begin(115200);
     installBootLogSink(logger, serialBootLogSink);
 
-    (void)DefaultFileSystem.begin();
+    (void)LittleFS.begin();
 
     DefaultBoardIndicator.begin();
     DefaultBoardIndicator.setActive(true);

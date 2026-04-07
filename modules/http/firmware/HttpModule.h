@@ -3,10 +3,11 @@
 #include <cstdint>
 #include <memory>
 
+#include <LumaLinkHttp.h>
+#include <LumaLinkPlatform.h>
+
 #include "module/Module.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "platform/IHttpServer.h"
-#include "platform/ITransportFactory.h"
 
 namespace PicoLED
 {
@@ -57,7 +58,7 @@ class HttpModule : public Module
     void serviceServer(TaskContext& taskContext);
 
     Logger* logger_ = nullptr;
-    ITransportFactory* transportFactory_ = nullptr;
+    lumalink::platform::transport::ITransportFactory* transportFactory_ = nullptr;
     Tasks* tasks_ = nullptr;
     uint16_t* listenPort_ = nullptr;
     RenderingManager* renderingManager_ = nullptr;
@@ -70,7 +71,7 @@ class HttpModule : public Module
     SceneApplicationService* sceneApplicationService_ = nullptr;
     PresetValueStore* presetValueStore_ = nullptr;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
-    std::unique_ptr<FriendlyHttpServer> server_{};
+    std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
     std::unique_ptr<HttpRenderingReadService> renderingReadService_{};
     std::unique_ptr<HttpRenderingMutationService> renderingMutationService_{};
     std::unique_ptr<HttpRenderingReadController> renderingReadController_{};

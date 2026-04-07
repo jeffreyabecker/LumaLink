@@ -399,7 +399,7 @@ lumalink::http::handlers::HandlerResult HttpSceneController::setHomepageSceneIds
     return getHomepageSceneIds();
 }
 
-bool HttpSceneController::registerRoutes(HttpServerConfig& httpConfig)
+bool HttpSceneController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
