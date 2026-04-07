@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-#include "platform/IFileSystem.h"
+#include "kernel/ConfigurationManager.h"
 
 namespace PicoLED
 {
@@ -108,7 +108,7 @@ class SceneManager
 {
   public:
     SceneManager();
-    explicit SceneManager(IFileSystem& filesystem);
+    explicit SceneManager(ConfigurationManager& configManager);
     ~SceneManager();
 
     bool begin();
@@ -135,7 +135,7 @@ class SceneManager
     void normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const;
     [[nodiscard]] bool sceneIdExists(std::string_view sceneId) const;
 
-    IFileSystem* filesystem_ = nullptr;
+    ConfigurationManager* configManager_ = nullptr;
     std::vector<std::string> sceneIds_{};
     std::vector<std::string> homepageSceneIds_{};
     uint64_t libraryVersion_ = 0;

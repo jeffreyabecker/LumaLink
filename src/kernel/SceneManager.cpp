@@ -10,6 +10,7 @@
 #include <string_view>
 #include <unordered_set>
 
+#include "kernel/ConfigurationManager.h"
 #include "platform/HttpServerAdvancedCompat.h"
 #include "render/effects/Waveform.h"
 
@@ -23,269 +24,12 @@ static constexpr std::string_view SceneLibraryRoot = "scenes/library";
 static constexpr std::string_view SceneCurationRoot = "scenes/curation";
 static constexpr std::string_view HomepageSceneCurationDocument = "scenes/curation/homepage";
 
-[[nodiscard]] bool isPathSeparator(const char value)
+[[nodiscard]] std::string sceneDocumentKey(std::string_view id)
 {
-    return value == '/' || value == '\\';
-}
-
-[[nodiscard]] std::string normalizePath(std::string_view path)
-{
-    std::string normalized(path.begin(), path.end());
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    return normalized;
-}
-
-[[nodiscard]] std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
-{
-    std::string normalizedRoot = normalizePath(rootPath);
-    while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
-    {
-        normalizedRoot.pop_back();
-    }
-
-    std::string normalizedEntry = normalizePath(entryPath);
-    if (!normalizedRoot.empty())
-    {
-        std::size_t rootIndex = std::string::npos;
-        std::size_t searchIndex = 0;
-        while (true)
-        {
-            const std::size_t candidateIndex = normalizedEntry.find(normalizedRoot, searchIndex);
-            if (candidateIndex == std::string::npos)
-            {
-                break;
-            }
-
-            const std::size_t candidateEnd = candidateIndex + normalizedRoot.size();
-            const bool beforeBoundary = candidateIndex == 0 || normalizedEntry[candidateIndex - 1] == '/';
-            const bool afterBoundary = candidateEnd == normalizedEntry.size() || normalizedEntry[candidateEnd] == '/';
-            if (beforeBoundary && afterBoundary)
-            {
-                rootIndex = candidateIndex;
-                break;
-            }
-
-            searchIndex = candidateIndex + 1;
-        }
-
-        if (rootIndex != std::string::npos)
-        {
-            normalizedEntry.erase(0, rootIndex + normalizedRoot.size());
-        }
-
-        while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
-        {
-            normalizedEntry.erase(normalizedEntry.begin());
-        }
-    }
-
-    return normalizedEntry;
-}
-
-[[nodiscard]] std::string documentPathFor(std::string_view rootPath, std::string_view key)
-{
-    std::string documentKey(rootPath.begin(), rootPath.end());
-    while (!documentKey.empty() && isPathSeparator(documentKey.back()))
-    {
-        documentKey.pop_back();
-    }
-
-    if (!key.empty())
-    {
-        if (!documentKey.empty())
-        {
-            documentKey.push_back('/');
-        }
-
-        documentKey.append(key.begin(), key.end());
-    }
-
-    return documentKey;
-}
-
-[[nodiscard]] bool ensureDirectory(IFileSystem& filesystem, std::string_view directoryPath)
-{
-    const std::string normalizedPath = normalizePath(directoryPath);
-    if (normalizedPath.empty() || filesystem.exists(normalizedPath.c_str()))
-    {
-        return true;
-    }
-
-    std::string currentPath;
-    std::size_t index = 0;
-    if (normalizedPath.size() >= 2 && normalizedPath[1] == ':')
-    {
-        currentPath = normalizedPath.substr(0, 2);
-        index = 2;
-        if (index < normalizedPath.size() && isPathSeparator(normalizedPath[index]))
-        {
-            currentPath.push_back(normalizedPath[index]);
-            ++index;
-        }
-    }
-    else if (!normalizedPath.empty() && isPathSeparator(normalizedPath.front()))
-    {
-        currentPath = "/";
-        index = 1;
-    }
-
-    while (index <= normalizedPath.size())
-    {
-        const std::size_t separatorIndex = normalizedPath.find('/', index);
-        const std::size_t segmentEnd = separatorIndex == std::string::npos ? normalizedPath.size() : separatorIndex;
-        const std::string_view segment(normalizedPath.data() + index, segmentEnd - index);
-        if (!segment.empty())
-        {
-            if (!currentPath.empty() && currentPath.back() != '/')
-            {
-                currentPath.push_back('/');
-            }
-
-            currentPath.append(segment.begin(), segment.end());
-            if (!filesystem.exists(currentPath.c_str()) && !filesystem.mkdir(currentPath.c_str()))
-            {
-                return false;
-            }
-        }
-
-        if (separatorIndex == std::string::npos)
-        {
-            break;
-        }
-
-        index = separatorIndex + 1;
-    }
-
-    return true;
-}
-
-[[nodiscard]] bool ensureParentDirectory(IFileSystem& filesystem, std::string_view filePath)
-{
-    const std::string normalizedPath = normalizePath(filePath);
-    const std::string::size_type separatorIndex = normalizedPath.find_last_of('/');
-    if (separatorIndex == std::string::npos)
-    {
-        return true;
-    }
-
-    return ensureDirectory(filesystem, normalizedPath.substr(0, separatorIndex));
-}
-
-[[nodiscard]] std::vector<std::string> listDocumentKeys(IFileSystem& filesystem, std::string_view rootPath)
-{
-    std::vector<std::string> keys;
-    const std::string root = documentPathFor(rootPath, {});
-    if (!filesystem.exists(root.c_str()))
-    {
-        return keys;
-    }
-
-    const bool listed = filesystem.list(
-        root,
-        [&keys, &root](const DirectoryEntry& entry)
-        {
-            const std::string relativePath = relativeListedPath(root, entry.path);
-            if (!entry.isDirectory && !relativePath.empty())
-            {
-                keys.push_back(relativePath);
-            }
-
-            return true;
-        },
-        true);
-
-    if (!listed)
-    {
-        return {};
-    }
-
-    std::sort(keys.begin(), keys.end());
-    return keys;
-}
-
-[[nodiscard]] std::optional<std::string> readDocument(IFileSystem& filesystem, std::string_view documentPath)
-{
-    const std::string normalizedPath = normalizePath(documentPath);
-    if (!filesystem.exists(normalizedPath.c_str()))
-    {
-        return std::nullopt;
-    }
-
-    FileHandle file = filesystem.open(normalizedPath, FileOpenMode::Read);
-    if (!file || file->isDirectory())
-    {
-        return std::nullopt;
-    }
-
-    std::vector<uint8_t> content;
-    const std::optional<std::size_t> fileSize = file->size();
-    if (fileSize.has_value())
-    {
-        content.resize(*fileSize);
-        if (*fileSize > 0U)
-        {
-            const std::size_t bytesRead = file->readBytes(content.data(), content.size());
-            content.resize(bytesRead);
-        }
-    }
-
-    file->close();
-    return std::string(content.begin(), content.end());
-}
-
-[[nodiscard]] bool writeDocument(IFileSystem& filesystem, std::string_view documentPath, std::string_view payload)
-{
-    const std::string finalPath = normalizePath(documentPath);
-    if (!ensureParentDirectory(filesystem, finalPath))
-    {
-        return false;
-    }
-
-    const std::string tempPath = finalPath + ".tmp";
-    FileHandle tempFile = filesystem.open(tempPath, FileOpenMode::Write);
-    if (!tempFile || tempFile->isDirectory())
-    {
-        return false;
-    }
-
-    const auto* bytes = reinterpret_cast<const uint8_t*>(payload.data());
-    const std::size_t bytesWritten =
-        payload.empty() ? 0U : tempFile->write(HttpServerAdvanced::span<const uint8_t>(bytes, payload.size()));
-    const bool writeSucceeded = payload.empty() || bytesWritten == payload.size();
-
-    tempFile->flush();
-    tempFile->close();
-
-    if (!writeSucceeded)
-    {
-        (void)filesystem.remove(tempPath.c_str());
-        return false;
-    }
-
-    if (filesystem.exists(finalPath.c_str()) && !filesystem.remove(finalPath.c_str()))
-    {
-        (void)filesystem.remove(tempPath.c_str());
-        return false;
-    }
-
-    if (!filesystem.rename(tempPath.c_str(), finalPath.c_str()))
-    {
-        (void)filesystem.remove(tempPath.c_str());
-        return false;
-    }
-
-    return true;
-}
-
-[[nodiscard]] bool removeDocument(IFileSystem& filesystem, std::string_view documentPath)
-{
-    const std::string normalizedPath = normalizePath(documentPath);
-    if (!filesystem.exists(normalizedPath.c_str()))
-    {
-        return true;
-    }
-
-    return filesystem.remove(normalizedPath.c_str());
+    std::string key(SceneLibraryRoot.begin(), SceneLibraryRoot.end());
+    key += '/';
+    key.append(id.begin(), id.end());
+    return key;
 }
 
 const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
@@ -825,7 +569,7 @@ void writeStageRecord(JsonObject json, const SceneStageRecord& stage)
 
 SceneManager::SceneManager() = default;
 
-SceneManager::SceneManager(IFileSystem& filesystem) : filesystem_(&filesystem)
+SceneManager::SceneManager(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
 
@@ -842,10 +586,9 @@ bool SceneManager::begin()
     homepageSceneIds_.clear();
     libraryVersion_ = 0;
 
-    if (filesystem_ != nullptr)
+    if (configManager_ != nullptr)
     {
-        if (!ensureDirectory(*filesystem_, SceneLibraryRoot) || !ensureDirectory(*filesystem_, SceneCurationRoot) ||
-            !loadSceneDocuments() || !loadHomepageCuration())
+        if (!loadSceneDocuments() || !loadHomepageCuration())
         {
             return false;
         }
@@ -917,7 +660,7 @@ std::span<const SceneLookupChoice> SceneManager::builtInLookupChoices(const std:
 
 bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 {
-    if (!initialized_ || filesystem_ == nullptr)
+    if (!initialized_ || configManager_ == nullptr)
     {
         return false;
     }
@@ -946,7 +689,7 @@ bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 
 bool SceneManager::removeScene(const std::string_view sceneId)
 {
-    if (!initialized_ || filesystem_ == nullptr)
+    if (!initialized_ || configManager_ == nullptr)
     {
         return false;
     }
@@ -965,7 +708,7 @@ bool SceneManager::removeScene(const std::string_view sceneId)
         return false;
     }
 
-    if (!removeDocument(*filesystem_, documentPathFor(SceneLibraryRoot, sceneId)))
+    if (!configManager_->removeDocument(sceneDocumentKey(sceneId)))
     {
         return false;
     }
@@ -978,7 +721,7 @@ bool SceneManager::removeScene(const std::string_view sceneId)
 
 bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
 {
-    if (!initialized_ || filesystem_ == nullptr)
+    if (!initialized_ || configManager_ == nullptr)
     {
         return false;
     }
@@ -1085,8 +828,7 @@ bool SceneManager::parseSceneDocument(const JsonDocument& document, SceneDefinit
 
 bool SceneManager::serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document)
 {
-    if (!validateSceneId(record.id) || record.displayName.empty() || record.version == 0 ||
-        record.abstractParameters.empty() || record.stages.empty())
+    if (!validateSceneId(record.id) || record.displayName.empty() || record.version == 0 || record.stages.empty())
     {
         return false;
     }
@@ -1142,22 +884,22 @@ bool SceneManager::validateSceneId(const std::string_view sceneId)
 
 bool SceneManager::loadSceneDocuments()
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return true;
     }
 
-    const std::vector<std::string> keys = listDocumentKeys(*filesystem_, SceneLibraryRoot);
+    const std::vector<std::string> keys = configManager_->listDocuments(SceneLibraryRoot);
     for (const std::string& key : keys)
     {
-        const std::optional<std::string> content = readDocument(*filesystem_, documentPathFor(SceneLibraryRoot, key));
-        if (!content.has_value())
+        const ConfigDocument doc = configManager_->readDocument(sceneDocumentKey(key));
+        if (!doc.exists)
         {
             continue;
         }
 
         JsonDocument document;
-        if (deserializeJson(document, *content) != DeserializationError::Ok)
+        if (deserializeJson(document, doc.content.data(), doc.content.size()) != DeserializationError::Ok)
         {
             continue;
         }
@@ -1182,19 +924,19 @@ bool SceneManager::loadSceneDocuments()
 
 std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::string_view sceneId) const
 {
-    if (filesystem_ == nullptr || sceneId.empty())
+    if (configManager_ == nullptr || sceneId.empty())
     {
         return std::nullopt;
     }
 
-    const std::optional<std::string> content = readDocument(*filesystem_, documentPathFor(SceneLibraryRoot, sceneId));
-    if (!content.has_value())
+    const ConfigDocument doc = configManager_->readDocument(sceneDocumentKey(sceneId));
+    if (!doc.exists)
     {
         return std::nullopt;
     }
 
     JsonDocument document;
-    if (deserializeJson(document, *content) != DeserializationError::Ok)
+    if (deserializeJson(document, doc.content.data(), doc.content.size()) != DeserializationError::Ok)
     {
         return std::nullopt;
     }
@@ -1210,20 +952,20 @@ std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::
 
 bool SceneManager::loadHomepageCuration()
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return true;
     }
 
-    const std::optional<std::string> content = readDocument(*filesystem_, HomepageSceneCurationDocument);
-    if (!content.has_value())
+    const ConfigDocument doc = configManager_->readDocument(HomepageSceneCurationDocument);
+    if (!doc.exists)
     {
         homepageSceneIds_.clear();
         return true;
     }
 
     JsonDocument document;
-    if (deserializeJson(document, *content) != DeserializationError::Ok)
+    if (deserializeJson(document, doc.content.data(), doc.content.size()) != DeserializationError::Ok)
     {
         return true;
     }
@@ -1262,7 +1004,7 @@ bool SceneManager::loadHomepageCuration()
 
 bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -1276,12 +1018,13 @@ bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
     std::string payload;
     serializeJson(document, payload);
     payload.push_back('\n');
-    return writeDocument(*filesystem_, documentPathFor(SceneLibraryRoot, record.id), payload);
+    const auto* bytes = reinterpret_cast<const uint8_t*>(payload.data());
+    return configManager_->writeDocument(sceneDocumentKey(record.id), std::span<const uint8_t>(bytes, payload.size()));
 }
 
 bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -1299,7 +1042,9 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
     std::string payload;
     serializeJson(document, payload);
     payload.push_back('\n');
-    return writeDocument(*filesystem_, HomepageSceneCurationDocument, payload);
+    const auto* bytes = reinterpret_cast<const uint8_t*>(payload.data());
+    return configManager_->writeDocument(HomepageSceneCurationDocument,
+                                         std::span<const uint8_t>(bytes, payload.size()));
 }
 
 void SceneManager::normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const
