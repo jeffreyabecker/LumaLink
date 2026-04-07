@@ -1,9 +1,9 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <stop_token>
 #include <span>
 #include <string>
 #include <string_view>
@@ -19,10 +19,70 @@ enum class KernelTaskCore : int8_t
     Core1 = 1,
 };
 
+struct KernelTaskRegistration;
+
+class ITaskRuntime
+{
+  public:
+    using TickCount = uint32_t;
+
+    virtual ~ITaskRuntime() = default;
+
+    [[nodiscard]] virtual bool start(KernelTaskRegistration& task) = 0;
+    [[nodiscard]] virtual TickCount currentTickCount() const = 0;
+    [[nodiscard]] virtual TickCount millisecondsToTicks(uint32_t milliseconds) const = 0;
+    virtual void delay(TickCount ticks) const = 0;
+    virtual void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const = 0;
+    virtual void requestStop() = 0;
+    virtual void join() = 0;
+};
+
+class TaskContext
+{
+  public:
+    using TickCount = ITaskRuntime::TickCount;
+
+    explicit TaskContext(ITaskRuntime* runtime = nullptr) : runtime_(runtime) {}
+
+    void setRuntime(ITaskRuntime* runtime) { runtime_ = runtime; }
+
+    void requestStop() { stopRequested_.store(true); }
+
+    [[nodiscard]] bool stopRequested() const { return stopRequested_.load(); }
+
+    [[nodiscard]] TickCount currentTickCount() const { return runtime_ == nullptr ? 0 : runtime_->currentTickCount(); }
+
+    [[nodiscard]] TickCount millisecondsToTicks(const uint32_t milliseconds) const
+    {
+        return runtime_ == nullptr ? 0 : runtime_->millisecondsToTicks(milliseconds);
+    }
+
+    void delay(const TickCount ticks) const
+    {
+        if (runtime_ != nullptr)
+        {
+            runtime_->delay(ticks);
+        }
+    }
+
+    void delayMs(const uint32_t milliseconds) const { delay(millisecondsToTicks(milliseconds)); }
+
+    void delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
+    {
+        if (runtime_ != nullptr)
+        {
+            runtime_->delayUntil(lastWakeTime, periodTicks);
+        }
+    }
+
+  private:
+    ITaskRuntime* runtime_ = nullptr;
+    std::atomic<bool> stopRequested_ = false;
+};
+
 struct KernelTaskRegistration
 {
-    using TaskFunction = std::function<void()>;
-  using StoppableTaskFunction = std::function<void(std::stop_token)>;
+    using TaskFunction = std::function<void(TaskContext&)>;
 
     std::string name;
     std::string owner;
@@ -32,28 +92,13 @@ struct KernelTaskRegistration
     void (*entryPoint)(void*) = nullptr;
     void* context = nullptr;
     std::unique_ptr<TaskFunction> taskFunction{};
-    std::unique_ptr<StoppableTaskFunction> stoppableTaskFunction{};
+    std::unique_ptr<TaskContext> taskContext{};
     bool started = false;
     void* nativeHandle = nullptr;
 
     [[nodiscard]] bool hasEntryPoint() const { return entryPoint != nullptr; }
-    [[nodiscard]] bool hasTaskFunction() const
-    {
-        return (taskFunction != nullptr && static_cast<bool>(*taskFunction)) ||
-               (stoppableTaskFunction != nullptr && static_cast<bool>(*stoppableTaskFunction));
-    }
+    [[nodiscard]] bool hasTaskFunction() const { return taskFunction != nullptr && static_cast<bool>(*taskFunction); }
 };
-
-class ITaskRuntime
-{
-  public:
-    virtual ~ITaskRuntime() = default;
-
-    [[nodiscard]] virtual bool start(KernelTaskRegistration& task) = 0;
-    virtual void requestStop() = 0;
-    virtual void join() = 0;
-};
-
 class Tasks
 {
   public:
@@ -61,11 +106,7 @@ class Tasks
 
     void setRuntime(ITaskRuntime* runtime);
     [[nodiscard]] bool registerTask(KernelTaskRegistration task);
-    [[nodiscard]] bool registerTask(std::string name, std::string owner, std::function<void()> taskFunction,
-                                    uint32_t stackSizeWords = 2048, uint32_t priority = 1,
-                                    KernelTaskCore coreAffinity = KernelTaskCore::Any);
-    [[nodiscard]] bool registerTask(std::string name, std::string owner,
-                                    std::function<void(std::stop_token)> taskFunction,
+    [[nodiscard]] bool registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
                                     uint32_t stackSizeWords = 2048, uint32_t priority = 1,
                                     KernelTaskCore coreAffinity = KernelTaskCore::Any);
     [[nodiscard]] std::span<const KernelTaskRegistration> registrations() const;

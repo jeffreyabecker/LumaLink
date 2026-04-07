@@ -4,6 +4,7 @@
 
 #include "platform/native/NativeTaskRuntime.h"
 
+#include <chrono>
 #include <cstdint>
 
 namespace PicoLED
@@ -18,20 +19,14 @@ bool NativeTaskRuntime::start(KernelTaskRegistration& task)
 
     std::scoped_lock lock(mutex_);
 
-    if (task.stoppableTaskFunction != nullptr && static_cast<bool>(*task.stoppableTaskFunction))
+    if (task.taskFunction != nullptr && static_cast<bool>(*task.taskFunction) && task.taskContext != nullptr)
     {
-        threads_.emplace_back([callback = task.stoppableTaskFunction.get()](std::stop_token stopToken)
-                              { (*callback)(stopToken); });
-    }
-    else if (task.taskFunction != nullptr && static_cast<bool>(*task.taskFunction))
-    {
-        threads_.emplace_back([callback = task.taskFunction.get()](std::stop_token)
-                              { (*callback)(); });
+        threads_.emplace_back([callback = task.taskFunction.get(), taskContext = task.taskContext.get()]
+                              { (*callback)(*taskContext); });
     }
     else
     {
-        threads_.emplace_back([entryPoint = task.entryPoint, context = task.context](std::stop_token)
-                              { entryPoint(context); });
+        threads_.emplace_back([entryPoint = task.entryPoint, context = task.context] { entryPoint(context); });
     }
 
     task.started = true;
@@ -39,24 +34,48 @@ bool NativeTaskRuntime::start(KernelTaskRegistration& task)
     return true;
 }
 
+NativeTaskRuntime::TickCount NativeTaskRuntime::currentTickCount() const
+{
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - startTime_);
+    return static_cast<TickCount>(elapsed.count());
+}
+
+NativeTaskRuntime::TickCount NativeTaskRuntime::millisecondsToTicks(const uint32_t milliseconds) const
+{
+    return milliseconds;
+}
+
+void NativeTaskRuntime::delay(const TickCount ticks) const
+{
+    std::this_thread::sleep_for(std::chrono::milliseconds(ticks));
+}
+
+void NativeTaskRuntime::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
+{
+    const TickCount nextWakeTime = lastWakeTime + periodTicks;
+    std::this_thread::sleep_until(startTime_ + std::chrono::milliseconds(nextWakeTime));
+    lastWakeTime = nextWakeTime;
+}
+
 void NativeTaskRuntime::requestStop()
 {
-    std::scoped_lock lock(mutex_);
-    for (std::jthread& thread : threads_)
-    {
-        thread.request_stop();
-    }
 }
 
 void NativeTaskRuntime::join()
 {
-    std::vector<std::jthread> threads;
+    std::vector<std::thread> threads;
     {
         std::scoped_lock lock(mutex_);
         threads.swap(threads_);
     }
 
-    threads.clear();
+    for (std::thread& thread : threads)
+    {
+        if (thread.joinable())
+        {
+            thread.join();
+        }
+    }
 }
 
 } // namespace PicoLED

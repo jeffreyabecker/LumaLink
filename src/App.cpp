@@ -1,7 +1,5 @@
 #include "App.h"
 
-#include <stop_token>
-
 #include "PicoLedBuild.h"
 
 #include "config/DeviceConfig.h"
@@ -176,9 +174,9 @@ bool App::ensureRenderTaskRegistered()
 
     return tasks_.registerTask(
         std::string(RenderTaskName), std::string(RenderTaskOwner),
-        [this](std::stop_token stopToken)
+        [this](TaskContext& taskContext)
         {
-            while (!stopToken.stop_requested())
+            while (!taskContext.stopRequested())
             {
                 runRenderIteration();
                 pauseRenderLoop();

@@ -364,8 +364,8 @@ bool HttpModule::ensureServerTask()
     }
 
     taskRegistered_ = tasks_->registerTask(
-        std::string(HttpServerTaskName), std::string(HttpServerTaskOwner), [this](std::stop_token stopToken)
-        { serviceServer(stopToken); }, HttpServerTaskStackSize, HttpServerTaskPriority, KernelTaskCore::Core0);
+        std::string(HttpServerTaskName), std::string(HttpServerTaskOwner), [this](TaskContext& taskContext)
+        { serviceServer(taskContext); }, HttpServerTaskStackSize, HttpServerTaskPriority, KernelTaskCore::Core0);
     return taskRegistered_;
 }
 
@@ -397,9 +397,9 @@ void HttpModule::publishServices(ServiceRegistry& services)
                  openApiAccessor_ == nullptr ? static_cast<IHttpOpenApiAccessor*>(nullptr) : openApiAccessor_.get());
 }
 
-void HttpModule::serviceServer(std::stop_token stopToken)
+void HttpModule::serviceServer(TaskContext& taskContext)
 {
-    while (!stopToken.stop_requested())
+    while (!taskContext.stopRequested())
     {
         if (server_ != nullptr)
         {

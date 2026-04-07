@@ -188,9 +188,9 @@ bool RenderStreamModule::registerTasks()
 
     const bool registered = tasks_->registerTask(
         std::string(RenderStreamTaskName), std::string(RenderStreamTaskOwner),
-        [this](std::stop_token stopToken)
+        [this](TaskContext& taskContext)
         {
-            while (!stopToken.stop_requested())
+            while (!taskContext.stopRequested())
             {
                 broadcastLoop();
                 pauseBroadcastLoop();

@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <memory>
-#include <stop_token>
 
 #include "module/Module.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
@@ -13,6 +12,7 @@ namespace PicoLED
 {
 
 class Logger;
+class TaskContext;
 class Tasks;
 class RenderingManager;
 class OutputFactory;
@@ -54,7 +54,7 @@ class HttpModule : public Module
     bool ensureServerTask();
     void refreshDependencies(ServiceRegistry& services);
     void publishServices(ServiceRegistry& services);
-    void serviceServer(std::stop_token stopToken);
+    void serviceServer(TaskContext& taskContext);
 
     Logger* logger_ = nullptr;
     ITransportFactory* transportFactory_ = nullptr;

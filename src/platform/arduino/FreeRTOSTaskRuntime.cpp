@@ -15,28 +15,15 @@ namespace
 
 void invokeKernelTaskFunction(void* context)
 {
-    auto* taskFunction = static_cast<KernelTaskRegistration::TaskFunction*>(context);
-    if (taskFunction == nullptr || !static_cast<bool>(*taskFunction))
+    auto* task = static_cast<KernelTaskRegistration*>(context);
+    if (task == nullptr || task->taskFunction == nullptr || !static_cast<bool>(*task->taskFunction) ||
+        task->taskContext == nullptr)
     {
         vTaskDelete(nullptr);
         return;
     }
 
-    (*taskFunction)();
-    vTaskDelete(nullptr);
-}
-
-void invokeKernelStoppableTaskFunction(void* context)
-{
-    auto* taskFunction = static_cast<KernelTaskRegistration::StoppableTaskFunction*>(context);
-    if (taskFunction == nullptr || !static_cast<bool>(*taskFunction))
-    {
-        vTaskDelete(nullptr);
-        return;
-    }
-
-    std::stop_source stopSource;
-    (*taskFunction)(stopSource.get_token());
+    (*task->taskFunction)(*task->taskContext);
     vTaskDelete(nullptr);
 }
 
@@ -53,15 +40,10 @@ bool FreeRTOSTaskRuntime::start(KernelTaskRegistration& task)
 
     void (*entryPoint)(void*) = task.entryPoint;
     void* context = task.context;
-    if (task.stoppableTaskFunction != nullptr && static_cast<bool>(*task.stoppableTaskFunction))
-    {
-        entryPoint = &invokeKernelStoppableTaskFunction;
-        context = task.stoppableTaskFunction.get();
-    }
-    else if (task.taskFunction != nullptr && static_cast<bool>(*task.taskFunction))
+    if (task.taskFunction != nullptr && static_cast<bool>(*task.taskFunction) && task.taskContext != nullptr)
     {
         entryPoint = &invokeKernelTaskFunction;
-        context = task.taskFunction.get();
+        context = &task;
     }
 
 #if (configNUMBER_OF_CORES > 1) && (configUSE_CORE_AFFINITY == 1)
@@ -90,6 +72,28 @@ bool FreeRTOSTaskRuntime::start(KernelTaskRegistration& task)
     task.started = true;
     task.nativeHandle = handle;
     return true;
+}
+
+FreeRTOSTaskRuntime::TickCount FreeRTOSTaskRuntime::currentTickCount() const
+{
+    return static_cast<TickCount>(xTaskGetTickCount());
+}
+
+FreeRTOSTaskRuntime::TickCount FreeRTOSTaskRuntime::millisecondsToTicks(const uint32_t milliseconds) const
+{
+    return static_cast<TickCount>(pdMS_TO_TICKS(milliseconds));
+}
+
+void FreeRTOSTaskRuntime::delay(const TickCount ticks) const
+{
+    vTaskDelay(static_cast<TickType_t>(ticks));
+}
+
+void FreeRTOSTaskRuntime::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
+{
+    TickType_t nativeLastWakeTime = static_cast<TickType_t>(lastWakeTime);
+    vTaskDelayUntil(&nativeLastWakeTime, static_cast<TickType_t>(periodTicks));
+    lastWakeTime = static_cast<TickCount>(nativeLastWakeTime);
 }
 
 void FreeRTOSTaskRuntime::requestStop()

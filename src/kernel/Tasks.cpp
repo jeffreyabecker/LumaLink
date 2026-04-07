@@ -30,6 +30,14 @@ namespace
 void Tasks::setRuntime(ITaskRuntime* runtime)
 {
     runtime_ = runtime;
+
+    for (KernelTaskRegistration& task : registrations_)
+    {
+        if (task.taskContext != nullptr)
+        {
+            task.taskContext->setRuntime(runtime_);
+        }
+    }
 }
 
 bool Tasks::registerTask(KernelTaskRegistration task)
@@ -37,6 +45,15 @@ bool Tasks::registerTask(KernelTaskRegistration task)
     if (task.name.empty() || task.owner.empty() || (!task.hasEntryPoint() && !task.hasTaskFunction()))
     {
         return false;
+    }
+
+    if (task.hasTaskFunction() && task.taskContext == nullptr)
+    {
+        task.taskContext = std::make_unique<TaskContext>(runtime_);
+    }
+    else if (task.taskContext != nullptr)
+    {
+        task.taskContext->setRuntime(runtime_);
     }
 
     if (!isValidTaskCoreAffinity(task.coreAffinity) || findTask(task.name) != nullptr)
@@ -60,7 +77,7 @@ bool Tasks::registerTask(KernelTaskRegistration task)
     return true;
 }
 
-bool Tasks::registerTask(std::string name, std::string owner, std::function<void()> taskFunction,
+bool Tasks::registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
                          const uint32_t stackSizeWords, const uint32_t priority, const KernelTaskCore coreAffinity)
 {
     if (!static_cast<bool>(taskFunction))
@@ -75,25 +92,7 @@ bool Tasks::registerTask(std::string name, std::string owner, std::function<void
     task.priority = priority;
     task.coreAffinity = coreAffinity;
     task.taskFunction = std::make_unique<KernelTaskRegistration::TaskFunction>(std::move(taskFunction));
-    return registerTask(std::move(task));
-}
-
-bool Tasks::registerTask(std::string name, std::string owner, std::function<void(std::stop_token)> taskFunction,
-                         const uint32_t stackSizeWords, const uint32_t priority, const KernelTaskCore coreAffinity)
-{
-    if (!static_cast<bool>(taskFunction))
-    {
-        return false;
-    }
-
-    KernelTaskRegistration task;
-    task.name = std::move(name);
-    task.owner = std::move(owner);
-    task.stackSizeWords = stackSizeWords;
-    task.priority = priority;
-    task.coreAffinity = coreAffinity;
-    task.stoppableTaskFunction =
-        std::make_unique<KernelTaskRegistration::StoppableTaskFunction>(std::move(taskFunction));
+    task.taskContext = std::make_unique<TaskContext>(runtime_);
     return registerTask(std::move(task));
 }
 
@@ -139,6 +138,14 @@ bool Tasks::startAll()
 
 void Tasks::requestStop()
 {
+    for (KernelTaskRegistration& task : registrations_)
+    {
+        if (task.taskContext != nullptr)
+        {
+            task.taskContext->requestStop();
+        }
+    }
+
     if (runtime_ != nullptr)
     {
         runtime_->requestStop();
