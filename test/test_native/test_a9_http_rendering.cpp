@@ -604,16 +604,15 @@ void test_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "get");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "put");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "delete");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/render-mode", "put");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/enabled", "put");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/palette", "put");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/display", "put");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/effect-stages", "put");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}", "put");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
-                               "delete");
-    assertPathMethodRegistered(paths, "/api/rendering/draft/apply", "post");
-    assertPathMethodRegistered(paths, "/api/rendering/draft/discard", "post");
+    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/render-mode"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/palette"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/display"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/effect-stages"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(
+        paths["/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(paths["/api/rendering/draft/apply"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(paths["/api/rendering/draft/discard"].is<JsonObjectConst>());
 
     TEST_ASSERT_TRUE(root["components"]["schemas"]["OutputDefinition"].is<JsonObjectConst>());
     TEST_ASSERT_TRUE(root["components"]["schemas"]["SegmentDefinition"]["properties"]["curated"].is<JsonObjectConst>());
@@ -629,10 +628,6 @@ void test_rendering_openapi_registrations_cover_all_routes()
     TEST_ASSERT_EQUAL_STRING("#/components/schemas/SegmentStateResponse",
                              paths["/api/rendering/segment-states/{segmentKey}"]["get"]["responses"]["200"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
-                                 "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/SegmentEffectStageRequest",
-                             paths["/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}"]["put"]
-                                  ["requestBody"]["content"]["application/json"]["schema"]["$ref"] |
                                  "");
 }
 

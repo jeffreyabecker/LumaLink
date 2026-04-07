@@ -347,7 +347,8 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/render-mode"),
+        .on<HttpServerAdvanced::Json>(
+            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/render-mode"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentRenderMode(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
@@ -359,44 +360,47 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/palette"),
+        .on<HttpServerAdvanced::Json>(
+            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/palette"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentPalette(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/display"),
+        .on<HttpServerAdvanced::Json>(
+            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/display"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentDisplay(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages"),
+        .on<HttpServerAdvanced::Json>(
+            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return replaceSegmentEffectStages(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
         .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
+            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
             [this](HttpRequestContext&, RouteParameters&& params)
             { return deleteSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex")); })
         .allowMethods("DELETE");
 
     httpConfig
         .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
+            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
             [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
             { return updateSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/rendering/draft/apply",
+        .on<HttpServerAdvanced::GetRequest>("/api/internal/rendering/draft/apply",
                                             GetWithoutParams([this](HttpRequestContext&) { return applyDraft(); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/rendering/draft/discard",
+        .on<HttpServerAdvanced::GetRequest>("/api/internal/rendering/draft/discard",
                                             GetWithoutParams([this](HttpRequestContext&) { return discardDraft(); }))
         .allowMethods("POST");
 
@@ -497,23 +501,6 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     HttpOpenApiSupport::addProblemResponse(removeSegmentStateDelete, "409",
                                            "Rendering segment state removal conflict.");
 
-    JsonDocument renderModeDoc;
-    JsonObject renderModeRoot = renderModeDoc.to<JsonObject>();
-    JsonObject renderModePut = renderModeRoot["put"].to<JsonObject>();
-    renderModePut["operationId"] = "setRenderingSegmentRenderMode";
-    HttpOpenApiSupport::addJsonRequestBody(renderModePut, "SegmentRenderModeRequest");
-    HttpOpenApiSupport::addJsonResponse(renderModePut, "200", "Rendering segment render-mode mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(renderModePut, "400", "Invalid rendering segment render-mode request.");
-    HttpOpenApiSupport::addProblemResponse(renderModePut, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(renderModePut, "409", "Rendering segment render-mode conflict.");
-    JsonArray renderModeParameters = renderModePut["parameters"].to<JsonArray>();
-    JsonObject renderModeSegmentKeyParameter = renderModeParameters.add<JsonObject>();
-    renderModeSegmentKeyParameter["name"] = "segmentKey";
-    renderModeSegmentKeyParameter["in"] = "path";
-    renderModeSegmentKeyParameter["required"] = true;
-    renderModeSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-
     JsonDocument enabledDoc;
     JsonObject enabledRoot = enabledDoc.to<JsonObject>();
     JsonObject enabledPut = enabledRoot["put"].to<JsonObject>();
@@ -531,116 +518,6 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     enabledSegmentKeyParameter["required"] = true;
     enabledSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
 
-    JsonDocument paletteDoc;
-    JsonObject paletteRoot = paletteDoc.to<JsonObject>();
-    JsonObject palettePut = paletteRoot["put"].to<JsonObject>();
-    palettePut["operationId"] = "setRenderingSegmentPalette";
-    HttpOpenApiSupport::addJsonRequestBody(palettePut, "SegmentPaletteRequest");
-    HttpOpenApiSupport::addJsonResponse(palettePut, "200", "Rendering segment palette mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(palettePut, "400", "Invalid rendering segment palette request.");
-    HttpOpenApiSupport::addProblemResponse(palettePut, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(palettePut, "409", "Rendering segment palette conflict.");
-    JsonArray paletteParameters = palettePut["parameters"].to<JsonArray>();
-    JsonObject paletteSegmentKeyParameter = paletteParameters.add<JsonObject>();
-    paletteSegmentKeyParameter["name"] = "segmentKey";
-    paletteSegmentKeyParameter["in"] = "path";
-    paletteSegmentKeyParameter["required"] = true;
-    paletteSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-
-    JsonDocument displayDoc;
-    JsonObject displayRoot = displayDoc.to<JsonObject>();
-    JsonObject displayPut = displayRoot["put"].to<JsonObject>();
-    displayPut["operationId"] = "setRenderingSegmentDisplay";
-    HttpOpenApiSupport::addJsonRequestBody(displayPut, "SegmentDisplayRequest");
-    HttpOpenApiSupport::addJsonResponse(displayPut, "200", "Rendering segment display mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(displayPut, "400", "Invalid rendering segment display request.");
-    HttpOpenApiSupport::addProblemResponse(displayPut, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(displayPut, "409", "Rendering segment display conflict.");
-    JsonArray displayParameters = displayPut["parameters"].to<JsonArray>();
-    JsonObject displaySegmentKeyParameter = displayParameters.add<JsonObject>();
-    displaySegmentKeyParameter["name"] = "segmentKey";
-    displaySegmentKeyParameter["in"] = "path";
-    displaySegmentKeyParameter["required"] = true;
-    displaySegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-
-    JsonDocument effectStagesDoc;
-    JsonObject effectStagesRoot = effectStagesDoc.to<JsonObject>();
-    JsonObject effectStagesPut = effectStagesRoot["put"].to<JsonObject>();
-    effectStagesPut["operationId"] = "replaceRenderingSegmentEffectStages";
-    HttpOpenApiSupport::addJsonRequestBody(effectStagesPut, "SegmentEffectStagesRequest");
-    HttpOpenApiSupport::addJsonResponse(effectStagesPut, "200", "Rendering segment effect-stage mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(effectStagesPut, "400", "Invalid rendering segment effect-stage request.");
-    HttpOpenApiSupport::addProblemResponse(effectStagesPut, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(effectStagesPut, "409", "Rendering segment effect-stage conflict.");
-    JsonArray effectStagesParameters = effectStagesPut["parameters"].to<JsonArray>();
-    JsonObject effectStagesSegmentKeyParameter = effectStagesParameters.add<JsonObject>();
-    effectStagesSegmentKeyParameter["name"] = "segmentKey";
-    effectStagesSegmentKeyParameter["in"] = "path";
-    effectStagesSegmentKeyParameter["required"] = true;
-    effectStagesSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-
-    JsonDocument effectStageItemDoc;
-    JsonObject effectStageItemRoot = effectStageItemDoc.to<JsonObject>();
-    JsonObject effectStageItemPut = effectStageItemRoot["put"].to<JsonObject>();
-    effectStageItemPut["operationId"] = "setRenderingSegmentEffectStage";
-    HttpOpenApiSupport::addJsonRequestBody(effectStageItemPut, "SegmentEffectStageRequest");
-    HttpOpenApiSupport::addJsonResponse(effectStageItemPut, "200",
-                                        "Rendering segment effect-stage item mutation response.", "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(effectStageItemPut, "400",
-                                           "Invalid rendering segment effect-stage item request.");
-    HttpOpenApiSupport::addProblemResponse(effectStageItemPut, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(effectStageItemPut, "409", "Rendering segment effect-stage item conflict.");
-    JsonArray effectStageItemPutParameters = effectStageItemPut["parameters"].to<JsonArray>();
-    JsonObject effectStageItemPutSegmentKeyParameter = effectStageItemPutParameters.add<JsonObject>();
-    effectStageItemPutSegmentKeyParameter["name"] = "segmentKey";
-    effectStageItemPutSegmentKeyParameter["in"] = "path";
-    effectStageItemPutSegmentKeyParameter["required"] = true;
-    effectStageItemPutSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    JsonObject effectStageItemPutStageIndexParameter = effectStageItemPutParameters.add<JsonObject>();
-    effectStageItemPutStageIndexParameter["name"] = "stageIndex";
-    effectStageItemPutStageIndexParameter["in"] = "path";
-    effectStageItemPutStageIndexParameter["required"] = true;
-    effectStageItemPutStageIndexParameter["schema"].to<JsonObject>()["type"] = "integer";
-
-    JsonObject effectStageItemDelete = effectStageItemRoot["delete"].to<JsonObject>();
-    effectStageItemDelete["operationId"] = "removeRenderingSegmentEffectStage";
-    JsonArray effectStageItemDeleteParameters = effectStageItemDelete["parameters"].to<JsonArray>();
-    JsonObject effectStageItemDeleteSegmentKeyParameter = effectStageItemDeleteParameters.add<JsonObject>();
-    effectStageItemDeleteSegmentKeyParameter["name"] = "segmentKey";
-    effectStageItemDeleteSegmentKeyParameter["in"] = "path";
-    effectStageItemDeleteSegmentKeyParameter["required"] = true;
-    effectStageItemDeleteSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    JsonObject effectStageItemDeleteStageIndexParameter = effectStageItemDeleteParameters.add<JsonObject>();
-    effectStageItemDeleteStageIndexParameter["name"] = "stageIndex";
-    effectStageItemDeleteStageIndexParameter["in"] = "path";
-    effectStageItemDeleteStageIndexParameter["required"] = true;
-    effectStageItemDeleteStageIndexParameter["schema"].to<JsonObject>()["type"] = "integer";
-    HttpOpenApiSupport::addJsonResponse(effectStageItemDelete, "200",
-                                        "Rendering segment effect-stage item removal response.", "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(effectStageItemDelete, "400",
-                                           "Invalid rendering segment effect-stage item removal request.");
-    HttpOpenApiSupport::addProblemResponse(effectStageItemDelete, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(effectStageItemDelete, "409",
-                                           "Rendering segment effect-stage item removal conflict.");
-
-    JsonDocument applyDraftDoc;
-    JsonObject applyDraftRoot = applyDraftDoc.to<JsonObject>();
-    JsonObject applyDraftPost = applyDraftRoot["post"].to<JsonObject>();
-    applyDraftPost["operationId"] = "applyRenderingDraft";
-    HttpOpenApiSupport::addJsonResponse(applyDraftPost, "200", "Rendering draft apply response.", "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(applyDraftPost, "409", "Rendering draft apply conflict.");
-
-    JsonDocument discardDraftDoc;
-    JsonObject discardDraftRoot = discardDraftDoc.to<JsonObject>();
-    JsonObject discardDraftPost = discardDraftRoot["post"].to<JsonObject>();
-    discardDraftPost["operationId"] = "discardRenderingDraft";
-    HttpOpenApiSupport::addJsonResponse(discardDraftPost, "200", "Rendering draft discard response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(discardDraftPost, "409", "Rendering draft discard conflict.");
-
     const bool addOk = accessor->registerRoute("/api/rendering/outputs", addOutputDoc);
     const bool removeOk = accessor->registerRoute("/api/rendering/outputs/{outputKey}", removeOutputDoc);
     const bool addSegmentDefinitionOk =
@@ -651,20 +528,9 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
         accessor->registerRoute("/api/rendering/segment-states/{segmentKey}", upsertSegmentStateDoc);
     const bool removeSegmentStateOk =
         accessor->registerRoute("/api/rendering/segment-states/{segmentKey}", removeSegmentStateDoc);
-    const bool renderModeOk =
-        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/render-mode", renderModeDoc);
     const bool enabledOk = accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/enabled", enabledDoc);
-    const bool paletteOk = accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/palette", paletteDoc);
-    const bool displayOk = accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/display", displayDoc);
-    const bool effectStagesOk =
-        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/effect-stages", effectStagesDoc);
-    const bool effectStageItemOk = accessor->registerRoute(
-        "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}", effectStageItemDoc);
-    const bool applyDraftOk = accessor->registerRoute("/api/rendering/draft/apply", applyDraftDoc);
-    const bool discardDraftOk = accessor->registerRoute("/api/rendering/draft/discard", discardDraftDoc);
     return schemasOk && addOk && removeOk && addSegmentDefinitionOk && removeSegmentDefinitionOk &&
-           upsertSegmentStateOk && removeSegmentStateOk && renderModeOk && enabledOk && paletteOk && displayOk &&
-           effectStagesOk && effectStageItemOk && applyDraftOk && discardDraftOk;
+           upsertSegmentStateOk && removeSegmentStateOk && enabledOk;
 }
 
 } // namespace PicoLED
