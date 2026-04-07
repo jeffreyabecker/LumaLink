@@ -10,7 +10,7 @@ namespace
 {
 
 using HttpRequestContext = lumalink::http::core::HttpRequestContext;
-using GetWithoutParams = lumalink::http::GetRequest::InvocationWithoutParams;
+using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
 constexpr std::string_view EmptyOpenApiDocumentJson = R"json({
     "openapi": "3.1.0",
     "info": {
@@ -36,25 +36,27 @@ constexpr std::string_view EmptyOpenApiDocumentJson = R"json({
 
 } // namespace
 
-lumalink::http::HandlerResult HttpOpenApiController::getOpenApiDocument() const
+lumalink::http::handlers::HandlerResult HttpOpenApiController::getOpenApiDocument() const
 {
     if (accessor_ != nullptr)
     {
         std::string composed = accessor_->getComposedOpenApiDocument();
-        return lumalink::http::HandlerResult::responseResult(lumalink::http::StringResponse::create(
-            lumalink::http::HttpStatus::Ok(), std::string_view{"application/json"},
+        return lumalink::http::handlers::HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+            lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
             std::string_view{composed.data(), composed.size()}));
     }
 
-    return lumalink::http::HandlerResult::responseResult(lumalink::http::StringResponse::create(
-        lumalink::http::HttpStatus::Ok(), std::string_view{"application/json"}, EmptyOpenApiDocumentJson));
+    return lumalink::http::handlers::HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+        lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"}, EmptyOpenApiDocumentJson));
 }
 
 bool HttpOpenApiController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<lumalink::http::GetRequest>(
-            "/api/openapi.json", GetWithoutParams([this](HttpRequestContext&) { return getOpenApiDocument(); }))
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/openapi.json",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->getOpenApiDocument(); }})
         .allowMethods("GET");
 
     return true;

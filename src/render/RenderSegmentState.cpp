@@ -15,7 +15,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
         lastRenderedTickIndex = tickIndex;
         if (!offPixelsCleared && pixels.size() != 0U)
         {
-            std::fill(pixels.begin(), pixels.end(), Color{});
+            std::fill(pixels.begin(), pixels.end(), lw::Color{});
             offPixelsCleared = true;
             return FrameRenderResult{.rendered = false, .outputShowNeeded = true};
         }

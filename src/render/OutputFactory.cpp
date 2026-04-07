@@ -290,7 +290,7 @@ std::optional<MessageDispatchError> OutputFactory::validateConfig(JsonObjectCons
     return descriptor->validate(config);
 }
 
-std::unique_ptr<lw::IPixelBus<Color>> OutputFactory::buildBus(JsonObjectConst config) const
+std::unique_ptr<lw::IPixelBus<lw::Color>> OutputFactory::buildBus(JsonObjectConst config) const
 {
     const std::string_view key = outputKey(config);
     const OutputTypeDescriptor* descriptor = findDescriptor(config);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lumalink/http/LumaLinkHttp.h>
+#include <LumaLinkHttp.h>
 
 namespace PicoLED
 {

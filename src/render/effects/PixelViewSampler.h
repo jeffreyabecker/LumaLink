@@ -8,11 +8,11 @@ namespace PicoLED::Render::EffectsHelper
 class PixelViewSampler
 {
   public:
-    PixelViewSampler(PixelView& pixels) : pixels_(pixels) {}
+    PixelViewSampler(lw::PixelView<lw::Color>& pixels) : pixels_(pixels) {}
 
-    [[nodiscard]] Color operator()(const size_t index) const { return pixels_[index]; }
+    [[nodiscard]] lw::Color operator()(const size_t index) const { return pixels_[index]; }
 
   private:
-    PixelView& pixels_;
+    lw::PixelView<lw::Color>& pixels_;
 };
 } // namespace PicoLED::Render::EffectsHelper

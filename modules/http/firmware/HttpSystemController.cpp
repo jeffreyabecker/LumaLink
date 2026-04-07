@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
-#include <httpadv/v1/routing/HandlerMatcher.h>
+#include <lumalink/http/routing/HandlerMatcher.h>
 
 namespace PicoLED
 {
@@ -12,8 +12,8 @@ namespace
 {
 
 using HttpRequestContext = lumalink::http::core::HttpRequestContext;
-using GetWithoutParams = lumalink::http::GetRequest::InvocationWithoutParams;
-using JsonWithoutParams = lumalink::http::Json::InvocationWithoutParams;
+using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
+using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
@@ -42,7 +42,7 @@ void writeGlobalLightSnapshot(JsonObject root, const SystemGlobalLightView& view
     root["brightness"] = view.brightness;
     JsonObject range = root["brightnessRange"].to<JsonObject>();
     range["min"] = 0;
-    range["max"] = Color::MaxComponent;
+    range["max"] = lw::Color::MaxComponent;
 }
 
 const char* hardwareResourceTypeName(const HardwareResourceType type)
@@ -111,7 +111,7 @@ HttpSystemController::HttpSystemController(const SystemControlService& service) 
 {
 }
 
-lumalink::http::HandlerResult HttpSystemController::getRuntimeStatus() const
+lumalink::http::handlers::HandlerResult HttpSystemController::getRuntimeStatus() const
 {
     const RuntimeControlSnapshot snapshot = service_.getRuntimeStatus();
     JsonDocument response;
@@ -128,66 +128,66 @@ lumalink::http::HandlerResult HttpSystemController::getRuntimeStatus() const
         degradedReasons.add(reason);
     }
 
-    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::HandlerResult HttpSystemController::requestShutdown() const
+lumalink::http::handlers::HandlerResult HttpSystemController::requestShutdown() const
 {
     const SystemControlMutationResult result = service_.requestShutdown();
     if (result.outcome != SystemControlMutationOutcome::Accepted)
     {
-        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "Runtime shutdown request was rejected");
     }
 
     return acceptedResponse(result.stateVersion, result.previousStateVersion);
 }
 
-lumalink::http::HandlerResult HttpSystemController::requestReboot() const
+lumalink::http::handlers::HandlerResult HttpSystemController::requestReboot() const
 {
     const SystemControlMutationResult result = service_.requestReboot();
     if (result.outcome != SystemControlMutationOutcome::Accepted)
     {
-        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "System reboot request was rejected");
     }
 
     return acceptedResponse(result.stateVersion, result.previousStateVersion);
 }
 
-lumalink::http::HandlerResult HttpSystemController::getGlobalLight() const
+lumalink::http::handlers::HandlerResult HttpSystemController::getGlobalLight() const
 {
     JsonDocument response;
     writeGlobalLightSnapshot(response.to<JsonObject>(), service_.getGlobalLight());
-    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::HandlerResult HttpSystemController::setGlobalLightPower(JsonDocument&& body) const
+lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalLightPower(JsonDocument&& body) const
 {
     const std::string requestedState = body["state"] | "";
     if (requestedState != "on" && requestedState != "off")
     {
-        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'state' must be 'on' or 'off'");
     }
 
     const SystemControlMutationResult result = service_.setGlobalLightPower(requestedState == "on");
     if (result.outcome == SystemControlMutationOutcome::Conflict)
     {
-        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "Global-light power update was rejected");
     }
 
     JsonDocument response;
     writeGlobalLightSnapshot(response.to<JsonObject>(), service_.getGlobalLight());
-    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::HandlerResult HttpSystemController::setGlobalBrightness(JsonDocument&& body) const
+lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalBrightness(JsonDocument&& body) const
 {
     if (body["brightness"].isNull())
     {
-        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'brightness' is required");
     }
 
@@ -197,22 +197,22 @@ lumalink::http::HandlerResult HttpSystemController::setGlobalBrightness(JsonDocu
     if (result.outcome == SystemControlMutationOutcome::InvalidRequest)
     {
         const std::string message =
-            "Field 'brightness' must be an integer from 0 to " + std::to_string(Color::MaxComponent);
-        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request", message);
+            "Field 'brightness' must be an integer from 0 to " + std::to_string(lw::Color::MaxComponent);
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", message);
     }
 
     if (result.outcome == SystemControlMutationOutcome::Conflict)
     {
-        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "Global brightness update was rejected");
     }
 
     JsonDocument response;
     writeGlobalLightSnapshot(response.to<JsonObject>(), service_.getGlobalLight());
-    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::HandlerResult HttpSystemController::getHardware() const
+lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() const
 {
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
@@ -241,46 +241,60 @@ lumalink::http::HandlerResult HttpSystemController::getHardware() const
         item["purpose"] = allocation.purpose.data();
     }
 
-    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
 bool HttpSystemController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<lumalink::http::GetRequest>(
-            "/api/system/runtime", GetWithoutParams([this](HttpRequestContext&) { return getRuntimeStatus(); }))
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/system/runtime",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->getRuntimeStatus(); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::GetRequest>("/api/system/runtime/shutdown",
-                                            GetWithoutParams([this](HttpRequestContext&) { return requestShutdown(); }))
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/system/runtime/shutdown",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->requestShutdown(); }})
         .allowMethods("POST");
 
     httpConfig
-        .on<lumalink::http::GetRequest>("/api/system/reboot",
-                                            GetWithoutParams([this](HttpRequestContext&) { return requestReboot(); }))
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/system/reboot",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->requestReboot(); }})
         .allowMethods("POST");
 
     httpConfig
-        .on<lumalink::http::GetRequest>("/api/system/global-light",
-                                            GetWithoutParams([this](HttpRequestContext&) { return getGlobalLight(); }))
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/system/global-light",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->getGlobalLight(); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::Json>("/api/system/global-light/power",
-                                      JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
-                                                        { return setGlobalLightPower(std::move(body)); }))
+        .on<lumalink::http::handlers::Json>(
+            "/api/system/global-light/power",
+            JsonWithoutParams{
+                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
+                { return this->setGlobalLightPower(std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
-        .on<lumalink::http::Json>("/api/system/global-light/brightness",
-                                      JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
-                                                        { return setGlobalBrightness(std::move(body)); }))
+        .on<lumalink::http::handlers::Json>(
+            "/api/system/global-light/brightness",
+            JsonWithoutParams{
+                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
+                { return this->setGlobalBrightness(std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
-        .on<lumalink::http::GetRequest>("/api/system/hardware",
-                                            GetWithoutParams([this](HttpRequestContext&) { return getHardware(); }))
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/system/hardware",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->getHardware(); }})
         .allowMethods("GET");
 
     return true;

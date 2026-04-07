@@ -21,18 +21,21 @@ class PixelSurface
   public:
     explicit PixelSurface(const size_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
 
-    PicoLED::PixelView& view() { return view_; }
+    lw::PixelView<lw::Color>& view() { return view_; }
 
     const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
-    [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
+    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
+    {
+        return {chunks_.data(), chunks_.size()};
+    }
 
     std::vector<lw::Color> pixels_{};
-    std::vector<PicoLED::PixelView::ChunkType> chunks_{};
-    PicoLED::PixelView view_;
+    std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
+    lw::PixelView<lw::Color> view_;
 };
 
 PicoLED::Render::EffectParameterValue makeFloatValue(const float value)

@@ -13,7 +13,7 @@ class HttpOpenApiController
 
     void setAccessor(IHttpOpenApiAccessor* accessor) { accessor_ = accessor; }
 
-    [[nodiscard]] lumalink::http::HandlerResult getOpenApiDocument() const;
+    [[nodiscard]] lumalink::http::handlers::HandlerResult getOpenApiDocument() const;
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
 
   private:

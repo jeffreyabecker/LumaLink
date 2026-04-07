@@ -28,7 +28,7 @@ class ComplementOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         (void)timingContext;
@@ -83,22 +83,24 @@ class ComplementOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static Color complementColor(const Color& color, const bool rgbOnly)
+    [[nodiscard]] static lw::Color complementColor(const lw::Color& color, const bool rgbOnly)
     {
-        Color result{};
-        result['R'] = static_cast<Color::ComponentType>(Color::MaxComponent - color['R']);
-        result['G'] = static_cast<Color::ComponentType>(Color::MaxComponent - color['G']);
-        result['B'] = static_cast<Color::ComponentType>(Color::MaxComponent - color['B']);
-        result['C'] = rgbOnly ? color['C'] : static_cast<Color::ComponentType>(Color::MaxComponent - color['C']);
-        result['W'] = rgbOnly ? color['W'] : static_cast<Color::ComponentType>(Color::MaxComponent - color['W']);
+        lw::Color result{};
+        result['R'] = static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['R']);
+        result['G'] = static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['G']);
+        result['B'] = static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['B']);
+        result['C'] =
+            rgbOnly ? color['C'] : static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['C']);
+        result['W'] =
+            rgbOnly ? color['W'] : static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['W']);
         return result;
     }
 
-    [[nodiscard]] static Color blendTowardComplement(const Color& foreground, const uint16_t blendAmount,
-                                                     const bool rgbOnly)
+    [[nodiscard]] static lw::Color blendTowardComplement(const lw::Color& foreground, const uint16_t blendAmount,
+                                                         const bool rgbOnly)
     {
-        const Color complement = complementColor(foreground, rgbOnly);
-        Color result{};
+        const lw::Color complement = complementColor(foreground, rgbOnly);
+        lw::Color result{};
         result['R'] = EffectsHelper::interpolateUnitU16(foreground['R'], complement['R'], blendAmount);
         result['G'] = EffectsHelper::interpolateUnitU16(foreground['G'], complement['G'], blendAmount);
         result['B'] = EffectsHelper::interpolateUnitU16(foreground['B'], complement['B'], blendAmount);

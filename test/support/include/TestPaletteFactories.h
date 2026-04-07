@@ -18,10 +18,10 @@ namespace PicoLED::Test
 
 inline RuntimePaletteHandle makeStopPalette(std::string_view stops)
 {
-    return ::lw::colors::palettes::Palette<Color>::parseDynamic(std::string(stops).c_str());
+    return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(std::string(stops).c_str());
 }
 
-inline RuntimePalette makeSolidPalette(const Color& color)
+inline RuntimePalette makeSolidPalette(const lw::Color& color)
 {
     return RuntimePalette({
         {0U, color},
@@ -47,7 +47,7 @@ inline RuntimePaletteFactory makeRainbowPaletteFactory(uint32_t stopCount = 16, 
             brightnessText = std::to_string(brightness),
             hueOffsetText = std::to_string(hueOffset)]() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<lw::Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 4> settings{{
             {"stop_count", stopCountText.c_str()},
             {"saturation", saturationText.c_str()},
@@ -67,7 +67,7 @@ inline RuntimePaletteFactory makeTemporalRainbowPaletteFactory(uint32_t stopCoun
             brightnessText = std::to_string(brightness), hueOffsetText = std::to_string(hueOffset),
             stepIndexText = std::to_string(stepIndex)]() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<lw::Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 5> settings{{
             {"stop_count", stopCountText.c_str()},
             {"saturation", saturationText.c_str()},
@@ -86,7 +86,7 @@ inline RuntimePaletteFactory makeRandomSmoothPaletteFactory(uint32_t stopCount =
     return [stopCountText = std::to_string(stopCount), seedText = std::to_string(seed),
             progressStepText = std::to_string(progressStep)]() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<lw::Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 3> settings{{
             {"stop_count", stopCountText.c_str()},
             {"seed", seedText.c_str()},
@@ -103,7 +103,7 @@ inline RuntimePaletteFactory makeRandomCyclePaletteFactory(uint32_t stopCount = 
     return [stopCountText = std::to_string(stopCount), seedText = std::to_string(seed),
             cycleStepText = std::to_string(cycleStep)]() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<lw::Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 3> settings{{
             {"stop_count", stopCountText.c_str()},
             {"seed", seedText.c_str()},

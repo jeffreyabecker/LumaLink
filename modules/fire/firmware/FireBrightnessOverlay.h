@@ -30,12 +30,13 @@ class FireBrightnessOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface&, const EffectRenderingContext&) override
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface&,
+                      const EffectRenderingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
             const Fire::HotspotDecodeResult hotspot = Fire::resolveHotspot(pixels[index], settings_.hotspotSource);
-            Color pixel = pixels[index];
+            lw::Color pixel = pixels[index];
             Fire::clearHotspotMetadata(pixel);
 
             if (settings_.hotspotSource == Fire::HotspotSourceMode::EncodedOnly && !hotspot.foundEncoded)
@@ -92,9 +93,9 @@ class FireBrightnessOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static Color scaleColor(const Color& color, const uint16_t level)
+    [[nodiscard]] static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
     {
-        return Color{
+        return lw::Color{
             EffectsHelper::scaleUnitU16(color['R'], level), EffectsHelper::scaleUnitU16(color['G'], level),
             EffectsHelper::scaleUnitU16(color['B'], level), 0U,
             EffectsHelper::scaleUnitU16(color['W'], level),

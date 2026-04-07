@@ -6,7 +6,7 @@
 
 #include "kernel/RenderingManager.h"
 #include "module/OutputTypeDescriptor.h"
-#include <lumalink/http/LumaLinkHttp.h>
+#include <LumaLinkHttp.h>
 #include "render/OutputFactory.h"
 
 namespace PicoLED::HttpRenderingSerialization
@@ -16,9 +16,9 @@ static constexpr uint32_t HttpApiSchemaVersion = 1;
 static constexpr uint32_t RenderingCapabilityVersion = 1;
 
 [[nodiscard]] lumalink::http::handlers::HandlerResult jsonResponse(lumalink::http::core::HttpStatus status,
-                                                             JsonDocument&& body);
-[[nodiscard]] lumalink::http::handlers::HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,
-                                                                std::string message);
+                                                                   JsonDocument&& body);
+[[nodiscard]] lumalink::http::handlers::HandlerResult problemResponse(lumalink::http::core::HttpStatus status,
+                                                            std::string code, std::string message);
 [[nodiscard]] lumalink::http::handlers::HandlerResult
 mutationResponse(std::string_view outcome, uint32_t stateVersion,
                  std::optional<uint32_t> previousStateVersion = std::nullopt);
@@ -37,7 +37,8 @@ mutationResponse(std::string_view outcome, uint32_t stateVersion,
 [[nodiscard]] bool parseOutputDefinitionRequest(const JsonDocument& body, OutputDefinition& output, std::string& error);
 [[nodiscard]] bool parseSegmentDefinitionRequest(const JsonDocument& body, SegmentDefinitionConfig& segment,
                                                  std::string& error);
-[[nodiscard]] bool parseDisplayColorsRequest(const JsonDocument& body, std::vector<Color>& colors, std::string& error);
+[[nodiscard]] bool parseDisplayColorsRequest(const JsonDocument& body, std::vector<lw::Color>& colors,
+                                             std::string& error);
 
 void writeOutputDefinition(JsonObject json, const OutputDefinition& output);
 void writeSegmentDefinition(JsonObject json, const SegmentDefinitionConfig& segment);

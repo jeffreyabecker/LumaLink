@@ -31,7 +31,7 @@ class SparkleOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
@@ -117,7 +117,7 @@ class SparkleOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
         return EffectsHelper::makeDefaultSampleOptions();
     }
@@ -147,9 +147,9 @@ class SparkleOverlay : public BaseEffect
         return static_cast<uint16_t>(mixed >> 16U) < densityThreshold;
     }
 
-    [[nodiscard]] static Color scaleColor(const Color& color, const uint16_t level)
+    [[nodiscard]] static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
     {
-        return Color{
+        return lw::Color{
             EffectsHelper::scaleUnitU16(color['R'], level), EffectsHelper::scaleUnitU16(color['G'], level),
             EffectsHelper::scaleUnitU16(color['B'], level), EffectsHelper::scaleUnitU16(color['C'], level),
             EffectsHelper::scaleUnitU16(color['W'], level),

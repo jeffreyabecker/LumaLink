@@ -45,7 +45,7 @@ class RenderingManager
     [[nodiscard]] bool removeSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex);
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
-    [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
+    [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<lw::Color> colors);
     [[nodiscard]] bool stageSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool stageRemoveSegment(std::string_view segmentKey);
     [[nodiscard]] bool stageClearSegments();
@@ -66,11 +66,11 @@ class RenderingManager
         return stagedState_.has_value() ? stagedState_->stateVersion() : configuredState_.stateVersion();
     }
     [[nodiscard]] bool setGlobalLightEnabled(bool enabled);
-    [[nodiscard]] bool setGlobalBrightness(Color::ComponentType brightness);
+    [[nodiscard]] bool setGlobalBrightness(lw::Color::ComponentType brightness);
     [[nodiscard]] uint32_t stateVersion() const;
     [[nodiscard]] uint32_t globalLightStateVersion() const { return globalLightStateVersion_; }
     [[nodiscard]] bool globalLightEnabled() const { return globalLightEnabled_; }
-    [[nodiscard]] Color::ComponentType globalBrightness() const { return globalBrightness_; }
+    [[nodiscard]] lw::Color::ComponentType globalBrightness() const { return globalBrightness_; }
     [[nodiscard]] const OutputsConfig& outputsConfig() const { return outputsConfig_; }
     [[nodiscard]] const SegmentConfig& segmentConfig() const { return segmentConfig_; }
     [[nodiscard]] std::span<const ConfiguredRenderSegmentState> configuredSegments() const
@@ -119,7 +119,7 @@ class RenderingManager
     std::optional<ConfiguredRenderStateStore> stagedState_{};
     uint32_t globalLightStateVersion_ = 0;
     bool globalLightEnabled_ = true;
-    Color::ComponentType globalBrightness_ = Color::MaxComponent;
+    lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;
     bool initialized_ = false;
 };
 

@@ -72,23 +72,23 @@ struct HotspotDecodeResult
                                                         static_cast<uint32_t>(255U - threshold));
 }
 
-[[nodiscard]] inline Color writeEncodedHotspot(Color color, const uint16_t hotspot)
+[[nodiscard]] inline lw::Color writeEncodedHotspot(lw::Color color, const uint16_t hotspot)
 {
-    color['C'] = static_cast<Color::ComponentType>(hotspot);
+    color['C'] = static_cast<lw::Color::ComponentType>(hotspot);
     return color;
 }
 
-[[nodiscard]] inline bool hasEncodedHotspot(const Color& color)
+[[nodiscard]] inline bool hasEncodedHotspot(const lw::Color& color)
 {
     return color['C'] != 0U;
 }
 
-[[nodiscard]] inline uint16_t readEncodedHotspotLevel(const Color& color)
+[[nodiscard]] inline uint16_t readEncodedHotspotLevel(const lw::Color& color)
 {
     return static_cast<uint16_t>(color['C']);
 }
 
-[[nodiscard]] inline uint16_t deriveHotspotLevel(const Color& color)
+[[nodiscard]] inline uint16_t deriveHotspotLevel(const lw::Color& color)
 {
     const uint16_t red = color['R'];
     const uint16_t green = color['G'];
@@ -106,13 +106,13 @@ struct HotspotDecodeResult
         return 0U;
     }
 
-    const uint32_t maxWarmComposite = static_cast<uint32_t>(Color::MaxComponent) * 2U;
+    const uint32_t maxWarmComposite = static_cast<uint32_t>(lw::Color::MaxComponent) * 2U;
     const uint16_t warmBias = Render::EffectsHelper::scaleClosedRatioToU16(
         std::min<uint32_t>(warmComposite - coolPenalty, maxWarmComposite), maxWarmComposite);
     return Render::EffectsHelper::scaleUnitU16(brightness, warmBias);
 }
 
-[[nodiscard]] inline HotspotDecodeResult resolveHotspot(const Color& color, const HotspotSourceMode mode)
+[[nodiscard]] inline HotspotDecodeResult resolveHotspot(const lw::Color& color, const HotspotSourceMode mode)
 {
     if (mode != HotspotSourceMode::DerivedOnly && hasEncodedHotspot(color))
     {
@@ -135,7 +135,7 @@ struct HotspotDecodeResult
     };
 }
 
-inline void clearHotspotMetadata(Color& color)
+inline void clearHotspotMetadata(lw::Color& color)
 {
     color['C'] = 0U;
 }

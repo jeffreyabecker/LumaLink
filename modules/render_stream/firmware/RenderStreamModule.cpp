@@ -1,7 +1,7 @@
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 
 #include <ArduinoJson.h>
-#include <lumalink/http/LumaLinkHttp.h>
+#include <LumaLinkHttp.h>
 
 #include <algorithm>
 #include <array>
@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <string_view>
 #include <thread>
+
+#include <lumalink/http/websocket/WebSocketContext.h>
 
 #include "PicoLedBuild.h"
 
@@ -43,7 +45,7 @@ void pauseBroadcastLoop()
 #endif
 }
 
-[[nodiscard]] uint64_t packRgb16(const Color& color)
+[[nodiscard]] uint64_t packRgb16(const lw::Color& color)
 {
     return (static_cast<uint64_t>(color['R']) << 32U) | (static_cast<uint64_t>(color['G']) << 16U) |
            static_cast<uint64_t>(color['B']);
@@ -242,7 +244,7 @@ void RenderStreamModule::captureSnapshot(const RenderPipeline& pipeline)
 
         for (size_t index = 0; index < segment.pixels.size(); ++index)
         {
-            const Color& pixel = segment.pixels[index];
+            const lw::Color& pixel = segment.pixels[index];
             snapshot.pixels.push_back(packRgb16(pixel));
         }
 

@@ -12,8 +12,8 @@
 namespace PicoLED
 {
 
-using RuntimePaletteInterface = ::lw::colors::palettes::IPalette<Color>;
-using RuntimePalette = ::lw::colors::palettes::Palette<Color>;
+using RuntimePaletteInterface = ::lw::colors::palettes::IPalette<lw::Color>;
+using RuntimePalette = ::lw::colors::palettes::Palette<lw::Color>;
 using RuntimePaletteHandle = std::unique_ptr<RuntimePaletteInterface>;
 using RuntimePaletteFactory = std::function<RuntimePaletteHandle()>;
 

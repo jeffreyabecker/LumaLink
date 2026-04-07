@@ -13,7 +13,7 @@ struct SystemGlobalLightView
 {
     uint32_t stateVersion = 0;
     bool power = true;
-    Color::ComponentType brightness = Color::MaxComponent;
+    lw::Color::ComponentType brightness = lw::Color::MaxComponent;
 };
 
 enum class SystemControlMutationOutcome

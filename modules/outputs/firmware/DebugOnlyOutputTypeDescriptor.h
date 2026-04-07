@@ -48,8 +48,9 @@ parseDebugOnlyStripConfig(JsonObjectConst config, const std::string_view expecte
     const std::string_view type = config[OutputJsonKeys::Type] | "";
     if (type != expectedType)
     {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                                            "No debug-only strip descriptor matches the configured type"));
+        return std::unexpected(
+            MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
+                                         "No debug-only strip descriptor matches the configured type"));
     }
 
     DebugOnlyStripConfig parsed;
@@ -71,9 +72,10 @@ parseDebugOnlyStripConfig(JsonObjectConst config, const std::string_view expecte
     return parsed;
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildDebugOnlyStripOutput(const DebugOnlyStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildDebugOnlyStripOutput(const DebugOnlyStripConfig& config)
 {
-    using NilProtocol = lw::protocols::NilProtocol<Color>;
+    using NilProtocol = lw::protocols::NilProtocol<lw::Color>;
     using NilProtocolSettings = typename NilProtocol::SettingsType;
     using NilTransport = lw::transports::NilTransport;
     using NilTransportSettings = typename NilTransport::TransportSettingsType;
@@ -81,7 +83,8 @@ parseDebugOnlyStripConfig(JsonObjectConst config, const std::string_view expecte
     const auto pixelCount = static_cast<lw::PixelCount>(config.length);
     auto protocol = std::make_unique<NilProtocol>(pixelCount, NilProtocolSettings{});
     auto transport = std::make_unique<NilTransport>(NilTransportSettings{});
-    auto bus = std::make_unique<lw::busses::ReferenceBus<Color>>(config.length, std::move(protocol), std::move(transport));
+    auto bus =
+        std::make_unique<lw::busses::ReferenceBus<lw::Color>>(config.length, std::move(protocol), std::move(transport));
     bus->begin();
     return bus;
 }
@@ -105,7 +108,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
         return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = DebugOnlyOutputTypeDescriptorDetail::parseDebugOnlyStripConfig(config, type());
         if (!parsed.has_value())

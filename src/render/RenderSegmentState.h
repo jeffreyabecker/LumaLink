@@ -21,7 +21,7 @@ struct RenderSegmentState
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
     std::vector<Render::BaseEffectPtr> effectStages{};
-    PicoLED::PixelView pixels;
+    lw::PixelView<lw::Color> pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextEligibleFrameIndex = 0;
     uint32_t lastRenderedTickIndex = 0;

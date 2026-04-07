@@ -8,7 +8,6 @@
 #include "kernel/EffectManager.h"
 
 using PicoLED::EffectManager;
-using PicoLED::PixelView;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterDescriptor;
@@ -36,7 +35,7 @@ class TestEffect : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
+    void renderEffect(lw::PixelView<lw::Color>&, PicoLED::RuntimePaletteInterface&,
                       const PicoLED::Render::EffectRenderingContext&) override
     {
     }

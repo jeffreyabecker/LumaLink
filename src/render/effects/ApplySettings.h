@@ -38,9 +38,9 @@ inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
 inline constexpr std::string_view PaletteStepParameterId = "palette_step";
 inline constexpr uint32_t DefaultPaletteStep = 1U;
 
-[[nodiscard]] inline lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()
+[[nodiscard]] inline lw::colors::palettes::PaletteSampleOptions<lw::Color> makeDefaultSampleOptions()
 {
-    lw::colors::palettes::PaletteSampleOptions<Color> options;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     return options;
@@ -141,10 +141,10 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
 }
 
 template <typename TSettings>
-[[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsForRender(const TSettings& settings,
-                                                                                         const size_t pixelCount)
+[[nodiscard]] lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptionsForRender(const TSettings& settings,
+                                                                                             const size_t pixelCount)
 {
-    lw::colors::palettes::PaletteSampleOptions<Color> options{};
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> options{};
 
     if constexpr (requires(const TSettings candidate) { candidate.samplingOptions; })
     {

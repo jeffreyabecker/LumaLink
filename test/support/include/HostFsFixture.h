@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <string>
 #include <LumaLinkPlatform.h>
+#include <lumalink/platform/memory/MemoryFileAdapter.h>
 
 #include "platform/IFileSystem.h"
 

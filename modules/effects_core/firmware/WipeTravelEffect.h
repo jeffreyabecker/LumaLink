@@ -40,7 +40,7 @@ class WipeTravelEffect : public BaseEffect
         settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         palette.update(settings_.paletteStep);
@@ -75,7 +75,8 @@ class WipeTravelEffect : public BaseEffect
         // Controls whether the seam resets after crossing the segment or
         // returns in a bounce-refill pass.
         TravelMode travelMode = TravelMode::OneWayReset;
-        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = EffectsHelper::makeDefaultSampleOptions();
+        lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions =
+            EffectsHelper::makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
@@ -137,7 +138,7 @@ class WipeTravelEffect : public BaseEffect
       public:
         WipeTravelSampler(RuntimePaletteInterface& palette, const size_t pixelCount,
                           const EffectRenderingContext& timingContext, const ParameterSettings& settings,
-                          const lw::colors::palettes::PaletteSampleOptions<Color>& options)
+                          const lw::colors::palettes::PaletteSampleOptions<lw::Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount),
               seamPosition_(EffectsHelper::computeTickTravelBlendState(timingContext, settings.travelRate,
@@ -147,10 +148,10 @@ class WipeTravelEffect : public BaseEffect
         {
         }
 
-        [[nodiscard]] Color operator()(const size_t paletteIndex) const
+        [[nodiscard]] lw::Color operator()(const size_t paletteIndex) const
         {
-            const Color foreground = foreground_(paletteIndex);
-            const Color background = background_(paletteIndex);
+            const lw::Color foreground = foreground_(paletteIndex);
+            const lw::Color background = background_(paletteIndex);
             // Blend amount represents how far past the seam this pixel is, so
             // 0 keeps the foreground and 1 fully switches to the background.
             return blendColor(foreground, background, computeBlendAmount(computePixelPosition(paletteIndex)));
@@ -205,9 +206,10 @@ class WipeTravelEffect : public BaseEffect
             return EffectsHelper::smoothstepUnitU16(normalized);
         }
 
-        [[nodiscard]] static Color blendColor(const Color& foreground, const Color& background, const uint16_t progress)
+        [[nodiscard]] static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background,
+                                                  const uint16_t progress)
         {
-            return Color{
+            return lw::Color{
                 EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
                 EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
                 EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
@@ -216,7 +218,7 @@ class WipeTravelEffect : public BaseEffect
             };
         }
 
-        const lw::colors::palettes::SinglePaletteSampler<Color> foreground_;
+        const lw::colors::palettes::SinglePaletteSampler<lw::Color> foreground_;
         const EffectsHelper::BackgroundColorSampler background_;
         size_t pixelCount_ = 0U;
         // Closed unit interval in 0..65535 for seam position along the segment.

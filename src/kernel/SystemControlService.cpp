@@ -66,14 +66,14 @@ SystemControlMutationResult SystemControlService::setGlobalLightPower(const bool
 
 SystemControlMutationResult SystemControlService::setGlobalBrightness(const uint32_t brightness) const
 {
-    if (brightness > Color::MaxComponent)
+    if (brightness > lw::Color::MaxComponent)
     {
         return mutationResult(SystemControlMutationOutcome::InvalidRequest,
                               renderingManager_.globalLightStateVersion());
     }
 
     const uint32_t previousStateVersion = renderingManager_.globalLightStateVersion();
-    if (!renderingManager_.setGlobalBrightness(static_cast<Color::ComponentType>(brightness)))
+    if (!renderingManager_.setGlobalBrightness(static_cast<lw::Color::ComponentType>(brightness)))
     {
         return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightStateVersion(),
                               previousStateVersion);

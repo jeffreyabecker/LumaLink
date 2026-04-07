@@ -34,7 +34,7 @@ class IntensityInTimeOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
@@ -48,7 +48,7 @@ class IntensityInTimeOverlay : public BaseEffect
         const WaveformEngine::waveform_value_t progress =
             WaveformEngine::computeLevel(timingContext, makeWaveformSettings());
         const auto sampler =
-            lw::colors::palettes::TransitionSampler<Color, EffectsHelper::PixelViewSampler,
+            lw::colors::palettes::TransitionSampler<lw::Color, EffectsHelper::PixelViewSampler,
                                                     EffectsHelper::BackgroundColorSampler,
                                                     lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
                 EffectsHelper::PixelViewSampler(pixels),
@@ -109,7 +109,7 @@ class IntensityInTimeOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
         return EffectsHelper::makeDefaultSampleOptions();
     }

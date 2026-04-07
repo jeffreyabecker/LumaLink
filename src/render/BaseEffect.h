@@ -33,7 +33,8 @@ class BaseEffect
     }
     virtual void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) {}
 
-    void render(PixelView& pixels, RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext)
+    void render(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
+                const EffectRenderingContext& timingContext)
     {
         if (!initialized_)
         {
@@ -60,9 +61,9 @@ class BaseEffect
         target.initialized_ = initialized_;
     }
 
-    virtual void onBegin(PixelView&, RuntimePaletteInterface&) {}
+    virtual void onBegin(lw::PixelView<lw::Color>&, RuntimePaletteInterface&) {}
 
-    virtual void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    virtual void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                               const EffectRenderingContext& timingContext) = 0;
 
     uint32_t renderedFrames_ = 0;
@@ -75,7 +76,7 @@ class NilEffect : public BaseEffect
     [[nodiscard]] uint32_t typeCode() const override { return 0; }
 
   protected:
-    void renderEffect(PixelView&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}
+    void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}
 };
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;
 

@@ -37,7 +37,7 @@ class ColorLoopEffect : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
@@ -47,8 +47,9 @@ class ColorLoopEffect : public BaseEffect
 
         palette.update(settings_.paletteStep);
 
-        const Color solidColor = sampleSolidColor(palette, timingContext, pixels.size());
-        (void)lw::colors::palettes::writeSampleRange(lw::colors::palettes::ConstantSampler<Color>(solidColor), pixels);
+        const lw::Color solidColor = sampleSolidColor(palette, timingContext, pixels.size());
+        (void)lw::colors::palettes::writeSampleRange(lw::colors::palettes::ConstantSampler<lw::Color>(solidColor),
+                                                     pixels);
     }
 
   private:
@@ -94,15 +95,15 @@ class ColorLoopEffect : public BaseEffect
         }
     };
 
-    [[nodiscard]] Color sampleSolidColor(RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext,
-                                         const size_t pixelCount) const
+    [[nodiscard]] lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
+                                             const EffectRenderingContext& timingContext, const size_t pixelCount) const
     {
         auto options = EffectsHelper::makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
 
         const size_t phaseIndex = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate,
                                                                               settings_.phaseOffsetFraction);
-        return lw::colors::palettes::samplePaletteAt<Color>(palette.stops(), phaseIndex, options);
+        return lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
     }
 
     ColorLoopEffectParameterSettingsApplicator parameterSettingsApplicator_{};

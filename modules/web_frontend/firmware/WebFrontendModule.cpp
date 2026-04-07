@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include <lumalink/http/LumaLinkHttp.h>
+#include <LumaLinkHttp.h>
 
 namespace PicoLED
 {

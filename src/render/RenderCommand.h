@@ -23,7 +23,7 @@ enum class RenderCommandType : uint8_t
     DeleteSegment,
     SetGlobalLightState,
     SetGlobalBrightness,
-  SetSegmentEnabled,
+    SetSegmentEnabled,
     SetSegmentRenderMode,
     SetSegmentPalette,
     SetSegmentEffectStage,
@@ -125,12 +125,12 @@ class SetGlobalBrightnessRenderCommand final : public RenderCommand
   public:
     SetGlobalBrightnessRenderCommand() : RenderCommand(RenderCommandType::SetGlobalBrightness) {}
 
-    explicit SetGlobalBrightnessRenderCommand(const Color::ComponentType brightness)
+    explicit SetGlobalBrightnessRenderCommand(const lw::Color::ComponentType brightness)
         : RenderCommand(RenderCommandType::SetGlobalBrightness), brightness(brightness)
     {
     }
 
-    Color::ComponentType brightness = Color::MaxComponent;
+    lw::Color::ComponentType brightness = lw::Color::MaxComponent;
 };
 
 class SetSegmentRenderModeRenderCommand final : public RenderCommand
@@ -148,19 +148,19 @@ class SetSegmentRenderModeRenderCommand final : public RenderCommand
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
 };
 
-  class SetSegmentEnabledRenderCommand final : public RenderCommand
-  {
-    public:
+class SetSegmentEnabledRenderCommand final : public RenderCommand
+{
+  public:
     SetSegmentEnabledRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEnabled) {}
 
     SetSegmentEnabledRenderCommand(std::string segmentKey, const bool enabled)
-      : RenderCommand(RenderCommandType::SetSegmentEnabled), segmentKey(std::move(segmentKey)), enabled(enabled)
+        : RenderCommand(RenderCommandType::SetSegmentEnabled), segmentKey(std::move(segmentKey)), enabled(enabled)
     {
     }
 
     std::string segmentKey{};
     bool enabled = true;
-  };
+};
 
 class SetSegmentPaletteRenderCommand final : public RenderCommand
 {
@@ -216,14 +216,14 @@ class SetSegmentDisplayRenderCommand final : public RenderCommand
   public:
     SetSegmentDisplayRenderCommand() : RenderCommand(RenderCommandType::SetSegmentDisplay) {}
 
-    SetSegmentDisplayRenderCommand(std::string segmentKey, std::vector<Color> colors)
+    SetSegmentDisplayRenderCommand(std::string segmentKey, std::vector<lw::Color> colors)
         : RenderCommand(RenderCommandType::SetSegmentDisplay), segmentKey(std::move(segmentKey)),
           colors(std::move(colors))
     {
     }
 
     std::string segmentKey{};
-    std::vector<Color> colors{};
+    std::vector<lw::Color> colors{};
 };
 
 } // namespace PicoLED

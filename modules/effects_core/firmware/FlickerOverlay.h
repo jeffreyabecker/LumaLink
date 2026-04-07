@@ -58,7 +58,7 @@ class FlickerOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
@@ -147,7 +147,7 @@ class FlickerOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
         return EffectsHelper::makeDefaultSampleOptions();
     }
@@ -392,9 +392,10 @@ class FlickerOverlay : public BaseEffect
         return EffectsHelper::interpolateUnitU16(leftLevel, rightLevel, fraction);
     }
 
-    [[nodiscard]] static Color blendColor(const Color& foreground, const Color& background, const uint16_t progress)
+    [[nodiscard]] static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background,
+                                              const uint16_t progress)
     {
-        return Color{
+        return lw::Color{
             EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
             EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
             EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),

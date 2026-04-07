@@ -385,7 +385,7 @@ HttpRenderingMutationService::updateSegmentPalette(std::string_view segmentKey, 
 }
 
 HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentDisplay(std::string_view segmentKey,
-                                                                               std::vector<Color> colors) const
+                                                                               std::vector<lw::Color> colors) const
 {
     if (HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey) == nullptr)
     {

@@ -71,7 +71,7 @@ class OutputTypeDescriptor
 
     [[nodiscard]] virtual bool matches(JsonObjectConst config) const = 0;
 
-    virtual std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const = 0;
+    virtual std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const = 0;
 
     [[nodiscard]] virtual std::optional<MessageDispatchError> validate(JsonObjectConst config) const = 0;
 };

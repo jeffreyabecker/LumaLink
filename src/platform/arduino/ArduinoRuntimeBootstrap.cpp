@@ -11,7 +11,6 @@
 #include "App.h"
 #include "observability/BootLog.h"
 #include "platform/arduino/ArduinoBoardIndicator.h"
-#include "platform/arduino/ArduinoFileSystemAdapter.h"
 #include "platform/arduino/FreeRTOSTaskRuntime.h"
 #include "util/Time.h"
 

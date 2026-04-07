@@ -18,8 +18,6 @@
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
 
-#include <httpadv/v1/transport/ByteStream.h>
-
 using PicoLED::App;
 using PicoLED::AppDependencies;
 using PicoLED::HttpCatalogController;
@@ -109,7 +107,7 @@ class HttpNonRenderingTestFixture
 
 std::unique_ptr<HttpNonRenderingTestFixture> ActiveFixture;
 
-HttpResponse captureResponse(lumalink::http::HandlerResult result)
+HttpResponse captureResponse(lumalink::http::handlers::HandlerResult result)
 {
     TEST_ASSERT_TRUE(result.isResponse());
     TEST_ASSERT_NOT_NULL(result.get());
@@ -117,10 +115,10 @@ HttpResponse captureResponse(lumalink::http::HandlerResult result)
     HttpResponse response;
     response.statusCode = static_cast<int>(result.get()->status());
 
-    std::unique_ptr<lumalink::http::transport::IByteSource> body = result.get()->getBody();
+    std::unique_ptr<lumalink::platform::buffers::IByteSource> body = result.get()->getBody();
     if (body != nullptr)
     {
-        response.body = lumalink::http::transport::ReadAsStdString(*body);
+        response.body = lumalink::platform::buffers::ReadAsStdString(*body);
     }
 
     return response;

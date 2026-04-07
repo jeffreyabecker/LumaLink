@@ -106,7 +106,7 @@ const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments
     return runtimeSegments_;
 }
 
-bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus)
+bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<lw::Color>> bus)
 {
     if (key.empty() || bus == nullptr)
     {
@@ -162,7 +162,7 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
     return true;
 }
 
-const lw::IPixelBus<Color>* RenderPipeline::findOutputBus(const std::string_view key) const
+const lw::IPixelBus<lw::Color>* RenderPipeline::findOutputBus(const std::string_view key) const
 {
     const auto iterator = outputs_.find(std::string(key));
     if (iterator == outputs_.end())
@@ -199,7 +199,7 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view palet
         return paletteCatalogStore_->createPalette(fallbackPaletteSource);
     }
 
-    return ::lw::colors::palettes::Palette<Color>::parseDynamic(fallbackPaletteSource.c_str());
+    return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(fallbackPaletteSource.c_str());
 }
 
 Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const
@@ -330,7 +330,7 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
                                           const std::optional<SegmentDefinitionConfig>& segmentDefinition)
 {
     std::vector<std::string_view> outputKeys;
-    std::vector<PixelView> slices;
+    std::vector<lw::PixelView<lw::Color>> slices;
 
     if (segmentDefinition.has_value() && !segmentDefinition->runs.empty())
     {
@@ -352,7 +352,7 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
                 return false;
             }
 
-            PixelView& pixels = outputIterator->second.bus->pixels();
+            lw::PixelView<lw::Color>& pixels = outputIterator->second.bus->pixels();
             const uint64_t physicalEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
             if (physicalEnd > pixels.size())
             {
@@ -378,7 +378,7 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
     runtimeSegment.outputKeys = std::move(outputKeys);
     if (slices.empty())
     {
-        runtimeSegment.pixels = PixelView{};
+        runtimeSegment.pixels = lw::PixelView<lw::Color>{};
         return false;
     }
 
@@ -388,15 +388,16 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
         return true;
     }
 
-    std::vector<std::reference_wrapper<PixelView>> sliceReferences;
+    std::vector<std::reference_wrapper<lw::PixelView<lw::Color>>> sliceReferences;
     sliceReferences.reserve(slices.size());
-    for (PixelView& slice : slices)
+    for (lw::PixelView<lw::Color>& slice : slices)
     {
         sliceReferences.emplace_back(slice);
     }
 
-    runtimeSegment.pixels = PixelView::concatenate(
-        std::span<const std::reference_wrapper<PixelView>>{sliceReferences.data(), sliceReferences.size()});
+    runtimeSegment.pixels =
+        lw::PixelView<lw::Color>::concatenate(std::span<const std::reference_wrapper<lw::PixelView<lw::Color>>>{
+            sliceReferences.data(), sliceReferences.size()});
     return true;
 }
 
@@ -440,7 +441,7 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(config);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = outputFactory_.buildBus(config);
     if (bus == nullptr)
     {
         if (logger_ != nullptr)
@@ -669,15 +670,16 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
     return false;
 }
 
-void RenderPipeline::clearOutputPixels(PixelView& pixels) const
+void RenderPipeline::clearOutputPixels(lw::PixelView<lw::Color>& pixels) const
 {
     for (std::size_t index = 0; index < pixels.size(); ++index)
     {
-        pixels[index] = Color{};
+        pixels[index] = lw::Color{};
     }
 }
 
-void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colors, PixelView& pixels) const
+void RenderPipeline::copyDisplayBufferToPixels(const std::span<const lw::Color> colors,
+                                               lw::PixelView<lw::Color>& pixels) const
 {
     const std::size_t copyCount = std::min(colors.size(), static_cast<std::size_t>(pixels.size()));
     for (std::size_t index = 0; index < copyCount; ++index)
@@ -687,7 +689,7 @@ void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colo
 
     for (std::size_t index = copyCount; index < pixels.size(); ++index)
     {
-        pixels[index] = Color{};
+        pixels[index] = lw::Color{};
     }
 }
 

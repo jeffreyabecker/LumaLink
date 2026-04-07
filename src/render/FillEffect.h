@@ -33,7 +33,7 @@ class FillEffect : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         palette.update(settings_.paletteStep);
@@ -54,7 +54,8 @@ class FillEffect : public BaseEffect
     {
         EffectsHelper::rendering_rate_t scrollRate =
             EffectsHelper::rateFromCycleDurationSeconds(DefaultScrollDurationSeconds);
-        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = EffectsHelper::makeDefaultSampleOptions();
+        lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions =
+            EffectsHelper::makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };

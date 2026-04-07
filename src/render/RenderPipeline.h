@@ -45,7 +45,7 @@ class RenderPipeline
 
     struct OutputRuntimeState
     {
-        std::unique_ptr<lw::IPixelBus<Color>> bus{};
+        std::unique_ptr<lw::IPixelBus<lw::Color>> bus{};
         uint32_t busySkipCount = 0;
     };
 
@@ -70,8 +70,8 @@ class RenderPipeline
     RenderCommandQueueDrainer commandQueueDrainer_;
     RenderFrameRenderer frameRenderer_;
 
-    [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus);
-    [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
+    [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<lw::Color>> bus);
+    [[nodiscard]] const lw::IPixelBus<lw::Color>* findOutputBus(std::string_view key) const;
     [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
     [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
@@ -102,12 +102,12 @@ class RenderPipeline
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     [[nodiscard]] bool showOutputs();
-    void clearOutputPixels(PixelView& pixels) const;
+    void clearOutputPixels(lw::PixelView<lw::Color>& pixels) const;
     void notifyPostRenderCallbacks() const;
-    void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
+    void copyDisplayBufferToPixels(std::span<const lw::Color> colors, lw::PixelView<lw::Color>& pixels) const;
 
     bool globalLightEnabled_ = true;
-    Color::ComponentType globalBrightness_ = Color::MaxComponent;
+    lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;
 };
 
 } // namespace PicoLED

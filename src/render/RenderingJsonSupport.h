@@ -303,7 +303,8 @@ static constexpr const char* Segments = "segs";
     return true;
 }
 
-[[nodiscard]] inline bool decodeDisplayColors(std::string_view encoded, std::vector<Color>& colors, std::string& error)
+[[nodiscard]] inline bool decodeDisplayColors(std::string_view encoded, std::vector<lw::Color>& colors,
+                                              std::string& error)
 {
     std::string componentOrder;
     uint8_t componentBitDepth = 0;
@@ -339,7 +340,7 @@ static constexpr const char* Segments = "segs";
     size_t byteIndex = 0;
     while (byteIndex < bytes.size())
     {
-        Color color{};
+        lw::Color color{};
         for (const char component : componentOrder)
         {
             const char storageComponent = displayColorStorageComponent(component);
@@ -362,7 +363,7 @@ static constexpr const char* Segments = "segs";
                 byteIndex += 2U;
             }
 
-            color[storageComponent] = static_cast<Color::ComponentType>(value);
+            color[storageComponent] = static_cast<lw::Color::ComponentType>(value);
         }
 
         colors.push_back(color);

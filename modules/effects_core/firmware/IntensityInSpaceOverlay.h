@@ -35,7 +35,7 @@ class IntensityInSpaceOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
@@ -47,7 +47,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
         const auto options = makeSamplingOptions();
         const auto sampler =
-            lw::colors::palettes::TransitionSampler<Color, EffectsHelper::PixelViewSampler,
+            lw::colors::palettes::TransitionSampler<lw::Color, EffectsHelper::PixelViewSampler,
                                                     EffectsHelper::BackgroundColorSampler, ProgressSampler, uint16_t>(
                 EffectsHelper::PixelViewSampler(pixels),
                 EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
@@ -142,7 +142,7 @@ class IntensityInSpaceOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
         return EffectsHelper::makeDefaultSampleOptions();
     }

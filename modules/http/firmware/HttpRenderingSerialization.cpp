@@ -65,12 +65,12 @@ void writeEffectStage(JsonObject json, const ConfiguredRenderEffectStage& stage)
 
 } // namespace
 
-lumalink::http::HandlerResult jsonResponse(lumalink::http::HttpStatus status, JsonDocument&& body)
+lumalink::http::handlers::HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body)
 {
-    return lumalink::http::HandlerResult::responseResult(lumalink::http::JsonResponse::create(status, body));
+    return lumalink::http::handlers::HandlerResult::responseResult(lumalink::http::response::JsonResponse::create(status, body));
 }
 
-lumalink::http::HandlerResult problemResponse(lumalink::http::HttpStatus status, std::string code,
+lumalink::http::handlers::HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,
                                                   std::string message)
 {
     JsonDocument response;
@@ -80,8 +80,8 @@ lumalink::http::HandlerResult problemResponse(lumalink::http::HttpStatus status,
     return jsonResponse(status, std::move(response));
 }
 
-lumalink::http::HandlerResult mutationResponse(std::string_view outcome, uint32_t stateVersion,
-                                                   std::optional<uint32_t> previousStateVersion)
+lumalink::http::handlers::HandlerResult mutationResponse(std::string_view outcome, uint32_t stateVersion,
+                                                         std::optional<uint32_t> previousStateVersion)
 {
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
@@ -93,7 +93,7 @@ lumalink::http::HandlerResult mutationResponse(std::string_view outcome, uint32_
         root["previousStateVersion"] = *previousStateVersion;
     }
 
-    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
 uint32_t effectiveStateVersion(const RenderingManager& renderingManager)
@@ -274,7 +274,7 @@ bool parseSegmentDefinitionRequest(const JsonDocument& body, SegmentDefinitionCo
     return true;
 }
 
-bool parseDisplayColorsRequest(const JsonDocument& body, std::vector<Color>& colors, std::string& error)
+bool parseDisplayColorsRequest(const JsonDocument& body, std::vector<lw::Color>& colors, std::string& error)
 {
     const std::string encodedColors = body["colors"] | "";
     if (encodedColors.empty())

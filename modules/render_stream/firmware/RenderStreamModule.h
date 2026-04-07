@@ -8,7 +8,7 @@
 #include "ColorTypes.h"
 #include "kernel/Tasks.h"
 #include "module/Module.h"
-#include <lumalink/http/LumaLinkHttp.h>
+#include <LumaLinkHttp.h>
 
 namespace PicoLED
 {

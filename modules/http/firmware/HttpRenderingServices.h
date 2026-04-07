@@ -100,7 +100,7 @@ class HttpRenderingMutationService
     updateSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                          std::vector<RenderPaletteParameterDto> paletteParameters) const;
     [[nodiscard]] HttpRenderingMutationResult updateSegmentDisplay(std::string_view segmentKey,
-                                                                   std::vector<Color> colors) const;
+                                     std::vector<lw::Color> colors) const;
     [[nodiscard]] HttpRenderingMutationResult
     replaceSegmentEffectStages(std::string_view segmentKey,
                                std::vector<ConfiguredRenderEffectStage> effectStages) const;

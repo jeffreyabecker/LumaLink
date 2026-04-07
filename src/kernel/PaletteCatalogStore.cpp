@@ -76,7 +76,7 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
 
 [[nodiscard]] RuntimePaletteHandle buildStopPalette(const std::string_view stops)
 {
-    return ::lw::colors::palettes::Palette<Color>::parseDynamic(std::string(stops).c_str());
+    return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(std::string(stops).c_str());
 }
 
 [[nodiscard]] RuntimePaletteHandle buildDefaultPalette()
@@ -88,7 +88,7 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
 {
     return []() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<lw::Color>>();
         return palette;
     };
 }
@@ -97,7 +97,7 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
 {
     return []() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<lw::Color>>();
         return palette;
     };
 }
@@ -106,7 +106,7 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
 {
     return []() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<lw::Color>>();
         return palette;
     };
 }
@@ -115,7 +115,7 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
 {
     return []() -> RuntimePaletteHandle
     {
-        auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
+        auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<lw::Color>>();
         return palette;
     };
 }
@@ -374,9 +374,9 @@ std::span<const std::string> PaletteCatalogStore::homepagePaletteIds() const
 
 RuntimePaletteHandle PaletteCatalogStore::createRegisteredPalette(const std::string_view paletteId) const
 {
-    const auto iterator = std::find_if(registeredPalettes_.begin(), registeredPalettes_.end(),
-                                       [paletteId](const RegisteredPaletteRecord& record)
-                                       { return record.entry.id == paletteId; });
+    const auto iterator =
+        std::find_if(registeredPalettes_.begin(), registeredPalettes_.end(),
+                     [paletteId](const RegisteredPaletteRecord& record) { return record.entry.id == paletteId; });
     if (iterator == registeredPalettes_.end() || !iterator->factory)
     {
         return nullptr;

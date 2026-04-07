@@ -873,7 +873,7 @@ bool RenderingManager::setGlobalLightEnabled(const bool enabled)
     return true;
 }
 
-bool RenderingManager::setGlobalBrightness(const Color::ComponentType brightness)
+bool RenderingManager::setGlobalBrightness(const lw::Color::ComponentType brightness)
 {
     if (!initialized_)
     {
@@ -1206,7 +1206,7 @@ bool RenderingManager::removeSegmentEffectStage(std::string_view segmentKey, con
     return true;
 }
 
-bool RenderingManager::setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors)
+bool RenderingManager::setSegmentDisplay(std::string_view segmentKey, std::vector<lw::Color> colors)
 {
     if (!initialized_ || renderCommandQueue_ == nullptr)
     {

@@ -11,8 +11,9 @@ namespace PicoLED::Render::EffectsHelper
 class BackgroundColorSampler
 {
   public:
-    BackgroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette, const BackgroundMode backgroundMode,
-                           lw::colors::palettes::PaletteSampleOptions<Color> options,
+    BackgroundColorSampler(const lw::colors::palettes::IPalette<lw::Color>& palette,
+                           const BackgroundMode backgroundMode,
+                           lw::colors::palettes::PaletteSampleOptions<lw::Color> options,
                            const size_t paletteFillOffset = 0)
         : palette_(palette), backgroundMode_(backgroundMode), backgroundColor_{}, options_(options),
           paletteFillOffset_(paletteFillOffset)
@@ -23,7 +24,7 @@ class BackgroundColorSampler
         }
     }
 
-    [[nodiscard]] Color operator()(const size_t paletteIndex) const
+    [[nodiscard]] lw::Color operator()(const size_t paletteIndex) const
     {
         if (backgroundMode_ == BackgroundMode::Black)
         {
@@ -49,12 +50,12 @@ class BackgroundColorSampler
     }
 
   private:
-    [[nodiscard]] Color computeFixedBackgroundColor() const
+    [[nodiscard]] lw::Color computeFixedBackgroundColor() const
     {
         switch (backgroundMode_)
         {
             case BackgroundMode::White:
-                return Color{Color::MaxComponent, Color::MaxComponent, Color::MaxComponent, 0, 0};
+                return lw::Color{lw::Color::MaxComponent, lw::Color::MaxComponent, lw::Color::MaxComponent, 0, 0};
 
             case BackgroundMode::Brightest:
                 return computeExtremeStopColor(true);
@@ -82,13 +83,13 @@ class BackgroundColorSampler
         }
     }
 
-    [[nodiscard]] Color sampleFillColor(const size_t paletteIndex) const
+    [[nodiscard]] lw::Color sampleFillColor(const size_t paletteIndex) const
     {
-        return lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), paletteFillOffset_ + paletteIndex,
-                                                            options_);
+        return lw::colors::palettes::samplePaletteAt<lw::Color>(palette_.stops(), paletteFillOffset_ + paletteIndex,
+                                                                options_);
     }
 
-    [[nodiscard]] Color computeExtremeStopColor(const bool preferBrightest) const
+    [[nodiscard]] lw::Color computeExtremeStopColor(const bool preferBrightest) const
     {
         const auto stops = palette_.stops();
         if (stops.empty())
@@ -96,7 +97,7 @@ class BackgroundColorSampler
             return {};
         }
 
-        Color selected = stops.front().color;
+        lw::Color selected = stops.front().color;
         for (const auto& stop : stops)
         {
             if (preferBrightest)
@@ -115,7 +116,7 @@ class BackgroundColorSampler
         return selected;
     }
 
-    [[nodiscard]] Color computeAverageStopColor() const
+    [[nodiscard]] lw::Color computeAverageStopColor() const
     {
         const auto stops = palette_.stops();
         if (stops.empty())
@@ -139,25 +140,26 @@ class BackgroundColorSampler
         }
 
         const uint64_t count = static_cast<uint64_t>(stops.size());
-        return Color{static_cast<Color::ComponentType>(red / count), static_cast<Color::ComponentType>(green / count),
-                     static_cast<Color::ComponentType>(blue / count),
-                     static_cast<Color::ComponentType>(coolWhite / count),
-                     static_cast<Color::ComponentType>(warmWhite / count)};
+        return lw::Color{static_cast<lw::Color::ComponentType>(red / count),
+                         static_cast<lw::Color::ComponentType>(green / count),
+                         static_cast<lw::Color::ComponentType>(blue / count),
+                         static_cast<lw::Color::ComponentType>(coolWhite / count),
+                         static_cast<lw::Color::ComponentType>(warmWhite / count)};
     }
 
-    [[nodiscard]] static Color invertColor(const Color& color)
+    [[nodiscard]] static lw::Color invertColor(const lw::Color& color)
     {
-        return Color{static_cast<Color::ComponentType>(Color::MaxComponent - color['R']),
-                     static_cast<Color::ComponentType>(Color::MaxComponent - color['G']),
-                     static_cast<Color::ComponentType>(Color::MaxComponent - color['B']),
-                     static_cast<Color::ComponentType>(Color::MaxComponent - color['C']),
-                     static_cast<Color::ComponentType>(Color::MaxComponent - color['W'])};
+        return lw::Color{static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['R']),
+                         static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['G']),
+                         static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['B']),
+                         static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['C']),
+                         static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['W'])};
     }
 
-    const lw::colors::palettes::IPalette<Color>& palette_;
+    const lw::colors::palettes::IPalette<lw::Color>& palette_;
     BackgroundMode backgroundMode_ = BackgroundMode::Black;
-    Color backgroundColor_{};
-    lw::colors::palettes::PaletteSampleOptions<Color> options_{};
+    lw::Color backgroundColor_{};
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> options_{};
     size_t paletteFillOffset_ = 0;
 };
 } // namespace PicoLED::Render::EffectsHelper

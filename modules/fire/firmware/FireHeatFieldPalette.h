@@ -16,17 +16,17 @@
 namespace PicoLED::Fire
 {
 
-class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
+class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
 {
   public:
-    using SettingsEntry = typename ::lw::colors::palettes::IPalette<Color>::SettingsEntry;
-    using SettingsView = typename ::lw::colors::palettes::IPalette<Color>::SettingsView;
-    using StopsView = typename ::lw::colors::palettes::IPalette<Color>::StopsView;
+        using SettingsEntry = typename ::lw::colors::palettes::IPalette<lw::Color>::SettingsEntry;
+        using SettingsView = typename ::lw::colors::palettes::IPalette<lw::Color>::SettingsView;
+        using StopsView = typename ::lw::colors::palettes::IPalette<lw::Color>::StopsView;
 
     static constexpr uint32_t TypeCode = 0x4643504Cu;
     static constexpr std::size_t DefaultPaletteResolution = 64U;
 
-    FireHeatFieldPalette() : ::lw::colors::palettes::IPalette<Color>(TypeCode) { rebuild(); }
+    FireHeatFieldPalette() : ::lw::colors::palettes::IPalette<lw::Color>(TypeCode) { rebuild(); }
 
     [[nodiscard]] StopsView stops() const override { return StopsView(stops_.data(), stops_.size()); }
 
@@ -102,7 +102,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
         }
     }
 
-    void syncTo(::lw::colors::palettes::IPalette<Color>* that) override
+    void syncTo(::lw::colors::palettes::IPalette<lw::Color>* that) override
     {
         if (that == nullptr || that->typeCode() != TypeCode)
         {
@@ -351,8 +351,8 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
         return heatProfile;
     }
 
-    [[nodiscard]] Color makeColorFromHeat(const uint8_t heat, const uint8_t hotspotThreshold,
-                                          const std::size_t stopIndex) const
+    [[nodiscard]] lw::Color makeColorFromHeat(const uint8_t heat, const uint8_t hotspotThreshold,
+                                              const std::size_t stopIndex) const
     {
         uint8_t red = 0U;
         uint8_t green = 0U;
@@ -381,11 +381,11 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
             blue = static_cast<uint8_t>(std::min<uint16_t>(255U, (warmWhite / 5U) + ((chromaSeed >> 16U) & 0x0FU)));
         }
 
-        Color visibleColor{};
-        visibleColor['R'] = static_cast<Color::ComponentType>(red * 257U);
-        visibleColor['G'] = static_cast<Color::ComponentType>(green * 257U);
-        visibleColor['B'] = static_cast<Color::ComponentType>(blue * 257U);
-        visibleColor['W'] = static_cast<Color::ComponentType>(warmWhite * 257U);
+        lw::Color visibleColor{};
+        visibleColor['R'] = static_cast<lw::Color::ComponentType>(red * 257U);
+        visibleColor['G'] = static_cast<lw::Color::ComponentType>(green * 257U);
+        visibleColor['B'] = static_cast<lw::Color::ComponentType>(blue * 257U);
+        visibleColor['W'] = static_cast<lw::Color::ComponentType>(warmWhite * 257U);
         return writeEncodedHotspot(visibleColor, encodeHotspotLevelFromHeat(heat, hotspotThreshold));
     }
 
@@ -403,7 +403,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
                           (static_cast<uint64_t>(index) * static_cast<uint64_t>(PicoLED::PaletteDomainMaxIndex)) /
                           static_cast<uint64_t>(stops_.size() - 1U));
             const uint8_t heat = heatProfile[index];
-            stops_[index] = ::lw::colors::palettes::PaletteStop<Color>{
+            stops_[index] = ::lw::colors::palettes::PaletteStop<lw::Color>{
                 stopIndex,
                 makeColorFromHeat(heat, settings_.hotspotThreshold, index),
             };
@@ -412,7 +412,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
 
     Settings settings_{};
     uint8_t phaseOffset_ = 0U;
-    std::vector<::lw::colors::palettes::PaletteStop<Color>> stops_{};
+    std::vector<::lw::colors::palettes::PaletteStop<lw::Color>> stops_{};
 };
 
 } // namespace PicoLED::Fire

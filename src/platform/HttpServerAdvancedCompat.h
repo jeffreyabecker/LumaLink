@@ -4,7 +4,7 @@
 // Exposes the HttpServerAdvanced and httpadv::v1 namespace aliases over canonical lumalink::http types.
 // Replace usages with lumalink::http::* types directly and remove this header when migration is complete.
 
-#include <lumalink/http/LumaLinkHttp.h>
+#include <LumaLinkHttp.h>
 
 // Transition namespace: lumalink::http::* maps to lumalink::http types
 namespace HttpServerAdvanced

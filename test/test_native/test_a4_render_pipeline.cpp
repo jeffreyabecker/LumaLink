@@ -41,7 +41,6 @@ using PicoLED::OutputFactory;
 using PicoLED::OutputsConfig;
 using PicoLED::OutputsModule;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::PixelView;
 using PicoLED::RenderCommandBatch;
 using PicoLED::RenderCommandType;
 using PicoLED::RenderingManager;
@@ -202,7 +201,7 @@ class CountingEffect : public BaseEffect
     uint32_t lastTickDelta = 0;
 
   protected:
-    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, PicoLED::RuntimePaletteInterface&,
                       const PicoLED::Render::EffectRenderingContext& timingContext) override
     {
         ++renderCount;
@@ -244,9 +243,9 @@ class LifecycleTrackingEffect : public BaseEffect
     mutable uint32_t lastReturnedScheduleHintTicks = 0;
 
   protected:
-    void onBegin(PixelView&, PicoLED::RuntimePaletteInterface&) override { ++beginCalls; }
+    void onBegin(lw::PixelView<lw::Color>&, PicoLED::RuntimePaletteInterface&) override { ++beginCalls; }
 
-    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, PicoLED::RuntimePaletteInterface&,
                       const PicoLED::Render::EffectRenderingContext& timingContext) override
     {
         ++renderCalls;
@@ -283,7 +282,7 @@ class SolidColorEffect : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+    void renderEffect(lw::PixelView<lw::Color>& pixels, PicoLED::RuntimePaletteInterface&,
                       const PicoLED::Render::EffectRenderingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
@@ -1928,12 +1927,12 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
     // Off mode: pixels cleared on first call, nextEligibleFrameIndex stays 0
     {
         std::vector<lw::Color> storage(3, lw::Color{500, 0, 0, 0, 0});
-        std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+        std::array<lw::PixelView<lw::Color>::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
         RenderSegmentState segment;
         segment.segmentKey = "test";
         segment.renderMode = SegmentRenderMode::Off;
-        segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+        segment.pixels = lw::PixelView<lw::Color>(std::span<lw::PixelView<lw::Color>::ChunkType>(chunks.data(), 1));
 
         const auto result = segment.renderDueFrame(50);
         TEST_ASSERT_FALSE(result.rendered);
@@ -1952,13 +1951,13 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
     // Missing palette: nextEligibleFrameIndex = tickIndex + 1 (one tick retry)
     {
         std::vector<lw::Color> storage(3);
-        std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+        std::array<lw::PixelView<lw::Color>::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
         RenderSegmentState segment;
         segment.segmentKey = "test";
         segment.renderMode = SegmentRenderMode::Effect;
         segment.effectStages.push_back(std::make_unique<CountingEffect>(10));
-        segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+        segment.pixels = lw::PixelView<lw::Color>(std::span<lw::PixelView<lw::Color>::ChunkType>(chunks.data(), 1));
         // palette intentionally empty
 
         const auto result = segment.renderDueFrame(70);
@@ -1969,12 +1968,12 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
     // External mode: no render, nextEligibleFrameIndex stays 0
     {
         std::vector<lw::Color> storage(3);
-        std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+        std::array<lw::PixelView<lw::Color>::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
         RenderSegmentState segment;
         segment.segmentKey = "test";
         segment.renderMode = SegmentRenderMode::External;
-        segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+        segment.pixels = lw::PixelView<lw::Color>(std::span<lw::PixelView<lw::Color>::ChunkType>(chunks.data(), 1));
 
         const auto result = segment.renderDueFrame(80);
         TEST_ASSERT_FALSE(result.rendered);
@@ -1993,7 +1992,7 @@ void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
     TEST_ASSERT_TRUE(paletteManager.begin());
 
     std::vector<lw::Color> storage(2);
-    std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+    std::array<lw::PixelView<lw::Color>::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
     auto stageAEffect = std::make_unique<LifecycleTrackingEffect>(1U);
     auto stageBEffect = std::make_unique<LifecycleTrackingEffect>(4U);
@@ -2006,7 +2005,7 @@ void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
     segment.palette = buildResolvedPalette(paletteManager, "fallback");
     segment.effectStages.push_back(std::move(stageAEffect));
     segment.effectStages.push_back(std::move(stageBEffect));
-    segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+    segment.pixels = lw::PixelView<lw::Color>(std::span<lw::PixelView<lw::Color>::ChunkType>(chunks.data(), 1));
 
     // Both stages receive the same render sequence, tick index, and tick delta.
     const auto result = segment.renderDueFrame(0);
