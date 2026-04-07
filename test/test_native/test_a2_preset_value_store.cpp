@@ -25,7 +25,9 @@ static void localTearDown()
 void test_preset_value_store_roundtrips_hierarchical_json_payloads()
 {
     HostFsFixture fixture;
-    PresetValueStore store(fixture.filesystem());
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    PresetValueStore store(configurationManager);
 
     TEST_ASSERT_TRUE(store.begin());
     TEST_ASSERT_TRUE(store.setValue("rooms/living/movie-night", R"json({"scene":"movie-night","brightness":24})json"));
@@ -51,7 +53,9 @@ void test_preset_value_store_roundtrips_hierarchical_json_payloads()
 void test_preset_value_store_rejects_invalid_keys()
 {
     HostFsFixture fixture;
-    PresetValueStore store(fixture.filesystem());
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    PresetValueStore store(configurationManager);
 
     TEST_ASSERT_TRUE(store.begin());
     TEST_ASSERT_FALSE(store.setValue("rooms//movie-night", R"json({})json"));
@@ -62,7 +66,9 @@ void test_preset_value_store_rejects_invalid_keys()
 void test_preset_value_store_remove_keeps_missing_delete_idempotent()
 {
     HostFsFixture fixture;
-    PresetValueStore store(fixture.filesystem());
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    PresetValueStore store(configurationManager);
 
     TEST_ASSERT_TRUE(store.begin());
     TEST_ASSERT_TRUE(store.setValue("lab/workbench-test", R"json({"mode":"test"})json"));

@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include <LumaLinkPlatform.h>
+#include "kernel/ConfigurationManager.h"
 
 #ifndef LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH
 #define LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH 200
@@ -30,7 +30,7 @@ class PresetValueStore
     static constexpr std::size_t MaxKeyLength = LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH;
     static constexpr std::size_t MaxValueBytes = LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES;
 
-    explicit PresetValueStore(lumalink::platform::filesystem::IFileSystem& filesystem);
+    explicit PresetValueStore(ConfigurationManager& configManager);
 
     bool begin();
     [[nodiscard]] bool ready() const;
@@ -46,14 +46,10 @@ class PresetValueStore
     static constexpr std::string_view StoreRoot = LUMALINK_PRESET_VALUE_STORE_ROOT;
 
     [[nodiscard]] static bool isAllowedSegmentCharacter(char character);
-    [[nodiscard]] static std::string normalizePath(std::string_view path);
-    [[nodiscard]] static std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath);
     [[nodiscard]] static std::string documentPathFor(std::string_view key);
     [[nodiscard]] static std::string documentPathFor(std::string_view rootPath, std::string_view key);
-    [[nodiscard]] bool ensureStoreDirectory() const;
-    [[nodiscard]] bool ensureParentDirectory(std::string_view filePath) const;
 
-    lumalink::platform::filesystem::IFileSystem& filesystem_;
+    ConfigurationManager* configManager_ = nullptr;
     bool initialized_ = false;
     uint32_t stateVersion_ = 0;
 };

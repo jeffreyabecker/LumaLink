@@ -5,22 +5,9 @@
 #include <string_view>
 #include <vector>
 
-#include <LumaLinkPlatform.h>
-
 namespace lumalink
 {
-
-namespace
-{
-
-[[nodiscard]] bool isPathSeparator(const char value)
-{
-    return value == '/' || value == '\\';
-}
-
-} // namespace
-
-PresetValueStore::PresetValueStore(lumalink::platform::filesystem::IFileSystem& filesystem) : filesystem_(filesystem)
+PresetValueStore::PresetValueStore(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
 
@@ -31,7 +18,7 @@ bool PresetValueStore::begin()
         return true;
     }
 
-    if (!ensureStoreDirectory())
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -58,41 +45,17 @@ std::vector<std::string> PresetValueStore::keys(const std::string_view startsWit
     }
 
     std::vector<std::string> storedKeys;
-    const std::string storePath = documentPathFor(StoreRoot, {});
-    if (!filesystem_.exists(storePath.c_str()))
+    if (configManager_ == nullptr)
     {
         return storedKeys;
     }
 
-    const bool listed = filesystem_.list(
-        storePath,
-        [&storedKeys, &storePath, startsWith](const lumalink::platform::filesystem::DirectoryEntry& entry)
-        {
-            const std::string relativePath = relativeListedPath(storePath, entry.path);
-            if (entry.isDirectory || relativePath.empty())
-            {
-                return true;
-            }
+    storedKeys = configManager_->listDocuments(StoreRoot);
 
-            if (!startsWith.empty() && !std::string_view(relativePath).starts_with(startsWith))
-            {
-                return true;
-            }
-
-            storedKeys.push_back(relativePath);
-            return true;
-        },
-        true);
-
-    if (!listed)
-    {
-        return {};
-    }
-
-    std::sort(storedKeys.begin(), storedKeys.end());
     for (auto iterator = storedKeys.begin(); iterator != storedKeys.end();)
     {
-        if (!getValue(*iterator).has_value())
+        if ((!startsWith.empty() && !std::string_view(*iterator).starts_with(startsWith)) ||
+            !getValue(*iterator).has_value())
         {
             iterator = storedKeys.erase(iterator);
             continue;
@@ -111,34 +74,18 @@ std::optional<std::string> PresetValueStore::getValue(std::string_view key) cons
         return std::nullopt;
     }
 
-    const std::string documentPath = documentPathFor(key);
-    if (!filesystem_.exists(documentPath.c_str()))
+    if (configManager_ == nullptr)
     {
         return std::nullopt;
     }
 
-    lumalink::platform::filesystem::FileHandle file =
-        filesystem_.open(documentPath, lumalink::platform::filesystem::FileOpenMode::Read);
-    if (!file || file->isDirectory())
+    ConfigDocument document = configManager_->readDocument(documentPathFor(key));
+    if (!document.exists)
     {
         return std::nullopt;
     }
 
-    std::vector<uint8_t> content;
-    const std::optional<std::size_t> fileSize = file->size();
-    if (fileSize.has_value())
-    {
-        content.resize(*fileSize);
-        if (*fileSize > 0U)
-        {
-            const std::size_t bytesRead = file->readBytes(content.data(), content.size());
-            content.resize(bytesRead);
-        }
-    }
-
-    file->close();
-
-    return std::string(content.begin(), content.end());
+    return std::string(document.content.begin(), document.content.end());
 }
 
 bool PresetValueStore::setValue(std::string_view key, std::string_view value)
@@ -148,43 +95,14 @@ bool PresetValueStore::setValue(std::string_view key, std::string_view value)
         return false;
     }
 
+    if (configManager_ == nullptr)
+    {
+        return false;
+    }
+
     const std::vector<uint8_t> content(value.begin(), value.end());
-    const std::string finalPath = documentPathFor(key);
-    if (!ensureParentDirectory(finalPath))
+    if (!configManager_->writeDocument(documentPathFor(key), content))
     {
-        return false;
-    }
-
-    const std::string tempPath = finalPath + ".tmp";
-    lumalink::platform::filesystem::FileHandle tempFile =
-        filesystem_.open(tempPath, lumalink::platform::filesystem::FileOpenMode::Write);
-    if (!tempFile || tempFile->isDirectory())
-    {
-        return false;
-    }
-
-    const std::size_t bytesWritten =
-        content.empty() ? 0U : tempFile->write(lumalink::span<const uint8_t>(content.data(), content.size()));
-    const bool writeSucceeded = content.empty() || bytesWritten == content.size();
-
-    tempFile->flush();
-    tempFile->close();
-
-    if (!writeSucceeded)
-    {
-        (void)filesystem_.remove(tempPath.c_str());
-        return false;
-    }
-
-    if (filesystem_.exists(finalPath.c_str()) && !filesystem_.remove(finalPath.c_str()))
-    {
-        (void)filesystem_.remove(tempPath.c_str());
-        return false;
-    }
-
-    if (!filesystem_.rename(tempPath.c_str(), finalPath.c_str()))
-    {
-        (void)filesystem_.remove(tempPath.c_str());
         return false;
     }
 
@@ -199,9 +117,13 @@ bool PresetValueStore::removeValue(std::string_view key)
         return false;
     }
 
-    const std::string path = documentPathFor(key);
-    const bool existed = filesystem_.exists(path.c_str());
-    if (existed && !filesystem_.remove(path.c_str()))
+    if (configManager_ == nullptr)
+    {
+        return false;
+    }
+
+    const bool existed = getValue(key).has_value();
+    if (existed && !configManager_->removeDocument(documentPathFor(key)))
     {
         return false;
     }
@@ -273,60 +195,6 @@ bool PresetValueStore::isAllowedSegmentCharacter(const char character)
            (character >= '0' && character <= '9') || character == '.' || character == '_' || character == '-';
 }
 
-std::string PresetValueStore::normalizePath(std::string_view path)
-{
-    std::string normalized(path.begin(), path.end());
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    return normalized;
-}
-
-std::string PresetValueStore::relativeListedPath(std::string_view rootPath, std::string_view entryPath)
-{
-    std::string normalizedRoot = normalizePath(rootPath);
-    while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
-    {
-        normalizedRoot.pop_back();
-    }
-
-    std::string normalizedEntry = normalizePath(entryPath);
-    if (!normalizedRoot.empty())
-    {
-        std::size_t rootIndex = std::string::npos;
-        std::size_t searchIndex = 0;
-        while (true)
-        {
-            const std::size_t candidateIndex = normalizedEntry.find(normalizedRoot, searchIndex);
-            if (candidateIndex == std::string::npos)
-            {
-                break;
-            }
-
-            const std::size_t candidateEnd = candidateIndex + normalizedRoot.size();
-            const bool beforeBoundary = candidateIndex == 0 || normalizedEntry[candidateIndex - 1] == '/';
-            const bool afterBoundary = candidateEnd == normalizedEntry.size() || normalizedEntry[candidateEnd] == '/';
-            if (beforeBoundary && afterBoundary)
-            {
-                rootIndex = candidateIndex;
-                break;
-            }
-
-            searchIndex = candidateIndex + 1;
-        }
-
-        if (rootIndex != std::string::npos)
-        {
-            normalizedEntry.erase(0, rootIndex + normalizedRoot.size());
-        }
-
-        while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
-        {
-            normalizedEntry.erase(normalizedEntry.begin());
-        }
-    }
-
-    return normalizedEntry;
-}
-
 std::string PresetValueStore::documentPathFor(std::string_view key)
 {
     return documentPathFor(StoreRoot, key);
@@ -342,7 +210,7 @@ std::string PresetValueStore::documentPathFor(std::string_view rootPath, std::st
 
     if (!key.empty())
     {
-        if (!documentKey.empty() && !isPathSeparator(documentKey.back()))
+        if (!documentKey.empty() && documentKey.back() != '/')
         {
             documentKey += '/';
         }
@@ -351,82 +219,6 @@ std::string PresetValueStore::documentPathFor(std::string_view rootPath, std::st
     }
 
     return documentKey;
-}
-bool PresetValueStore::ensureStoreDirectory() const
-{
-    const std::string storePath = documentPathFor(StoreRoot, {});
-    if (storePath.empty() || filesystem_.exists(storePath.c_str()))
-    {
-        return true;
-    }
-
-    return filesystem_.mkdir(storePath.c_str()) || filesystem_.exists(storePath.c_str());
-}
-
-bool PresetValueStore::ensureParentDirectory(std::string_view filePath) const
-{
-    const std::string::size_type separatorIndex = filePath.find_last_of("/\\");
-    if (separatorIndex == std::string::npos)
-    {
-        return true;
-    }
-
-    const std::string parentDirectory(filePath.substr(0, separatorIndex));
-    if (parentDirectory.empty() || filesystem_.exists(parentDirectory.c_str()))
-    {
-        return true;
-    }
-
-    std::string currentPath;
-    std::size_t index = 0;
-
-    if (parentDirectory.size() >= 2 && parentDirectory[1] == ':')
-    {
-        currentPath = parentDirectory.substr(0, 2);
-        index = 2;
-        if (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
-        {
-            currentPath.push_back(parentDirectory[index]);
-            index += 1;
-        }
-    }
-    else if (!parentDirectory.empty() && isPathSeparator(parentDirectory.front()))
-    {
-        currentPath.push_back(parentDirectory.front());
-        index = 1;
-    }
-
-    while (index < parentDirectory.size())
-    {
-        while (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
-        {
-            if (!currentPath.empty() && !isPathSeparator(currentPath.back()))
-            {
-                currentPath.push_back(parentDirectory[index]);
-            }
-
-            index += 1;
-        }
-
-        const std::size_t segmentStart = index;
-        while (index < parentDirectory.size() && !isPathSeparator(parentDirectory[index]))
-        {
-            index += 1;
-        }
-
-        if (segmentStart == index)
-        {
-            continue;
-        }
-
-        currentPath.append(parentDirectory, segmentStart, index - segmentStart);
-        if (!filesystem_.exists(currentPath.c_str()) && !filesystem_.mkdir(currentPath.c_str()))
-        {
-            return false;
-        }
-    }
-
-    return true;
 }
 
 } // namespace lumalink
