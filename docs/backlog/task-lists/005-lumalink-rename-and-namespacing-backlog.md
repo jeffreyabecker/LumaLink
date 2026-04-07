@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phases 1 and 2 complete in docs. Phase 3 code migration is next.
+Current status: Phases 1 and 2 are complete. Phase 3 is now in progress: repo-owned platform alias wrappers have been removed, filesystem plus transport and HTTP wiring now use canonical `lumalink::platform` and `lumalink::http` symbols directly, and the remaining Phase 3 work is the broader root-namespace rename, build-surface rename, test and support namespace migration, and direct `lw::*` cleanup.
 
 ## Source Documents
 
@@ -138,12 +138,18 @@ Phase 2 documentation outcome:
 
 Phase exit gate: do not leave this phase until code and tests compile against the canonical namespaces and dependency umbrellas only, filesystem-dependent tests use `lumalink::platform::memory::MemoryFileSystem`, project-owned aliases to LumaWave symbols are removed in favor of direct `lw::*` usage, and no compatibility layers, aliases, shims, wrapper seams, forwarding headers, or direct internal dependency includes remain.
 
+Current Phase 3 delta:
+
+- completed: project-owned alias wrappers for `IByteStream`, `IFileSystem`, `ITransportFactory`, and `IHttpServer` were removed in favor of direct canonical dependency usage
+- completed: repo-owned filesystem, transport, and HTTP wiring now use `LumaLinkPlatform.h`, `LumaLinkHttp.h`, and direct `lumalink::*` symbols rather than wrapper alias headers
+- remaining: root namespace rename from `PicoLED` to `LumaLink`, build and config header or macro renames, test and support namespace migration, filesystem-test fixture migration to `lumalink::platform::memory::MemoryFileSystem`, and removal of remaining project-owned LumaWave symbol aliases
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAME-09 | todo | Rename the root C++ namespace directly to the canonical target from Phase 1 | NAME-02, NAME-07 | Core firmware code builds cleanly against the chosen canonical root namespace with no temporary alias namespace, bridge header, or shimmed symbol surface |
 | NAME-10 | todo | Normalize folder-owned child namespaces, remove project-owned LumaWave symbol aliases, and reduce ad hoc helper namespace drift | NAME-03, NAME-09 | Namespace shapes across `src/`, `modules/`, and `test/` follow one documented ownership model rather than a mix of historical local patterns, project-owned aliases to LumaWave symbols are removed in favor of direct `lw::*` usage, and no legacy namespace aliases remain |
 | NAME-11 | todo | Migrate test and support code to the canonical namespace family and move fs-dependent test fixtures to `lumalink::platform::memory::MemoryFileSystem` | NAME-09, NAME-10 | Test fixtures, helpers, and suites compile against the new namespace strategy, filesystem-dependent tests use `lumalink::platform::memory::MemoryFileSystem` via `LumaLinkPlatform.h`, and no separate parallel naming model or compatibility alias remains |
-| NAME-12 | todo | Rename core build and config headers, constants, dependency includes, and references such as `PicoLedBuild.h`, `PicoLedConfig.h`, `LUMALINK_*`, `lumalink::http`, `lumalink::platform`, and project-owned LumaWave symbol aliases | NAME-01, NAME-07, NAME-09 | The build surface reflects the chosen naming strategy and dependency cutover directly, uses `LumaLinkHttp.h` and `LumaLinkPlatform.h` instead of dependency-internal headers, removes project-owned aliases for LumaWave symbols in favor of direct `lw::*` usage, and leaves no forwarding defines, compatibility include wrappers, alias headers, or bridge constants |
+| NAME-12 | doing | Rename core build and config headers, constants, dependency includes, and references such as `PicoLedBuild.h`, `PicoLedConfig.h`, `LUMALINK_*`, `lumalink::http`, `lumalink::platform`, and project-owned LumaWave symbol aliases | NAME-01, NAME-07, NAME-09 | Dependency umbrella imports and platform alias-header removal are already landed, but the broader build-header, macro, root-namespace, and remaining LumaWave alias cleanup is still outstanding |
 
 ## Phase 4 - Public Identity, Web, And Tooling Surfaces
 
