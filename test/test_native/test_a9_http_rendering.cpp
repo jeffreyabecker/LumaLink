@@ -577,6 +577,106 @@ void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
     TEST_ASSERT_EQUAL_STRING("noChange", applyAgainRoot["outcome"] | "");
 }
 
+void test_http_scene_apply_route_rejects_duplicate_segment_targets()
+{
+    TEST_ASSERT_TRUE(ActiveFixture->app().scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
+
+    JsonDocument body;
+    body["sceneId"] = "temporal-rainbow-breath";
+    JsonArray segmentKeys = body["segmentKeys"].to<JsonArray>();
+    segmentKeys.add("main");
+    segmentKeys.add("main");
+
+    const HttpResponse applyResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(body)));
+    TEST_ASSERT_EQUAL_INT(400, applyResponse.statusCode);
+
+    JsonDocument errorJson;
+    JsonObjectConst errorRoot = parseDocumentRoot(applyResponse.body, errorJson);
+    TEST_ASSERT_EQUAL_STRING("invalid_request", errorRoot["code"] | "");
+    TEST_ASSERT_TRUE((errorRoot["message"] | "")[0] != '\0');
+}
+
+void test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_materialized_state()
+{
+    JsonDocument segmentBody;
+    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    segment["segmentKey"] = "accent";
+    segment["title"] = "Accent";
+    segment["curated"] = true;
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "main";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 4;
+
+    TEST_ASSERT_EQUAL_INT(
+        200, captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(segmentBody)))
+                 .statusCode);
+
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(
+        PicoLED::ConfiguredRenderSegmentState{.segmentKey = "main"}));
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().applyStagedSegments());
+    TEST_ASSERT_TRUE(ActiveFixture->app().scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
+
+    JsonDocument body;
+    body["sceneId"] = "temporal-rainbow-breath";
+    JsonArray segmentKeys = body["segmentKeys"].to<JsonArray>();
+    segmentKeys.add("main");
+    segmentKeys.add("accent");
+    JsonArray abstractParameters = body["abstractParameters"].to<JsonArray>();
+    JsonObject speed = abstractParameters.add<JsonObject>();
+    speed["id"] = "speed";
+    speed["value"] = 3;
+    JsonObject waveform = abstractParameters.add<JsonObject>();
+    waveform["id"] = "waveform";
+    waveform["value"] = "triangle";
+
+    const HttpResponse applyResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(body)));
+    TEST_ASSERT_EQUAL_INT(200, applyResponse.statusCode);
+
+    const HttpResponse mainResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, mainResponse.statusCode);
+    JsonDocument mainJson;
+    JsonObjectConst mainRoot = parseResponseRoot(mainResponse, mainJson);
+    TEST_ASSERT_TRUE(mainRoot["segment"]["enabled"] | false);
+    TEST_ASSERT_EQUAL_STRING("effect", mainRoot["segment"]["renderMode"] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", mainRoot["segment"]["paletteSource"] | "");
+
+    const HttpResponse accentResponse = captureResponse(ActiveFixture->readController().getSegmentState("accent"));
+    TEST_ASSERT_EQUAL_INT(200, accentResponse.statusCode);
+    JsonDocument accentJson;
+    JsonObjectConst accentRoot = parseResponseRoot(accentResponse, accentJson);
+    TEST_ASSERT_TRUE(accentRoot["segment"]["enabled"] | false);
+    TEST_ASSERT_EQUAL_STRING("effect", accentRoot["segment"]["renderMode"] | "");
+    TEST_ASSERT_EQUAL_STRING("colorloop", accentRoot["segment"]["effectStages"][0]["effectId"] | "");
+    TEST_ASSERT_EQUAL_STRING("intensity_in_time", accentRoot["segment"]["effectStages"][1]["effectId"] | "");
+
+    const HttpResponse segmentStatesResponse = captureResponse(ActiveFixture->readController().listSegmentStates());
+    TEST_ASSERT_EQUAL_INT(200, segmentStatesResponse.statusCode);
+    JsonDocument segmentStatesJson;
+    JsonObjectConst segmentStatesRoot = parseResponseRoot(segmentStatesResponse, segmentStatesJson);
+    JsonArrayConst segments = segmentStatesRoot["segments"].as<JsonArrayConst>();
+
+    bool foundMain = false;
+    bool foundAccent = false;
+    for (JsonObjectConst item : segments)
+    {
+        const std::string_view segmentKey = item["segmentKey"] | "";
+        if (segmentKey == "main")
+        {
+            foundMain = true;
+        }
+        else if (segmentKey == "accent")
+        {
+            foundAccent = true;
+        }
+    }
+
+    TEST_ASSERT_TRUE(foundMain);
+    TEST_ASSERT_TRUE(foundAccent);
+}
+
 void test_rendering_openapi_registrations_cover_all_routes()
 {
 #if !PICOLED_ENABLE_HTTP_OPENAPI
@@ -642,6 +742,8 @@ static int runUnitySuite()
     RUN_TEST(test_http_rendering_segment_definition_round_trips_curated_and_overview_visibility);
     RUN_TEST(test_http_rendering_segment_definition_mutation_discards_stale_render_draft);
     RUN_TEST(test_http_scene_apply_route_updates_render_state_and_preserves_palette);
+    RUN_TEST(test_http_scene_apply_route_rejects_duplicate_segment_targets);
+    RUN_TEST(test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_materialized_state);
     RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }

@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 1 complete. Phase 2 in progress. Phases 3 and 4 not started.
+Current status: Phases 1 and 2 complete. Phases 3 and 4 not started.
 
 ## Scope
 
@@ -104,7 +104,7 @@ Internal-only routing expectation for displaced granular mutation handlers:
 | FACADE-05A | done | Extend segment-definition contracts and persistence so each segment definition carries a persisted `curated` flag and the overview projection reports definition-owned home-screen availability from that flag | FACADE-03 | Segment definition CRUD round-trips `curated`, the persisted definition store keeps it, and overview/home projections no longer infer segment visibility from render-state-record existence |
 | FACADE-06 | done | Preserve read-only configured render-state queries for diagnostics and advanced inspection | FACADE-05 | Current state remains observable without implying that the frontend should mutate it directly |
 | FACADE-06A | done | Publish deterministic runtime registration changes when segment definitions are added, removed, or have their `curated` flag changed so the rendering pipeline reflects committed segment topology correctly | FACADE-05A | Runtime segment membership updates correctly for add/remove/curation transitions, removed definitions are pruned from the pipeline, and newly eligible definitions are registered without requiring ad hoc render-state repair |
-| FACADE-07 | todo | Add controller and contract tests proving Scene apply is sufficient for browser-side creative assignment workflows | FACADE-04, FACADE-06 | Tests cover successful Scene apply, validation failures, and read-after-write visibility |
+| FACADE-07 | done | Add controller and contract tests proving Scene apply is sufficient for browser-side creative assignment workflows | FACADE-04, FACADE-06 | Tests cover successful Scene apply, validation failures, and read-after-write visibility |
 
 ## Phase 3 - Frontend Simplification
 
