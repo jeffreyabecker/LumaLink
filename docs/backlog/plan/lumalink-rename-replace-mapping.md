@@ -11,6 +11,7 @@ Hard-cutover rules:
 - Use `LumaLinkPlatform.h` for platform-library imports.
 - Do not include dependency-internal headers from either library.
 - Filesystem-dependent tests, fixtures, and support helpers must use `lumalink::platform::memory::MemoryFileSystem`.
+- Do not keep project-owned aliases for LumaWave symbols when direct `lw::*` usage expresses the real contract.
 
 Status legend:
 
@@ -19,6 +20,134 @@ Status legend:
 - `done`: completed
 - `blocked`: waiting on prerequisite work outside this repo
 - `n/a`: not applicable after later design decisions
+
+## Canonical Naming Matrix
+
+This table locks the Phase 1 naming policy for externally visible and high-fan-out rename surfaces.
+
+| Surface | Canonical Target | Notes |
+|---|---|---|
+| User-facing product name | `LumaLink` | Use for docs, page titles, API titles, and user-facing labels. |
+| Root C++ namespace | `LumaLink` | Replace `PicoLED` directly; do not keep alias namespaces. |
+| Build and config header family | `LumaLink*.h` | `src/PicoLedBuild.h` and `src/PicoLedConfig.h` are expected to move to `LumaLink` header names. |
+| Compile-time macro prefix | `LUMALINK_` | Replace `PICOLED_*` directly when code migration starts. |
+| Device slug | `lumalink` | Use for default device identifiers and slug-shaped runtime strings unless a narrower domain-specific suffix is required. |
+| Local-dev host | `lumalink.local` | Direct replacement for `picoled.local`; no fallback hostname policy. |
+| Browser metadata prefix | `lumalink:` | Direct replacement for `picoled:` metadata keys and related storage key prefixes. |
+| Browser cache key prefix | `lumalink:` | Keep aligned with metadata prefix rather than inventing a second browser identity. |
+| Frontend package prefix | `lumalink-` | Direct replacement for `picoled-` package or tooling identifiers such as `picoled-ui`. |
+| HTTP dependency package identity | `lumalink::http` | Direct cutover target for the renamed HTTP dependency. |
+| Platform dependency package identity | `lumalink::platform` | Direct cutover target for extracted platform abstractions. |
+| HTTP import surface | `LumaLinkHttp.h` | Do not include dependency-internal HTTP headers in repo-owned files. |
+| Platform import surface | `LumaLinkPlatform.h` | Do not include dependency-internal platform headers in repo-owned files. |
+| LumaWave symbol usage | direct `lw::*` symbols | Remove project-owned aliases such as `PicoLED::Color` instead of renaming them to a new project alias family. |
+
+## Canonical Namespace Strategy
+
+This section locks the directory-to-namespace policy for the rename. Use these as the target shapes when source renames begin.
+
+| Ownership Or Directory | Target Namespace Shape | Notes |
+|---|---|---|
+| repo-wide shared runtime under `src/` | `LumaLink` | Default root namespace for project-owned runtime code. |
+| project-owned platform seams under `src/platform/` | `LumaLink` plus domain-local types, or `LumaLink::Platform` only when a project-owned namespace is genuinely needed | Do not mirror `lumalink::platform` names just to wrap them. |
+| Arduino-specific adapters under `src/platform/arduino/` | `LumaLink::Arduino` | For project-owned Arduino adapter types and bootstrap code. |
+| Native-specific adapters under `src/platform/native/` | `LumaLink::Native` | For host-native adapters and bootstrap code. |
+| render-owned code and render-specific helpers | `LumaLink::Render` | Preferred replacement for current render-oriented nested namespaces. |
+| test support and native test helpers under `test/support/` | `LumaLink::Test` | Single test/support namespace family. |
+| module-owned firmware under `modules/<module>/firmware/` | `LumaLink::<ModuleDomain>` | Example: `LumaLink::Fire`, `LumaLink::Network`. Keep module metadata aligned with this. |
+| helper-local implementation details | `<OwningNamespace>::Detail` | Allowed only as an implementation detail under an owning namespace, not as an orphan top-level taxonomy. |
+
+## Public Surface Replacement Policy
+
+Phase 1 classification for public and dependency-facing rename surfaces:
+
+| Surface Class | Replacement Policy | Notes |
+|---|---|---|
+| product strings and titles | immediate direct replacement | Do not keep `PicoLED` as a secondary display label. |
+| root and nested project namespaces | immediate direct replacement | No alias namespaces or transitional `using` bridges. |
+| build macros and env-var names | immediate direct replacement | Do not add forwarding defines from `PICOLED_*` to `LUMALINK_*`. |
+| header file names | immediate direct replacement | Do not keep forwarding headers with old names. |
+| metadata prefixes, cache keys, and package identifiers | immediate direct replacement | Do not keep dual prefixes or fallback parsing rules. |
+| dependency package names and namespaces | immediate direct replacement | Use `lumalink::http` and `lumalink::platform` only. |
+| dependency include roots | immediate direct replacement | Use `LumaLinkHttp.h` and `LumaLinkPlatform.h` only. |
+| filesystem-dependent test seams | immediate direct replacement | Use `lumalink::platform::memory::MemoryFileSystem` only. |
+| project-owned aliases to LumaWave symbols | immediate direct replacement | Use direct `lw::*` symbols instead of keeping local aliases for dependency types. |
+
+## Rollout Order
+
+Phase 2 rollout policy for the hard cutover:
+
+1. Finish the documentation lock first: naming matrix, namespace strategy, dependency cutover rules, and storage-path migration rules.
+2. Update generators, templates, and schema defaults so new generated output stops emitting `PicoLED`, `picoled`, `picoled:`, and dependency-internal include paths.
+3. Cut build wiring to the canonical dependency set in one pass: add or keep `lumalink::platform`, replace old HTTP package references with `lumalink::http`, and remove dual package references.
+4. Replace dependency import surfaces in repo-owned code with `LumaLinkHttp.h` and `LumaLinkPlatform.h`, then remove `src/platform/HttpServerAdvancedCompat.h` instead of evolving it.
+5. Move filesystem-dependent tests and support code to `lumalink::platform::memory::MemoryFileSystem` before broad namespace churn so test fixtures are already on the canonical platform seam.
+6. Remove project-owned aliases to LumaWave symbols once dependency imports are already stable, so render and output code move directly to `lw::*` types before broad namespace cleanup finishes.
+7. Rename high-fan-out build headers, macros, root namespace surfaces, and module metadata once dependency imports and direct LumaWave symbol usage are already stable.
+8. Sweep public identity surfaces together: titles, package names, metadata keys, cache keys, hostnames, user-agent strings, and generated API titles.
+9. Apply native runtime storage migration in the bootstrap root so canonical `LumaLink` paths are populated before broader validation.
+10. Audit for zero shims, zero alias namespaces, zero project-owned LumaWave symbol aliases, zero forwarding headers, zero internal dependency includes, and zero old storage or hostname fallbacks.
+
+## Dependency Cutover Plan
+
+This section is the direct Phase 2 design for `NAME-07`.
+
+| Surface | Current State | Canonical Target | Migration Rule |
+|---|---|---|---|
+| HTTP dependency package | old `pico-httpserveradvanced` package identity and references | `lumalink::http` | Replace package references directly; do not keep alias package names, wrapper packages, or dual `lib_deps` entries beyond the short-lived edit window of the cutover branch. |
+| Platform dependency package | extracted `lumalink-platform` workspace dependency | `lumalink::platform` | Keep the separate platform dependency and treat it as the only home for platform contracts previously bundled with the HTTP library. |
+| HTTP import surface | old compat header or internal includes | `LumaLinkHttp.h` | All repo-owned code imports HTTP types through `LumaLinkHttp.h` only. |
+| Platform import surface | old compat header or internal includes | `LumaLinkPlatform.h` | All repo-owned code imports platform types through `LumaLinkPlatform.h` only. |
+| Old compatibility seam | `src/platform/HttpServerAdvancedCompat.h` | removed | Replace call sites directly, then delete the seam. Do not rename it into a second compatibility layer. |
+| Dependency namespaces | `HttpServerAdvanced::*`, `httpadv::v1::*` | `lumalink::http::*` and `lumalink::platform::*` | Replace by actual owner namespace at each call site; do not keep `using` aliases or wrapper typedefs. |
+| Filesystem test seam | `httpadv::v1::platform::memory::MemoryFileSystem` | `lumalink::platform::memory::MemoryFileSystem` | Replace tests and support fixtures directly through `LumaLinkPlatform.h`. |
+| LumaWave symbol aliases | project-owned aliases such as `PicoLED::Color` | direct `lw::*` symbol usage | Replace local aliases directly instead of renaming them to a new project-owned alias family. |
+
+Cutover rules:
+
+- Do not leave repo-owned files on dependency-internal include paths after the branch lands.
+- Do not keep both old and new package references in committed build files.
+- Do not keep a project-owned namespace tree that mirrors dependency names just to soften the rename.
+- The only accepted project-owned seams are actual domain abstractions such as `IFileSystem` or `ITransportFactory`, updated to depend on canonical dependency types.
+
+## Native Storage And Hostname Migration Rules
+
+This section is the direct Phase 2 design for `NAME-08`.
+
+### Hostname Rules
+
+- Canonical network and local-dev hostname: `lumalink.local`.
+- Replace `picoled.local` directly in Vite proxy targets, docs, examples, and mDNS expectations.
+- Do not keep automatic fallback probing across both hostnames in committed code.
+- If transition-period operator guidance is needed, document it externally as upgrade instructions rather than baking fallback hostnames into the product.
+
+### Native Runtime Path Rules
+
+- Canonical native runtime vendor or product directory name: `LumaLink` for title-case OS-managed app-data roots and `lumalink` for lowercase Linux-style share roots.
+- Canonical runtime working leaf remains `.app_runtime_data`.
+- Replace the existing roots under `PicoLED` or `picoled` directly:
+	- Windows service: `C:/ProgramData/PicoLED/.app_runtime_data` -> `C:/ProgramData/LumaLink/.app_runtime_data`
+	- Windows user: `%LOCALAPPDATA%/PicoLED/.app_runtime_data` or `%APPDATA%/PicoLED/.app_runtime_data` -> `%LOCALAPPDATA%/LumaLink/.app_runtime_data` or `%APPDATA%/LumaLink/.app_runtime_data`
+	- macOS service: `/Library/Application Support/PicoLED/.app_runtime_data` -> `/Library/Application Support/LumaLink/.app_runtime_data`
+	- macOS user: `~/Library/Application Support/PicoLED/.app_runtime_data` -> `~/Library/Application Support/LumaLink/.app_runtime_data`
+	- Linux service: `/var/lib/picoled/.app_runtime_data` -> `/var/lib/lumalink/.app_runtime_data`
+	- Linux user: `${XDG_DATA_HOME}/picoled/.app_runtime_data` or `~/.local/share/picoled/.app_runtime_data` -> `${XDG_DATA_HOME}/lumalink/.app_runtime_data` or `~/.local/share/lumalink/.app_runtime_data`
+	- temp bootstrap fallback: `picoled-native-app` -> `lumalink-native-app`
+
+### Migration Ownership Rules
+
+- `NativeRuntimeHost` is the authoritative owner of resolved native runtime roots and any rename-time migration from old default paths to canonical new default paths.
+- `ConfigurationManager`, `SceneManager`, `PaletteCatalogStore`, and other managers continue to own their persisted documents within the chosen root; they do not decide the root path policy.
+- If the user passes an explicit CLI data-root override, that explicit path is authoritative and should not be silently rewritten by branding rules.
+- For auto-resolved default paths only, bootstrap may perform a one-time migration from the old default root to the new canonical root before the app opens manager-owned files.
+
+### Migration Execution Rules
+
+- Prefer a one-time move of the old default root into the new canonical root when the new root does not yet exist.
+- If a safe move is not possible, fail clearly or require an explicit operator action; do not settle into long-term dual-root reads.
+- After a successful migration, only the canonical `LumaLink` or `lumalink` root is used.
+- Do not read from the old root as a permanent fallback after bootstrap completes.
+- Treat migration as a bootstrap concern and log it as an explicit lifecycle event so support and tests can observe the decision.
 
 ## Detailed File Mappings
 
@@ -83,6 +212,14 @@ Use these mappings when renaming code symbols, module metadata, and generated so
 | `httpadv::v1::*` | canonical `lumalink::http::*` or `lumalink::platform::*` types | todo | Replace by actual owning dependency namespace; do not keep aliases. |
 | `httpadv::v1::platform::memory::MemoryFileSystem` | `lumalink::platform::memory::MemoryFileSystem` | todo | Required in tests and support fixtures. |
 | `httpadv::v1::platform::*` | canonical `lumalink::platform::*` namespace family | todo | Applies to transport, filesystem, and memory surfaces. |
+
+### LumaWave Symbol Alias Mappings
+
+| From | To | Status | Notes |
+|---|---|---|---|
+| `PicoLED::Color` | direct `lw::Rgbcw16Color` usage | todo | Remove the project-owned alias instead of renaming it to `LumaLink::Color`. |
+| project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | todo | Keep domain-owned wrappers only where they add behavior rather than just rename the LumaWave type. |
+| project-owned aliases over LumaWave palette or sampling helper types | direct `lw::colors::*` usage | todo | Applies where local aliases merely restate the dependency type. |
 
 ### Macro And Environment Family
 
@@ -212,16 +349,7 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 ## First-Wave Execution Order
 
-Use this order to minimize fan-out churn and avoid mixed naming states.
-
-1. Lock the naming matrix and canonical replacements in the backlog and vision docs.
-2. Update generators and templates so new generated files stop reintroducing `PicoLED`.
-3. Cut over dependency wiring and umbrella-header import rules.
-4. Replace filesystem-dependent test fixtures with `lumalink::platform::memory::MemoryFileSystem`.
-5. Rename high fan-out headers, macros, and root namespace surfaces.
-6. Sweep web identity, metadata, hostnames, and package names.
-7. Sweep remaining docs, tests, and generated artifacts.
-8. Audit for zero shims, zero aliases, zero internal dependency includes, and zero old test filesystem types.
+Superseded by the explicit Phase 2 rollout order above. Keep this section aligned if later backlog work needs a shortened checklist view.
 
 ## Progress Notes
 

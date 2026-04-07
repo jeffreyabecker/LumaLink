@@ -37,11 +37,12 @@ Platform abstraction placement policy:
 - Do not keep compatibility layers, alias namespaces, forwarding headers, or shims for renamed HTTP or platform dependencies.
 - Keep board-specific GPIO indicators such as the builtin LED behind explicit platform adapters under `src/platform/arduino/` rather than referencing board macros or direct pin APIs from shared runtime code.
 
-Canonical color alias policy:
+LumaWave symbol usage policy:
 
-- Use `PicoLED::Color` as the single project alias for `lw::Rgbcw16Color`.
-- Do not introduce subsystem-specific aliases for the same type such as output-only or palette-only color names.
-- If a file needs a convenience alias, reserve aliases for composed/template types such as `RuntimePalette`, not for the underlying color type itself.
+- Use LumaWave symbols directly when the LumaWave type is the real dependency contract.
+- Do not keep or add project-owned aliases for LumaWave symbols such as `PicoLED::Color` or a future `LumaLink::Color` replacement.
+- Do not introduce subsystem-specific aliases that merely restate a LumaWave type under a project-owned namespace.
+- Domain-owned wrappers are still acceptable when they add real behavior, ownership semantics, or validation beyond a type rename.
 
 ### Brace Style Example
 
@@ -316,7 +317,7 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 1. **One class per file** — `OutputManager.h` declares `OutputManager`, `OutputManager.cpp` implements it.
 2. **Headers are self-contained** — Every `.h` includes everything it needs. Never rely on transitive includes.
 3. **Forward-declare when possible** — In headers, prefer forward declarations over `#include` to reduce compile times.
-4. **Namespace everything** — All project code lives under `namespace PicoLED`. Sub-namespaces for domains: `PicoLED::Rendering`, `PicoLED::Effects`, etc.
+4. **Namespace everything** — Rename-target project code lives under `namespace LumaLink`. Use `LumaLink::Render`, `LumaLink::Arduino`, `LumaLink::Native`, `LumaLink::Test`, and module-owned namespaces such as `LumaLink::Fire` for owned domains; keep `Detail` only under a real owning namespace.
 5. **No implementation in headers** — Unless `constexpr`, `inline`, or template. Keep headers lightweight.
 6. **Project headers live in `src/`** — Place firmware-owned `.h/.hpp` files alongside their `.cpp` in `src/**`.
 7. **`include/` is for imported/backport headers** — Use `include/` for external/imported headers or C++23 backport headers (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
@@ -326,6 +327,17 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 11. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
 12. **Keep helpers in owning domains** — Put render/config/transport-neutral helpers under the domain that owns them instead of rebuilding a generic control-runtime folder.
 13. **Do not reintroduce deleted runtime seams** — New shared control infrastructure must be justified by explicit replacement architecture work, not by reviving removed Phase E files.
+
+### Canonical Rename Namespace Strategy
+
+- Use `LumaLink` as the single root namespace for project-owned code after the rename cutover.
+- Use `LumaLink::Render` for render-owned helpers and types rather than creating parallel effect-only namespace families.
+- Use `LumaLink::Arduino` for Arduino-only adapters and bootstrap code under `src/platform/arduino/`.
+- Use `LumaLink::Native` for host-native adapters and bootstrap code under `src/platform/native/`.
+- Use `LumaLink::Test` for shared test fixtures and support code.
+- Use `LumaLink::<ModuleDomain>` for module-owned firmware namespaces, matching `modules/*/module.json` namespace metadata.
+- Keep `Detail` only as a nested implementation namespace under an owning domain; do not create root-level or ad hoc helper taxonomies.
+- Do not mirror `lumalink::http` or `lumalink::platform` namespace trees inside project-owned wrappers just for naming symmetry.
 
 ---
 

@@ -69,6 +69,11 @@ Current concrete roots in code:
 - `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, and task registry
 - `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, stop request state, and the explicit host-owned `App` instance
 
+Rename migration ownership note:
+
+- `NativeRuntimeHost` owns default native runtime root selection and any one-time migration from old `PicoLED` or `picoled` default roots to canonical `LumaLink` or `lumalink` roots during the rename cutover.
+- Domain managers remain authoritative only for the files and records inside the selected root; they do not own branding-era path selection or legacy-root fallback policy.
+
 Control-plane reset note:
 
 - Phase E removed the old `src/msgbus/` runtime and the built-in control catalog from the shipped repo state.
@@ -174,6 +179,7 @@ Notes:
 - Queue ownership transfer must be explicit: once a render command batch is enqueued it becomes immutable producer output, and once dequeued the batch is owned exclusively by the render task until apply completes.
 - The target end-state is an intentionally tiny `RenderPipeline` public surface centered on `loop()`; configuration, build, effect construction, and mapping orchestration should live outside that public API.
 - Render apply work should classify changes explicitly: intrusive changes such as output configuration or segment-to-output mapping rebuilds versus trivial changes such as segment on/off, palette selection, effect selection, and effect parameter updates.
+- Rename-era native storage-path migration is a bootstrap concern above manager-owned persistence. Once bootstrap selects or migrates to the canonical root, managers should observe only that root and must not implement their own old-path fallback behavior.
 
 ### Module-local adapter state
 
