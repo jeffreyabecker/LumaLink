@@ -220,9 +220,16 @@ Required rules for the draft model:
 
 Message-id guidance:
 
-- Existing rendering mutation contracts remain the staging write path for effect, palette, and Scene-style segment edits.
+- Existing rendering mutation contracts remain the staging write path for firmware-internal effect, palette, and other granular render-state edits, plus any future dedicated creative-assignment surface that chooses buffered apply.
 - Provide one explicit apply command and one explicit discard command.
 - Existing rendering read contracts remain committed-state queries; client-side editors own their local working copy view until apply.
+
+Topology exception:
+
+- Outputs and Segments settings pages are definition-first surfaces, not render-intent editors.
+- Topology writes such as `POST /api/rendering/outputs`, `DELETE /api/rendering/outputs/{outputKey}`, `POST /api/rendering/segment-definitions`, and `DELETE /api/rendering/segment-definitions/{segmentKey}` mutate committed descriptor state directly.
+- Segment home-screen visibility is definition-owned `segment.curated` metadata and travels with normal segment-definition CRUD rather than with render-state-record existence.
+- If a stale render draft exists when one of those topology writes is accepted, the backend should discard the stale draft deterministically and continue the topology mutation instead of returning a draft-driven `409` conflict.
 
 ## 5. Scene Launch Summary Projection
 
@@ -271,7 +278,8 @@ Mutation rules:
 
 - `rendering.segment-state.upsert` activates a catalog-backed segment by creating or replacing its configured state entry.
 - `rendering.segment-state.remove` deactivates a segment by removing its configured state entry while preserving the segment definition.
-- Segment-state mutations that update enabled state, palette, render mode, or effect stages operate on active configured entries; callers should activate a catalog-backed segment first when no active state exists yet.
+- `rendering.segment-enabled.set` remains the one lightweight public activation toggle for settings-page use.
+- Segment-state mutations that update palette, render mode, or effect stages are retained for firmware-internal or tightly controlled flows and should not be treated as the normal browser settings-page workflow.
 - The first activation path may be surfaced in the UX as "add to active render state" from the segment library. That activation should seed the default configured segment-state baseline so the segment is immediately renderable without requiring a separate bootstrap command.
 - That default activation baseline is `enabled = true` and `renderMode = effect` with the existing runtime fallback palette or effect resolution remaining authoritative until the user chooses explicit palette or effect settings.
 
@@ -283,6 +291,12 @@ Output-add rule:
 Delete rule:
 
 - Deleting a segment definition removes the catalog entry and also removes any active configured state for that same segment key.
+- Deleting an output removes the output descriptor and cascades descriptor and active-state cleanup for any mapped auto-seeded or user-authored segment definitions bound to that output.
+
+Settings-page rule:
+
+- The Segments settings page stays topology-and-curation only: segment identity, runs, `segment.curated`, and committed activation.
+- Creative assignment flows that eventually use Scene apply belong on a dedicated creative-control surface rather than on the Segments settings page.
 | `bufferedRenderApply` | Draft-plus-apply editing is supported |
 | `tools` | Stable shell-facing tool identifiers that may appear under Tools or More |
 

@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phases 1 and 2 complete. Phase 3 mostly complete with future Scene-assignment UX deferred to a dedicated creative-control surface. Phase 4 not started.
+Current status: Phases 1, 2, and 4 complete. Phase 3 is complete for current shipped settings surfaces, with future Scene-assignment UX deferred to a dedicated creative-control surface.
 
 ## Scope
 
@@ -119,10 +119,10 @@ Internal-only routing expectation for displaced granular mutation handlers:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FACADE-12A | todo | Decouple topology mutation endpoints from render-draft conflict handling after frontend cleanup makes Outputs and Segments definition-only | FACADE-09, FACADE-10 | `POST`, `PUT`, or `DELETE` topology mutations for outputs and segment definitions, including `curated` updates, no longer fail only because a staged render-intent draft exists; any draft invalidation or rebase behavior is explicit, deterministic, and covered by tests |
-| FACADE-12 | todo | Update `docs/usage/app-state-ownership.md` to describe the facade boundary clearly: frontend uses Scene apply, backend still owns granular configured render state | FACADE-09 | Ownership notes accurately describe the supported frontend contract and retained backend internals |
-| FACADE-13 | todo | Update relevant web or contract guidance docs to remove any expectation of browser-driven per-property render-state editing and to describe segment home-screen visibility as definition-owned `curated` metadata | FACADE-09 | Documentation matches the simplified frontend responsibilities and the home-screen contract no longer points at render-state-record existence |
-| FACADE-14 | todo | Run native and frontend validation covering Scene apply, `curated` home-screen toggles, activation toggles, topology CRUD without draft-driven `409` conflicts, correct rendering-pipeline add/remove behavior, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12A, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior, topology edits are no longer blocked by unrelated render drafts, home-screen visibility follows `segment.curated`, and the rendering pipeline tracks segment add/remove transitions correctly |
+| FACADE-12A | done | Decouple topology mutation endpoints from render-draft conflict handling after frontend cleanup makes Outputs and Segments definition-only | FACADE-09, FACADE-10 | `POST`, `PUT`, or `DELETE` topology mutations for outputs and segment definitions, including `curated` updates, no longer fail only because a staged render-intent draft exists; any draft invalidation or rebase behavior is explicit, deterministic, and covered by tests |
+| FACADE-12 | done | Update `docs/usage/app-state-ownership.md` to describe the facade boundary clearly: frontend uses Scene apply, backend still owns granular configured render state | FACADE-09 | Ownership notes accurately describe the supported frontend contract and retained backend internals |
+| FACADE-13 | done | Update relevant web or contract guidance docs to remove any expectation of browser-driven per-property render-state editing and to describe segment home-screen visibility as definition-owned `curated` metadata | FACADE-09 | Documentation matches the simplified frontend responsibilities and the home-screen contract no longer points at render-state-record existence |
+| FACADE-14 | done | Run native and frontend validation covering Scene apply, `curated` home-screen toggles, activation toggles, topology CRUD without draft-driven `409` conflicts, correct rendering-pipeline add/remove behavior, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12A, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior, topology edits are no longer blocked by unrelated render drafts, home-screen visibility follows `segment.curated`, and the rendering pipeline tracks segment add/remove transitions correctly |
 
 ## Sequencing Notes
 
