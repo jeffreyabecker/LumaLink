@@ -35,7 +35,7 @@ const currentRoot = computed(() => getRootById(shellState.navRoot.value || Strin
 const routeEntries = computed(() => createShellNavigationEntries(router.getRoutes()));
 const currentEntries = computed(() => routeEntries.value.filter((entry) => entry.parentId === (shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? ''))));
 const navigationRoots = computed(() => createRouteNavigationRoots(router.getRoutes()));
-const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'PicoLED'));
+const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'LumaLink'));
 const authorityLabel = computed(() => shellState.overrideVisible.value ? shellState.overrideSummary.value : 'Local control');
 const showHeaderMenu = computed(() => !shellState.isPhone.value && shellState.frameMode.value === 'nav');
 </script>

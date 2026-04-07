@@ -1,11 +1,11 @@
-# PicoLED — Project Structure
+# LumaLink — Project Structure
 
 ## Current Implemented Module Layout
 
 The repository now uses a top-level `modules/` directory as the source of truth for module-owned firmware and web assets.
 
 ```
-picoled/
+lumalink/
 ├── modules.json
 ├── modules/
 │   ├── effects_core/
@@ -46,7 +46,7 @@ Notes:
 ## Repository Layout
 
 ```
-picoled/
+lumalink/
 ├── platformio.ini              # Root PIO config — minimal, imports env files
 ├── package.json                # Web UI build tooling
 ├── tsconfig.json               # TypeScript config for web UI
@@ -238,7 +238,7 @@ Render/runtime convergence note:
 
 ## Key Differences from WLED Layout
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **Source root** | `wled00/` (Arduino sketch folder) | `src/` (PlatformIO standard) |
 | **Includes** | Everything in one flat directory | Organized by domain (`kernel/`, `output/`, `rendering/`, etc.) |

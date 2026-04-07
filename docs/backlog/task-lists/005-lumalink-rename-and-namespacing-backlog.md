@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phases 1 through 4 are complete. Core firmware, generated registry, build/config headers, and test-support filesystem surfaces now use the canonical `lumalink` / `LumaLink*` names directly with no remaining repo-owned compatibility wrappers on those paths. Phase 5 remains: documentation cleanup, validation coverage, and a final audit still need to prove the hard cutover is complete across the full tree.
+Current status: Phases 1 through 5 are complete. Core firmware, generated registry, build/config headers, source-of-truth docs, and validation surfaces now use the canonical `lumalink` / `LumaLink*` names directly, and the final audit has not found surviving repo-owned compatibility wrappers on the active cutover paths.
 
 ## Source Documents
 
@@ -168,11 +168,17 @@ Phase exit gate: do not leave this phase until all public, tooling, and generati
 
 Phase exit gate: do not leave this phase until documentation and validation prove the hard cutover is complete and the tree contains no compatibility layer, alias, shim, forwarding header, wrapper seam, dual dependency reference, or internal dependency include path.
 
+Phase 5 implementation outcome:
+
+- completed: source-of-truth vision, usage, and backlog docs now describe `LumaLink`, `lumalink::http`, and `lumalink::platform` as the canonical identities and preserve the no-shim hard-cutover policy
+- completed: validation now covers `pio run -e pico2w`, `pio test -e native_tests`, the module-gated web build path, direct HTTP clock wiring, and the logger timestamp migration away from the deleted time shim
+- completed: final active-tree audit confirmed canonical web metadata prefixes, cache keys, native path slugs, generated titles, test defaults, and dependency umbrella imports on the repo-owned source surfaces tracked by this backlog
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-17 | todo | Update vision, usage, and backlog docs to describe the new naming strategy and the hard dependency cutover with no legacy exceptions | NAME-03, NAME-13, NAME-16 | Docs consistently present `LumaLink`, `lumalink::http`, and `lumalink::platform` as the canonical identities and explicitly state that compatibility layers, aliases, shims, and forwarding bridges are not allowed |
-| NAME-18 | todo | Add or update validation covering firmware builds, native tests, web build, dependency wiring, import-surface enforcement, filesystem-test cutover, and rename-sensitive path behavior | NAME-11, NAME-12, NAME-15, NAME-16 | The renamed repo passes the relevant build and test flows and proves that dependency wiring, namespace usage, include roots, umbrella-header usage, `lumalink::platform::memory::MemoryFileSystem` test usage, and path behavior all work after the hard cutover without compatibility scaffolding |
-| NAME-19 | todo | Audit the tree to confirm no compatibility layers, aliases, shims, forwarding headers, dual dependency references, internal dependency includes, or old test filesystem types survived the cutover | NAME-17, NAME-18 | A final audit confirms the tree contains no temporary alias namespaces, compatibility headers, macro forwarding defines, wrapper seams, old dependency references, direct dependency-internal include paths, or pre-cutover filesystem test types |
+| NAME-17 | done | Update vision, usage, and backlog docs to describe the new naming strategy and the hard dependency cutover with no legacy exceptions | NAME-03, NAME-13, NAME-16 | Docs consistently present `LumaLink`, `lumalink::http`, and `lumalink::platform` as the canonical identities and explicitly state that compatibility layers, aliases, shims, and forwarding bridges are not allowed |
+| NAME-18 | done | Add or update validation covering firmware builds, native tests, web build, dependency wiring, import-surface enforcement, filesystem-test cutover, and rename-sensitive path behavior | NAME-11, NAME-12, NAME-15, NAME-16 | The renamed repo passes the relevant build and test flows and proves that dependency wiring, namespace usage, include roots, umbrella-header usage, `lumalink::platform::memory::MemoryFileSystem` test usage, and path behavior all work after the hard cutover without compatibility scaffolding |
+| NAME-19 | done | Audit the tree to confirm no compatibility layers, aliases, shims, forwarding headers, dual dependency references, internal dependency includes, or old test filesystem types survived the cutover | NAME-17, NAME-18 | A final audit confirms the tree contains no temporary alias namespaces, compatibility headers, macro forwarding defines, wrapper seams, old dependency references, direct dependency-internal include paths, or pre-cutover filesystem test types |
 
 ## Sequencing Notes
 

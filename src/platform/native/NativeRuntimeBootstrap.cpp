@@ -19,7 +19,7 @@
 namespace
 {
 
-const std::filesystem::path DefaultDataRoot = std::filesystem::temp_directory_path() / "picoled-native-app";
+const std::filesystem::path DefaultDataRoot = std::filesystem::temp_directory_path() / "lumalink-native-app";
 constexpr const char* DefaultConfigRoot = "/config";
 #if defined(_WIN32)
 lumalink::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic_string());

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This note defines the authoritative owner for each major state domain in PicoLED and the allowed access path to that state.
+This note defines the authoritative owner for each major state domain in LumaLink and the allowed access path to that state.
 
 The goal is to keep the multitasking and multicore design coherent as the system grows. The codebase already has several long-lived services with mutable RAM state, persistent filesystem state, and immutable compile-time data. Without explicit ownership boundaries, adding more concurrent tasks will create races, duplicate sources of truth, and unclear responsibility for persistence.
 
@@ -71,7 +71,7 @@ Current concrete roots in code:
 
 Rename migration ownership note:
 
-- `NativeRuntimeHost` owns default native runtime root selection and any one-time migration from old `PicoLED` or `picoled` default roots to canonical `LumaLink` or `lumalink` roots during the rename cutover.
+- `NativeRuntimeHost` owns default native runtime root selection and any one-time migration from pre-cutover default roots to canonical `LumaLink` or `lumalink` roots during the rename cutover.
 - Domain managers remain authoritative only for the files and records inside the selected root; they do not own branding-era path selection or legacy-root fallback policy.
 
 Control-plane reset note:

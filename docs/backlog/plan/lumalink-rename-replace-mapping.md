@@ -437,9 +437,9 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 | Area | Current Surface | Target Replacement | Status | Representative Files |
 |---|---|---|---|---|
-| Vision and usage docs | lingering `PicoLED`, old dependency names, old hostnames | canonical docs language | doing | main vision docs updated; broader docs still remain |
-| Generated OpenAPI and web artifacts | `PicoLED` API titles or package names | canonical generated titles | todo | `web/build-generated/http-openapi.json` |
-| Test docs | `PicoLED Test Layout` and old names | canonical names | todo | `test/README.md` |
+| Vision and usage docs | lingering `PicoLED`, old dependency names, old hostnames | canonical docs language | done | source-of-truth vision and usage docs now reflect `LumaLink`, `lumalink.local`, `lumalink:*`, and umbrella-header-only dependency imports |
+| Generated OpenAPI and web artifacts | `PicoLED` API titles or package names | canonical generated titles | done | `web/build-generated/http-openapi.json` and web package metadata now use canonical titles and package names |
+| Test docs | `PicoLED Test Layout` and old names | canonical names | done | `test/README.md` now uses canonical naming |
 
 ## First-Wave Execution Order
 
@@ -448,8 +448,8 @@ Superseded by the explicit Phase 2 rollout order above. Keep this section aligne
 ## Progress Notes
 
 - Backlog and vision docs now describe the hard cutover and the umbrella-header-only import policy.
-- A `lumalink-platform` reference has already been added in `pio/common.ini`, but full dependency replacement and source cutover are still pending.
-- [test/support/include/HostFsFixture.h](../../test/support/include/HostFsFixture.h) still uses the pre-cutover in-memory filesystem type and remains a required follow-up.
+- The direct dependency cutover is now complete on the active source surfaces: repo code imports `LumaLinkHttp.h` and `LumaLinkPlatform.h` rather than dependency-internal headers.
+- Filesystem-dependent native tests now flow through the shared host fixture backed by `lumalink::platform::memory::MemoryFileSystem`.
 
 ## Source References
 

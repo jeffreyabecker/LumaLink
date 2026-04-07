@@ -131,7 +131,7 @@ describe('useGlobalLight', () => {
         vi.setSystemTime(new Date('2026-04-05T12:00:00Z'));
 
         const storage = createStorage();
-        storage.setItem('picoled:shell:global-light:v1', JSON.stringify({
+        storage.setItem('lumalink:shell:global-light:v1', JSON.stringify({
             snapshot: {
                 schemaVersion: 1,
                 stateVersion: 8,

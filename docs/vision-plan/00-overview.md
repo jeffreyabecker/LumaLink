@@ -1,8 +1,8 @@
-# PicoLED — Architecture Overview
+# LumaLink — Architecture Overview
 
 ## Vision
 
-PicoLED is a from-scratch LED controller platform targeting the **Raspberry Pi Pico (RP2040/RP2350)** using the **Earlephilhower Arduino core**, **FreeRTOS**, and **C++23**. It draws inspiration from WLED's feature set but reimagines the architecture to be modular, type-safe, and maintainable.
+LumaLink is a from-scratch LED controller platform targeting the **Raspberry Pi Pico (RP2040/RP2350)** using the **Earlephilhower Arduino core**, **FreeRTOS**, and **C++23**. It draws inspiration from WLED's feature set but reimagines the architecture to be modular, type-safe, and maintainable.
 
 The project's core philosophy is **radical modularity**: the kernel is kept intentionally minimal, and all domain functionality is delivered through a first-class **Module** system. This allows the platform to be extended, customized, and tested in isolation.
 
@@ -79,7 +79,7 @@ WiFi, HTTP server, mDNS, MQTT, Alexa, buttons, IR, presets, OTA updates, DMX —
 
 ## FreeRTOS Task Model
 
-Unlike WLED's single-loop architecture, PicoLED uses FreeRTOS tasks to isolate concerns:
+Unlike WLED's single-loop architecture, LumaLink uses FreeRTOS tasks to isolate concerns:
 
 | Task | Core | Priority | Purpose |
 |------|------|----------|---------|
@@ -149,5 +149,5 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 | [10-roadmap.md](10-roadmap.md) | Implementation phases and milestones |
 | [11-freertos-tasks.md](11-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
 | [12-effects-implementation-reference.md](12-effects-implementation-reference.md) | Detailed effect implementation references and patterns |
-| [13-power-limiting-abl.md](13-power-limiting-abl.md) | ABL/power-limiting model and PicoLED mapping |
+| [13-power-limiting-abl.md](13-power-limiting-abl.md) | ABL/power-limiting model and LumaLink mapping |
 | [docs/backlog/plan/detailed-architecture-plan.md](../backlog/plan/detailed-architecture-plan.md) | Low-level architectural decomposition, interfaces, integration points, and backlog seed |

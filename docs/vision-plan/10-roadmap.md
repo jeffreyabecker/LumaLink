@@ -89,7 +89,7 @@ The project is built in four phases. Each phase produces a working system that c
 
 - [ ] **`PresetModule`** — Save/load presets to LittleFS, preset cycling
 - [ ] **`MqttModule`** — Connect to broker, publish state, subscribe to commands, auto-discovery
-- [ ] **`MdnsModule`** — Advertise `picoled.local`
+- [ ] **`MdnsModule`** — Advertise `lumalink.local`
 - [ ] **`ButtonModule`** — Configurable GPIO buttons with short/long press, preset cycling
 - [ ] **`OtaModule`** — Over-the-air firmware update via HTTP upload
 - [ ] **`NtpModule`** — Time synchronization, timezone support, timed actions

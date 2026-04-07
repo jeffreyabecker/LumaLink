@@ -1,8 +1,8 @@
-# PicoLED — Web Server & Web UI
+# LumaLink — Web Server & Web UI
 
 ## Overview
 
-PicoLED replaces WLED's ESPAsyncWebServer with `lumalink::http`, a pipeline-based HTTP server library for the Pico Arduino platform. Platform-owned transport and filesystem contracts come from `lumalink::platform`. The web UI is rebuilt from scratch using modern frontend tooling (Vite + vanilla JavaScript), producing optimized bundles served from LittleFS.
+LumaLink replaces WLED's ESPAsyncWebServer with `lumalink::http`, a pipeline-based HTTP server library for the Pico Arduino platform. Platform-owned transport and filesystem contracts come from `lumalink::platform`. The web UI is rebuilt from scratch using modern frontend tooling (Vite + vanilla JavaScript), producing optimized bundles served from LittleFS.
 
 Dependency import rules:
 
@@ -270,7 +270,7 @@ Module-specific state and config are served by each module's own endpoints (e.g.
 
 ### Key Improvements Over WLED's API
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **Effect reference** | Numeric index (fragile, changes with builds) | String ID `"fire"` (stable) |
 | **Effect params** | Fixed keys `sx`, `ix`, `c1`, `c2`, `c3`, `o1`, `o2`, `o3` | Dynamic `params` object keyed by param ID |
@@ -427,7 +427,7 @@ Vanilla JS with standard browser primitives gives us:
 
 WLED's active UI is also often hard to use in practice. Interactions between effects, palettes, segments, and per-effect settings can feel coupled in ways that are not obvious to users, which increases trial-and-error and makes quick edits frustrating on small screens.
 
-PicoLED should treat this as a primary UX problem to solve, not just a cosmetic issue.
+LumaLink should treat this as a primary UX problem to solve, not just a cosmetic issue.
 
 ### Build Pipeline
 
@@ -481,7 +481,7 @@ export default defineConfig({
     },
     server: {
         proxy: {
-            '/api': 'http://picoled.local',
+            '/api': 'http://lumalink.local',
         },
     },
 });
@@ -514,7 +514,7 @@ For settings-oriented flows, the UI can still fetch module config/status endpoin
 
 WLED's model of routing all effects through a shared, fixed control surface (speed/intensity + a small fixed set of generic sliders/toggles) is a major design problem. It forces unrelated effects into the same parameter shape, creates ambiguous labels, and limits UI expressiveness.
 
-PicoLED must avoid this model.
+LumaLink must avoid this model.
 
 Design rule:
 
@@ -612,7 +612,7 @@ function renderEffectParams(container, effect, segment, onChange) {
 - Served from flash, with filesystem override for customization
 - Requires full firmware rebuild for any UI change
 
-### PicoLED Approach
+### LumaLink Approach
 - Web files served from **LittleFS** via `lumalink::http`'s `StaticFiles` handler
 - UI updates only require uploading new files to the filesystem
 - No firmware rebuild needed for UI changes
@@ -635,9 +635,9 @@ Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cach
 
 ---
 
-## Comparison: WLED vs. PicoLED Web Architecture
+## Comparison: WLED vs. LumaLink Web Architecture
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **HTTP server** | ESPAsyncWebServer | `lumalink::http` (pipeline-based) |
 | **Web framework** | None (raw HTML/JS) | Vanilla JS + Web Components + Vite |

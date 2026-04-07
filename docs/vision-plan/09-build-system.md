@@ -1,8 +1,8 @@
-# PicoLED — Build System
+# LumaLink — Build System
 
 ## Overview
 
-PicoLED uses PlatformIO with the Earlephilhower Arduino-Pico core. The build system is designed for modularity, fast iteration, and CI reproducibility.
+LumaLink uses PlatformIO with the Earlephilhower Arduino-Pico core. The build system is designed for modularity, fast iteration, and CI reproducibility.
 
 ---
 
@@ -45,7 +45,7 @@ pio/
 ### Root `platformio.ini`
 
 ```ini
-; PicoLED — Root PlatformIO Configuration
+; LumaLink — Root PlatformIO Configuration
 ; Target-specific settings are in pio/*.ini
 ; See docs/09-build-system.md for build instructions.
 
@@ -74,7 +74,7 @@ Use the PlatformIO environment files to choose one canonical platform define and
 | Entry | `LUMALINK_ENTRY_NATIVE_APP=1` | `native_app` process entrypoint |
 | Entry | `LUMALINK_ENTRY_NATIVE_TESTS=1` | Native Unity test harness entrypoint |
 
-Additional selectors provided by `src/PicoLedBuild.h`:
+Additional selectors provided by `src/LumaLinkBuild.h`:
 
 | Category | Define | Meaning |
 |---|---|---|
@@ -83,7 +83,7 @@ Additional selectors provided by `src/PicoLedBuild.h`:
 
 Guidance:
 
-- New code should include `PicoLedBuild.h` and use `LUMALINK_PLATFORM_*`, `LUMALINK_ENTRY_*`, and `LUMALINK_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
+- New code should include `LumaLinkBuild.h` and use `LUMALINK_PLATFORM_*`, `LUMALINK_ENTRY_*`, and `LUMALINK_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
 - Treat raw environment macros as environment-owned build inputs only; do not extend new code with compatibility-style macro bridges.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
 - `LUMALINK_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `LUMALINK_PLATFORM_NATIVE` implies the host-native runtime bindings.
@@ -356,7 +356,7 @@ def find_modules(modules_dir: Path) -> list[dict]:
 
 ```json
 {
-    "name": "picoled",
+    "name": "lumalink",
     "version": "0.1.0",
     "private": true,
     "scripts": {
@@ -379,7 +379,7 @@ def find_modules(modules_dir: Path) -> list[dict]:
 
 ```json
 {
-    "name": "picoled-ui",
+    "name": "lumalink-ui",
     "version": "0.1.0",
     "private": true,
     "scripts": {
@@ -528,9 +528,9 @@ pio device monitor
 
 ---
 
-## Comparison: WLED vs. PicoLED Build System
+## Comparison: WLED vs. LumaLink Build System
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **PIO config** | Single 1600-line `platformio.ini` | Split into `pio/*.ini` (~50 lines each) |
 | **Targets** | ~30 ESP8266/ESP32 variants | 2-3 RP2040/RP2350 targets |

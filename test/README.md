@@ -1,4 +1,4 @@
-# PicoLED Test Layout
+# LumaLink Test Layout
 
 Top-level folders under `test/` should represent actual PlatformIO test suites:
 

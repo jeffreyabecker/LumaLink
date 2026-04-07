@@ -105,7 +105,7 @@ function installDomEnvironment(initialBreakpoint: 'phone' | 'tablet' | 'desktop'
     vi.stubGlobal('document', {
         querySelector(selector: string)
         {
-            if (selector === 'meta[name="picoled:current-page"]')
+            if (selector === 'meta[name="lumalink:current-page"]')
             {
                 return {
                     getAttribute(attribute: string)
@@ -115,7 +115,7 @@ function installDomEnvironment(initialBreakpoint: 'phone' | 'tablet' | 'desktop'
                 };
             }
 
-            if (selector === 'meta[name="picoled:nav-root"]')
+            if (selector === 'meta[name="lumalink:nav-root"]')
             {
                 return {
                     getAttribute(attribute: string)
@@ -252,7 +252,7 @@ describe('useShellState', () => {
     it('surfaces override warnings when global light refresh falls back to cache', async () => {
         vi.useFakeTimers();
         const storage = createStorage();
-        storage.setItem('picoled:shell:global-light:v1', JSON.stringify({
+        storage.setItem('lumalink:shell:global-light:v1', JSON.stringify({
             snapshot: {
                 schemaVersion: 1,
                 stateVersion: 8,

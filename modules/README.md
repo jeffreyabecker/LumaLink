@@ -1,4 +1,4 @@
-# PicoLED Modules
+# LumaLink Modules
 
 This directory contains all module-owned firmware and web assets.
 

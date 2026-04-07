@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define how PicoLED's frontend is assembled at build time from the build-selected module set.
+Define how LumaLink's frontend is assembled at build time from the build-selected module set.
 
 This document is intentionally narrow. It covers:
 
@@ -12,7 +12,7 @@ This document is intentionally narrow. It covers:
 - shell ownership of navigation hierarchy, routes, and theme baselines,
 - static output into `data/www`.
 
-It does not define a server-side frontend routing model. PicoLED's browser UI is a static shell built during the web build and served as static assets.
+It does not define a server-side frontend routing model. LumaLink's browser UI is a static shell built during the web build and served as static assets.
 
 ## Core Position
 
@@ -280,11 +280,11 @@ Use one canonical mechanism. The recommended mechanism is `<meta>` tags in the p
 Recommended metadata:
 
 ```html
-<meta name="picoled:shell-template" content="app-shell" />
-<meta name="picoled:shell-title" content="Control Center" />
+<meta name="lumalink:shell-template" content="app-shell" />
+<meta name="lumalink:shell-title" content="Control Center" />
 ```
 
-`picoled:shell-title` is optional. When present, it controls the shell header title slot without changing the page's browser `<title>`.
+`lumalink:shell-title` is optional. When present, it controls the shell header title slot without changing the page's browser `<title>`.
 When it is omitted, the shell header falls back to the page `<title>`. When neither is present, the shell transform calculates a title from the module and page path and also emits a `<title>` element so the document still has a sensible browser title.
 
 Example page entry:
@@ -295,8 +295,8 @@ Example page entry:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="picoled:shell-template" content="app-shell" />
-  <title>PicoLED UI</title>
+  <meta name="lumalink:shell-template" content="app-shell" />
+  <title>LumaLink UI</title>
 </head>
 <body>
   <main data-shell-slot="page"></main>
@@ -321,14 +321,14 @@ Each page should also declare the shell context needed for navigation rendering.
 Recommended metadata:
 
 ```html
-<meta name="picoled:nav-root" content="root.settings" />
-<meta name="picoled:current-page" content="settings.outputs" />
+<meta name="lumalink:nav-root" content="root.settings" />
+<meta name="lumalink:current-page" content="settings.outputs" />
 ```
 
 Meaning:
 
-- `picoled:nav-root` identifies which navigation branch should be treated as the active shell root for the page,
-- `picoled:current-page` identifies the current page or nav entry id that should be highlighted as active.
+- `lumalink:nav-root` identifies which navigation branch should be treated as the active shell root for the page,
+- `lumalink:current-page` identifies the current page or nav entry id that should be highlighted as active.
 
 The page HTML is also responsible for importing the module-owned runtime scripts that render that page's content. The shell should preserve those page-owned scripts during HTML transformation rather than inject a separate shell-owned page bootstrap.
 
@@ -339,7 +339,7 @@ This metadata is shell-owned page context. It is not module-owned route metadata
 For each HTML page entry, the build should perform the following steps:
 
 1. Read the page source HTML.
-2. Read `picoled:shell-template`, `picoled:nav-root`, and `picoled:current-page` from the page metadata.
+2. Read `lumalink:shell-template`, `lumalink:nav-root`, and `lumalink:current-page` from the page metadata.
 3. Validate that the requested shell template exists.
 4. Validate that the nav-root and current-page identifiers are structurally valid for the generated navigation manifest.
 5. Build the relevant static navigation HTML from the validated navigation manifest plus the selected page context.
@@ -437,11 +437,11 @@ The module contract should therefore stay close to this shape:
 
 ```html
 <head>
-  <meta name="picoled:shell-template" content="app-shell" />
-  <meta name="picoled:nav-root" content="root.settings" />
-  <meta name="picoled:current-page" content="settings.outputs" />
-  <meta name="picoled:nav-label" content="Outputs" />
-  <meta name="picoled:nav-order" content="20" />
+  <meta name="lumalink:shell-template" content="app-shell" />
+  <meta name="lumalink:nav-root" content="root.settings" />
+  <meta name="lumalink:current-page" content="settings.outputs" />
+  <meta name="lumalink:nav-label" content="Outputs" />
+  <meta name="lumalink:nav-order" content="20" />
 </head>
 ```
 
@@ -603,10 +603,10 @@ Suggested shape:
   "errors": [
     {
       "code": "missing-navigation-label",
-      "message": "Page modules/web_frontend/web/settings/outputs/index.html must declare picoled:nav-label to participate in shell navigation",
+      "message": "Page modules/web_frontend/web/settings/outputs/index.html must declare lumalink:nav-label to participate in shell navigation",
       "sourceModule": "web_frontend",
       "pagePath": "modules/web_frontend/web/settings/outputs/index.html",
-      "field": "meta[name='picoled:nav-label']"
+      "field": "meta[name='lumalink:nav-label']"
     }
   ]
 }
@@ -623,7 +623,7 @@ The generator should consume only:
 - resolved module paths,
 - each selected module's `web/` directory,
 - discovered HTML pages under those `web/` directories,
-- page-local shell metadata such as `picoled:nav-root`, `picoled:current-page`, `picoled:nav-label`, and `picoled:nav-order`,
+- page-local shell metadata such as `lumalink:nav-root`, `lumalink:current-page`, `lumalink:nav-label`, and `lumalink:nav-order`,
 - one shell-owned root destination map covering Home, Effects, Library, Settings, and Tools,
 - strict validation rules.
 

@@ -23,13 +23,13 @@ constexpr std::string_view DeviceDocumentKey = "device.json";
 
 struct SerializableDeviceConfig
 {
-    std::string name = "picoled";
+    std::string name = "lumalink";
     std::string version = ProjectVersion;
 
     [[nodiscard]] static SerializableDeviceConfig fromJsonObject(const JsonObjectConst& json)
     {
         SerializableDeviceConfig config;
-        config.name = json["name"] | "picoled";
+        config.name = json["name"] | "lumalink";
         config.version = json["version"] | ProjectVersion;
         return config;
     }
@@ -168,7 +168,7 @@ void test_owner_codec_uses_default_constructed_fallback_for_missing_document()
     TEST_ASSERT_TRUE(manager.begin());
 
     const SerializableDeviceConfig missingConfig = readSerializableDeviceConfig(manager);
-    TEST_ASSERT_EQUAL_STRING("picoled", missingConfig.name.c_str());
+    TEST_ASSERT_EQUAL_STRING("lumalink", missingConfig.name.c_str());
     TEST_ASSERT_EQUAL_STRING(ProjectVersion, missingConfig.version.c_str());
 
     SerializableDeviceConfig written;

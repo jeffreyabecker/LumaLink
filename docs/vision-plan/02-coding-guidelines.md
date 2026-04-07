@@ -1,8 +1,8 @@
-# PicoLED — Coding Guidelines
+# LumaLink — Coding Guidelines
 
 ## Language Standard
 
-PicoLED targets **C++23** compiled with `-std=gnu++23` (GNU extensions for Arduino compatibility). Use modern C++ idioms everywhere — this is not a C-with-classes project.
+LumaLink targets **C++23** compiled with `-std=gnu++23` (GNU extensions for Arduino compatibility). Use modern C++ idioms everywhere — this is not a C-with-classes project.
 
 For C++20/23 library features used in APIs, use the project backport headers in `include/`:
 - `include/nanorange.hpp` for ranges support (`std::ranges`-style algorithms/views)
@@ -24,7 +24,7 @@ For C++20/23 library features used in APIs, use the project backport headers in 
 
 LumaWave include policy:
 
-- Do not expose LumaWave types from PicoLED public headers when avoidable.
+- Do not expose LumaWave types from LumaLink public headers when avoidable.
 - In `.cpp` files and other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 
 Platform abstraction placement policy:
@@ -33,7 +33,7 @@ Platform abstraction placement policy:
 - Put concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
 - Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
 - Use `LumaLinkPlatform.h` when code needs types from `lumalink::platform`, and use `LumaLinkHttp.h` when code needs types from `lumalink::http`.
-- Do not include dependency-internal headers from `lumalink::http` or `lumalink::platform` inside PicoLED.
+- Do not include dependency-internal headers from `lumalink::http` or `lumalink::platform` inside LumaLink.
 - Do not keep compatibility layers, alias namespaces, forwarding headers, or shims for renamed HTTP or platform dependencies.
 - Keep board-specific GPIO indicators such as the builtin LED behind explicit platform adapters under `src/platform/arduino/` rather than referencing board macros or direct pin APIs from shared runtime code.
 
@@ -47,7 +47,7 @@ LumaWave symbol usage policy:
 ### Brace Style Example
 
 ```cpp
-namespace PicoLED
+namespace lumalink
 {
 
 class MyModule : public Module
@@ -65,7 +65,7 @@ private:
     void initialize();
 };
 
-} // namespace PicoLED
+} // namespace lumalink
 ```
 
 ---
@@ -74,7 +74,7 @@ private:
 
 | Entity | Style | Example |
 |--------|-------|---------|
-| **Namespaces** | `PascalCase` | `PicoLED`, `PicoLED::Rendering` |
+| **Namespaces** | `lowercase` | `lumalink`, `lumalink::render` |
 | **Classes / Structs** | `PascalCase` | `OutputManager`, `EffectParameter` |
 | **Methods** | `camelCase` | `setPixelColor()`, `getConfig()` |
 | **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
@@ -113,7 +113,7 @@ private:
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
 - Use macros primarily as compile-time override hooks for PlatformIO/build flags.
-- For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
+- For target selection and module gating, include `LumaLinkBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
 - Use `LUMALINK_PLATFORM_ARDUINO` or `LUMALINK_PLATFORM_NATIVE` to select platform adapters, `LUMALINK_ENTRY_*` macros to guard entrypoints, and `LUMALINK_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
 - Treat the raw environment macros as environment-owned build inputs rather than as the preferred condition surface for new code.
 - Define every overrideable compiler constant using this pattern:
@@ -324,7 +324,7 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 8. **Use dependency umbrella headers only** — Import `lumalink::http` through `LumaLinkHttp.h` and `lumalink::platform` through `LumaLinkPlatform.h`; do not include dependency-internal headers.
 9. **Do not add rename shims** — Do not introduce compatibility layers, aliases, forwarding headers, or bridge macros for renamed dependencies.
 10. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
-11. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
+11. **Contain LumaWave dependencies** — Keep LumaWave types out of LumaLink public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
 12. **Keep helpers in owning domains** — Put render/config/transport-neutral helpers under the domain that owns them instead of rebuilding a generic control-runtime folder.
 13. **Do not reintroduce deleted runtime seams** — New shared control infrastructure must be justified by explicit replacement architecture work, not by reviving removed Phase E files.
 
