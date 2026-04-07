@@ -16,11 +16,13 @@ Current status: Phase 1 complete. Phases 2 through 4 not started.
 ## Scope
 
 This backlog covers:
-- making Scene apply the primary creative-control workflow for browser clients
+- establishing Scene apply as the primary creative-control workflow for future browser clients
 - reducing the frontend-facing segment render-state API surface
+- adding a definition-owned `curated` flag on segment definitions so home-screen segment availability is topology-owned rather than render-state-owned
 - moving granular segment render-state mutation endpoints behind an internal-only contract boundary
-- simplifying browser segment-management state so it no longer models palette/effect/render-mode editing
+- keeping browser segment-management state definition-first so it does not grow palette/effect/render-mode editing responsibilities
 - ensuring output and segment-definition topology edits are treated as direct descriptor mutations rather than render-draft operations once browser cleanup lands
+- ensuring segment definition add, remove, and curation changes update runtime segment registration so the rendering pipeline reflects committed topology correctly
 - preserving current `RenderingManager`, `ConfiguredRenderStateStore`, and `render-state.msgpack` internals
 
 ## Non-Goals
@@ -38,6 +40,9 @@ This backlog covers:
 - Keep `RenderingManager` as the owner of committed configured render state during this phase.
 - Treat granular segment render-state mutation APIs as firmware-internal after the facade lands.
 - Frontend settings pages should operate on intent-level concepts first: topology, activation, and Scene assignment.
+- Treat segment home-screen availability as segment-definition metadata via a persisted `curated` flag rather than as a side effect of render-state-record existence.
+- Ensure runtime segment registration follows committed segment definitions and committed render-state ownership deterministically so add, remove, and curation changes do not leave stale pipeline membership behind.
+- Do not assume an existing browser render-intent editor must be preserved or migrated; this backlog defines the contract for future browser flows.
 - Do not widen browser-side draft state when Scene apply can express the mutation more directly.
 - Do not treat output or segment-definition edits as buffered render-draft operations.
 - Once browser topology flows are definition-only, topology writes must not return `409` solely because a render-intent draft exists; the backend should bypass, invalidate, or deterministically rebase draft state instead of blocking descriptor CRUD.
@@ -59,11 +64,18 @@ Agreed public browser-facing contract for this phase:
 - `getRenderingOutputs` and `getRenderingOutput` remain public for topology reads.
 - `getRenderingOutputCapabilities` remains public for output-definition authoring.
 - `addRenderingOutput` and `removeRenderingOutput` remain public as topology CRUD endpoints.
-- `getRenderingSegmentDefinition`, `addRenderingSegmentDefinition`, and `removeRenderingSegmentDefinition` remain public as topology CRUD endpoints.
-- `getRenderingSegmentsOverview` remains the primary browser segment overview read.
-- `getRenderingSegmentStates` and `getRenderingSegmentState` remain public as read-only diagnostics or advanced inspection surfaces.
+- `getRenderingSegmentDefinition`, `addRenderingSegmentDefinition`, and `removeRenderingSegmentDefinition` remain public as topology CRUD endpoints, and segment definitions gain a persisted `curated` flag.
+- `getRenderingSegmentsOverview` remains the primary browser segment overview read and should project home-screen segment availability from the definition-owned `curated` flag.
+- `getRenderingSegmentStates` and `getRenderingSegmentState` remain public as read-only diagnostics or advanced inspection surfaces and do not determine home-screen visibility.
 - `setRenderingSegmentEnabled` remains public as the lightweight activation toggle.
 - `applySceneDefinition` remains the primary public creative-control mutation path.
+
+Agreed ownership and behavior decisions captured in Phase 1:
+
+- Segment home-screen visibility is definition-owned metadata via `segment.curated`; it is not inferred from configured render-state-record existence.
+- Segment-definition persistence must round-trip `curated` as part of normal topology CRUD rather than through a separate homepage-curation side channel.
+- Overview and home-facing projections should treat `curated` as the source of segment availability and should not reinterpret render-state diagnostics as homepage eligibility.
+- Runtime segment registration must track committed segment-definition add, remove, and `curated` transitions so the rendering pipeline does not retain stale membership or miss newly eligible segments.
 
 Agreed methods removed from the browser-facing contract and retained only as firmware-internal endpoints:
 
@@ -89,32 +101,36 @@ Internal-only routing expectation for displaced granular mutation handlers:
 |---|---|---|---|---|
 | FACADE-04 | todo | Add or finalize the primary Scene-apply HTTP endpoint for multi-segment apply with abstract parameter inputs | FACADE-03 | Browser clients can apply one Scene to one or more target segments without calling per-property render-state endpoints |
 | FACADE-05 | todo | Gate granular render-state mutation handlers behind an internal-only route prefix or equivalent non-public contract boundary | FACADE-03 | Existing advanced handlers remain available only for firmware-owned diagnostics or controlled internal flows and are no longer part of the supported browser contract |
+| FACADE-05A | todo | Extend segment-definition contracts and persistence so each segment definition carries a persisted `curated` flag and the overview projection reports definition-owned home-screen availability from that flag | FACADE-03 | Segment definition CRUD round-trips `curated`, the persisted definition store keeps it, and overview/home projections no longer infer segment visibility from render-state-record existence |
 | FACADE-06 | todo | Preserve read-only configured render-state queries for diagnostics and advanced inspection | FACADE-05 | Current state remains observable without implying that the frontend should mutate it directly |
+| FACADE-06A | todo | Publish deterministic runtime registration changes when segment definitions are added, removed, or have their `curated` flag changed so the rendering pipeline reflects committed segment topology correctly | FACADE-05A | Runtime segment membership updates correctly for add/remove/curation transitions, removed definitions are pruned from the pipeline, and newly eligible definitions are registered without requiring ad hoc render-state repair |
 | FACADE-07 | todo | Add controller and contract tests proving Scene apply is sufficient for browser-side creative assignment workflows | FACADE-04, FACADE-06 | Tests cover successful Scene apply, validation failures, and read-after-write visibility |
 
 ## Phase 3 - Frontend Simplification
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FACADE-08 | todo | Update browser render-intent flows to use Scene apply instead of granular palette/effect/render-mode mutation calls | FACADE-04 | Frontend creative assignment code calls the Scene-apply contract only |
-| FACADE-09 | todo | Simplify the segment-management composable and page state to model topology, activation, and Scene assignment rather than property-level render-state edits | FACADE-08 | The browser no longer holds local state for palette source, effect stages, or render mode on settings pages |
+| FACADE-08 | todo | Introduce browser render-intent flows, if and when they are added, on top of Scene apply instead of granular palette/effect/render-mode mutation calls | FACADE-04 | Any new frontend creative-assignment code calls the Scene-apply contract only |
+| FACADE-09 | todo | Keep the segment-management composable and page state focused on topology, the definition-owned `curated` flag, and activation, and add Scene-assignment state only when a concrete browser workflow needs it | FACADE-08, FACADE-05A | The browser does not hold local state for palette source, effect stages, or render mode on settings pages; the home-screen toggle edits `segment.curated`; and any added Scene-assignment UI stays intent-level |
 | FACADE-10 | todo | Remove or isolate generated-client operations that remain firmware-internal after the facade change | FACADE-05, FACADE-08 | The browser-facing API client surface reflects the supported contract and internal-only operations are no longer part of normal page workflows |
-| FACADE-11 | todo | Add browser tests covering Scene apply, activation toggles, and segment overview refresh flows | FACADE-09, FACADE-10 | Frontend tests prove the simplified intent-driven workflows and no page requires granular mutation endpoints |
+| FACADE-11 | todo | Add browser tests covering the `curated` home-screen toggle, activation toggles, segment overview refresh flows, and any newly introduced Scene-apply UX | FACADE-09, FACADE-10 | Frontend tests prove the supported intent-driven workflows, the home-screen toggle is definition-owned, and no page requires granular mutation endpoints |
 
 ## Phase 4 - Documentation and Validation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FACADE-12A | todo | Decouple topology mutation endpoints from render-draft conflict handling after frontend cleanup makes Outputs and Segments definition-only | FACADE-09, FACADE-10 | `POST` or `DELETE` topology mutations for outputs and segment definitions no longer fail only because a staged render-intent draft exists; any draft invalidation or rebase behavior is explicit, deterministic, and covered by tests |
+| FACADE-12A | todo | Decouple topology mutation endpoints from render-draft conflict handling after frontend cleanup makes Outputs and Segments definition-only | FACADE-09, FACADE-10 | `POST`, `PUT`, or `DELETE` topology mutations for outputs and segment definitions, including `curated` updates, no longer fail only because a staged render-intent draft exists; any draft invalidation or rebase behavior is explicit, deterministic, and covered by tests |
 | FACADE-12 | todo | Update `docs/usage/app-state-ownership.md` to describe the facade boundary clearly: frontend uses Scene apply, backend still owns granular configured render state | FACADE-09 | Ownership notes accurately describe the supported frontend contract and retained backend internals |
-| FACADE-13 | todo | Update relevant web or contract guidance docs to remove any expectation of browser-driven per-property render-state editing | FACADE-09 | Documentation matches the simplified frontend responsibilities |
-| FACADE-14 | todo | Run native and frontend validation covering Scene apply, activation toggles, topology CRUD without draft-driven `409` conflicts, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12A, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior and that topology edits are no longer blocked by unrelated render drafts |
+| FACADE-13 | todo | Update relevant web or contract guidance docs to remove any expectation of browser-driven per-property render-state editing and to describe segment home-screen visibility as definition-owned `curated` metadata | FACADE-09 | Documentation matches the simplified frontend responsibilities and the home-screen contract no longer points at render-state-record existence |
+| FACADE-14 | todo | Run native and frontend validation covering Scene apply, `curated` home-screen toggles, activation toggles, topology CRUD without draft-driven `409` conflicts, correct rendering-pipeline add/remove behavior, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12A, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior, topology edits are no longer blocked by unrelated render drafts, home-screen visibility follows `segment.curated`, and the rendering pipeline tracks segment add/remove transitions correctly |
 
 ## Sequencing Notes
 
 - Land the contract boundary before simplifying browser state so frontend work has a stable target.
-- Keep backward-compatible firmware internals until all browser workflows are off the granular mutation surface.
+- Keep backward-compatible firmware internals until any future browser workflow is built on the Scene-first contract instead of the granular mutation surface.
+- Land the segment-definition `curated` flag and its overview projection before introducing any new home-screen segment UX so homepage visibility is definition-owned from the start.
 - Land the browser cleanup that makes Outputs and Segments definition-only before removing topology or render-draft coupling, so the backend no longer needs to preserve accidental draft-era behavior for topology edits.
+- Treat rendering-pipeline membership updates for segment add/remove/curation transitions as part of the same topology contract rather than as a follow-up cleanup.
 - Prefer route or handler gating over deleting advanced endpoints immediately.
 - Treat this backlog as the prerequisite baseline for the deeper persistence rewrite in `004-scene-assignment-render-state-refactor-backlog.md`.
 
