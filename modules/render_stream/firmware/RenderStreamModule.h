@@ -8,7 +8,7 @@
 #include "ColorTypes.h"
 #include "kernel/Tasks.h"
 #include "module/Module.h"
-#include "platform/HttpServerAdvancedCompat.h"
+#include <lumalink/http/LumaLinkHttp.h>
 
 namespace PicoLED
 {
@@ -65,7 +65,7 @@ class RenderStreamModule : public Module
     Tasks* tasks_ = nullptr;
     Logger* logger_ = nullptr;
 
-    std::vector<HttpServerAdvanced::WebSocketContext*> sessions_;
+    std::vector<lumalink::http::websocket::WebSocketContext*> sessions_;
 
     SnapshotState snapshot_{};
     uint64_t lastBroadcastSequence_ = 0;

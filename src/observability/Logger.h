@@ -40,10 +40,10 @@ struct LogEvent
 
 void nilLogSink(const LogEvent& event);
 
-#ifndef PICOLED_LOG_RING_MAX_CAPACITY
-#define PICOLED_LOG_RING_MAX_CAPACITY 64
+#ifndef LUMALINK_LOG_RING_MAX_CAPACITY
+#define LUMALINK_LOG_RING_MAX_CAPACITY 64
 #endif
-static constexpr std::size_t LogRingMaxCapacity = PICOLED_LOG_RING_MAX_CAPACITY;
+static constexpr std::size_t LogRingMaxCapacity = LUMALINK_LOG_RING_MAX_CAPACITY;
 
 class Logger
 {

@@ -53,14 +53,14 @@ When generating or changing code, documentation, or anything else, *IGNORE* the 
 - Define every overrideable compiler constant using this pattern:
 
 ```cpp
-#ifndef PICOLED_[COMPILER_CONSTANT]
-#define PICOLED_[COMPILER_CONSTANT] (default value)
+#ifndef LUMALINK_[COMPILER_CONSTANT]
+#define LUMALINK_[COMPILER_CONSTANT] (default value)
 #endif
-static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
+static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 ```
 
-- Code should read/use the `static constexpr` variable (`[CompilerConstant]`) rather than the raw `PICOLED_*` macro, except where preprocessor logic is explicitly required (`#if`, `#ifdef`).
-- Keep macro names `UPPER_SNAKE_CASE` with `PICOLED_` prefix; keep constexpr names `PascalCase` or existing project style for constants.
+- Code should read/use the `static constexpr` variable (`[CompilerConstant]`) rather than the raw `LUMALINK_*` macro, except where preprocessor logic is explicitly required (`#if`, `#ifdef`).
+- Keep macro names `UPPER_SNAKE_CASE` with `LUMALINK_` prefix; keep constexpr names `PascalCase` or existing project style for constants.
 
 ## Build and Configuration
 

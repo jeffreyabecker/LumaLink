@@ -38,7 +38,7 @@ def resolve_active_target(explicit_target: str | None = None) -> str | None:
     if explicit_target:
         return explicit_target
 
-    env_target = os.environ.get("PICOLED_BUILD_TARGET")
+    env_target = os.environ.get("LUMALINK_BUILD_TARGET")
     if env_target:
         return env_target
 

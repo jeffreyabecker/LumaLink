@@ -2,7 +2,7 @@
 
 #include "PicoLedBuild.h"
 
-#if PICOLED_PLATFORM_NATIVE
+#if LUMALINK_PLATFORM_NATIVE
 
 #include <atomic>
 #include <cstdint>
@@ -12,12 +12,12 @@
 #include <string>
 #include <vector>
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include <LumaLinkPlatform.h>
 
 #if defined(_WIN32)
-#include <httpadv/v1/platform/windows/WindowsFileAdapter.h>
+#include <lumalink/platform/windows/WindowsFileAdapter.h>
 #else
-#include <httpadv/v1/platform/posix/PosixFileAdapter.h>
+#include <lumalink/platform/posix/PosixFileAdapter.h>
 #endif
 
 #include "App.h"
@@ -126,9 +126,9 @@ class NativeRuntimeHost : public IRuntimeControlSurface
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
 #if defined(_WIN32)
-    httpadv::v1::platform::windows::WindowsFs filesystem_{};
+    lumalink::platform::windows::WindowsFs filesystem_{};
 #else
-    httpadv::v1::platform::posix::PosixFS filesystem_{};
+    lumalink::platform::posix::PosixFS filesystem_{};
 #endif
     NativeTaskRuntime taskRuntime_{};
     Logger logger_{};

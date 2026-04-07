@@ -12,10 +12,10 @@ namespace PicoLED
 namespace
 {
 
-using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
-using ParameterizedUri = httpadv::v1::routing::ParameterizedUri;
-using RouteParameters = httpadv::v1::handlers::RouteParameters;
-using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams;
+using HttpRequestContext = lumalink::http::core::HttpRequestContext;
+using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
+using RouteParameters = lumalink::http::handlers::RouteParameters;
+using GetWithoutParams = lumalink::http::GetRequest::InvocationWithoutParams;
 
 using namespace HttpRenderingSerialization;
 
@@ -25,12 +25,12 @@ HttpRenderingReadController::HttpRenderingReadController(const HttpRenderingRead
 {
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::getOutputCapabilities() const
+lumalink::http::HandlerResult HttpRenderingReadController::getOutputCapabilities() const
 {
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), makeOutputCapabilitiesDocument(service_.outputFactory()));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), makeOutputCapabilitiesDocument(service_.outputFactory()));
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::listOutputs() const
+lumalink::http::HandlerResult HttpRenderingReadController::listOutputs() const
 {
     const HttpRenderingOutputsView outputsView = service_.listOutputs();
 
@@ -46,15 +46,15 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::listOutputs() con
         writeOutputDefinition(outputJson, output);
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::getOutput(std::string_view outputKey) const
+lumalink::http::HandlerResult HttpRenderingReadController::getOutput(std::string_view outputKey) const
 {
     const HttpRenderingLookupResult<OutputDefinition> output = service_.findOutput(outputKey);
     if (output.outcome != HttpRenderingLookupOutcome::Ok || output.value == nullptr)
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+        return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                "Requested output definition was not found");
     }
 
@@ -64,15 +64,15 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getOutput(std::st
     root["stateVersion"] = output.stateVersion;
     JsonObject outputJson = root["output"].to<JsonObject>();
     writeOutputDefinition(outputJson, *output.value);
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentDefinition(std::string_view segmentKey) const
+lumalink::http::HandlerResult HttpRenderingReadController::getSegmentDefinition(std::string_view segmentKey) const
 {
     const HttpRenderingLookupResult<SegmentDefinitionConfig> segment = service_.findSegmentDefinition(segmentKey);
     if (segment.outcome != HttpRenderingLookupOutcome::Ok || segment.value == nullptr)
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+        return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                "Requested segment definition was not found");
     }
 
@@ -82,10 +82,10 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentDefinit
     root["stateVersion"] = segment.stateVersion;
     JsonObject segmentJson = root["segment"].to<JsonObject>();
     writeSegmentDefinition(segmentJson, *segment.value);
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::listSegmentStates() const
+lumalink::http::HandlerResult HttpRenderingReadController::listSegmentStates() const
 {
     const HttpRenderingSegmentStatesView segmentStates = service_.listSegmentStates();
 
@@ -101,10 +101,10 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::listSegmentStates
         writeSegmentState(segmentJson, segment);
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentsOverview() const
+lumalink::http::HandlerResult HttpRenderingReadController::getSegmentsOverview() const
 {
     const HttpRenderingSegmentDefinitionsView definitions = service_.listSegmentDefinitions();
 
@@ -130,15 +130,15 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentsOvervi
         }
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentState(std::string_view segmentKey) const
+lumalink::http::HandlerResult HttpRenderingReadController::getSegmentState(std::string_view segmentKey) const
 {
     const HttpRenderingLookupResult<ConfiguredRenderSegmentState> segment = service_.findSegmentState(segmentKey);
     if (segment.outcome != HttpRenderingLookupOutcome::Ok || segment.value == nullptr)
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+        return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                "Requested segment state was not found");
     }
 
@@ -148,48 +148,48 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentState(s
     root["stateVersion"] = segment.stateVersion;
     JsonObject segmentJson = root["segment"].to<JsonObject>();
     writeSegmentState(segmentJson, *segment.value);
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
 bool HttpRenderingReadController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             "/api/rendering/output-capabilities",
             GetWithoutParams([this](HttpRequestContext&) { return getOutputCapabilities(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/rendering/outputs",
+        .on<lumalink::http::GetRequest>("/api/rendering/outputs",
                                             GetWithoutParams([this](HttpRequestContext&) { return listOutputs(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/outputs/:outputKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/outputs/:outputKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return getOutput(params.at("outputKey")); })
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return getSegmentDefinition(params.at("segmentKey")); })
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             "/api/rendering/segment-states",
             GetWithoutParams([this](HttpRequestContext&) { return listSegmentStates(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             "/api/rendering/segments/overview",
             GetWithoutParams([this](HttpRequestContext&) { return getSegmentsOverview(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return getSegmentState(params.at("segmentKey")); })
         .allowMethods("GET");

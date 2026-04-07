@@ -1,14 +1,13 @@
 #include "platform/native/LockedRenderCommandQueue.h"
 
-#if PICOLED_PLATFORM_NATIVE
+#if LUMALINK_PLATFORM_NATIVE
 
 #include <mutex>
 
 namespace PicoLED
 {
 
-LockedRenderCommandQueue::LockedRenderCommandQueue(std::size_t capacity)
-    : queue_(capacity)
+LockedRenderCommandQueue::LockedRenderCommandQueue(std::size_t capacity) : queue_(capacity)
 {
 }
 
@@ -38,4 +37,4 @@ void LockedRenderCommandQueue::clear()
 
 } // namespace PicoLED
 
-#endif // PICOLED_PLATFORM_NATIVE
+#endif // LUMALINK_PLATFORM_NATIVE

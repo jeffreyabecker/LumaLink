@@ -12,15 +12,15 @@ namespace PicoLED
 namespace
 {
 
-#ifndef PICOLED_RENDER_TASK_STACK_SIZE
-#define PICOLED_RENDER_TASK_STACK_SIZE (4096)
+#ifndef LUMALINK_RENDER_TASK_STACK_SIZE
+#define LUMALINK_RENDER_TASK_STACK_SIZE (4096)
 #endif
-static constexpr uint32_t RenderTaskStackSize = PICOLED_RENDER_TASK_STACK_SIZE;
+static constexpr uint32_t RenderTaskStackSize = LUMALINK_RENDER_TASK_STACK_SIZE;
 
-#ifndef PICOLED_RENDER_TASK_PRIORITY
-#define PICOLED_RENDER_TASK_PRIORITY (5)
+#ifndef LUMALINK_RENDER_TASK_PRIORITY
+#define LUMALINK_RENDER_TASK_PRIORITY (5)
 #endif
-static constexpr uint32_t RenderTaskPriority = PICOLED_RENDER_TASK_PRIORITY;
+static constexpr uint32_t RenderTaskPriority = LUMALINK_RENDER_TASK_PRIORITY;
 
 static constexpr std::string_view RenderTaskName = "render.loop";
 static constexpr std::string_view RenderTaskOwner = "App";

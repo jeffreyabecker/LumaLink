@@ -12,13 +12,13 @@ class HttpRenderingReadController
   public:
     explicit HttpRenderingReadController(const HttpRenderingReadService& service);
 
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getOutputCapabilities() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult listOutputs() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getOutput(std::string_view outputKey) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult listSegmentStates() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getSegmentsOverview() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getSegmentState(std::string_view segmentKey) const;
+    [[nodiscard]] lumalink::http::HandlerResult getOutputCapabilities() const;
+    [[nodiscard]] lumalink::http::HandlerResult listOutputs() const;
+    [[nodiscard]] lumalink::http::HandlerResult getOutput(std::string_view outputKey) const;
+    [[nodiscard]] lumalink::http::HandlerResult getSegmentDefinition(std::string_view segmentKey) const;
+    [[nodiscard]] lumalink::http::HandlerResult listSegmentStates() const;
+    [[nodiscard]] lumalink::http::HandlerResult getSegmentsOverview() const;
+    [[nodiscard]] lumalink::http::HandlerResult getSegmentState(std::string_view segmentKey) const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;

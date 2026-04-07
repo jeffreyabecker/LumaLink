@@ -17,20 +17,20 @@ namespace PicoLED
 namespace
 {
 
-using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
-using ParameterizedUri = httpadv::v1::routing::ParameterizedUri;
-using RouteParameters = httpadv::v1::handlers::RouteParameters;
-using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams;
-using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
+using HttpRequestContext = lumalink::http::core::HttpRequestContext;
+using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
+using RouteParameters = lumalink::http::handlers::RouteParameters;
+using GetWithoutParams = lumalink::http::GetRequest::InvocationWithoutParams;
+using JsonWithoutParams = lumalink::http::Json::InvocationWithoutParams;
 
 using namespace HttpRenderingSerialization;
 
-[[nodiscard]] HttpServerAdvanced::HandlerResult missingSegmentStateResponse(std::string_view message)
+[[nodiscard]] lumalink::http::HandlerResult missingSegmentStateResponse(std::string_view message)
 {
-    return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", std::string(message));
+    return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found", std::string(message));
 }
 
-[[nodiscard]] HttpServerAdvanced::HandlerResult serviceMutationResponse(const HttpRenderingMutationResult& result,
+[[nodiscard]] lumalink::http::HandlerResult serviceMutationResponse(const HttpRenderingMutationResult& result,
                                                                         std::string_view notFoundMessage,
                                                                         std::string_view conflictMessage)
 {
@@ -49,17 +49,17 @@ using namespace HttpRenderingSerialization;
         case HttpRenderingMutationOutcome::NoChange:
             return mutationResponse("noChange", result.stateVersion, result.previousStateVersion);
         case HttpRenderingMutationOutcome::InvalidRequest:
-            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+            return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                    std::string(conflictMessage));
         case HttpRenderingMutationOutcome::NotFound:
-            return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+            return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                    std::string(notFoundMessage));
         case HttpRenderingMutationOutcome::Conflict:
-            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+            return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                    std::string(conflictMessage));
     }
 
-    return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict", std::string(conflictMessage));
+    return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict", std::string(conflictMessage));
 }
 
 } // namespace
@@ -69,19 +69,19 @@ HttpRenderingMutationController::HttpRenderingMutationController(const HttpRende
 {
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::deleteOutput(std::string_view outputKey) const
+lumalink::http::HandlerResult HttpRenderingMutationController::deleteOutput(std::string_view outputKey) const
 {
     return serviceMutationResponse(service_.deleteOutput(outputKey), "Requested output definition was not found",
                                    "Output definition could not be removed by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertOutput(JsonDocument&& body) const
+lumalink::http::HandlerResult HttpRenderingMutationController::upsertOutput(JsonDocument&& body) const
 {
     OutputDefinition output;
     std::string error;
     if (!parseOutputDefinitionRequest(body, output, error))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", std::move(error));
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
     return serviceMutationResponse(service_.upsertOutput(std::move(output)),
@@ -89,7 +89,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertOutput(
                                    "Output definition was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult
+lumalink::http::HandlerResult
 HttpRenderingMutationController::deleteSegmentDefinition(std::string_view segmentKey) const
 {
     return serviceMutationResponse(service_.deleteSegmentDefinition(segmentKey),
@@ -97,13 +97,13 @@ HttpRenderingMutationController::deleteSegmentDefinition(std::string_view segmen
                                    "Segment definition could not be removed by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertSegmentDefinition(JsonDocument&& body) const
+lumalink::http::HandlerResult HttpRenderingMutationController::upsertSegmentDefinition(JsonDocument&& body) const
 {
     SegmentDefinitionConfig segment;
     std::string error;
     if (!parseSegmentDefinitionRequest(body, segment, error))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", std::move(error));
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
     return serviceMutationResponse(service_.upsertSegmentDefinition(std::move(segment)),
@@ -112,28 +112,28 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertSegment
                                    "avoid overlapping runs, and stay outside the staged render-draft workflow");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertSegmentState(std::string_view segmentKey) const
+lumalink::http::HandlerResult HttpRenderingMutationController::upsertSegmentState(std::string_view segmentKey) const
 {
     return serviceMutationResponse(service_.upsertSegmentState(segmentKey),
                                    "Requested segment key is not defined in the current rendering topology",
                                    "Segment-state upsert was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::deleteSegmentState(std::string_view segmentKey) const
+lumalink::http::HandlerResult HttpRenderingMutationController::deleteSegmentState(std::string_view segmentKey) const
 {
     return serviceMutationResponse(service_.deleteSegmentState(segmentKey),
                                    "Requested segment key is not defined in the current rendering topology",
                                    "Segment-state removal was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentRenderMode(std::string_view segmentKey,
+lumalink::http::HandlerResult HttpRenderingMutationController::updateSegmentRenderMode(std::string_view segmentKey,
                                                                                            JsonDocument&& body) const
 {
     SegmentRenderMode renderMode;
     const std::string_view renderModeValue = body["renderMode"] | "";
     if (!tryParseSegmentRenderMode(renderModeValue, renderMode))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'renderMode' must be one of off, effect, or external");
     }
 
@@ -147,12 +147,12 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
                                    "Render mode update was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentEnabled(std::string_view segmentKey,
+lumalink::http::HandlerResult HttpRenderingMutationController::updateSegmentEnabled(std::string_view segmentKey,
                                                                                         JsonDocument&& body) const
 {
     if (body["enabled"].isNull())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'enabled' is required");
     }
 
@@ -166,13 +166,13 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
                                    "Enabled-state update was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentPalette(std::string_view segmentKey,
+lumalink::http::HandlerResult HttpRenderingMutationController::updateSegmentPalette(std::string_view segmentKey,
                                                                                         JsonDocument&& body) const
 {
     const std::string paletteSource = body["paletteSource"] | "";
     if (paletteSource.empty())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'paletteSource' is required");
     }
 
@@ -184,7 +184,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
         RenderPaletteParameterDto parameter;
         if (!parseNamedValue(parameterValue.as<JsonObjectConst>(), parameter))
         {
-            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+            return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                    "Palette parameters must contain 'id' and 'value'");
         }
 
@@ -202,14 +202,14 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
                                    "Palette update was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentDisplay(std::string_view segmentKey,
+lumalink::http::HandlerResult HttpRenderingMutationController::updateSegmentDisplay(std::string_view segmentKey,
                                                                                         JsonDocument&& body) const
 {
     std::vector<Color> colors;
     std::string error;
     if (!parseDisplayColorsRequest(body, colors, error))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", std::move(error));
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
     const HttpRenderingMutationResult result = service_.updateSegmentDisplay(segmentKey, std::move(colors));
@@ -222,7 +222,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
                                    "Direct display update was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult
+lumalink::http::HandlerResult
 HttpRenderingMutationController::replaceSegmentEffectStages(std::string_view segmentKey, JsonDocument&& body) const
 {
     std::vector<ConfiguredRenderEffectStage> effectStages;
@@ -233,7 +233,7 @@ HttpRenderingMutationController::replaceSegmentEffectStages(std::string_view seg
         ConfiguredRenderEffectStage stage;
         if (!parseEffectStage(stageValue.as<JsonObjectConst>(), stage))
         {
-            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+            return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                    "Each effect stage must contain 'effectId' and valid parameters");
         }
 
@@ -250,14 +250,14 @@ HttpRenderingMutationController::replaceSegmentEffectStages(std::string_view seg
                                    "Effect-stage replacement was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult
+lumalink::http::HandlerResult
 HttpRenderingMutationController::deleteSegmentEffectStage(std::string_view segmentKey,
                                                           std::string_view stageIndexValue) const
 {
     const std::optional<uint32_t> stageIndex = parseUint32(stageIndexValue);
     if (!stageIndex.has_value())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Route parameter 'stageIndex' must be an unsigned integer");
     }
 
@@ -271,21 +271,21 @@ HttpRenderingMutationController::deleteSegmentEffectStage(std::string_view segme
                                    "Effect-stage removal was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult
+lumalink::http::HandlerResult
 HttpRenderingMutationController::updateSegmentEffectStage(std::string_view segmentKey, std::string_view stageIndexValue,
                                                           JsonDocument&& body) const
 {
     const std::optional<uint32_t> stageIndex = parseUint32(stageIndexValue);
     if (!stageIndex.has_value())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Route parameter 'stageIndex' must be an unsigned integer");
     }
 
     ConfiguredRenderEffectStage effectStage;
     if (!parseEffectStage(body["effectStage"].as<JsonObjectConst>(), effectStage))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'effectStage' is required and must be valid");
     }
 
@@ -300,13 +300,13 @@ HttpRenderingMutationController::updateSegmentEffectStage(std::string_view segme
                                    "Effect-stage update was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::applyDraft() const
+lumalink::http::HandlerResult HttpRenderingMutationController::applyDraft() const
 {
     return serviceMutationResponse(service_.applyDraft(), "Rendering draft could not be applied",
                                    "Rendering draft could not be applied");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::discardDraft() const
+lumalink::http::HandlerResult HttpRenderingMutationController::discardDraft() const
 {
     return serviceMutationResponse(service_.discardDraft(), "Rendering draft could not be discarded",
                                    "Rendering draft could not be discarded");
@@ -315,94 +315,94 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::discardDraft(
 bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/outputs/:outputKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/outputs/:outputKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return deleteOutput(params.at("outputKey")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>("/api/rendering/outputs",
+        .on<lumalink::http::Json>("/api/rendering/outputs",
                                       JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
                                                         { return upsertOutput(std::move(body)); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return deleteSegmentDefinition(params.at("segmentKey")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>("/api/rendering/segment-definitions",
+        .on<lumalink::http::Json>("/api/rendering/segment-definitions",
                                       JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
                                                         { return upsertSegmentDefinition(std::move(body)); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return upsertSegmentState(params.at("segmentKey")); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+        .on<lumalink::http::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
                                             [this](HttpRequestContext&, RouteParameters&& params)
                                             { return deleteSegmentState(params.at("segmentKey")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
+        .on<lumalink::http::Json>(
             ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/render-mode"),
             [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
             { return updateSegmentRenderMode(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/enabled"),
+        .on<lumalink::http::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/enabled"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentEnabled(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/palette"),
+        .on<lumalink::http::Json>(ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/palette"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentPalette(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/display"),
+        .on<lumalink::http::Json>(ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/display"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentDisplay(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
+        .on<lumalink::http::Json>(
             ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages"),
             [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
             { return replaceSegmentEffectStages(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
             [this](HttpRequestContext&, RouteParameters&& params)
             { return deleteSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
+        .on<lumalink::http::Json>(
             ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
             [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
             { return updateSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/internal/rendering/draft/apply",
+        .on<lumalink::http::GetRequest>("/api/internal/rendering/draft/apply",
                                             GetWithoutParams([this](HttpRequestContext&) { return applyDraft(); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/internal/rendering/draft/discard",
+        .on<lumalink::http::GetRequest>("/api/internal/rendering/draft/discard",
                                             GetWithoutParams([this](HttpRequestContext&) { return discardDraft(); }))
         .allowMethods("POST");
 

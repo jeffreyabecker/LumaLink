@@ -65,12 +65,12 @@ void writeEffectStage(JsonObject json, const ConfiguredRenderEffectStage& stage)
 
 } // namespace
 
-HttpServerAdvanced::HandlerResult jsonResponse(HttpServerAdvanced::HttpStatus status, JsonDocument&& body)
+lumalink::http::HandlerResult jsonResponse(lumalink::http::HttpStatus status, JsonDocument&& body)
 {
-    return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::JsonResponse::create(status, body));
+    return lumalink::http::HandlerResult::responseResult(lumalink::http::JsonResponse::create(status, body));
 }
 
-HttpServerAdvanced::HandlerResult problemResponse(HttpServerAdvanced::HttpStatus status, std::string code,
+lumalink::http::HandlerResult problemResponse(lumalink::http::HttpStatus status, std::string code,
                                                   std::string message)
 {
     JsonDocument response;
@@ -80,7 +80,7 @@ HttpServerAdvanced::HandlerResult problemResponse(HttpServerAdvanced::HttpStatus
     return jsonResponse(status, std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult mutationResponse(std::string_view outcome, uint32_t stateVersion,
+lumalink::http::HandlerResult mutationResponse(std::string_view outcome, uint32_t stateVersion,
                                                    std::optional<uint32_t> previousStateVersion)
 {
     JsonDocument response;
@@ -93,7 +93,7 @@ HttpServerAdvanced::HandlerResult mutationResponse(std::string_view outcome, uin
         root["previousStateVersion"] = *previousStateVersion;
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
 uint32_t effectiveStateVersion(const RenderingManager& renderingManager)

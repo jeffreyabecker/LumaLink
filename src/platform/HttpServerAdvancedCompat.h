@@ -1,69 +1,32 @@
 #pragma once
 
-#include <HttpServerAdvanced.h>
-#include <httpadv/v1/platform/TransportFactory.h>
-#include <httpadv/v1/staticfiles/StaticFilesBuilder.h>
-#include <httpadv/v1/websocket/WebSocketCallbacks.h>
-#include <httpadv/v1/websocket/WebSocketContext.h>
-#include <httpadv/v1/websocket/WebSocketUpgradeHandler.h>
+// Transitional compatibility shim.
+// Exposes the HttpServerAdvanced and httpadv::v1 namespace aliases over canonical lumalink::http types.
+// Replace usages with lumalink::http::* types directly and remove this header when migration is complete.
 
+#include <lumalink/http/LumaLinkHttp.h>
+
+// Transition namespace: lumalink::http::* maps to lumalink::http types
 namespace HttpServerAdvanced
 {
-
-namespace transport = httpadv::v1::transport;
-namespace util = httpadv::v1::util;
-namespace core = httpadv::v1::core;
-namespace handlers = httpadv::v1::handlers;
-namespace response = httpadv::v1::response;
-namespace server = httpadv::v1::server;
-namespace staticfiles = httpadv::v1::staticfiles;
-namespace websocket = httpadv::v1::websocket;
-
-using transport::AvailableBytes;
-using transport::AvailableResult;
-using transport::DirectoryEntry;
-using transport::DirectoryEntryCallback;
-using transport::ExhaustedResult;
-using transport::FileHandle;
-using transport::FileOpenMode;
-using transport::IByteChannel;
-using transport::IByteSink;
-using transport::IByteSource;
-using transport::IClient;
-using transport::IFile;
-using transport::IFileSystem;
-using transport::IPeer;
-using transport::IServer;
-using transport::ITransportFactory;
-using transport::LegacyAvailableFromResult;
-using transport::TemporarilyUnavailableResult;
-
-using util::span;
-
-using core::HttpContext;
-using core::HttpStatus;
-
-using handlers::GetRequest;
-using handlers::HandlerResult;
-using handlers::IHttpHandler;
-#if LUMALINK_HTTP_ENABLE_ARDUINO_JSON == 1
-using handlers::Json;
-#endif
-
-#if LUMALINK_HTTP_ENABLE_ARDUINO_JSON == 1
-using response::JsonResponse;
-#endif
-using response::StringResponse;
-
-using server::HttpServerBase;
-template <typename THttpServer> using FriendlyWebServer = server::FriendlyWebServer<THttpServer>;
-using server::WebServerConfig;
-
-using staticfiles::StaticFiles;
-using staticfiles::StaticFilesBuilder;
-
-using websocket::WebSocketCallbacks;
-using websocket::WebSocketContext;
-using websocket::WebSocketUpgradeHandler;
-
+using HandlerResult = lumalink::http::handlers::HandlerResult;
+using HttpStatus = lumalink::http::core::HttpStatus;
+using JsonResponse = lumalink::http::response::JsonResponse;
+using StringResponse = lumalink::http::response::StringResponse;
+using GetRequest = lumalink::http::handlers::GetRequest;
+using Json = lumalink::http::handlers::Json;
 } // namespace HttpServerAdvanced
+
+// Transition namespace: lumalink::http::* maps to lumalink::http types
+namespace lumalink::http::core
+{
+using HttpRequestContext = lumalink::http::core::HttpRequestContext;
+}
+namespace lumalink::http::routing
+{
+using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
+}
+namespace lumalink::http::handlers
+{
+using RouteParameters = lumalink::http::handlers::RouteParameters;
+}

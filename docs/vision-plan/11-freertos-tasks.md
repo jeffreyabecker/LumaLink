@@ -76,20 +76,20 @@ The task targets a configurable frame rate (default 60 FPS) and treats that tick
 The detailed phase contract is documented in [../usage/render-loop-lifecycle.md](../usage/render-loop-lifecycle.md).
 
 ```cpp
-#ifndef PICOLED_RENDER_TASK_STACK_SIZE
-#define PICOLED_RENDER_TASK_STACK_SIZE (4096)
+#ifndef LUMALINK_RENDER_TASK_STACK_SIZE
+#define LUMALINK_RENDER_TASK_STACK_SIZE (4096)
 #endif
-static constexpr uint32_t RenderTaskStackSize = PICOLED_RENDER_TASK_STACK_SIZE;
+static constexpr uint32_t RenderTaskStackSize = LUMALINK_RENDER_TASK_STACK_SIZE;
 
-#ifndef PICOLED_RENDER_TASK_PRIORITY
-#define PICOLED_RENDER_TASK_PRIORITY (5)
+#ifndef LUMALINK_RENDER_TASK_PRIORITY
+#define LUMALINK_RENDER_TASK_PRIORITY (5)
 #endif
-static constexpr UBaseType_t RenderTaskPriority = PICOLED_RENDER_TASK_PRIORITY;
+static constexpr UBaseType_t RenderTaskPriority = LUMALINK_RENDER_TASK_PRIORITY;
 
-#ifndef PICOLED_TARGET_FPS
-#define PICOLED_TARGET_FPS (60)
+#ifndef LUMALINK_TARGET_FPS
+#define LUMALINK_TARGET_FPS (60)
 #endif
-static constexpr uint16_t TargetFps = PICOLED_TARGET_FPS;
+static constexpr uint16_t TargetFps = LUMALINK_TARGET_FPS;
 
 void renderTaskFn(void *param)
 {
@@ -132,15 +132,15 @@ The network task handles all IP-level I/O. It runs at medium priority on Core 0,
 **Thread safety rule:** Route handlers execute inside this task. Any handler that modifies rendering state (segments, effects, brightness) **must not** write directly to shared structures. Instead, it posts a `ModuleEvent` or enqueues a state change for the render task to pick up on its next iteration.
 
 ```cpp
-#ifndef PICOLED_NETWORK_TASK_STACK_SIZE
-#define PICOLED_NETWORK_TASK_STACK_SIZE (8192)
+#ifndef LUMALINK_NETWORK_TASK_STACK_SIZE
+#define LUMALINK_NETWORK_TASK_STACK_SIZE (8192)
 #endif
-static constexpr uint32_t NetworkTaskStackSize = PICOLED_NETWORK_TASK_STACK_SIZE;
+static constexpr uint32_t NetworkTaskStackSize = LUMALINK_NETWORK_TASK_STACK_SIZE;
 
-#ifndef PICOLED_NETWORK_TASK_PRIORITY
-#define PICOLED_NETWORK_TASK_PRIORITY (3)
+#ifndef LUMALINK_NETWORK_TASK_PRIORITY
+#define LUMALINK_NETWORK_TASK_PRIORITY (3)
 #endif
-static constexpr UBaseType_t NetworkTaskPriority = PICOLED_NETWORK_TASK_PRIORITY;
+static constexpr UBaseType_t NetworkTaskPriority = LUMALINK_NETWORK_TASK_PRIORITY;
 
 void networkTaskFn(void *param)
 {
@@ -187,15 +187,15 @@ Modules own their recurring work by registering tasks during `start()`. The task
 Modules control their own pacing inside the task they register during `start()` (e.g., checking `millis()` deltas or using a platform-specific delay/yield primitive). The owning task should yield often enough to avoid starving lower-priority work.
 
 ```cpp
-#ifndef PICOLED_MODULE_TASK_STACK_SIZE
-#define PICOLED_MODULE_TASK_STACK_SIZE (4096)
+#ifndef LUMALINK_MODULE_TASK_STACK_SIZE
+#define LUMALINK_MODULE_TASK_STACK_SIZE (4096)
 #endif
-static constexpr uint32_t ModuleTaskStackSize = PICOLED_MODULE_TASK_STACK_SIZE;
+static constexpr uint32_t ModuleTaskStackSize = LUMALINK_MODULE_TASK_STACK_SIZE;
 
-#ifndef PICOLED_MODULE_TASK_PRIORITY
-#define PICOLED_MODULE_TASK_PRIORITY (1)
+#ifndef LUMALINK_MODULE_TASK_PRIORITY
+#define LUMALINK_MODULE_TASK_PRIORITY (1)
 #endif
-static constexpr UBaseType_t ModuleTaskPriority = PICOLED_MODULE_TASK_PRIORITY;
+static constexpr UBaseType_t ModuleTaskPriority = LUMALINK_MODULE_TASK_PRIORITY;
 
 void moduleTaskFn(void *param)
 {
@@ -302,15 +302,15 @@ Network Task ──post(event)──► [FreeRTOS Queue] ──drain──► Mo
                                                               └─ module.onEvent()
 ```
 
-- **Queue depth**: 16 events (configurable via `PICOLED_EVENT_QUEUE_DEPTH`).
+- **Queue depth**: 16 events (configurable via `LUMALINK_EVENT_QUEUE_DEPTH`).
 - **Overflow policy**: If the queue is full, `post()` drops the event and logs a warning. Events are not critical-path — a dropped config-change notification is retriable.
 - **ISR safety**: `postFromISR()` variant available for interrupt handlers (e.g., GPIO button ISR).
 
 ```cpp
-#ifndef PICOLED_EVENT_QUEUE_DEPTH
-#define PICOLED_EVENT_QUEUE_DEPTH (16)
+#ifndef LUMALINK_EVENT_QUEUE_DEPTH
+#define LUMALINK_EVENT_QUEUE_DEPTH (16)
 #endif
-static constexpr uint32_t EventQueueDepth = PICOLED_EVENT_QUEUE_DEPTH;
+static constexpr uint32_t EventQueueDepth = LUMALINK_EVENT_QUEUE_DEPTH;
 ```
 
 ### Render Command Queue
@@ -324,15 +324,15 @@ Module Task  ──CQRS/manager call──►                                │
                                                                                              outputs, mappings, effects
 ```
 
-- **Queue depth**: 8 entries (configurable via `PICOLED_RENDER_QUEUE_DEPTH`).
+- **Queue depth**: 8 entries (configurable via `LUMALINK_RENDER_QUEUE_DEPTH`).
 - **Payload**: A `RenderCommand` variant (enum tag + owned payload for one render delta step).
 - **Implementation model**: use a queue abstraction with a FreeRTOS-backed implementation on device and a deterministic test/native implementation outside FreeRTOS.
 
 ```cpp
-#ifndef PICOLED_RENDER_QUEUE_DEPTH
-#define PICOLED_RENDER_QUEUE_DEPTH (8)
+#ifndef LUMALINK_RENDER_QUEUE_DEPTH
+#define LUMALINK_RENDER_QUEUE_DEPTH (8)
 #endif
-static constexpr uint32_t RenderQueueDepth = PICOLED_RENDER_QUEUE_DEPTH;
+static constexpr uint32_t RenderQueueDepth = LUMALINK_RENDER_QUEUE_DEPTH;
 ```
 
 ### Render Task Ingress Queues (Explicit)
@@ -425,7 +425,7 @@ Stack sizes are tuned for typical workloads. Use `uxTaskGetStackHighWaterMark()`
 Add periodic stack watermark logging in development builds:
 
 ```cpp
-#ifdef PICOLED_DEBUG_STACK
+#ifdef LUMALINK_DEBUG_STACK
 void logStackWatermarks(const Kernel &kernel)
 {
     Serial.printf("[stack] render:  %u words free\n",

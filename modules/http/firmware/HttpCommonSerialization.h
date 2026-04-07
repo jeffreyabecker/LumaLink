@@ -12,11 +12,11 @@ namespace PicoLED::HttpCommonSerialization
 
 static constexpr uint32_t HttpApiSchemaVersion = 1;
 
-[[nodiscard]] HttpServerAdvanced::HandlerResult jsonResponse(HttpServerAdvanced::HttpStatus status,
+[[nodiscard]] lumalink::http::HandlerResult jsonResponse(lumalink::http::HttpStatus status,
                                                              JsonDocument&& body);
-[[nodiscard]] HttpServerAdvanced::HandlerResult problemResponse(HttpServerAdvanced::HttpStatus status, std::string code,
+[[nodiscard]] lumalink::http::HandlerResult problemResponse(lumalink::http::HttpStatus status, std::string code,
                                                                 std::string message);
-[[nodiscard]] HttpServerAdvanced::HandlerResult
+[[nodiscard]] lumalink::http::HandlerResult
 acceptedResponse(std::optional<uint32_t> stateVersion = std::nullopt,
                  std::optional<uint32_t> previousStateVersion = std::nullopt);
 

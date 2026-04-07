@@ -30,7 +30,7 @@
 #include "platform/ITransportFactory.h"
 #include "render/OutputFactory.h"
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
 #include <FreeRTOS.h>
 #include <task.h>
 #endif
@@ -45,21 +45,21 @@ constexpr uint16_t HttpModuleRank = 50;
 constexpr std::string_view HttpServerTaskName = "http.server";
 constexpr std::string_view HttpServerTaskOwner = "http";
 
-#ifndef PICOLED_HTTP_SERVER_TASK_STACK_SIZE
-#define PICOLED_HTTP_SERVER_TASK_STACK_SIZE (4096)
+#ifndef LUMALINK_HTTP_SERVER_TASK_STACK_SIZE
+#define LUMALINK_HTTP_SERVER_TASK_STACK_SIZE (4096)
 #endif
-static constexpr uint32_t HttpServerTaskStackSize = PICOLED_HTTP_SERVER_TASK_STACK_SIZE;
+static constexpr uint32_t HttpServerTaskStackSize = LUMALINK_HTTP_SERVER_TASK_STACK_SIZE;
 
-#ifndef PICOLED_HTTP_SERVER_TASK_PRIORITY
-#define PICOLED_HTTP_SERVER_TASK_PRIORITY (2)
+#ifndef LUMALINK_HTTP_SERVER_TASK_PRIORITY
+#define LUMALINK_HTTP_SERVER_TASK_PRIORITY (2)
 #endif
-static constexpr uint32_t HttpServerTaskPriority = PICOLED_HTTP_SERVER_TASK_PRIORITY;
+static constexpr uint32_t HttpServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORITY;
 
 void pauseServerLoop()
 {
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
     vTaskDelay(pdMS_TO_TICKS(10));
-#elif PICOLED_PLATFORM_NATIVE
+#elif LUMALINK_PLATFORM_NATIVE
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
 #endif
 }
@@ -225,7 +225,7 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
     }
 
     renderingRoutesRegistered_ = true;
-#if PICOLED_ENABLE_HTTP_OPENAPI
+#if LUMALINK_ENABLE_HTTP_OPENAPI
     if (openApiAccessor_ == nullptr)
     {
         openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
@@ -291,7 +291,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         return false;
     }
 
-#if PICOLED_ENABLE_HTTP_OPENAPI
+#if LUMALINK_ENABLE_HTTP_OPENAPI
     if (openApiAccessor_ == nullptr)
     {
         openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();

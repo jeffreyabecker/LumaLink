@@ -3,12 +3,12 @@
 namespace PicoLED::HttpCommonSerialization
 {
 
-HttpServerAdvanced::HandlerResult jsonResponse(HttpServerAdvanced::HttpStatus status, JsonDocument&& body)
+lumalink::http::HandlerResult jsonResponse(lumalink::http::HttpStatus status, JsonDocument&& body)
 {
-    return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::JsonResponse::create(status, body));
+    return lumalink::http::HandlerResult::responseResult(lumalink::http::JsonResponse::create(status, body));
 }
 
-HttpServerAdvanced::HandlerResult problemResponse(HttpServerAdvanced::HttpStatus status, std::string code,
+lumalink::http::HandlerResult problemResponse(lumalink::http::HttpStatus status, std::string code,
                                                   std::string message)
 {
     JsonDocument response;
@@ -18,7 +18,7 @@ HttpServerAdvanced::HandlerResult problemResponse(HttpServerAdvanced::HttpStatus
     return jsonResponse(status, std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult acceptedResponse(std::optional<uint32_t> stateVersion,
+lumalink::http::HandlerResult acceptedResponse(std::optional<uint32_t> stateVersion,
                                                    std::optional<uint32_t> previousStateVersion)
 {
     JsonDocument response;
@@ -35,7 +35,7 @@ HttpServerAdvanced::HandlerResult acceptedResponse(std::optional<uint32_t> state
         root["previousStateVersion"] = *previousStateVersion;
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Accepted(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Accepted(), std::move(response));
 }
 
 void writeEffectParameterDescriptor(JsonObject json, const Render::EffectParameterDescriptor& parameter)

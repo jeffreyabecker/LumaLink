@@ -57,7 +57,7 @@ Module selection is entirely a **build-time concern**. One of the primary target
 
 ## Module Base Class
 
-The module base class defines identity, rank, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by `modules.json` and `PICOLED_ENABLE_MODULE_*` flags.
+The module base class defines identity, rank, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by `modules.json` and `LUMALINK_ENABLE_MODULE_*` flags.
 
 ```cpp
 namespace PicoLED

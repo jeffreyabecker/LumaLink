@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include "platform/IFileSystem.h"
 
 namespace PicoLED
 {
@@ -162,7 +162,7 @@ bool PresetValueStore::setValue(std::string_view key, std::string_view value)
     }
 
     const std::size_t bytesWritten =
-        content.empty() ? 0U : tempFile->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
+        content.empty() ? 0U : tempFile->write(lumalink::span<const uint8_t>(content.data(), content.size()));
     const bool writeSucceeded = content.empty() || bytesWritten == content.size();
 
     tempFile->flush();

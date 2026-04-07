@@ -5,7 +5,7 @@
 #include "PicoLedBuild.h"
 #include "util/Time.h"
 
-#if PICOLED_ENTRY_NATIVE_TESTS && defined(UNIT_TEST)
+#if LUMALINK_ENTRY_NATIVE_TESTS && defined(UNIT_TEST)
 
 #include "../support/include/ConsolidatedNativeSuite.h"
 

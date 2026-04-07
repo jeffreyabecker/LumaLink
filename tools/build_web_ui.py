@@ -37,7 +37,7 @@ else:
         print("[web-ui] npm not available, skipping web build")
     else:
         print("[web-ui] Building web UI...")
-        build_env = dict(os.environ, PICOLED_BUILD_TARGET=resolved_target or target)
+        build_env = dict(os.environ, LUMALINK_BUILD_TARGET=resolved_target or target)
         if subprocess.run("npm install", cwd=str(web_dir), shell=True, env=build_env).returncode != 0:
             print("[web-ui] npm install failed, continuing without blocking firmware build")
         elif subprocess.run("npm run build", cwd=str(web_dir), shell=True, env=build_env).returncode != 0:

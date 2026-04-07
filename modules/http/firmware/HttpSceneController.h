@@ -13,14 +13,14 @@ class HttpSceneController
   public:
     HttpSceneController(SceneManager& sceneManager, const SceneApplicationService& sceneApplicationService);
 
-    [[nodiscard]] HttpServerAdvanced::HandlerResult listScenes() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getScene(std::string_view sceneId) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult listBuiltInLookups() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult applyScene(JsonDocument&& body) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult upsertScene(JsonDocument&& body) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult removeScene(std::string_view sceneId) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getHomepageSceneIds() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult setHomepageSceneIds(JsonDocument&& body) const;
+    [[nodiscard]] lumalink::http::HandlerResult listScenes() const;
+    [[nodiscard]] lumalink::http::HandlerResult getScene(std::string_view sceneId) const;
+    [[nodiscard]] lumalink::http::HandlerResult listBuiltInLookups() const;
+    [[nodiscard]] lumalink::http::HandlerResult applyScene(JsonDocument&& body) const;
+    [[nodiscard]] lumalink::http::HandlerResult upsertScene(JsonDocument&& body) const;
+    [[nodiscard]] lumalink::http::HandlerResult removeScene(std::string_view sceneId) const;
+    [[nodiscard]] lumalink::http::HandlerResult getHomepageSceneIds() const;
+    [[nodiscard]] lumalink::http::HandlerResult setHomepageSceneIds(JsonDocument&& body) const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;

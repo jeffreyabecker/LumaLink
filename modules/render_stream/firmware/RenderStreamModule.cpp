@@ -1,7 +1,7 @@
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 
 #include <ArduinoJson.h>
-#include "platform/HttpServerAdvancedCompat.h"
+#include <lumalink/http/LumaLinkHttp.h>
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 #include "platform/IHttpServer.h"
 #include "render/RenderPipeline.h"
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
 #include <FreeRTOS.h>
 #include <task.h>
 #endif
@@ -36,9 +36,9 @@ constexpr uint32_t RenderStreamTaskPriority = 2;
 
 void pauseBroadcastLoop()
 {
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
     vTaskDelay(pdMS_TO_TICKS(10));
-#elif PICOLED_PLATFORM_NATIVE
+#elif LUMALINK_PLATFORM_NATIVE
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
 #endif
 }
@@ -134,41 +134,43 @@ bool RenderStreamModule::registerRoutes()
         return false;
     }
 
-    static HttpServerAdvanced::WebSocketUpgradeHandler upgradeHandler;
+    static lumalink::http::websocket::WebSocketUpgradeHandler upgradeHandler;
 
-    const HttpServerAdvanced::GetRequest::InvocationWithoutParams websocketHandler =
-        [this](httpadv::v1::core::HttpRequestContext& context) -> HttpServerAdvanced::IHttpHandler::HandlerResult
+    const lumalink::http::handlers::GetRequest::InvocationWithoutParams websocketHandler =
+        [this](
+            lumalink::http::core::HttpRequestContext& context) -> lumalink::http::handlers::IHttpHandler::HandlerResult
     {
-        if (!HttpServerAdvanced::WebSocketUpgradeHandler::isWebSocketUpgradeCandidate(context))
+        if (!lumalink::http::websocket::WebSocketUpgradeHandler::isWebSocketUpgradeCandidate(context))
         {
-            return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
-                HttpServerAdvanced::HttpStatus::BadRequest(), std::string_view{"text/plain"},
-                std::string_view{"WebSocket upgrade required"}));
+            return lumalink::http::handlers::HandlerResult::responseResult(
+                lumalink::http::response::StringResponse::create(lumalink::http::core::HttpStatus::BadRequest(),
+                                                                 std::string_view{"text/plain"},
+                                                                 std::string_view{"WebSocket upgrade required"}));
         }
 
-        HttpServerAdvanced::WebSocketCallbacks callbacks;
-        callbacks.onOpen = [this](HttpServerAdvanced::WebSocketContext& ws) { sessions_.push_back(&ws); };
+        lumalink::http::websocket::WebSocketCallbacks callbacks;
+        callbacks.onOpen = [this](lumalink::http::websocket::WebSocketContext& ws) { sessions_.push_back(&ws); };
 
-        callbacks.onClose = [this](HttpServerAdvanced::WebSocketContext& ws, uint16_t, std::string_view)
+        callbacks.onClose = [this](lumalink::http::websocket::WebSocketContext& ws, uint16_t, std::string_view)
         {
             const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
             sessions_.erase(it, sessions_.end());
         };
 
-        callbacks.onError = [this](HttpServerAdvanced::WebSocketContext& ws, std::string_view)
+        callbacks.onError = [this](lumalink::http::websocket::WebSocketContext& ws, std::string_view)
         {
             const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
             sessions_.erase(it, sessions_.end());
         };
 
-        callbacks.onText = [](HttpServerAdvanced::WebSocketContext&, std::string_view) {};
+        callbacks.onText = [](lumalink::http::websocket::WebSocketContext&, std::string_view) {};
 
-        callbacks.onBinary = [](HttpServerAdvanced::WebSocketContext&, std::span<const uint8_t>) {};
+        callbacks.onBinary = [](lumalink::http::websocket::WebSocketContext&, std::span<const uint8_t>) {};
 
         return upgradeHandler.handle(context, callbacks);
     };
 
-    httpConfig_->on<HttpServerAdvanced::GetRequest>(RenderStreamPath.data(), websocketHandler);
+    httpConfig_->on<lumalink::http::handlers::GetRequest>(RenderStreamPath.data(), websocketHandler);
 
     routesRegistered_ = true;
     return true;
@@ -261,7 +263,7 @@ void RenderStreamModule::broadcastLoop()
 
     currentSnapshot = snapshot_;
 
-    std::vector<HttpServerAdvanced::WebSocketContext*> sessions;
+    std::vector<lumalink::http::websocket::WebSocketContext*> sessions;
     sessions = sessions_;
 
     if (sessions.empty())
@@ -276,7 +278,7 @@ void RenderStreamModule::broadcastLoop()
         return;
     }
 
-    for (HttpServerAdvanced::WebSocketContext* session : sessions)
+    for (lumalink::http::websocket::WebSocketContext* session : sessions)
     {
         if (session == nullptr || !session->isOpen())
         {

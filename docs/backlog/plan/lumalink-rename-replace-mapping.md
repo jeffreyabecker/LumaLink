@@ -30,7 +30,7 @@ This table locks the Phase 1 naming policy for externally visible and high-fan-o
 | User-facing product name | `LumaLink` | Use for docs, page titles, API titles, and user-facing labels. |
 | Root C++ namespace | `LumaLink` | Replace `PicoLED` directly; do not keep alias namespaces. |
 | Build and config header family | `LumaLink*.h` | `src/PicoLedBuild.h` and `src/PicoLedConfig.h` are expected to move to `LumaLink` header names. |
-| Compile-time macro prefix | `LUMALINK_` | Replace `PICOLED_*` directly when code migration starts. |
+| Compile-time macro prefix | `LUMALINK_` | Replace `LUMALINK_*` directly when code migration starts. |
 | Device slug | `lumalink` | Use for default device identifiers and slug-shaped runtime strings unless a narrower domain-specific suffix is required. |
 | Local-dev host | `lumalink.local` | Direct replacement for `picoled.local`; no fallback hostname policy. |
 | Browser metadata prefix | `lumalink:` | Direct replacement for `picoled:` metadata keys and related storage key prefixes. |
@@ -40,7 +40,7 @@ This table locks the Phase 1 naming policy for externally visible and high-fan-o
 | Platform dependency package identity | `lumalink::platform` | Direct cutover target for extracted platform abstractions. |
 | HTTP import surface | `LumaLinkHttp.h` | Do not include dependency-internal HTTP headers in repo-owned files. |
 | Platform import surface | `LumaLinkPlatform.h` | Do not include dependency-internal platform headers in repo-owned files. |
-| LumaWave symbol usage | direct `lw::*` symbols | Remove project-owned aliases such as `PicoLED::Color` instead of renaming them to a new project alias family. |
+| LumaWave symbol usage | direct `lw::*` symbols | Remove project-owned aliases such as `lw::Color` instead of renaming them to a new project alias family. |
 
 ## Canonical Namespace Strategy
 
@@ -65,7 +65,7 @@ Phase 1 classification for public and dependency-facing rename surfaces:
 |---|---|---|
 | product strings and titles | immediate direct replacement | Do not keep `PicoLED` as a secondary display label. |
 | root and nested project namespaces | immediate direct replacement | No alias namespaces or transitional `using` bridges. |
-| build macros and env-var names | immediate direct replacement | Do not add forwarding defines from `PICOLED_*` to `LUMALINK_*`. |
+| build macros and env-var names | immediate direct replacement | Do not add forwarding defines from `LUMALINK_*` to `LUMALINK_*`. |
 | header file names | immediate direct replacement | Do not keep forwarding headers with old names. |
 | metadata prefixes, cache keys, and package identifiers | immediate direct replacement | Do not keep dual prefixes or fallback parsing rules. |
 | dependency package names and namespaces | immediate direct replacement | Use `lumalink::http` and `lumalink::platform` only. |
@@ -101,7 +101,7 @@ This section is the direct Phase 2 design for `NAME-07`.
 | Old compatibility seam | `src/platform/HttpServerAdvancedCompat.h` | removed | Replace call sites directly, then delete the seam. Do not rename it into a second compatibility layer. |
 | Dependency namespaces | `HttpServerAdvanced::*`, `httpadv::v1::*` | `lumalink::http::*` and `lumalink::platform::*` | Replace by actual owner namespace at each call site; do not keep `using` aliases or wrapper typedefs. |
 | Filesystem test seam | `httpadv::v1::platform::memory::MemoryFileSystem` | `lumalink::platform::memory::MemoryFileSystem` | Replace tests and support fixtures directly through `LumaLinkPlatform.h`. |
-| LumaWave symbol aliases | project-owned aliases such as `PicoLED::Color` | direct `lw::*` symbol usage | Replace local aliases directly instead of renaming them to a new project-owned alias family. |
+| LumaWave symbol aliases | project-owned aliases such as `lw::Color` | direct `lw::*` symbol usage | Replace local aliases directly instead of renaming them to a new project-owned alias family. |
 
 Cutover rules:
 
@@ -217,7 +217,7 @@ Use these mappings when renaming code symbols, module metadata, and generated so
 
 | From | To | Status | Notes |
 |---|---|---|---|
-| `PicoLED::Color` | direct `lw::Rgbcw16Color` usage | todo | Remove the project-owned alias instead of renaming it to `LumaLink::Color`. |
+| `lw::Color` | direct `lw::Rgbcw16Color` usage | todo | Remove the project-owned alias instead of renaming it to `LumaLink::Color`. |
 | project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | todo | Keep domain-owned wrappers only where they add behavior rather than just rename the LumaWave type. |
 | project-owned aliases over LumaWave palette or sampling helper types | direct `lw::colors::*` usage | todo | Applies where local aliases merely restate the dependency type. |
 
@@ -225,16 +225,16 @@ Use these mappings when renaming code symbols, module metadata, and generated so
 
 | From | To | Status | Notes |
 |---|---|---|---|
-| `PICOLED_PLATFORM_ARDUINO` | chosen canonical `LUMALINK_PLATFORM_ARDUINO` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
-| `PICOLED_PLATFORM_NATIVE` | chosen canonical `LUMALINK_PLATFORM_NATIVE` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
-| `PICOLED_ENTRY_ARDUINO` | chosen canonical `LUMALINK_ENTRY_ARDUINO` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
-| `PICOLED_ENTRY_NATIVE_APP` | chosen canonical `LUMALINK_ENTRY_NATIVE_APP` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
-| `PICOLED_ENTRY_NATIVE_TESTS` | chosen canonical `LUMALINK_ENTRY_NATIVE_TESTS` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
-| `PICOLED_ENABLE_HTTP_OPENAPI` | chosen canonical `LUMALINK_ENABLE_HTTP_OPENAPI` equivalent | todo | Keep coordinated with docs and build envs. |
-| `PICOLED_PROJECT_NAME` | chosen canonical `LUMALINK_PROJECT_NAME` equivalent | todo | Identity string macro family. |
-| `PICOLED_DEVICE_NAME` | chosen canonical `LUMALINK_DEVICE_NAME` equivalent | todo | Device slug macro family. |
-| `PICOLED_BUILD_TARGET` | chosen canonical `LUMALINK_BUILD_TARGET` equivalent | todo | Tooling env var family. |
-| `PICOLED_WEB_OUT_DIR` | chosen canonical `LUMALINK_WEB_OUT_DIR` equivalent | todo | Tooling env var family. |
+| `LUMALINK_PLATFORM_ARDUINO` | chosen canonical `LUMALINK_PLATFORM_ARDUINO` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
+| `LUMALINK_PLATFORM_NATIVE` | chosen canonical `LUMALINK_PLATFORM_NATIVE` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
+| `LUMALINK_ENTRY_ARDUINO` | chosen canonical `LUMALINK_ENTRY_ARDUINO` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
+| `LUMALINK_ENTRY_NATIVE_APP` | chosen canonical `LUMALINK_ENTRY_NATIVE_APP` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
+| `LUMALINK_ENTRY_NATIVE_TESTS` | chosen canonical `LUMALINK_ENTRY_NATIVE_TESTS` equivalent | todo | Final exact spelling depends on naming-matrix lock. |
+| `LUMALINK_ENABLE_HTTP_OPENAPI` | chosen canonical `LUMALINK_ENABLE_HTTP_OPENAPI` equivalent | todo | Keep coordinated with docs and build envs. |
+| `LUMALINK_PROJECT_NAME` | chosen canonical `LUMALINK_PROJECT_NAME` equivalent | todo | Identity string macro family. |
+| `LUMALINK_DEVICE_NAME` | chosen canonical `LUMALINK_DEVICE_NAME` equivalent | todo | Device slug macro family. |
+| `LUMALINK_BUILD_TARGET` | chosen canonical `LUMALINK_BUILD_TARGET` equivalent | todo | Tooling env var family. |
+| `LUMALINK_WEB_OUT_DIR` | chosen canonical `LUMALINK_WEB_OUT_DIR` equivalent | todo | Tooling env var family. |
 
 ## Representative File To Namespace Mapping
 
@@ -243,7 +243,7 @@ This section maps high-value files to the namespace or symbol replacement they r
 | File | Current Namespace Or Symbol Surface | Target Namespace Or Symbol Surface | Status |
 |---|---|---|---|
 | `src/App.h` | `namespace PicoLED`, includes `PicoLedBuild.h` | canonical `LumaLink` root namespace and build header | todo |
-| `src/App.cpp` | `namespace PicoLED`, `PICOLED_RENDER_TASK_*` constants | canonical root namespace and macro family | todo |
+| `src/App.cpp` | `namespace PicoLED`, `LUMALINK_RENDER_TASK_*` constants | canonical root namespace and macro family | todo |
 | `src/main_arduino.cpp` | `PicoLED::*`, `PicoLedBuild.h` | canonical root namespace and build header | todo |
 | `src/main_native.cpp` | `PicoLED::*`, `PicoLedBuild.h` | canonical root namespace and build header | todo |
 | `src/platform/HttpServerAdvancedCompat.h` | `HttpServerAdvanced`, `httpadv::v1::*` aliases | remove file; use canonical dependency namespaces directly | todo |
@@ -253,7 +253,7 @@ This section maps high-value files to the namespace or symbol replacement they r
 | `test/test_native/test_a5_scene_manager.cpp` | old compat include, `PicoLED::*`, `HttpServerAdvanced::span` | canonical project namespace and dependency types | todo |
 | `tools/gen_module_list.py` | emits `namespace PicoLED` | emits canonical namespace | todo |
 | `modules/fire/module.json` | `"namespace": "PicoLED::Fire"` | `"namespace": "LumaLink::Fire"` or final canonical module namespace | todo |
-| `web/vite.config.ts` | `PICOLED_WEB_OUT_DIR`, `picoled.local` | canonical env var and host target | todo |
+| `web/vite.config.ts` | `LUMALINK_WEB_OUT_DIR`, `picoled.local` | canonical env var and host target | todo |
 | `modules/web_frontend/web/index.html` | `PicoLED` title and `picoled:*` metadata | canonical title and metadata prefix | todo |
 
 
@@ -263,8 +263,8 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 | Surface | Current | Target | Status | Notes |
 |---|---|---|---|---|
-| `src/PicoLedBuild.h` | `PicoLedBuild.h`, `PICOLED_*` platform or entry macros | Canonical `LumaLink` build header and macro family | todo | High fan-out across `src/`, `modules/`, and `test/`. Coordinate file rename with macro rename. |
-| `src/PicoLedConfig.h` | `PicoLedConfig.h`, `PICOLED_PROJECT_*`, `PICOLED_DEVICE_*` | Canonical `LumaLink` config header and macro family | todo | Owns default project or device identity strings and boot-log surfaces. |
+| `src/PicoLedBuild.h` | `PicoLedBuild.h`, `LUMALINK_*` platform or entry macros | Canonical `LumaLink` build header and macro family | todo | High fan-out across `src/`, `modules/`, and `test/`. Coordinate file rename with macro rename. |
+| `src/PicoLedConfig.h` | `PicoLedConfig.h`, `LUMALINK_PROJECT_*`, `LUMALINK_DEVICE_*` | Canonical `LumaLink` config header and macro family | todo | Owns default project or device identity strings and boot-log surfaces. |
 | `src/platform/HttpServerAdvancedCompat.h` | old dependency umbrella and alias seam | remove in favor of direct `LumaLinkHttp.h` or `LumaLinkPlatform.h` usage | todo | Critical no-shim cutover point. Do not replace it with a new compatibility seam. |
 | `tools/gen_module_list.py` | emits `namespace PicoLED` into generated registry | emit canonical `LumaLink` namespace | todo | Regenerates `src/module/ModuleRegistry.h`. |
 | `modules/*/module.json` and `docs/schemas/module.template.json` | module metadata namespace is `PicoLED` | canonical module namespace metadata | todo | Stops new generated code from reintroducing old names. |
@@ -295,9 +295,9 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 | Area | Current Surface | Target Replacement | Status | Representative Files |
 |---|---|---|---|---|
-| Platform and entry macros | `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*` | canonical `LUMALINK_*` family or chosen replacement | todo | `src/PicoLedBuild.h`, `src/App.h`, `src/main_arduino.cpp`, `src/main_native.cpp`, environment files |
-| Feature macros | `PICOLED_ENABLE_*` | canonical `LUMALINK_ENABLE_*` family or chosen replacement | todo | `src/PicoLedBuild.h`, module gating, docs, build scripts |
-| Build-target env vars | `PICOLED_BUILD_TARGET`, `PICOLED_WEB_OUT_DIR` | canonical `LUMALINK_*` env vars if renamed | todo | `tools/build_web_ui.py`, `tools/run_web_vite.py`, `tools/module_config.py`, `tools/gen_module_list.py`, `tools/gen_web_module_aliases.py` |
+| Platform and entry macros | `LUMALINK_PLATFORM_*`, `LUMALINK_ENTRY_*` | canonical `LUMALINK_*` family or chosen replacement | todo | `src/PicoLedBuild.h`, `src/App.h`, `src/main_arduino.cpp`, `src/main_native.cpp`, environment files |
+| Feature macros | `LUMALINK_ENABLE_*` | canonical `LUMALINK_ENABLE_*` family or chosen replacement | todo | `src/PicoLedBuild.h`, module gating, docs, build scripts |
+| Build-target env vars | `LUMALINK_BUILD_TARGET`, `LUMALINK_WEB_OUT_DIR` | canonical `LUMALINK_*` env vars if renamed | todo | `tools/build_web_ui.py`, `tools/run_web_vite.py`, `tools/module_config.py`, `tools/gen_module_list.py`, `tools/gen_web_module_aliases.py` |
 | Header file names | `PicoLedBuild.h`, `PicoLedConfig.h` | canonical `LumaLink*` header names | todo | direct includes across `src/`, `modules/`, and `test/` |
 
 ## HTTP And Platform Dependency Cutover

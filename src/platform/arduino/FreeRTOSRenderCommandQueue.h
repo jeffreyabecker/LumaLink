@@ -2,7 +2,7 @@
 
 #include "PicoLedBuild.h"
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
 
 #include <FreeRTOS.h>
 #include <queue.h>
@@ -107,4 +107,4 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
 
 } // namespace PicoLED
 
-#endif // PICOLED_PLATFORM_ARDUINO
+#endif // LUMALINK_PLATFORM_ARDUINO

@@ -9,7 +9,7 @@
 #include <string>
 #include <unordered_set>
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include "platform/IFileSystem.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
@@ -823,7 +823,7 @@ bool PaletteCatalogStore::writeDocument(std::string_view documentPath, std::span
     }
 
     const std::size_t bytesWritten =
-        payload.empty() ? 0U : tempFile->write(HttpServerAdvanced::span<const uint8_t>(payload.data(), payload.size()));
+        payload.empty() ? 0U : tempFile->write(lumalink::span<const uint8_t>(payload.data(), payload.size()));
     const bool writeSucceeded = payload.empty() || bytesWritten == payload.size();
 
     tempFile->flush();

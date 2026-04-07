@@ -13,9 +13,9 @@ class ArduinoByteStreamAdapter final : public IByteChannel
     explicit ArduinoByteStreamAdapter(arduino::Stream& stream);
 
     [[nodiscard]] AvailableResult available() override;
-    std::size_t read(HttpServerAdvanced::span<std::uint8_t> buffer) override;
-    std::size_t peek(HttpServerAdvanced::span<std::uint8_t> buffer) override;
-    std::size_t write(HttpServerAdvanced::span<const std::uint8_t> buffer) override;
+    std::size_t read(lumalink::http::span<std::uint8_t> buffer) override;
+    std::size_t peek(lumalink::http::span<std::uint8_t> buffer) override;
+    std::size_t write(lumalink::http::span<const std::uint8_t> buffer) override;
     void flush() override;
 
   private:

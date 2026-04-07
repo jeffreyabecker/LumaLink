@@ -10,7 +10,7 @@
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/SceneManager.h"
-#include "platform/HttpServerAdvancedCompat.h"
+#include "platform/IFileSystem.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::SceneAbstractParameterDescriptor;
@@ -80,7 +80,7 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     TEST_ASSERT_TRUE(file != nullptr);
     const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
     TEST_ASSERT_EQUAL_UINT32(content.size(),
-                             file->write(HttpServerAdvanced::span<const uint8_t>(bytes, content.size())));
+                             file->write(lumalink::span<const uint8_t>(bytes, content.size())));
     file->flush();
     file->close();
 }

@@ -125,7 +125,7 @@ struct ObservabilityConfig
 
 Recommended source layering:
 
-1. Compile-time defaults (`PICOLED_*` macro hooks).
+1. Compile-time defaults (`LUMALINK_*` macro hooks).
 2. Persisted config (`cfg.json` / module config slices).
 3. Safe runtime overrides through CQRS commands.
 

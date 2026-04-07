@@ -6,7 +6,7 @@
 
 #include "kernel/RenderingManager.h"
 #include "module/OutputTypeDescriptor.h"
-#include "platform/HttpServerAdvancedCompat.h"
+#include <lumalink/http/LumaLinkHttp.h>
 #include "render/OutputFactory.h"
 
 namespace PicoLED::HttpRenderingSerialization
@@ -15,11 +15,11 @@ namespace PicoLED::HttpRenderingSerialization
 static constexpr uint32_t HttpApiSchemaVersion = 1;
 static constexpr uint32_t RenderingCapabilityVersion = 1;
 
-[[nodiscard]] HttpServerAdvanced::HandlerResult jsonResponse(HttpServerAdvanced::HttpStatus status,
+[[nodiscard]] lumalink::http::handlers::HandlerResult jsonResponse(lumalink::http::core::HttpStatus status,
                                                              JsonDocument&& body);
-[[nodiscard]] HttpServerAdvanced::HandlerResult problemResponse(HttpServerAdvanced::HttpStatus status, std::string code,
+[[nodiscard]] lumalink::http::handlers::HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,
                                                                 std::string message);
-[[nodiscard]] HttpServerAdvanced::HandlerResult
+[[nodiscard]] lumalink::http::handlers::HandlerResult
 mutationResponse(std::string_view outcome, uint32_t stateVersion,
                  std::optional<uint32_t> previousStateVersion = std::nullopt);
 

@@ -22,14 +22,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -69,10 +69,10 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 
     (void)effect.render(surface.view(), palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
 
-    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
-    const PicoLED::Color expected = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(
+    const lw::Color expected = lw::colors::palettes::samplePaletteAt<lw::Color>(
         palette.stops(),
         PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
             PicoLED::Render::EffectRenderingContext{.renderSequence = 0},
@@ -100,7 +100,7 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
 
     (void)effect.render(surface.view(), palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
 
-    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     options.scaledSampleCount = surface.pixels().size();
@@ -109,8 +109,7 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
         PicoLED::Render::EffectRenderingContext{.renderSequence = 0},
         PicoLED::Render::EffectsHelper::rendering_rate_t::zero(), 1.0f);
 
-    const PicoLED::Color expected =
-        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), phaseIndex, options);
+    const lw::Color expected = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
 
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {

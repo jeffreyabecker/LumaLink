@@ -24,14 +24,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -61,7 +61,7 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
     return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
 }
 
-void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
+void fillSurface(PixelSurface& surface, const lw::Color& color)
 {
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
@@ -271,9 +271,9 @@ uint16_t computePixelBlendLevel(const std::size_t pixelIndex, const std::size_t 
                                                               envelopes[leftIndex + 1U].currentLevel, fraction);
 }
 
-PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color& background, const uint16_t progress)
+lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, const uint16_t progress)
 {
-    return PicoLED::Color{
+    return lw::Color{
         PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
         PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
         PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
@@ -297,15 +297,15 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(3);
-    fillSurface(surface, PicoLED::Color{6000, 1000, 500, 0, 0});
+    fillSurface(surface, lw::Color{6000, 1000, 500, 0, 0});
 
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
-    const PicoLED::Color expected{6000, 1000, 500, 0, 0};
+    const lw::Color expected{6000, 1000, 500, 0, 0};
 
-    for (const PicoLED::Color& pixel : surface.pixels())
+    for (const lw::Color& pixel : surface.pixels())
     {
         TEST_ASSERT_TRUE(pixel == expected);
     }
@@ -324,9 +324,9 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(4);
-    fillSurface(surface, PicoLED::Color{8000, 2000, 1000, 0, 0});
+    fillSurface(surface, lw::Color{8000, 2000, 1000, 0, 0});
 
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
@@ -342,8 +342,7 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
         const uint16_t blendLevel = computePixelBlendLevel(index, surface.pixels().size(), envelopes);
-        const PicoLED::Color expected =
-            blendColor(PicoLED::Color{8000, 2000, 1000, 0, 0}, PicoLED::Color{}, blendLevel);
+        const lw::Color expected = blendColor(lw::Color{8000, 2000, 1000, 0, 0}, lw::Color{}, blendLevel);
         TEST_ASSERT_TRUE(surface.pixels()[index] == expected);
     }
 }
@@ -364,12 +363,12 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(2);
-    fillSurface(surface, PicoLED::Color{6000, 0, 0, 0, 0});
+    fillSurface(surface, lw::Color{6000, 0, 0, 0, 0});
 
     const uint32_t elapsedTicks = 16U;
     const uint32_t cycleRate = 64U;
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    fillSurface(surface, PicoLED::Color{6000, 0, 0, 0, 0});
+    fillSurface(surface, lw::Color{6000, 0, 0, 0, 0});
     (void)effect.render(surface.view(), palette, makeTimingContext(elapsedTicks, 1U, elapsedTicks, elapsedTicks));
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 1.0f);
@@ -385,9 +384,8 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
         const uint16_t blendLevel = computePixelBlendLevel(index, surface.pixels().size(), envelopes);
-        const PicoLED::Color background =
-            lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), index, {});
-        const PicoLED::Color expected = blendColor(PicoLED::Color{6000, 0, 0, 0, 0}, background, blendLevel);
+        const lw::Color background = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), index, {});
+        const lw::Color expected = blendColor(lw::Color{6000, 0, 0, 0, 0}, background, blendLevel);
         TEST_ASSERT_TRUE(surface.pixels()[index] == expected);
     }
 }
@@ -411,14 +409,14 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quan
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface fastSurface(2);
     PixelSurface coarseSurface(2);
-    fillSurface(fastSurface, PicoLED::Color{6000, 0, 0, 0, 0});
-    fillSurface(coarseSurface, PicoLED::Color{6000, 0, 0, 0, 0});
+    fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
+    fillSurface(coarseSurface, lw::Color{6000, 0, 0, 0, 0});
 
     (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(0U, 0U, 1U));
     (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(0U, 0U, 4U));
 
-    fillSurface(fastSurface, PicoLED::Color{6000, 0, 0, 0, 0});
-    fillSurface(coarseSurface, PicoLED::Color{6000, 0, 0, 0, 0});
+    fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
+    fillSurface(coarseSurface, lw::Color{6000, 0, 0, 0, 0});
     (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(16U, 16U, 1U, 16U));
     (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(16U, 4U, 4U, 16U));
 
@@ -447,14 +445,14 @@ void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface fastSurface(2);
     PixelSurface slowSurface(2);
-    fillSurface(fastSurface, PicoLED::Color{6000, 0, 0, 0, 0});
-    fillSurface(slowSurface, PicoLED::Color{6000, 0, 0, 0, 0});
+    fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
+    fillSurface(slowSurface, lw::Color{6000, 0, 0, 0, 0});
 
     (void)fastStepEffect.render(fastSurface.view(), palette, makeTimingContext(0U, 0U, 1U));
     (void)slowStepEffect.render(slowSurface.view(), palette, makeTimingContext(0U, 0U, 1U));
 
-    fillSurface(fastSurface, PicoLED::Color{6000, 0, 0, 0, 0});
-    fillSurface(slowSurface, PicoLED::Color{6000, 0, 0, 0, 0});
+    fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
+    fillSurface(slowSurface, lw::Color{6000, 0, 0, 0, 0});
     (void)fastStepEffect.render(fastSurface.view(), palette, makeTimingContext(16U, 16U, 1U, 16U));
     (void)slowStepEffect.render(slowSurface.view(), palette, makeTimingContext(16U, 16U, 1U, 16U));
 

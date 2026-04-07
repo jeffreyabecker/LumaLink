@@ -9,10 +9,10 @@ namespace PicoLED
 namespace
 {
 
-using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
-using RouteParameters = httpadv::v1::handlers::RouteParameters;
-using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams;
-using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
+using HttpRequestContext = lumalink::http::core::HttpRequestContext;
+using RouteParameters = lumalink::http::handlers::RouteParameters;
+using GetWithoutParams = lumalink::http::GetRequest::InvocationWithoutParams;
+using JsonWithoutParams = lumalink::http::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
@@ -84,7 +84,7 @@ void writeBuiltInLookupDefinition(JsonObject target, const SceneBuiltInLookupDef
     }
 }
 
-[[nodiscard]] HttpServerAdvanced::HandlerResult mutationEnvelopeResponse(
+[[nodiscard]] lumalink::http::HandlerResult mutationEnvelopeResponse(
     const std::string_view outcome, const uint32_t stateVersion,
     const std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
@@ -98,10 +98,10 @@ void writeBuiltInLookupDefinition(JsonObject target, const SceneBuiltInLookupDef
         root["previousStateVersion"] = *previousStateVersion;
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-[[nodiscard]] HttpServerAdvanced::HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
+[[nodiscard]] lumalink::http::HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
 {
     switch (result.outcome)
     {
@@ -110,17 +110,17 @@ void writeBuiltInLookupDefinition(JsonObject target, const SceneBuiltInLookupDef
         case SceneApplyMutationOutcome::NoChange:
             return mutationEnvelopeResponse("noChange", result.stateVersion, result.previousStateVersion);
         case SceneApplyMutationOutcome::InvalidRequest:
-            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+            return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                    "Scene apply request was invalid");
         case SceneApplyMutationOutcome::NotFound:
-            return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+            return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                    "Scene definition or target segment was not found");
         case SceneApplyMutationOutcome::Conflict:
-            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+            return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                    "Scene apply request could not be applied");
     }
 
-    return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+    return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                            "Scene apply request could not be applied");
 }
 
@@ -215,7 +215,7 @@ HttpSceneController::HttpSceneController(SceneManager& sceneManager,
 {
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::listScenes() const
+lumalink::http::HandlerResult HttpSceneController::listScenes() const
 {
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
@@ -228,26 +228,26 @@ HttpServerAdvanced::HandlerResult HttpSceneController::listScenes() const
         JsonObject scene = scenes.add<JsonObject>();
         if (!writeSceneDocument(scene, record))
         {
-            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+            return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                    "Scene library response could not be serialized");
         }
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::getScene(const std::string_view sceneId) const
+lumalink::http::HandlerResult HttpSceneController::getScene(const std::string_view sceneId) const
 {
     if (sceneId.empty())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Query parameter 'sceneId' is required");
     }
 
     const std::optional<SceneDefinitionRecord> record = sceneManager_.findScene(sceneId);
     if (!record.has_value())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+        return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                "Scene definition was not found");
     }
 
@@ -258,14 +258,14 @@ HttpServerAdvanced::HandlerResult HttpSceneController::getScene(const std::strin
     JsonObject scene = root["scene"].to<JsonObject>();
     if (!writeSceneDocument(scene, *record))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                "Scene definition response could not be serialized");
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::listBuiltInLookups() const
+lumalink::http::HandlerResult HttpSceneController::listBuiltInLookups() const
 {
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
@@ -279,33 +279,33 @@ HttpServerAdvanced::HandlerResult HttpSceneController::listBuiltInLookups() cons
         writeBuiltInLookupDefinition(lookupJson, definition);
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::applyScene(JsonDocument&& body) const
+lumalink::http::HandlerResult HttpSceneController::applyScene(JsonDocument&& body) const
 {
     SceneApplyRequest request;
     std::string error;
     if (!parseSceneApplyRequestBody(body, request, error))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", std::move(error));
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
     return sceneApplyMutationResponse(sceneApplicationService_.applyScene(request));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::upsertScene(JsonDocument&& body) const
+lumalink::http::HandlerResult HttpSceneController::upsertScene(JsonDocument&& body) const
 {
     SceneDefinitionRecord record;
     if (!SceneManager::parseSceneDocument(body, record))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Request body must be a valid scene-definition document");
     }
 
     if (!sceneManager_.upsertScene(std::move(record)))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                "Scene definition could not be persisted");
     }
 
@@ -314,26 +314,26 @@ HttpServerAdvanced::HandlerResult HttpSceneController::upsertScene(JsonDocument&
     root["schemaVersion"] = HttpApiSchemaVersion;
     root["stateVersion"] = sceneManager_.libraryVersion();
     root["sceneId"] = std::string(body["id"] | "");
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::removeScene(const std::string_view sceneId) const
+lumalink::http::HandlerResult HttpSceneController::removeScene(const std::string_view sceneId) const
 {
     if (sceneId.empty())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Query parameter 'sceneId' is required");
     }
 
     if (!sceneManager_.findScene(sceneId).has_value())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+        return problemResponse(lumalink::http::HttpStatus::NotFound(), "not_found",
                                "Scene definition was not found");
     }
 
     if (!sceneManager_.removeScene(sceneId))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                "Scene definition could not be removed");
     }
 
@@ -342,10 +342,10 @@ HttpServerAdvanced::HandlerResult HttpSceneController::removeScene(const std::st
     root["schemaVersion"] = HttpApiSchemaVersion;
     root["stateVersion"] = sceneManager_.libraryVersion();
     root["sceneId"] = std::string(sceneId);
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::getHomepageSceneIds() const
+lumalink::http::HandlerResult HttpSceneController::getHomepageSceneIds() const
 {
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
@@ -357,14 +357,14 @@ HttpServerAdvanced::HandlerResult HttpSceneController::getHomepageSceneIds() con
         sceneIds.add(sceneId);
     }
 
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::HttpStatus::Ok(), std::move(response));
 }
 
-HttpServerAdvanced::HandlerResult HttpSceneController::setHomepageSceneIds(JsonDocument&& body) const
+lumalink::http::HandlerResult HttpSceneController::setHomepageSceneIds(JsonDocument&& body) const
 {
     if (!body["sceneIds"].is<JsonArrayConst>())
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+        return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'sceneIds' must be an array");
     }
 
@@ -375,14 +375,14 @@ HttpServerAdvanced::HandlerResult HttpSceneController::setHomepageSceneIds(JsonD
     {
         if (!value.is<const char*>())
         {
-            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+            return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                    "Field 'sceneIds' must contain only strings");
         }
 
         const char* sceneId = value | "";
         if (sceneId[0] == '\0')
         {
-            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+            return problemResponse(lumalink::http::HttpStatus::BadRequest(), "invalid_request",
                                    "Field 'sceneIds' must not contain empty ids");
         }
 
@@ -391,7 +391,7 @@ HttpServerAdvanced::HandlerResult HttpSceneController::setHomepageSceneIds(JsonD
 
     if (!sceneManager_.setHomepageSceneIds(std::move(sceneIds)))
     {
-        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+        return problemResponse(lumalink::http::HttpStatus::Conflict(), "conflict",
                                "Homepage scene curation could not be persisted");
     }
 
@@ -401,47 +401,47 @@ HttpServerAdvanced::HandlerResult HttpSceneController::setHomepageSceneIds(JsonD
 bool HttpSceneController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/scenes/library",
+        .on<lumalink::http::GetRequest>("/api/scenes/library",
                                             GetWithoutParams([this](HttpRequestContext&) { return listScenes(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/scenes/library/item",
+        .on<lumalink::http::GetRequest>("/api/scenes/library/item",
                                             [this](HttpRequestContext& context, RouteParameters&&)
                                             { return getScene(queryValue(context, "sceneId")); })
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             "/api/scenes/lookups", GetWithoutParams([this](HttpRequestContext&) { return listBuiltInLookups(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
+        .on<lumalink::http::Json>(
             "/api/scenes/apply",
             JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body) { return applyScene(std::move(body)); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>("/api/scenes/library/item",
+        .on<lumalink::http::Json>("/api/scenes/library/item",
                                       JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
                                                         { return upsertScene(std::move(body)); }))
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>("/api/scenes/library/item",
+        .on<lumalink::http::GetRequest>("/api/scenes/library/item",
                                             [this](HttpRequestContext& context, RouteParameters&&)
                                             { return removeScene(queryValue(context, "sceneId")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             "/api/scenes/curation/homepage",
             GetWithoutParams([this](HttpRequestContext&) { return getHomepageSceneIds(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>("/api/scenes/curation/homepage",
+        .on<lumalink::http::Json>("/api/scenes/curation/homepage",
                                       JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
                                                         { return setHomepageSceneIds(std::move(body)); }))
         .allowMethods("PUT");

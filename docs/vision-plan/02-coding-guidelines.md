@@ -40,7 +40,7 @@ Platform abstraction placement policy:
 LumaWave symbol usage policy:
 
 - Use LumaWave symbols directly when the LumaWave type is the real dependency contract.
-- Do not keep or add project-owned aliases for LumaWave symbols such as `PicoLED::Color` or a future `LumaLink::Color` replacement.
+- Do not keep or add project-owned aliases for LumaWave symbols such as `lw::Color` or a future `LumaLink::Color` replacement.
 - Do not introduce subsystem-specific aliases that merely restate a LumaWave type under a project-owned namespace.
 - Domain-owned wrappers are still acceptable when they add real behavior, ownership semantics, or validation beyond a type rename.
 
@@ -80,7 +80,7 @@ private:
 | **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
 | **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `stripView_` |
 | **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { StripOutput, Button }` |
-| **Macros** | `UPPER_SNAKE_CASE` | `PICOLED_ENABLE_MODULE_HTTP` |
+| **Macros** | `UPPER_SNAKE_CASE` | `LUMALINK_ENABLE_MODULE_HTTP` |
 | **Template parameters** | `PascalCase` | `template <typename THandler>` |
 | **File names** | `PascalCase.h` / `PascalCase.cpp` | `OutputManager.h`, `WiFiModule.cpp` |
 
@@ -114,19 +114,19 @@ private:
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
 - Use macros primarily as compile-time override hooks for PlatformIO/build flags.
 - For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
-- Use `PICOLED_PLATFORM_ARDUINO` or `PICOLED_PLATFORM_NATIVE` to select platform adapters, `PICOLED_ENTRY_*` macros to guard entrypoints, and `PICOLED_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
+- Use `LUMALINK_PLATFORM_ARDUINO` or `LUMALINK_PLATFORM_NATIVE` to select platform adapters, `LUMALINK_ENTRY_*` macros to guard entrypoints, and `LUMALINK_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
 - Treat the raw environment macros as environment-owned build inputs rather than as the preferred condition surface for new code.
 - Define every overrideable compiler constant using this pattern:
 
 ```cpp
-#ifndef PICOLED_[COMPILER_CONSTANT]
-#define PICOLED_[COMPILER_CONSTANT] (default value)
+#ifndef LUMALINK_[COMPILER_CONSTANT]
+#define LUMALINK_[COMPILER_CONSTANT] (default value)
 #endif
-static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
+static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 ```
 
-- Code should read/use the `static constexpr` variable (`[CompilerConstant]`) rather than the raw `PICOLED_*` macro, except where preprocessor logic is explicitly required (`#if`, `#ifdef`).
-- Keep macro names `UPPER_SNAKE_CASE` with `PICOLED_` prefix; keep constexpr names `PascalCase` or existing project style for constants.
+- Code should read/use the `static constexpr` variable (`[CompilerConstant]`) rather than the raw `LUMALINK_*` macro, except where preprocessor logic is explicitly required (`#if`, `#ifdef`).
+- Keep macro names `UPPER_SNAKE_CASE` with `LUMALINK_` prefix; keep constexpr names `PascalCase` or existing project style for constants.
 
 ---
 

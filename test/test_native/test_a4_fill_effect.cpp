@@ -24,14 +24,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -100,7 +100,7 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
     };
 }
 
-void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vector<PicoLED::Color>& expected)
+void assertPixelsEqual(const std::vector<lw::Color>& actual, const std::vector<lw::Color>& expected)
 {
     TEST_ASSERT_EQUAL_UINT32(expected.size(), actual.size());
     for (size_t index = 0; index < expected.size(); ++index)
@@ -123,7 +123,7 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(6U, scheduleHintTicks);
 
-    std::vector<PicoLED::Color> expected(4);
+    std::vector<lw::Color> expected(4);
     const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
@@ -150,8 +150,8 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
 
-    std::vector<PicoLED::Color> expected(4);
-    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
+    std::vector<lw::Color> expected(4);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
     const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
@@ -239,8 +239,8 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
 
-    std::vector<PicoLED::Color> expected(4);
-    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
+    std::vector<lw::Color> expected(4);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Clamp;
     const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
@@ -269,8 +269,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
 
-    std::vector<PicoLED::Color> expected(4);
-    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
+    std::vector<lw::Color> expected(4);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
     sampleOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
     sampleOptions.scaledSampleCount = expected.size();
@@ -337,7 +337,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
 {
     struct SamplingSettings
     {
-        lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> samplingOptions{};
+        lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions{};
         bool scalePalette = false;
         uint32_t paletteStep = PicoLED::Render::EffectsHelper::DefaultPaletteStep;
     };

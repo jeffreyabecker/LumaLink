@@ -23,14 +23,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -86,16 +86,16 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, makeTimingContext(500U, 500U));
 
-    const PicoLED::Color white{65535, 65535, 65535, 0, 0};
+    const lw::Color white{65535, 65535, 65535, 0, 0};
     TEST_ASSERT_TRUE(surface.pixels()[0] == white);
     TEST_ASSERT_TRUE(surface.pixels()[1] == white);
-    TEST_ASSERT_TRUE(surface.pixels()[2] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(surface.pixels()[3] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(surface.pixels()[2] == lw::Color{});
+    TEST_ASSERT_TRUE(surface.pixels()[3] == lw::Color{});
 }
 
 void test_wipe_effect_fill_background_uses_palette_field_after_seam()
@@ -120,8 +120,8 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 
     (void)effect.render(surface.view(), palette, makeTimingContext(250U, 250U));
 
-    std::vector<PicoLED::Color> expectedBackground(4);
-    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    std::vector<lw::Color> expectedBackground(4);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(lw::colors::palettes::samplePalette(
@@ -145,7 +145,7 @@ void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
     fineTickEffect.setParameters(parameters, parameterContext);
     coarseTickEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
     PixelSurface fastSurface(4);
     PixelSurface coarseSurface(4);
 

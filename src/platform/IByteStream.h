@@ -1,17 +1,17 @@
 #pragma once
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include <LumaLinkPlatform.h>
 
 namespace PicoLED
 {
 
-using IByteSource = HttpServerAdvanced::IByteSource;
-using IByteSink = HttpServerAdvanced::IByteSink;
-using IByteChannel = HttpServerAdvanced::IByteChannel;
-using AvailableResult = HttpServerAdvanced::AvailableResult;
+using IByteSource = lumalink::platform::buffers::IByteSource;
+using IByteSink = lumalink::platform::buffers::IByteSink;
+using IByteChannel = lumalink::platform::buffers::IByteChannel;
+using AvailableResult = lumalink::platform::buffers::AvailableResult;
 
-using HttpServerAdvanced::AvailableBytes;
-using HttpServerAdvanced::ExhaustedResult;
-using HttpServerAdvanced::LegacyAvailableFromResult;
+using lumalink::platform::buffers::AvailableBytes;
+using lumalink::platform::buffers::ExhaustedResult;
+using lumalink::platform::buffers::LegacyAvailableFromResult;
 
 } // namespace PicoLED

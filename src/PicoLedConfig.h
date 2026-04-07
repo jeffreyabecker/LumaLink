@@ -2,27 +2,27 @@
 
 #include <cstdint>
 
-#ifndef PICOLED_PROJECT_NAME
-#define PICOLED_PROJECT_NAME "PicoLED"
+#ifndef LUMALINK_PROJECT_NAME
+#define LUMALINK_PROJECT_NAME "PicoLED"
 #endif
-static constexpr const char* ProjectName = PICOLED_PROJECT_NAME;
+static constexpr const char* ProjectName = LUMALINK_PROJECT_NAME;
 
-#ifndef PICOLED_PROJECT_VERSION
-#define PICOLED_PROJECT_VERSION "0.1.0"
+#ifndef LUMALINK_PROJECT_VERSION
+#define LUMALINK_PROJECT_VERSION "0.1.0"
 #endif
-static constexpr const char* ProjectVersion = PICOLED_PROJECT_VERSION;
+static constexpr const char* ProjectVersion = LUMALINK_PROJECT_VERSION;
 
-#ifndef PICOLED_DEVICE_NAME
-#define PICOLED_DEVICE_NAME "picoled"
+#ifndef LUMALINK_DEVICE_NAME
+#define LUMALINK_DEVICE_NAME "picoled"
 #endif
-static constexpr const char* DeviceName = PICOLED_DEVICE_NAME;
+static constexpr const char* DeviceName = LUMALINK_DEVICE_NAME;
 
-#ifndef PICOLED_DEVICE_VERSION
-#define PICOLED_DEVICE_VERSION PICOLED_PROJECT_VERSION
+#ifndef LUMALINK_DEVICE_VERSION
+#define LUMALINK_DEVICE_VERSION LUMALINK_PROJECT_VERSION
 #endif
-static constexpr const char* DeviceVersion = PICOLED_DEVICE_VERSION;
+static constexpr const char* DeviceVersion = LUMALINK_DEVICE_VERSION;
 
-#ifndef PICOLED_BOOT_LOG_SINK
-#define PICOLED_BOOT_LOG_SINK 1
+#ifndef LUMALINK_BOOT_LOG_SINK
+#define LUMALINK_BOOT_LOG_SINK 1
 #endif
-static constexpr uint8_t BootLogSink = PICOLED_BOOT_LOG_SINK;
+static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;

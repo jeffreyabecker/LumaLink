@@ -150,7 +150,7 @@ void addProblemResponse(JsonObject operation, const std::string_view statusCode,
     addJsonResponse(operation, statusCode, description, "ProblemResponse");
 }
 
-#if !PICOLED_ENABLE_HTTP_OPENAPI
+#if !LUMALINK_ENABLE_HTTP_OPENAPI
 
 bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schemasJson)
 {

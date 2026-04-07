@@ -10,7 +10,7 @@
 
 #include "HostFsFixture.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "platform/HttpServerAdvancedCompat.h"
+#include "platform/IFileSystem.h"
 #include "render/PaletteDefinitions.h"
 #include "TestPaletteFactories.h"
 
@@ -76,8 +76,7 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
-    TEST_ASSERT_EQUAL_UINT32(content.size(),
-                             file->write(HttpServerAdvanced::span<const uint8_t>(bytes, content.size())));
+    TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(lumalink::span<const uint8_t>(bytes, content.size())));
     file->flush();
     file->close();
 }
@@ -127,7 +126,7 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     TEST_ASSERT_EQUAL_UINT32(content.size(),
-                             file->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size())));
+                             file->write(lumalink::span<const uint8_t>(content.data(), content.size())));
     file->flush();
     file->close();
 }
@@ -160,8 +159,8 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     return content;
 }
 
-[[nodiscard]] std::vector<uint8_t> makeStoppedPaletteDocument(const std::string_view id, const std::string_view displayName,
-                                                             const std::string_view stops)
+[[nodiscard]] std::vector<uint8_t>
+makeStoppedPaletteDocument(const std::string_view id, const std::string_view displayName, const std::string_view stops)
 {
     JsonDocument document;
     JsonObject root = document.to<JsonObject>();
@@ -290,12 +289,12 @@ void test_palette_manager_handles_registered_static_and_animated_palettes()
     TEST_ASSERT_NOT_NULL(smoothPalette.get());
     TEST_ASSERT_NOT_NULL(animatedPalette.get());
 
-    std::vector<PicoLED::Color> staticBefore(8);
-    std::vector<PicoLED::Color> staticAfter(8);
-    std::vector<PicoLED::Color> smoothBefore(8);
-    std::vector<PicoLED::Color> smoothAfter(8);
-    std::vector<PicoLED::Color> animatedBefore(8);
-    std::vector<PicoLED::Color> animatedAfter(8);
+    std::vector<lw::Color> staticBefore(8);
+    std::vector<lw::Color> staticAfter(8);
+    std::vector<lw::Color> smoothBefore(8);
+    std::vector<lw::Color> smoothAfter(8);
+    std::vector<lw::Color> animatedBefore(8);
+    std::vector<lw::Color> animatedAfter(8);
 
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*staticPalette, 0, staticBefore));
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*smoothPalette, 0, smoothBefore));
@@ -444,8 +443,9 @@ void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_
     const std::vector<uint8_t> msgPackHomepageBytes =
         makeHomepagePaletteCurationDocument({"custom-dusk", "lw.rainbow"});
 
-    writeFile(fixture.filesystem(), "palettes/stops/custom-sunrise",
-              R"json({"schemaVersion":1,"kind":"stopped-palette","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC"})json");
+    writeFile(
+        fixture.filesystem(), "palettes/stops/custom-sunrise",
+        R"json({"schemaVersion":1,"kind":"stopped-palette","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC"})json");
     writeFile(fixture.filesystem(), "palettes/stops/custom-dusk",
               std::span<const uint8_t>(msgPackPaletteBytes.data(), msgPackPaletteBytes.size()));
     writeFile(fixture.filesystem(), "palettes/curation/homepage",

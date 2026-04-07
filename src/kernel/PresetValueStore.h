@@ -9,16 +9,16 @@
 
 #include "platform/IFileSystem.h"
 
-#ifndef PICOLED_PRESET_VALUE_STORE_MAX_KEY_LENGTH
-#define PICOLED_PRESET_VALUE_STORE_MAX_KEY_LENGTH 200
+#ifndef LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH
+#define LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH 200
 #endif
 
-#ifndef PICOLED_PRESET_VALUE_STORE_MAX_VALUE_BYTES
-#define PICOLED_PRESET_VALUE_STORE_MAX_VALUE_BYTES 4096
+#ifndef LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES
+#define LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES 4096
 #endif
 
-#ifndef PICOLED_PRESET_VALUE_STORE_ROOT
-#define PICOLED_PRESET_VALUE_STORE_ROOT "preset-store"
+#ifndef LUMALINK_PRESET_VALUE_STORE_ROOT
+#define LUMALINK_PRESET_VALUE_STORE_ROOT "preset-store"
 #endif
 
 namespace PicoLED
@@ -27,8 +27,8 @@ namespace PicoLED
 class PresetValueStore
 {
   public:
-    static constexpr std::size_t MaxKeyLength = PICOLED_PRESET_VALUE_STORE_MAX_KEY_LENGTH;
-    static constexpr std::size_t MaxValueBytes = PICOLED_PRESET_VALUE_STORE_MAX_VALUE_BYTES;
+    static constexpr std::size_t MaxKeyLength = LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH;
+    static constexpr std::size_t MaxValueBytes = LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES;
 
     explicit PresetValueStore(IFileSystem& filesystem);
 
@@ -43,7 +43,7 @@ class PresetValueStore
     [[nodiscard]] static std::optional<std::string> validateKey(std::string_view key);
 
   private:
-    static constexpr std::string_view StoreRoot = PICOLED_PRESET_VALUE_STORE_ROOT;
+    static constexpr std::string_view StoreRoot = LUMALINK_PRESET_VALUE_STORE_ROOT;
 
     [[nodiscard]] static bool isAllowedSegmentCharacter(char character);
     [[nodiscard]] static std::string normalizePath(std::string_view path);

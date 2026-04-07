@@ -20,7 +20,7 @@ SEGMENTS_COMPATIBILITY_ALIASES = (
 
 
 def resolve_output_root(repo_root: Path, build_env: dict[str, str]) -> Path:
-    configured_out_dir = build_env.get("PICOLED_WEB_OUT_DIR")
+    configured_out_dir = build_env.get("LUMALINK_WEB_OUT_DIR")
     if configured_out_dir:
         return Path(configured_out_dir)
 
@@ -154,7 +154,7 @@ def _parse_args() -> argparse.Namespace:
         "--target",
         type=str,
         default=None,
-        help="Active build target name. Defaults to PICOLED_BUILD_TARGET or PIOENV when set.",
+        help="Active build target name. Defaults to LUMALINK_BUILD_TARGET or PIOENV when set.",
     )
     args, vite_args = parser.parse_known_args()
     args.vite_args = vite_args
@@ -194,9 +194,9 @@ def main() -> int:
 
     build_env = dict(os.environ)
     if resolved_target is not None:
-        build_env["PICOLED_BUILD_TARGET"] = resolved_target
+        build_env["LUMALINK_BUILD_TARGET"] = resolved_target
     if is_native_runtime_debug:
-        build_env["PICOLED_WEB_OUT_DIR"] = str((repo_root / ".app_runtime_data" / "www").resolve())
+        build_env["LUMALINK_WEB_OUT_DIR"] = str((repo_root / ".app_runtime_data" / "www").resolve())
 
     run_generation_steps(repo_root, resolved_target)
 

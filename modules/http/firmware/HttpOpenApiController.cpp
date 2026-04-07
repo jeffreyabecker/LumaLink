@@ -9,8 +9,8 @@ namespace PicoLED
 namespace
 {
 
-using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
-using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams;
+using HttpRequestContext = lumalink::http::core::HttpRequestContext;
+using GetWithoutParams = lumalink::http::GetRequest::InvocationWithoutParams;
 constexpr std::string_view EmptyOpenApiDocumentJson = R"json({
     "openapi": "3.1.0",
     "info": {
@@ -36,24 +36,24 @@ constexpr std::string_view EmptyOpenApiDocumentJson = R"json({
 
 } // namespace
 
-HttpServerAdvanced::HandlerResult HttpOpenApiController::getOpenApiDocument() const
+lumalink::http::HandlerResult HttpOpenApiController::getOpenApiDocument() const
 {
     if (accessor_ != nullptr)
     {
         std::string composed = accessor_->getComposedOpenApiDocument();
-        return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
-            HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"application/json"},
+        return lumalink::http::HandlerResult::responseResult(lumalink::http::StringResponse::create(
+            lumalink::http::HttpStatus::Ok(), std::string_view{"application/json"},
             std::string_view{composed.data(), composed.size()}));
     }
 
-    return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
-        HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"application/json"}, EmptyOpenApiDocumentJson));
+    return lumalink::http::HandlerResult::responseResult(lumalink::http::StringResponse::create(
+        lumalink::http::HttpStatus::Ok(), std::string_view{"application/json"}, EmptyOpenApiDocumentJson));
 }
 
 bool HttpOpenApiController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
+        .on<lumalink::http::GetRequest>(
             "/api/openapi.json", GetWithoutParams([this](HttpRequestContext&) { return getOpenApiDocument(); }))
         .allowMethods("GET");
 

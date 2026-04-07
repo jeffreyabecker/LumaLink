@@ -101,9 +101,9 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
     PicoLED::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
-    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus =
+    std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus =
         outputFactory.buildBus(stripDocument.document.as<JsonObjectConst>());
-    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> lightBus =
+    std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus =
         outputFactory.buildBus(lightDocument.document.as<JsonObjectConst>());
 
     TEST_ASSERT_NOT_NULL(stripBus.get());

@@ -2,16 +2,16 @@
 
 #include <memory>
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include <LumaLinkPlatform.h>
 
 namespace PicoLED
 {
 
-using ITransportFactory = HttpServerAdvanced::ITransportFactory;
-using IServerTransport = HttpServerAdvanced::IServer;
-using IClientTransport = HttpServerAdvanced::IClient;
-using IPeerTransport = HttpServerAdvanced::IPeer;
-using PlatformTransportFactory = httpadv::v1::platform::TransportFactory;
+using ITransportFactory = lumalink::platform::transport::ITransportFactory;
+using IServerTransport = lumalink::platform::transport::IServer;
+using IClientTransport = lumalink::platform::transport::IClient;
+using IPeerTransport = lumalink::platform::transport::IPeer;
+using PlatformTransportFactory = lumalink::platform::TransportFactory;
 
 [[nodiscard]] inline std::unique_ptr<ITransportFactory> createPlatformTransportFactory()
 {

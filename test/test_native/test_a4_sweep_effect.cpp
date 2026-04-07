@@ -21,14 +21,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -84,13 +84,13 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, makeTimingContext(32U, 32U));
 
-    const PicoLED::Color red{65535, 0, 0, 0, 0};
-    for (const PicoLED::Color& pixel : surface.pixels())
+    const lw::Color red{65535, 0, 0, 0, 0};
+    for (const lw::Color& pixel : surface.pixels())
     {
         TEST_ASSERT_TRUE(pixel == red);
     }
@@ -110,16 +110,16 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, makeTimingContext(48U, 48U));
 
-    const PicoLED::Color red{65535, 0, 0, 0, 0};
+    const lw::Color red{65535, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(surface.pixels()[0] == red);
     TEST_ASSERT_TRUE(surface.pixels()[1] == red);
-    TEST_ASSERT_TRUE(surface.pixels()[2] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(surface.pixels()[3] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(surface.pixels()[2] == lw::Color{});
+    TEST_ASSERT_TRUE(surface.pixels()[3] == lw::Color{});
 }
 
 void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_travel_spans()
@@ -142,7 +142,7 @@ void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_trav
     fastEffect.setParameters(fastParameters, parameterContext);
     slowEffect.setParameters(slowParameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 0, 0, 0, 0});
     PixelSurface fastSurface(4);
     PixelSurface slowSurface(4);
 

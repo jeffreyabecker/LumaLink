@@ -14,7 +14,7 @@ AvailableResult ArduinoByteStreamAdapter::available()
     return AvailableBytes(static_cast<std::size_t>((std::max)(stream_.available(), 0)));
 }
 
-std::size_t ArduinoByteStreamAdapter::read(const HttpServerAdvanced::span<std::uint8_t> buffer)
+std::size_t ArduinoByteStreamAdapter::read(const lumalink::http::span<std::uint8_t> buffer)
 {
     if (buffer.empty())
     {
@@ -31,7 +31,7 @@ std::size_t ArduinoByteStreamAdapter::read(const HttpServerAdvanced::span<std::u
     return 1;
 }
 
-std::size_t ArduinoByteStreamAdapter::peek(const HttpServerAdvanced::span<std::uint8_t> buffer)
+std::size_t ArduinoByteStreamAdapter::peek(const lumalink::http::span<std::uint8_t> buffer)
 {
     if (buffer.empty())
     {
@@ -48,7 +48,7 @@ std::size_t ArduinoByteStreamAdapter::peek(const HttpServerAdvanced::span<std::u
     return 1;
 }
 
-std::size_t ArduinoByteStreamAdapter::write(const HttpServerAdvanced::span<const std::uint8_t> buffer)
+std::size_t ArduinoByteStreamAdapter::write(const lumalink::http::span<const std::uint8_t> buffer)
 {
     if (buffer.empty())
     {

@@ -1,15 +1,15 @@
 #pragma once
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include <LumaLinkPlatform.h>
 
 namespace PicoLED
 {
 
-using FileOpenMode = HttpServerAdvanced::FileOpenMode;
-using IFile = HttpServerAdvanced::IFile;
-using FileHandle = HttpServerAdvanced::FileHandle;
-using IFileSystem = HttpServerAdvanced::IFileSystem;
-using DirectoryEntry = HttpServerAdvanced::DirectoryEntry;
-using DirectoryEntryCallback = HttpServerAdvanced::DirectoryEntryCallback;
+using FileOpenMode = lumalink::platform::filesystem::FileOpenMode;
+using IFile = lumalink::platform::filesystem::IFile;
+using FileHandle = lumalink::platform::filesystem::FileHandle;
+using IFileSystem = lumalink::platform::filesystem::IFileSystem;
+using DirectoryEntry = lumalink::platform::filesystem::DirectoryEntry;
+using DirectoryEntryCallback = lumalink::platform::filesystem::DirectoryEntryCallback;
 
 } // namespace PicoLED

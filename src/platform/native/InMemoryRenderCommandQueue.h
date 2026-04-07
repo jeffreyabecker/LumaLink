@@ -2,7 +2,7 @@
 
 #include "PicoLedBuild.h"
 
-#if PICOLED_PLATFORM_NATIVE
+#if LUMALINK_PLATFORM_NATIVE
 
 #include <cstddef>
 #include <deque>
@@ -69,4 +69,4 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
 
 } // namespace PicoLED
 
-#endif // PICOLED_PLATFORM_NATIVE
+#endif // LUMALINK_PLATFORM_NATIVE

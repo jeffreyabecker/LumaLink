@@ -25,14 +25,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -62,9 +62,9 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
     return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
 }
 
-PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity)
+lw::Color scaledColor(const lw::Color& color, const uint16_t intensity)
 {
-    return PicoLED::Color{
+    return lw::Color{
         PicoLED::Render::EffectsHelper::scaleUnitU16(color['R'], intensity),
         PicoLED::Render::EffectsHelper::scaleUnitU16(color['G'], intensity),
         PicoLED::Render::EffectsHelper::scaleUnitU16(color['B'], intensity),
@@ -73,7 +73,7 @@ PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity
     };
 }
 
-void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
+void fillSurface(PixelSurface& surface, const lw::Color& color)
 {
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
@@ -81,14 +81,13 @@ void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
     }
 }
 
-PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color& background, const uint16_t progress)
+lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, const uint16_t progress)
 {
-    return lw::colors::palettes::TransitionSampler<PicoLED::Color,
-                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
-                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
+    return lw::colors::palettes::TransitionSampler<lw::Color, lw::colors::palettes::ConstantSampler<lw::Color>,
+                                                   lw::colors::palettes::ConstantSampler<lw::Color>,
                                                    lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
-        lw::colors::palettes::ConstantSampler<PicoLED::Color>(foreground),
-        lw::colors::palettes::ConstantSampler<PicoLED::Color>(background),
+        lw::colors::palettes::ConstantSampler<lw::Color>(foreground),
+        lw::colors::palettes::ConstantSampler<lw::Color>(background),
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
@@ -112,11 +111,11 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
         pixelCount <= 1U ? 0U
                          : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
-    const uint16_t animatedPhase = phaseRate == 0U
-                                       ? 0U
-                                       : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(
-                                             timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(
-                                                               static_cast<int32_t>(phaseRate)));
+    const uint16_t animatedPhase =
+        phaseRate == 0U
+            ? 0U
+            : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(
+                  timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
     const PicoLED::Render::WaveformEngine::Settings settings{
         .cycleRate = PicoLED::Render::EffectsHelper::rateFromRawValue(65536),
@@ -145,18 +144,18 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(4);
-    fillSurface(surface, PicoLED::Color{4000, 1000, 0, 0, 0});
+    fillSurface(surface, lw::Color{4000, 1000, 0, 0, 0});
 
     const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
 
-    const PicoLED::Color expected =
-        scaledColor(PicoLED::Color{4000, 1000, 0, 0, 0}, PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
-    for (const PicoLED::Color& pixel : surface.pixels())
+    const lw::Color expected =
+        scaledColor(lw::Color{4000, 1000, 0, 0, 0}, PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
+    for (const lw::Color& pixel : surface.pixels())
     {
         TEST_ASSERT_TRUE(pixel == expected);
     }
@@ -176,19 +175,19 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(2);
-    fillSurface(surface, PicoLED::Color{5000, 0, 0, 0, 0});
+    fillSurface(surface, lw::Color{5000, 0, 0, 0, 0});
 
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
-    const PicoLED::Color foreground{5000, 0, 0, 0, 0};
-    const PicoLED::Color background{};
-    const PicoLED::Color expected0 =
+    const lw::Color foreground{5000, 0, 0, 0, 0};
+    const lw::Color background{};
+    const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, makeTimingContext(0U, 0U), 0U,
                                             PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
-    const PicoLED::Color expected1 =
+    const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, makeTimingContext(0U, 0U), 0U,
                                             PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
@@ -209,22 +208,22 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface earlySurface(4);
     PixelSurface lateSurface(4);
-    fillSurface(earlySurface, PicoLED::Color{3000, 0, 0, 0, 0});
-    fillSurface(lateSurface, PicoLED::Color{3000, 0, 0, 0, 0});
+    fillSurface(earlySurface, lw::Color{3000, 0, 0, 0, 0});
+    fillSurface(lateSurface, lw::Color{3000, 0, 0, 0, 0});
 
     (void)effect.render(earlySurface.view(), palette, makeTimingContext(0U, 0U));
     (void)effect.render(lateSurface.view(), palette, makeTimingContext(500U, 500U));
 
-    const PicoLED::Color foreground{3000, 0, 0, 0, 0};
-    const PicoLED::Color background{};
-    const PicoLED::Color expectedEarly =
+    const lw::Color foreground{3000, 0, 0, 0, 0};
+    const lw::Color background{};
+    const lw::Color expectedEarly =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 4U, makeTimingContext(0U, 0U), 1000U,
                                             PicoLED::Render::WaveformEngine::Waveform::Pulse));
-    const PicoLED::Color expectedLate =
+    const lw::Color expectedLate =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 4U, makeTimingContext(500U, 500U), 1000U,
                                             PicoLED::Render::WaveformEngine::Waveform::Pulse));
@@ -248,20 +247,19 @@ void test_space_overlay_uses_background_mode_for_high_points()
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(2);
-    fillSurface(surface, PicoLED::Color{5000, 0, 0, 0, 0});
+    fillSurface(surface, lw::Color{5000, 0, 0, 0, 0});
 
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
-    const PicoLED::Color foreground{5000, 0, 0, 0, 0};
-    const PicoLED::Color background{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent,
-                                    PicoLED::Color::MaxComponent, 0, 0};
-    const PicoLED::Color expected0 =
+    const lw::Color foreground{5000, 0, 0, 0, 0};
+    const lw::Color background{lw::Color::MaxComponent, lw::Color::MaxComponent, lw::Color::MaxComponent, 0, 0};
+    const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, makeTimingContext(0U, 0U), 0U,
                                             PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
-    const PicoLED::Color expected1 =
+    const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, makeTimingContext(0U, 0U), 0U,
                                             PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
@@ -285,13 +283,13 @@ void test_space_overlay_interpolates_against_fill_background()
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(1);
-    fillSurface(surface, PicoLED::Color{4000, 0, 0, 0, 0});
+    fillSurface(surface, lw::Color{4000, 0, 0, 0, 0});
 
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
-    const PicoLED::Color background = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), 0U, {});
-    const PicoLED::Color expected = blendColor(PicoLED::Color{4000, 0, 0, 0, 0}, background,
-                                               PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
+    const lw::Color background = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), 0U, {});
+    const lw::Color expected = blendColor(lw::Color{4000, 0, 0, 0, 0}, background,
+                                          PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

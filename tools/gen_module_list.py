@@ -327,7 +327,7 @@ def _parse_args() -> argparse.Namespace:
         "--target",
         type=str,
         default=None,
-        help="Active build target name. Defaults to PICOLED_BUILD_TARGET or PIOENV when set.",
+        help="Active build target name. Defaults to LUMALINK_BUILD_TARGET or PIOENV when set.",
     )
     return parser.parse_args()
 

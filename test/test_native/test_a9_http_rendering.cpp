@@ -185,7 +185,7 @@ class HttpRenderingTestFixture
 
 std::unique_ptr<HttpRenderingTestFixture> ActiveFixture;
 
-HttpResponse captureResponse(HttpServerAdvanced::HandlerResult result)
+HttpResponse captureResponse(lumalink::http::HandlerResult result)
 {
     TEST_ASSERT_TRUE(result.isResponse());
     TEST_ASSERT_NOT_NULL(result.get());
@@ -193,10 +193,10 @@ HttpResponse captureResponse(HttpServerAdvanced::HandlerResult result)
     HttpResponse response;
     response.statusCode = static_cast<int>(result.get()->status());
 
-    std::unique_ptr<httpadv::v1::transport::IByteSource> body = result.get()->getBody();
+    std::unique_ptr<lumalink::http::transport::IByteSource> body = result.get()->getBody();
     if (body != nullptr)
     {
-        response.body = httpadv::v1::transport::ReadAsStdString(*body);
+        response.body = lumalink::http::transport::ReadAsStdString(*body);
     }
 
     return response;
@@ -528,10 +528,9 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     JsonDocument renderModeBody;
     renderModeBody["renderMode"] = "off";
 
-    TEST_ASSERT_EQUAL_INT(
-        200,
-        captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode("main", std::move(renderModeBody)))
-            .statusCode);
+    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
+                                                   "main", std::move(renderModeBody)))
+                                   .statusCode);
 
     JsonDocument addOutputBody;
     JsonObject output = addOutputBody["output"].to<JsonObject>();
@@ -541,7 +540,8 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     output["length"] = 6;
     output["config"].to<JsonObject>()["en"] = true;
 
-    const HttpResponse addResponse = captureResponse(ActiveFixture->mutationController().upsertOutput(std::move(addOutputBody)));
+    const HttpResponse addResponse =
+        captureResponse(ActiveFixture->mutationController().upsertOutput(std::move(addOutputBody)));
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
 
     JsonDocument addJson;
@@ -557,10 +557,9 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
 
     JsonDocument secondRenderModeBody;
     secondRenderModeBody["renderMode"] = "off";
-    TEST_ASSERT_EQUAL_INT(200,
-                          captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
-                                              "main", std::move(secondRenderModeBody)))
-                              .statusCode);
+    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
+                                                   "main", std::move(secondRenderModeBody)))
+                                   .statusCode);
 
     const HttpResponse removeResponse = captureResponse(ActiveFixture->mutationController().deleteOutput("accent"));
     TEST_ASSERT_EQUAL_INT(200, removeResponse.statusCode);
@@ -572,7 +571,8 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     const HttpResponse missingOutputResponse = captureResponse(ActiveFixture->readController().getOutput("accent"));
     TEST_ASSERT_EQUAL_INT(404, missingOutputResponse.statusCode);
 
-    const HttpResponse stillCommittedResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    const HttpResponse stillCommittedResponse =
+        captureResponse(ActiveFixture->readController().getSegmentState("main"));
     TEST_ASSERT_EQUAL_INT(200, stillCommittedResponse.statusCode);
 
     JsonDocument stillCommittedJson;
@@ -585,10 +585,9 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     JsonDocument renderModeBody;
     renderModeBody["renderMode"] = "off";
 
-    TEST_ASSERT_EQUAL_INT(
-        200,
-        captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode("main", std::move(renderModeBody)))
-            .statusCode);
+    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
+                                                   "main", std::move(renderModeBody)))
+                                   .statusCode);
 
     JsonDocument addBody;
     JsonObject addSegment = addBody["segment"].to<JsonObject>();
@@ -601,14 +600,16 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     addRun["pixelStart"] = 0;
     addRun["pixelLength"] = 4;
 
-    const HttpResponse addResponse = captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(addBody)));
+    const HttpResponse addResponse =
+        captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(addBody)));
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
 
     JsonDocument addJson;
     JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
     TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
 
-    const HttpResponse committedStateResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    const HttpResponse committedStateResponse =
+        captureResponse(ActiveFixture->readController().getSegmentState("main"));
     TEST_ASSERT_EQUAL_INT(200, committedStateResponse.statusCode);
 
     JsonDocument committedStateJson;
@@ -617,10 +618,9 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
 
     JsonDocument stagedUpdateBody;
     stagedUpdateBody["renderMode"] = "off";
-    TEST_ASSERT_EQUAL_INT(200,
-                          captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
-                                              "main", std::move(stagedUpdateBody)))
-                              .statusCode);
+    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
+                                                   "main", std::move(stagedUpdateBody)))
+                                   .statusCode);
 
     JsonDocument updateBody;
     JsonObject updateSegment = updateBody["segment"].to<JsonObject>();
@@ -641,7 +641,8 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     JsonObjectConst updateRoot = parseResponseRoot(updateResponse, updateJson);
     TEST_ASSERT_EQUAL_STRING("updated", updateRoot["outcome"] | "");
 
-    const HttpResponse getAccentResponse = captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
+    const HttpResponse getAccentResponse =
+        captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
     TEST_ASSERT_EQUAL_INT(200, getAccentResponse.statusCode);
 
     JsonDocument getAccentJson;
@@ -650,10 +651,9 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
 
     JsonDocument stagedDeleteBody;
     stagedDeleteBody["renderMode"] = "off";
-    TEST_ASSERT_EQUAL_INT(200,
-                          captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
-                                              "main", std::move(stagedDeleteBody)))
-                              .statusCode);
+    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode(
+                                                   "main", std::move(stagedDeleteBody)))
+                                   .statusCode);
 
     const HttpResponse deleteResponse =
         captureResponse(ActiveFixture->mutationController().deleteSegmentDefinition("accent"));
@@ -794,7 +794,8 @@ void test_http_segment_definition_route_rejects_out_of_bounds_runs_without_confl
 
 void test_http_segment_definition_route_discards_stale_draft_and_applies_topology_write()
 {
-    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentRenderMode("main", PicoLED::SegmentRenderMode::Off));
+    TEST_ASSERT_TRUE(
+        ActiveFixture->app().renderingManager().stageSegmentRenderMode("main", PicoLED::SegmentRenderMode::Off));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().hasStagedSegments());
 
     JsonDocument segmentBody;
@@ -901,7 +902,7 @@ void test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_mat
 
 void test_rendering_openapi_registrations_cover_all_routes()
 {
-#if !PICOLED_ENABLE_HTTP_OPENAPI
+#if !LUMALINK_ENABLE_HTTP_OPENAPI
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 

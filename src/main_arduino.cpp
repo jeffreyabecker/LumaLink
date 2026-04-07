@@ -2,7 +2,7 @@
 #include "App.h"
 #include "platform/RuntimeBootstrap.h"
 
-#if PICOLED_ENTRY_ARDUINO
+#if LUMALINK_ENTRY_ARDUINO
 
 static void setUp()
 {

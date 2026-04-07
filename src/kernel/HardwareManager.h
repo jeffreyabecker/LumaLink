@@ -64,62 +64,62 @@ struct HardwareClaimRequest
     std::string_view purpose;
 };
 
-#ifndef PICOLED_GPIO_PIN_COUNT
-#define PICOLED_GPIO_PIN_COUNT 30
+#ifndef LUMALINK_GPIO_PIN_COUNT
+#define LUMALINK_GPIO_PIN_COUNT 30
 #endif
-static constexpr uint16_t GpioPinCount = PICOLED_GPIO_PIN_COUNT;
+static constexpr uint16_t GpioPinCount = LUMALINK_GPIO_PIN_COUNT;
 
-#ifndef PICOLED_PIO_UNIT_COUNT
-#define PICOLED_PIO_UNIT_COUNT 2
+#ifndef LUMALINK_PIO_UNIT_COUNT
+#define LUMALINK_PIO_UNIT_COUNT 2
 #endif
-static constexpr uint16_t PioUnitCount = PICOLED_PIO_UNIT_COUNT;
+static constexpr uint16_t PioUnitCount = LUMALINK_PIO_UNIT_COUNT;
 
-#ifndef PICOLED_PIO_STATE_MACHINE_COUNT
-#define PICOLED_PIO_STATE_MACHINE_COUNT 8
+#ifndef LUMALINK_PIO_STATE_MACHINE_COUNT
+#define LUMALINK_PIO_STATE_MACHINE_COUNT 8
 #endif
-static constexpr uint16_t PioStateMachineCount = PICOLED_PIO_STATE_MACHINE_COUNT;
+static constexpr uint16_t PioStateMachineCount = LUMALINK_PIO_STATE_MACHINE_COUNT;
 
-#ifndef PICOLED_DMA_CHANNEL_COUNT
-#define PICOLED_DMA_CHANNEL_COUNT 12
+#ifndef LUMALINK_DMA_CHANNEL_COUNT
+#define LUMALINK_DMA_CHANNEL_COUNT 12
 #endif
-static constexpr uint16_t DmaChannelCount = PICOLED_DMA_CHANNEL_COUNT;
+static constexpr uint16_t DmaChannelCount = LUMALINK_DMA_CHANNEL_COUNT;
 
 #if defined(PICO_W) || defined(PICO2_W) || defined(WIFI_ENABLED)
-#ifndef PICOLED_WIFI_RESERVED_PIO_UNIT
-#define PICOLED_WIFI_RESERVED_PIO_UNIT 1
+#ifndef LUMALINK_WIFI_RESERVED_PIO_UNIT
+#define LUMALINK_WIFI_RESERVED_PIO_UNIT 1
 #endif
-static constexpr uint16_t WifiReservedPioUnit = PICOLED_WIFI_RESERVED_PIO_UNIT;
+static constexpr uint16_t WifiReservedPioUnit = LUMALINK_WIFI_RESERVED_PIO_UNIT;
 
-#ifndef PICOLED_WIFI_RESERVED_DMA_CHANNEL_A
-#define PICOLED_WIFI_RESERVED_DMA_CHANNEL_A 10
+#ifndef LUMALINK_WIFI_RESERVED_DMA_CHANNEL_A
+#define LUMALINK_WIFI_RESERVED_DMA_CHANNEL_A 10
 #endif
-static constexpr uint16_t WifiReservedDmaChannelA = PICOLED_WIFI_RESERVED_DMA_CHANNEL_A;
+static constexpr uint16_t WifiReservedDmaChannelA = LUMALINK_WIFI_RESERVED_DMA_CHANNEL_A;
 
-#ifndef PICOLED_WIFI_RESERVED_DMA_CHANNEL_B
-#define PICOLED_WIFI_RESERVED_DMA_CHANNEL_B 11
+#ifndef LUMALINK_WIFI_RESERVED_DMA_CHANNEL_B
+#define LUMALINK_WIFI_RESERVED_DMA_CHANNEL_B 11
 #endif
-static constexpr uint16_t WifiReservedDmaChannelB = PICOLED_WIFI_RESERVED_DMA_CHANNEL_B;
+static constexpr uint16_t WifiReservedDmaChannelB = LUMALINK_WIFI_RESERVED_DMA_CHANNEL_B;
 #endif
 
-#ifndef PICOLED_SPI_BUS_COUNT
-#define PICOLED_SPI_BUS_COUNT 2
+#ifndef LUMALINK_SPI_BUS_COUNT
+#define LUMALINK_SPI_BUS_COUNT 2
 #endif
-static constexpr uint16_t SpiBusCount = PICOLED_SPI_BUS_COUNT;
+static constexpr uint16_t SpiBusCount = LUMALINK_SPI_BUS_COUNT;
 
-#ifndef PICOLED_I2C_BUS_COUNT
-#define PICOLED_I2C_BUS_COUNT 2
+#ifndef LUMALINK_I2C_BUS_COUNT
+#define LUMALINK_I2C_BUS_COUNT 2
 #endif
-static constexpr uint16_t I2cBusCount = PICOLED_I2C_BUS_COUNT;
+static constexpr uint16_t I2cBusCount = LUMALINK_I2C_BUS_COUNT;
 
-#ifndef PICOLED_UART_COUNT
-#define PICOLED_UART_COUNT 2
+#ifndef LUMALINK_UART_COUNT
+#define LUMALINK_UART_COUNT 2
 #endif
-static constexpr uint16_t UartCount = PICOLED_UART_COUNT;
+static constexpr uint16_t UartCount = LUMALINK_UART_COUNT;
 
-#ifndef PICOLED_PWM_SLICE_COUNT
-#define PICOLED_PWM_SLICE_COUNT 8
+#ifndef LUMALINK_PWM_SLICE_COUNT
+#define LUMALINK_PWM_SLICE_COUNT 8
 #endif
-static constexpr uint16_t PwmSliceCount = PICOLED_PWM_SLICE_COUNT;
+static constexpr uint16_t PwmSliceCount = LUMALINK_PWM_SLICE_COUNT;
 
 class HardwareManager
 {

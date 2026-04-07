@@ -1,15 +1,15 @@
 #include "PicoLedBuild.h"
 
-#if PICOLED_PLATFORM_NATIVE
+#if LUMALINK_PLATFORM_NATIVE
 
 #include "platform/RuntimeBootstrap.h"
-#include "platform/HttpServerAdvancedCompat.h"
+#include <LumaLinkPlatform.h>
 
 #include <chrono>
 #if defined(_WIN32)
-#include <httpadv/v1/platform/windows/WindowsFileAdapter.h>
+#include <lumalink/platform/windows/WindowsFileAdapter.h>
 #else
-#include <httpadv/v1/platform/posix/PosixFileAdapter.h>
+#include <lumalink/platform/posix/PosixFileAdapter.h>
 #endif
 #include <filesystem>
 #include <string>
@@ -31,9 +31,9 @@ uint32_t nativeTimeProvider()
 const std::filesystem::path DefaultDataRoot = std::filesystem::temp_directory_path() / "picoled-native-app";
 constexpr const char* DefaultConfigRoot = "/config";
 #if defined(_WIN32)
-httpadv::v1::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic_string());
+lumalink::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic_string());
 #else
-httpadv::v1::platform::posix::PosixFS DefaultFileSystem(DefaultDataRoot.generic_string());
+lumalink::platform::posix::PosixFS DefaultFileSystem(DefaultDataRoot.generic_string());
 #endif
 PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
 

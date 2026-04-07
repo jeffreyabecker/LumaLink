@@ -7,7 +7,7 @@
 #include "module/OutputTypeDescriptor.h"
 #include "modules/outputs/firmware/registration/OutputDescriptorVector.h"
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptors.h"
 #endif
 
@@ -20,7 +20,7 @@ namespace PicoLED::OutputsRegistration
 
     descriptors.push_back(std::make_unique<DebugOnlyOutputTypeDescriptor>());
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
     appendDescriptors(descriptors, ArduinoOutputTypeDescriptors::makeArduinoOutputTypeDescriptors());
 #endif
 

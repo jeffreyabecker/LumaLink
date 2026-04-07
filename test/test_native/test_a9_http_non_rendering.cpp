@@ -109,7 +109,7 @@ class HttpNonRenderingTestFixture
 
 std::unique_ptr<HttpNonRenderingTestFixture> ActiveFixture;
 
-HttpResponse captureResponse(HttpServerAdvanced::HandlerResult result)
+HttpResponse captureResponse(lumalink::http::HandlerResult result)
 {
     TEST_ASSERT_TRUE(result.isResponse());
     TEST_ASSERT_NOT_NULL(result.get());
@@ -117,10 +117,10 @@ HttpResponse captureResponse(HttpServerAdvanced::HandlerResult result)
     HttpResponse response;
     response.statusCode = static_cast<int>(result.get()->status());
 
-    std::unique_ptr<httpadv::v1::transport::IByteSource> body = result.get()->getBody();
+    std::unique_ptr<lumalink::http::transport::IByteSource> body = result.get()->getBody();
     if (body != nullptr)
     {
-        response.body = httpadv::v1::transport::ReadAsStdString(*body);
+        response.body = lumalink::http::transport::ReadAsStdString(*body);
     }
 
     return response;
@@ -202,7 +202,7 @@ void test_http_system_global_light_routes_return_committed_snapshot_and_accept_i
     JsonDocument initialJson;
     JsonObjectConst initialRoot = parseResponseRoot(initial, initialJson);
     TEST_ASSERT_EQUAL_STRING("on", initialRoot["power"] | "");
-    TEST_ASSERT_EQUAL(static_cast<uint32_t>(PicoLED::Color::MaxComponent), initialRoot["brightness"] | 0);
+    TEST_ASSERT_EQUAL(static_cast<uint32_t>(lw::Color::MaxComponent), initialRoot["brightness"] | 0);
 
     JsonDocument powerBody;
     powerBody["state"] = "on";
@@ -419,7 +419,8 @@ void test_http_scene_library_routes_reject_invalid_requests()
     invalidApplyBody["sceneId"] = "aurora-slow-rise";
     invalidApplyBody["segmentKeys"].to<JsonArray>().add("main");
     invalidApplyBody["abstractParameters"].to<JsonArray>().add(12);
-    const HttpResponse invalidApply = captureResponse(ActiveFixture->sceneController().applyScene(std::move(invalidApplyBody)));
+    const HttpResponse invalidApply =
+        captureResponse(ActiveFixture->sceneController().applyScene(std::move(invalidApplyBody)));
     TEST_ASSERT_EQUAL_INT(400, invalidApply.statusCode);
 }
 
@@ -547,7 +548,7 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
 
 void test_http_openapi_route_returns_emitted_contract_document()
 {
-#if !PICOLED_ENABLE_HTTP_OPENAPI
+#if !LUMALINK_ENABLE_HTTP_OPENAPI
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 
@@ -565,7 +566,7 @@ void test_http_openapi_route_returns_emitted_contract_document()
 
 void test_http_openapi_accessor_merges_methods_and_components_into_composed_document()
 {
-#if !PICOLED_ENABLE_HTTP_OPENAPI
+#if !LUMALINK_ENABLE_HTTP_OPENAPI
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 
@@ -606,7 +607,7 @@ void test_http_openapi_accessor_merges_methods_and_components_into_composed_docu
 
 void test_non_rendering_openapi_registrations_cover_all_routes()
 {
-#if !PICOLED_ENABLE_HTTP_OPENAPI
+#if !LUMALINK_ENABLE_HTTP_OPENAPI
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 

@@ -6,7 +6,4 @@
 namespace PicoLED
 {
 
-using Color = lw::Rgbcw16Color;
-using PixelView = lw::PixelView<Color>;
-
 } // namespace PicoLED

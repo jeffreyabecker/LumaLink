@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
 
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(webRoot, '..');
-const configuredOutDir = process.env.PICOLED_WEB_OUT_DIR;
+const configuredOutDir = process.env.LUMALINK_WEB_OUT_DIR;
 const buildOutDir = configuredOutDir
   ? path.isAbsolute(configuredOutDir)
     ? configuredOutDir

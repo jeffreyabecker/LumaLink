@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include "platform/IFileSystem.h"
 
 namespace PicoLED
 {
@@ -54,7 +54,7 @@ namespace
     }
 
     const std::size_t bytesWritten =
-        content.empty() ? 0 : file->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
+        content.empty() ? 0 : file->write(lumalink::span<const uint8_t>(content.data(), content.size()));
     const bool writeSucceeded = content.empty() || bytesWritten == content.size();
 
     file->flush();

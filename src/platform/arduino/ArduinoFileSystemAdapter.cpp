@@ -23,17 +23,17 @@ class ArduinoFile final : public IFile
         name_ = separatorIndex == std::string::npos ? path_ : path_.substr(separatorIndex + 1);
     }
 
-    [[nodiscard]] HttpServerAdvanced::AvailableResult available() override
+    [[nodiscard]] lumalink::http::AvailableResult available() override
     {
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
         if (!file_ || file_.isDirectory())
         {
-            return HttpServerAdvanced::ExhaustedResult();
+            return lumalink::http::ExhaustedResult();
         }
 
-        return HttpServerAdvanced::AvailableBytes(static_cast<std::size_t>(file_.available()));
+        return lumalink::http::AvailableBytes(static_cast<std::size_t>(file_.available()));
 #else
-        return HttpServerAdvanced::TemporarilyUnavailableResult();
+        return lumalink::http::TemporarilyUnavailableResult();
 #endif
     }
 
@@ -55,7 +55,7 @@ class ArduinoFile final : public IFile
 
     [[nodiscard]] std::optional<uint32_t> lastWriteEpochSeconds() const override { return std::nullopt; }
 
-    std::size_t read(const HttpServerAdvanced::span<uint8_t> buffer) override
+    std::size_t read(const lumalink::http::span<uint8_t> buffer) override
     {
         if (!file_ || isDirectory() || buffer.empty())
         {
@@ -65,9 +65,9 @@ class ArduinoFile final : public IFile
         return file_.readBytes(reinterpret_cast<char*>(buffer.data()), buffer.size());
     }
 
-    std::size_t peek(const HttpServerAdvanced::span<uint8_t> buffer) override
+    std::size_t peek(const lumalink::http::span<uint8_t> buffer) override
     {
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
         if (!file_ || isDirectory() || buffer.empty())
         {
             return 0;
@@ -83,7 +83,7 @@ class ArduinoFile final : public IFile
 #endif
     }
 
-    std::size_t write(const HttpServerAdvanced::span<const uint8_t> buffer) override
+    std::size_t write(const lumalink::http::span<const uint8_t> buffer) override
     {
         if (!file_ || isDirectory() || buffer.empty())
         {

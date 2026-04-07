@@ -12,13 +12,13 @@ class HttpSystemController
   public:
     explicit HttpSystemController(const SystemControlService& service);
 
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getRuntimeStatus() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult requestShutdown() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult requestReboot() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getGlobalLight() const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult setGlobalLightPower(JsonDocument&& body) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult setGlobalBrightness(JsonDocument&& body) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult getHardware() const;
+    [[nodiscard]] lumalink::http::HandlerResult getRuntimeStatus() const;
+    [[nodiscard]] lumalink::http::HandlerResult requestShutdown() const;
+    [[nodiscard]] lumalink::http::HandlerResult requestReboot() const;
+    [[nodiscard]] lumalink::http::HandlerResult getGlobalLight() const;
+    [[nodiscard]] lumalink::http::HandlerResult setGlobalLightPower(JsonDocument&& body) const;
+    [[nodiscard]] lumalink::http::HandlerResult setGlobalBrightness(JsonDocument&& body) const;
+    [[nodiscard]] lumalink::http::HandlerResult getHardware() const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
     // Register OpenAPI fragments for this controller with the provided accessor.

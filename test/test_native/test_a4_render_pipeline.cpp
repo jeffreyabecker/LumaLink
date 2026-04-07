@@ -78,7 +78,7 @@ struct RenderQueueFixture
     InMemoryRenderCommandQueue queue{};
 };
 
-class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
+class FakePixelBus : public lw::IPixelBus<lw::Color>
 {
   public:
     explicit FakePixelBus(const uint32_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
@@ -93,25 +93,25 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 
     [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
 
-    lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
+    lw::PixelView<lw::Color>& pixels() override { return view_; }
 
-    const lw::PixelView<PicoLED::Color>& pixels() const override { return view_; }
+    const lw::PixelView<lw::Color>& pixels() const override { return view_; }
 
     void setReady(const bool ready) { ready_ = ready; }
 
     [[nodiscard]] uint32_t showCount() const { return showCount_; }
 
   private:
-    [[nodiscard]] lw::PixelView<PicoLED::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<PicoLED::Color>::ChunkType> makeChunkSpan()
+    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
 
-    std::vector<PicoLED::Color> pixels_;
-    std::vector<lw::PixelView<PicoLED::Color>::ChunkType> chunks_;
-    lw::PixelView<PicoLED::Color> view_;
+    std::vector<lw::Color> pixels_;
+    std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_;
+    lw::PixelView<lw::Color> view_;
     BrightnessType brightness_ = std::numeric_limits<BrightnessType>::max();
     bool ready_ = true;
     uint32_t showCount_ = 0;
@@ -129,14 +129,13 @@ FakePixelBus* adoptFakeBus(RenderPipeline& pipeline, const char* key, const uint
     return adoptFakeBus(pipeline, key, std::make_unique<FakePixelBus>(length));
 }
 
-PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color& background, const uint16_t progress)
+lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, const uint16_t progress)
 {
-    return lw::colors::palettes::TransitionSampler<PicoLED::Color,
-                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
-                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
+    return lw::colors::palettes::TransitionSampler<lw::Color, lw::colors::palettes::ConstantSampler<lw::Color>,
+                                                   lw::colors::palettes::ConstantSampler<lw::Color>,
                                                    lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
-        lw::colors::palettes::ConstantSampler<PicoLED::Color>(foreground),
-        lw::colors::palettes::ConstantSampler<PicoLED::Color>(background),
+        lw::colors::palettes::ConstantSampler<lw::Color>(foreground),
+        lw::colors::palettes::ConstantSampler<lw::Color>(background),
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
@@ -213,7 +212,7 @@ class CountingEffect : public BaseEffect
 
         if (pixels.size() != 0)
         {
-            pixels[0] = PicoLED::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
+            pixels[0] = lw::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
         }
     }
 
@@ -258,7 +257,7 @@ class LifecycleTrackingEffect : public BaseEffect
 
         if (pixels.size() != 0)
         {
-            pixels[0] = PicoLED::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
+            pixels[0] = lw::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
         }
     }
 
@@ -271,7 +270,7 @@ class SolidColorEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x534F4C44u;
 
-    explicit SolidColorEffect(const PicoLED::Color color, const uint32_t scheduleHint = 16)
+    explicit SolidColorEffect(const lw::Color color, const uint32_t scheduleHint = 16)
         : scheduleHint_(scheduleHint), color_(color)
     {
     }
@@ -295,7 +294,7 @@ class SolidColorEffect : public BaseEffect
 
   private:
     uint32_t scheduleHint_ = 16;
-    PicoLED::Color color_{};
+    lw::Color color_{};
 };
 
 ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteId, std::string effectId = "")
@@ -637,9 +636,9 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "main-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10); })));
+        "main-solid", []() { return std::make_unique<SolidColorEffect>(lw::Color{1000, 0, 0, 0, 0}, 10); })));
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "accent-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20); })));
+        "accent-solid", []() { return std::make_unique<SolidColorEffect>(lw::Color{0, 2000, 0, 0, 0}, 20); })));
 
     OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
@@ -650,8 +649,8 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const PicoLED::Color mainColor{1000, 0, 0, 0, 0};
-    const PicoLED::Color accentColor{0, 2000, 0, 0, 0};
+    const lw::Color mainColor{1000, 0, 0, 0, 0};
+    const lw::Color accentColor{0, 2000, 0, 0, 0};
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == mainColor);
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[1] == mainColor);
     TEST_ASSERT_TRUE(accentBusPtr->pixels()[0] == accentColor);
@@ -741,9 +740,9 @@ void test_render_pipeline_skips_rendering_for_disabled_segments()
 
     TEST_ASSERT_NOT_NULL(countingEffectPtr);
     TEST_ASSERT_EQUAL_UINT32(0, countingEffectPtr->renderCount);
-    TEST_ASSERT_TRUE(busPtr->pixels()[0] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(busPtr->pixels()[1] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(busPtr->pixels()[2] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == lw::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == lw::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == lw::Color{});
 }
 
 void test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled()
@@ -760,12 +759,12 @@ void test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled()
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
 
     OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
-    const PicoLED::Color expectedColor{2000, 0, 0, 0, 0};
+    const lw::Color expectedColor{2000, 0, 0, 0, 0};
 
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
@@ -775,8 +774,8 @@ void test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled()
     TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    TEST_ASSERT_TRUE(busPtr->pixels()[0] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(busPtr->pixels()[1] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == lw::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == lw::Color{});
 }
 
 void test_render_pipeline_renders_again_after_segment_transitions_to_enabled()
@@ -814,13 +813,13 @@ void test_render_pipeline_renders_again_after_segment_transitions_to_enabled()
 
     TEST_ASSERT_NOT_NULL(countingEffectPtr);
     TEST_ASSERT_EQUAL_UINT32(0, countingEffectPtr->renderCount);
-    TEST_ASSERT_TRUE(busPtr->pixels()[0] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == lw::Color{});
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", true));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     TEST_ASSERT_EQUAL_UINT32(1, countingEffectPtr->renderCount);
-    const PicoLED::Color expectedFirstRender{1, 0, 0, 0, 0};
+    const lw::Color expectedFirstRender{1, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expectedFirstRender);
 }
 
@@ -844,7 +843,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    std::array<PicoLED::Color, 3> expected{};
+    std::array<lw::Color, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t initialPhaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
@@ -883,12 +882,12 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("", parameters)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    const std::array<PicoLED::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
-                                                   busPtr->pixels()[3]};
+    const std::array<lw::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
+                                              busPtr->pixels()[3]};
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    const std::array<PicoLED::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
-                                                    busPtr->pixels()[3]};
+    const std::array<lw::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
+                                               busPtr->pixels()[3]};
 
     TEST_ASSERT_FALSE(firstFrame == secondFrame);
 }
@@ -908,7 +907,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); })));
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{65535, 0, 0, 0, 0}, 10); })));
 
     OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
@@ -916,7 +915,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const PicoLED::Color red{65535, 0, 0, 0, 0};
+    const lw::Color red{65535, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
@@ -924,7 +923,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("")));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    std::vector<PicoLED::Color> expected(3);
+    std::vector<lw::Color> expected(3);
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
@@ -990,13 +989,13 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     TEST_ASSERT_TRUE(paletteManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "stage-0", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10); })));
+        "stage-0", []() { return std::make_unique<SolidColorEffect>(lw::Color{1000, 0, 0, 0, 0}, 10); })));
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "stage-1", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 1000, 0, 0, 0}, 10); })));
+        "stage-1", []() { return std::make_unique<SolidColorEffect>(lw::Color{0, 1000, 0, 0, 0}, 10); })));
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "stage-2", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 0, 1000, 0, 0}, 10); })));
+        "stage-2", []() { return std::make_unique<SolidColorEffect>(lw::Color{0, 0, 1000, 0, 0}, 10); })));
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "stage-3", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 1000, 0, 0, 0}, 10); })));
+        "stage-3", []() { return std::make_unique<SolidColorEffect>(lw::Color{1000, 1000, 0, 0, 0}, 10); })));
 
     InMemoryRenderCommandQueue queue;
     OutputFactory outputFactory;
@@ -1023,7 +1022,7 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     TEST_ASSERT_TRUE(runtimeSegmentIterator != PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegmentIterator->second.effectStages.size()));
     TEST_ASSERT_NOT_NULL(runtimeSegmentIterator->second.effectStages[0].get());
-    const PicoLED::Color stage0Color{1000, 0, 0, 0, 0};
+    const lw::Color stage0Color{1000, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == stage0Color);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == stage0Color);
 }
@@ -1037,10 +1036,10 @@ void test_render_pipeline_applies_global_brightness_to_existing_and_new_outputs(
     RenderPipeline pipeline(queue, outputFactory, &effectManager, &paletteManager);
 
     FakePixelBus* mainBus = adoptFakeBus(pipeline, "main", 2);
-    TEST_ASSERT_EQUAL_UINT32(PicoLED::Color::MaxComponent, mainBus->brightness());
+    TEST_ASSERT_EQUAL_UINT32(lw::Color::MaxComponent, mainBus->brightness());
 
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
-        pipeline, SetGlobalBrightnessRenderCommand(static_cast<PicoLED::Color::ComponentType>(77))));
+        pipeline, SetGlobalBrightnessRenderCommand(static_cast<lw::Color::ComponentType>(77))));
     TEST_ASSERT_EQUAL_UINT32(77, mainBus->brightness());
 
     auto accentBus = std::make_unique<FakePixelBus>(1);
@@ -1050,7 +1049,7 @@ void test_render_pipeline_applies_global_brightness_to_existing_and_new_outputs(
 
     TEST_ASSERT_EQUAL_UINT32(12, accentBusPtr->brightness());
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
-        pipeline, SetGlobalBrightnessRenderCommand(static_cast<PicoLED::Color::ComponentType>(91))));
+        pipeline, SetGlobalBrightnessRenderCommand(static_cast<lw::Color::ComponentType>(91))));
     TEST_ASSERT_EQUAL_UINT32(91, mainBus->brightness());
     TEST_ASSERT_EQUAL_UINT32(91, accentBusPtr->brightness());
 }
@@ -1120,7 +1119,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayHalf = makeEffectRegistration("overlay-half", []()
                                               { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(); });
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
@@ -1146,7 +1145,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const PicoLED::Color expected{1000, 0, 0, 0, 0};
+    const lw::Color expected{1000, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected);
 }
@@ -1166,7 +1165,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
-        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayShifted = makeEffectRegistration(
         "overlay-shifted", []() { return std::make_unique<PicoLED::Render::IntensityInSpaceOverlay>(); });
     overlayShifted.stageKind = PicoLED::Render::EffectStageKind::Filter;
@@ -1193,12 +1192,12 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const PicoLED::Color foreground{2000, 0, 0, 0, 0};
-    const PicoLED::Color background{};
-    const PicoLED::Color expected0 =
+    const lw::Color foreground{2000, 0, 0, 0, 0};
+    const lw::Color background{};
+    const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
-    const PicoLED::Color expected1 =
+    const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected0);
@@ -1448,10 +1447,10 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
         TEST_ASSERT_EQUAL_STRING("effects.demo", effectStageCommands[0]->effectStage.requestedEffectId.c_str());
     }
 
-    const std::vector<PicoLED::Color> colors{
-        PicoLED::Color{1, 2, 3, 0, 0},
-        PicoLED::Color{4, 5, 6, 0, 0},
-        PicoLED::Color{7, 8, 9, 0, 0},
+    const std::vector<lw::Color> colors{
+        lw::Color{1, 2, 3, 0, 0},
+        lw::Color{4, 5, 6, 0, 0},
+        lw::Color{7, 8, 9, 0, 0},
     };
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
@@ -1497,10 +1496,10 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
 
-    const std::vector<PicoLED::Color> colors{
-        PicoLED::Color{10, 20, 30, 0, 0},
-        PicoLED::Color{40, 50, 60, 0, 0},
-        PicoLED::Color{70, 80, 90, 0, 0},
+    const std::vector<lw::Color> colors{
+        lw::Color{10, 20, 30, 0, 0},
+        lw::Color{40, 50, 60, 0, 0},
+        lw::Color{70, 80, 90, 0, 0},
     };
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
@@ -1509,7 +1508,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == colors[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == colors[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == colors[2]);
-    TEST_ASSERT_TRUE(busPtr->pixels()[3] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[3] == lw::Color{});
     TEST_ASSERT_EQUAL_UINT32(1, busPtr->showCount());
 }
 
@@ -1541,7 +1540,7 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", true));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    std::array<PicoLED::Color, 3> expected{};
+    std::array<lw::Color, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t activatedPhaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
@@ -1632,9 +1631,9 @@ void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
     segment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
-    const std::vector<PicoLED::Color> colors{
-        PicoLED::Color{1, 2, 3, 0, 0},    PicoLED::Color{4, 5, 6, 0, 0},    PicoLED::Color{7, 8, 9, 0, 0},
-        PicoLED::Color{10, 11, 12, 0, 0}, PicoLED::Color{13, 14, 15, 0, 0},
+    const std::vector<lw::Color> colors{
+        lw::Color{1, 2, 3, 0, 0},    lw::Color{4, 5, 6, 0, 0},    lw::Color{7, 8, 9, 0, 0},
+        lw::Color{10, 11, 12, 0, 0}, lw::Color{13, 14, 15, 0, 0},
     };
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("main", colors));
@@ -1650,7 +1649,7 @@ void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
 
     for (std::size_t index = 0; index < colors.size(); ++index)
     {
-        TEST_ASSERT_TRUE(busPtr->pixels()[index] == PicoLED::Color{});
+        TEST_ASSERT_TRUE(busPtr->pixels()[index] == lw::Color{});
     }
 
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
@@ -1689,9 +1688,9 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
     segment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
-    const std::vector<PicoLED::Color> colors{
-        PicoLED::Color{1, 2, 3, 0, 0},    PicoLED::Color{4, 5, 6, 0, 0},    PicoLED::Color{7, 8, 9, 0, 0},
-        PicoLED::Color{10, 11, 12, 0, 0}, PicoLED::Color{13, 14, 15, 0, 0}, PicoLED::Color{16, 17, 18, 0, 0},
+    const std::vector<lw::Color> colors{
+        lw::Color{1, 2, 3, 0, 0},    lw::Color{4, 5, 6, 0, 0},    lw::Color{7, 8, 9, 0, 0},
+        lw::Color{10, 11, 12, 0, 0}, lw::Color{13, 14, 15, 0, 0}, lw::Color{16, 17, 18, 0, 0},
     };
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
@@ -1700,11 +1699,11 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == colors[0]);
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[1] == colors[1]);
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[2] == colors[2]);
-    TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == lw::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == lw::Color{});
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[5] == colors[3]);
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[6] == colors[4]);
-    TEST_ASSERT_TRUE(mainBusPtr->pixels()[7] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[7] == lw::Color{});
     TEST_ASSERT_TRUE(lampBusPtr->pixels()[0] == colors[5]);
 
     TEST_ASSERT_TRUE(renderingManager.removeSegmentDefinition("front"));
@@ -1712,12 +1711,12 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
 
     for (const uint32_t index : {0U, 1U, 2U, 5U, 6U, 7U})
     {
-        TEST_ASSERT_TRUE(mainBusPtr->pixels()[index] == PicoLED::Color{});
+        TEST_ASSERT_TRUE(mainBusPtr->pixels()[index] == lw::Color{});
     }
 
-    TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == PicoLED::Color{});
-    TEST_ASSERT_TRUE(lampBusPtr->pixels()[0] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == lw::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == lw::Color{});
+    TEST_ASSERT_TRUE(lampBusPtr->pixels()[0] == lw::Color{});
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
     TEST_ASSERT_EQUAL_UINT32(2, mainBusPtr->showCount());
     TEST_ASSERT_EQUAL_UINT32(2, lampBusPtr->showCount());
@@ -1755,9 +1754,9 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     segment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
-    const std::vector<PicoLED::Color> colors{
-        PicoLED::Color{1, 2, 3, 4, 5},      PicoLED::Color{6, 7, 8, 9, 10},     PicoLED::Color{11, 12, 13, 14, 15},
-        PicoLED::Color{16, 17, 18, 19, 20}, PicoLED::Color{21, 22, 23, 24, 25}, PicoLED::Color{26, 27, 28, 29, 30},
+    const std::vector<lw::Color> colors{
+        lw::Color{1, 2, 3, 4, 5},      lw::Color{6, 7, 8, 9, 10},     lw::Color{11, 12, 13, 14, 15},
+        lw::Color{16, 17, 18, 19, 20}, lw::Color{21, 22, 23, 24, 25}, lw::Color{26, 27, 28, 29, 30},
     };
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
 
@@ -1823,10 +1822,10 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    std::array<PicoLED::Color, 2> firstPixels{};
-    std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
-    lw::PixelView<PicoLED::Color> firstView(
-        std::span<lw::PixelView<PicoLED::Color>::ChunkType>(firstChunks.data(), firstChunks.size()));
+    std::array<lw::Color, 2> firstPixels{};
+    std::array<lw::PixelView<lw::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
+    lw::PixelView<lw::Color> firstView(
+        std::span<lw::PixelView<lw::Color>::ChunkType>(firstChunks.data(), firstChunks.size()));
     PicoLED::RuntimePaletteHandle palette = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(palette));
 
@@ -1844,10 +1843,10 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     TEST_ASSERT_EQUAL_UINT32(2, effect.lastRenderedLength);
     TEST_ASSERT_EQUAL_UINT32(10, effect.lastReturnedScheduleHintTicks);
 
-    std::array<PicoLED::Color, 5> secondPixels{};
-    std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> secondChunks{{{secondPixels.data(), secondPixels.size()}}};
-    lw::PixelView<PicoLED::Color> secondView(
-        std::span<lw::PixelView<PicoLED::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
+    std::array<lw::Color, 5> secondPixels{};
+    std::array<lw::PixelView<lw::Color>::ChunkType, 1> secondChunks{{{secondPixels.data(), secondPixels.size()}}};
+    lw::PixelView<lw::Color> secondView(
+        std::span<lw::PixelView<lw::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
 
     effect.render(secondView, *palette, makeTimingContext(1U, 1U));
     const uint32_t secondScheduleHintTicks = effect.computeScheduleHint(makeTimingContext(1U, 1U));
@@ -1928,7 +1927,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
 
     // Off mode: pixels cleared on first call, nextEligibleFrameIndex stays 0
     {
-        std::vector<PicoLED::Color> storage(3, PicoLED::Color{500, 0, 0, 0, 0});
+        std::vector<lw::Color> storage(3, lw::Color{500, 0, 0, 0, 0});
         std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
         RenderSegmentState segment;
@@ -1941,7 +1940,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
         TEST_ASSERT_TRUE(result.outputShowNeeded);
         TEST_ASSERT_EQUAL_UINT32(0, segment.nextEligibleFrameIndex);
         TEST_ASSERT_TRUE(segment.offPixelsCleared);
-        TEST_ASSERT_TRUE(storage[0] == PicoLED::Color{});
+        TEST_ASSERT_TRUE(storage[0] == lw::Color{});
 
         // Second call: already cleared, no work done
         const auto result2 = segment.renderDueFrame(60);
@@ -1952,7 +1951,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
 
     // Missing palette: nextEligibleFrameIndex = tickIndex + 1 (one tick retry)
     {
-        std::vector<PicoLED::Color> storage(3);
+        std::vector<lw::Color> storage(3);
         std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
         RenderSegmentState segment;
@@ -1969,7 +1968,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
 
     // External mode: no render, nextEligibleFrameIndex stays 0
     {
-        std::vector<PicoLED::Color> storage(3);
+        std::vector<lw::Color> storage(3);
         std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
         RenderSegmentState segment;
@@ -1993,7 +1992,7 @@ void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    std::vector<PicoLED::Color> storage(2);
+    std::vector<lw::Color> storage(2);
     std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
 
     auto stageAEffect = std::make_unique<LifecycleTrackingEffect>(1U);

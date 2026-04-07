@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include <lumalink/http/LumaLinkHttp.h>
 
 namespace PicoLED
 {
@@ -95,14 +95,14 @@ bool WebFrontendModule::configureStaticServing()
         return false;
     }
 
-    webServer->use(HttpServerAdvanced::StaticFiles(
+    webServer->use(lumalink::http::staticfiles::StaticFiles(
         *filesystem_,
-        [](HttpServerAdvanced::StaticFilesBuilder& builder)
+        [](lumalink::http::staticfiles::StaticFilesBuilder& builder)
         {
             builder.setRequestPathPrefixes("/", "/api/");
             builder.setFilesystemContentRoot("/www");
             builder.onNotFound(
-                [](HttpServerAdvanced::core::HttpRequestContext& context) -> std::optional<std::string>
+                [](lumalink::http::core::HttpRequestContext& context) -> std::optional<std::string>
                 {
                     if (shouldServeSpaFallback(context.urlView()))
                     {

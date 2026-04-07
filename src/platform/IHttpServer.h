@@ -1,12 +1,12 @@
 #pragma once
 
-#include "platform/HttpServerAdvancedCompat.h"
+#include <lumalink/http/LumaLinkHttp.h>
 
 namespace PicoLED
 {
 
-using HttpServer = HttpServerAdvanced::HttpServerBase;
-using FriendlyHttpServer = HttpServerAdvanced::FriendlyWebServer<HttpServerAdvanced::HttpServerBase>;
-using HttpServerConfig = HttpServerAdvanced::WebServerConfig;
+using HttpServer = lumalink::http::server::HttpServerBase;
+using FriendlyHttpServer = lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>;
+using HttpServerConfig = lumalink::http::server::WebServerConfig;
 
 } // namespace PicoLED

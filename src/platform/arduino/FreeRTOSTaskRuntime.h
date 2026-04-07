@@ -2,7 +2,7 @@
 
 #include "PicoLedBuild.h"
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
 
 #include "kernel/Tasks.h"
 

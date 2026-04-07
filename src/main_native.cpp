@@ -3,7 +3,7 @@
 
 #include "platform/native/NativeRuntimeHost.h"
 
-#if PICOLED_ENTRY_NATIVE_APP && !defined(PIO_UNIT_TESTING)
+#if LUMALINK_ENTRY_NATIVE_APP && !defined(PIO_UNIT_TESTING)
 
 int main(int argc, char** argv)
 {

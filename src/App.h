@@ -22,9 +22,9 @@
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
 #include "platform/arduino/FreeRTOSRenderCommandQueue.h"
-#elif PICOLED_PLATFORM_NATIVE
+#elif LUMALINK_PLATFORM_NATIVE
 #include "platform/native/LockedRenderCommandQueue.h"
 #endif
 
@@ -90,9 +90,9 @@ class App
     RenderingManager renderingManager_;
     SceneApplicationService sceneApplicationService_;
     SystemControlService systemControlService_;
-#if PICOLED_PLATFORM_ARDUINO
+#if LUMALINK_PLATFORM_ARDUINO
     FreeRTOSRenderCommandQueue renderCommandQueue_{};
-#elif PICOLED_PLATFORM_NATIVE
+#elif LUMALINK_PLATFORM_NATIVE
     LockedRenderCommandQueue renderCommandQueue_{};
 #endif
     OutputFactory outputFactory_;

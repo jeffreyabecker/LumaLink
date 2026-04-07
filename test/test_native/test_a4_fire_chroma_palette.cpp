@@ -23,14 +23,14 @@ class PixelSurface
 
     PicoLED::PixelView& view() { return view_; }
 
-    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+    const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
     [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
     [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
-    std::vector<PicoLED::Color> pixels_{};
+    std::vector<lw::Color> pixels_{};
     std::vector<PicoLED::PixelView::ChunkType> chunks_{};
     PicoLED::PixelView view_;
 };
@@ -45,7 +45,7 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
-void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
+void fillSurface(PixelSurface& surface, const lw::Color& color)
 {
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
@@ -98,8 +98,8 @@ void test_fire_heat_field_palette_update_produces_time_variant_samples()
     };
     palette.updateSettings(settings);
 
-    std::vector<PicoLED::Color> before(8);
-    std::vector<PicoLED::Color> after(8);
+    std::vector<lw::Color> before(8);
+    std::vector<lw::Color> after(8);
 
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(palette, 0, before));
     palette.update(1);
@@ -111,9 +111,9 @@ void test_fire_heat_field_palette_update_produces_time_variant_samples()
 void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 {
     PicoLED::Render::FireBrightnessOverlay effect{};
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(1);
-    surface.view()[0] = PicoLED::Fire::writeEncodedHotspot(PicoLED::Color{10000, 5000, 1000, 0, 0}, 65535U);
+    surface.view()[0] = PicoLED::Fire::writeEncodedHotspot(lw::Color{10000, 5000, 1000, 0, 0}, 65535U);
 
     (void)effect.render(surface.view(), palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
 
@@ -134,11 +134,11 @@ void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(2);
-    fillSurface(surface, PicoLED::Color{0, 0, 0, 0, 0});
-    surface.view()[0] = PicoLED::Color{40000, 18000, 1000, 0, 0};
-    surface.view()[1] = PicoLED::Color{1000, 1000, 40000, 0, 0};
+    fillSurface(surface, lw::Color{0, 0, 0, 0, 0});
+    surface.view()[0] = lw::Color{40000, 18000, 1000, 0, 0};
+    surface.view()[1] = lw::Color{1000, 1000, 40000, 0, 0};
 
     (void)effect.render(surface.view(), palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
 

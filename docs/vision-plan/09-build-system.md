@@ -68,28 +68,28 @@ Use the PlatformIO environment files to choose one canonical platform define and
 
 | Category | Define | Meaning |
 |---|---|---|
-| Platform | `PICOLED_PLATFORM_ARDUINO=1` | Embedded Arduino-core firmware build |
-| Platform | `PICOLED_PLATFORM_NATIVE=1` | Host-native build |
-| Entry | `PICOLED_ENTRY_ARDUINO=1` | Arduino `setup()`/`loop()` entrypoint |
-| Entry | `PICOLED_ENTRY_NATIVE_APP=1` | `native_app` process entrypoint |
-| Entry | `PICOLED_ENTRY_NATIVE_TESTS=1` | Native Unity test harness entrypoint |
+| Platform | `LUMALINK_PLATFORM_ARDUINO=1` | Embedded Arduino-core firmware build |
+| Platform | `LUMALINK_PLATFORM_NATIVE=1` | Host-native build |
+| Entry | `LUMALINK_ENTRY_ARDUINO=1` | Arduino `setup()`/`loop()` entrypoint |
+| Entry | `LUMALINK_ENTRY_NATIVE_APP=1` | `native_app` process entrypoint |
+| Entry | `LUMALINK_ENTRY_NATIVE_TESTS=1` | Native Unity test harness entrypoint |
 
 Additional selectors provided by `src/PicoLedBuild.h`:
 
 | Category | Define | Meaning |
 |---|---|---|
-| Modules | `PICOLED_ENABLE_MODULE_*` | Per-module compile-time include or exclude switch for built-in registry entries |
-| HTTP | `PICOLED_ENABLE_HTTP_OPENAPI` | Enable or disable backend OpenAPI route registration, document composition, and in-firmware schema contributions |
+| Modules | `LUMALINK_ENABLE_MODULE_*` | Per-module compile-time include or exclude switch for built-in registry entries |
+| HTTP | `LUMALINK_ENABLE_HTTP_OPENAPI` | Enable or disable backend OpenAPI route registration, document composition, and in-firmware schema contributions |
 
 Guidance:
 
-- New code should include `PicoLedBuild.h` and use `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*`, and `PICOLED_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
+- New code should include `PicoLedBuild.h` and use `LUMALINK_PLATFORM_*`, `LUMALINK_ENTRY_*`, and `LUMALINK_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
 - Treat raw environment macros as environment-owned build inputs only; do not extend new code with compatibility-style macro bridges.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
-- `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
-- Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_HTTP=0` in the owning environment.
+- `LUMALINK_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `LUMALINK_PLATFORM_NATIVE` implies the host-native runtime bindings.
+- Built-in modules may be removed from the compiled registry with flags such as `-DLUMALINK_ENABLE_MODULE_HTTP=0` in the owning environment.
 - Backend OpenAPI stays enabled by default for development-oriented builds.
-- Production-oriented firmware environments may override `-DPICOLED_ENABLE_HTTP_OPENAPI=0` to remove `/api/openapi.json` and the in-firmware OpenAPI registration work.
+- Production-oriented firmware environments may override `-DLUMALINK_ENABLE_HTTP_OPENAPI=0` to remove `/api/openapi.json` and the in-firmware OpenAPI registration work.
 - The HTTP dependency cutover is direct: use the canonical `lumalink::http` package name and add the separate `lumalink::platform` dependency. Do not keep compatibility packages, alias libraries, or dual dependency wiring.
 - Import those dependencies through `LumaLinkHttp.h` and `LumaLinkPlatform.h` only.
 
@@ -160,12 +160,12 @@ board_build.core = earlephilhower
 build_flags =
     ${common.build_flags}
     -DARDUINO_BUILD
-    -DPICOLED_PLATFORM_ARDUINO=1
-    -DPICOLED_ENTRY_ARDUINO=1
+    -DLUMALINK_PLATFORM_ARDUINO=1
+    -DLUMALINK_ENTRY_ARDUINO=1
     -DARDUINO_ARCH_RP2040
     -DPICO2_W
     -DWIFI_ENABLED
-    -DPICOLED_VERSION=\"0.1.0\"
+    -DLUMALINK_VERSION=\"0.1.0\"
 ```
 
 ### `pio/env_native_app.ini`
@@ -179,8 +179,8 @@ build_flags =
     ${common.build_flags}
     -DNATIVE_BUILD
     -DNATIVE_APP
-    -DPICOLED_PLATFORM_NATIVE=1
-    -DPICOLED_ENTRY_NATIVE_APP=1
+    -DLUMALINK_PLATFORM_NATIVE=1
+    -DLUMALINK_ENTRY_NATIVE_APP=1
 ```
 
 ### `pio/env_native_tests.ini`
@@ -196,11 +196,11 @@ build_flags =
     -DUNIT_TEST
     -DNATIVE_BUILD
     -DNATIVE_TESTS
-    -DPICOLED_PLATFORM_NATIVE=1
-    -DPICOLED_ENTRY_NATIVE_TESTS=1
+    -DLUMALINK_PLATFORM_NATIVE=1
+    -DLUMALINK_ENTRY_NATIVE_TESTS=1
 
 ; Example module override:
-;   -DPICOLED_ENABLE_MODULE_HTTP=0
+;   -DLUMALINK_ENABLE_MODULE_HTTP=0
 ; removes the http module from the compiled registry for this target.
 ```
 
@@ -212,7 +212,7 @@ extends = env:native_tests
 
 build_flags =
     ${env:native_tests.build_flags}
-    -DPICOLED_ENABLE_HTTP_OPENAPI=0
+    -DLUMALINK_ENABLE_HTTP_OPENAPI=0
 ```
 
 Production-oriented firmware variant:
@@ -223,7 +223,7 @@ extends = env:pico2w
 
 build_flags =
     ${env:pico2w.build_flags}
-    -DPICOLED_ENABLE_HTTP_OPENAPI=0
+    -DLUMALINK_ENABLE_HTTP_OPENAPI=0
 ```
 
 ---

@@ -9,10 +9,10 @@
 namespace PicoLED
 {
 
-#ifndef PICOLED_RENDER_COMMAND_QUEUE_DEPTH
-#define PICOLED_RENDER_COMMAND_QUEUE_DEPTH 32
+#ifndef LUMALINK_RENDER_COMMAND_QUEUE_DEPTH
+#define LUMALINK_RENDER_COMMAND_QUEUE_DEPTH 32
 #endif
-static constexpr std::size_t RenderCommandQueueDepth = PICOLED_RENDER_COMMAND_QUEUE_DEPTH;
+static constexpr std::size_t RenderCommandQueueDepth = LUMALINK_RENDER_COMMAND_QUEUE_DEPTH;
 
 class IRenderCommandQueue
 {

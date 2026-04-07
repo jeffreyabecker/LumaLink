@@ -24,7 +24,7 @@ Architecture rule:
 
 Backend OpenAPI rule:
 
-- `PICOLED_ENABLE_HTTP_OPENAPI` controls backend OpenAPI route registration, document composition, and in-firmware schema contribution wiring.
+- `LUMALINK_ENABLE_HTTP_OPENAPI` controls backend OpenAPI route registration, document composition, and in-firmware schema contribution wiring.
 - Development-oriented builds keep backend OpenAPI enabled by default.
 - Production-oriented firmware builds may disable backend OpenAPI entirely, which removes `/api/openapi.json` while leaving the ordinary REST routes intact.
 
