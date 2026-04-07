@@ -246,6 +246,7 @@ bool parseSegmentDefinitionRequest(const JsonDocument& body, SegmentDefinitionCo
 
     segment.key = request["segmentKey"] | "";
     segment.title = request["title"] | "";
+    segment.curated = request["curated"].isNull() ? false : static_cast<bool>(request["curated"] | false);
     if (segment.key.empty() || segment.title.empty())
     {
         error = "Fields 'segment.segmentKey' and 'segment.title' are required";
@@ -305,6 +306,7 @@ void writeSegmentDefinition(JsonObject json, const SegmentDefinitionConfig& segm
 {
     json["segmentKey"] = segment.key;
     json["title"] = segment.title;
+    json["curated"] = segment.curated;
 
     JsonArray runs = json["runs"].to<JsonArray>();
     for (const SegmentRunConfig& run : segment.runs)

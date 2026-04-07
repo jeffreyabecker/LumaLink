@@ -163,6 +163,7 @@ class HttpRenderingTestFixture
         SegmentDefinitionConfig definition;
         definition.key = "main";
         definition.title = "Main";
+        definition.curated = true;
         definition.runs.push_back(SegmentRunConfig{
             .outputKey = "main",
             .physicalStart = 0,
@@ -279,6 +280,42 @@ void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_
     TEST_ASSERT_EQUAL_STRING("effect", restoredRoot["segment"]["renderMode"] | "");
 }
 
+void test_http_rendering_segment_enabled_creates_state_for_curated_definition()
+{
+    JsonDocument segmentBody;
+    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    segment["segmentKey"] = "accent";
+    segment["title"] = "Accent";
+    segment["curated"] = true;
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "main";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 4;
+
+    TEST_ASSERT_EQUAL_INT(
+        200, captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(segmentBody)))
+                 .statusCode);
+
+    JsonDocument enabledBody;
+    enabledBody["enabled"] = true;
+
+    const HttpResponse enabledResponse =
+        captureResponse(ActiveFixture->mutationController().updateSegmentEnabled("accent", std::move(enabledBody)));
+    TEST_ASSERT_EQUAL_INT(200, enabledResponse.statusCode);
+
+    JsonDocument enabledJson;
+    JsonObjectConst enabledRoot = parseResponseRoot(enabledResponse, enabledJson);
+    TEST_ASSERT_EQUAL_STRING("created", enabledRoot["outcome"] | "");
+
+    const HttpResponse getSegmentResponse = captureResponse(ActiveFixture->readController().getSegmentState("accent"));
+    TEST_ASSERT_EQUAL_INT(200, getSegmentResponse.statusCode);
+
+    JsonDocument getSegmentJson;
+    JsonObjectConst getSegmentRoot = parseResponseRoot(getSegmentResponse, getSegmentJson);
+    TEST_ASSERT_TRUE(getSegmentRoot["segment"]["enabled"] | false);
+}
+
 void test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys()
 {
     const HttpResponse deleteResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
@@ -392,6 +429,59 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
     JsonObjectConst segmentRoot = parseResponseRoot(getSegmentResponse, segmentJson);
     TEST_ASSERT_EQUAL_STRING("accent", segmentRoot["segment"]["segmentKey"] | "");
     TEST_ASSERT_EQUAL_STRING("Accent Strip", segmentRoot["segment"]["title"] | "");
+    TEST_ASSERT_TRUE(segmentRoot["segment"]["curated"] | false);
+}
+
+void test_http_rendering_segment_definition_round_trips_curated_and_overview_visibility()
+{
+    JsonDocument body;
+    JsonObject segment = body["segment"].to<JsonObject>();
+    segment["segmentKey"] = "accent";
+    segment["title"] = "Accent";
+    segment["curated"] = false;
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "main";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 4;
+
+    const HttpResponse addResponse =
+        captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(body)));
+    TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
+
+    TEST_ASSERT_EQUAL_INT(200,
+                          captureResponse(ActiveFixture->mutationController().upsertSegmentState("accent")).statusCode);
+
+    const HttpResponse getSegmentResponse =
+        captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
+    TEST_ASSERT_EQUAL_INT(200, getSegmentResponse.statusCode);
+
+    JsonDocument getSegmentJson;
+    JsonObjectConst getSegmentRoot = parseResponseRoot(getSegmentResponse, getSegmentJson);
+    TEST_ASSERT_FALSE(getSegmentRoot["segment"]["curated"] | true);
+
+    const HttpResponse overviewResponse = captureResponse(ActiveFixture->readController().getSegmentsOverview());
+    TEST_ASSERT_EQUAL_INT(200, overviewResponse.statusCode);
+
+    JsonDocument overviewJson;
+    JsonObjectConst overviewRoot = parseResponseRoot(overviewResponse, overviewJson);
+    JsonArrayConst segments = overviewRoot["segments"].as<JsonArrayConst>();
+
+    bool foundAccent = false;
+    for (JsonObjectConst item : segments)
+    {
+        if (std::string_view(item["segment"]["segmentKey"] | "") != "accent")
+        {
+            continue;
+        }
+
+        foundAccent = true;
+        TEST_ASSERT_FALSE(item["active"] | true);
+        TEST_ASSERT_TRUE(item["activeState"].is<JsonObjectConst>());
+        TEST_ASSERT_FALSE(item["segment"]["curated"] | true);
+    }
+
+    TEST_ASSERT_TRUE(foundAccent);
 }
 
 void test_http_rendering_segment_definition_mutation_discards_stale_render_draft()
@@ -526,6 +616,7 @@ void test_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/rendering/draft/discard", "post");
 
     TEST_ASSERT_TRUE(root["components"]["schemas"]["OutputDefinition"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["SegmentDefinition"]["properties"]["curated"].is<JsonObjectConst>());
     TEST_ASSERT_TRUE(root["components"]["schemas"]["SegmentState"].is<JsonObjectConst>());
     TEST_ASSERT_TRUE(root["components"]["schemas"]["ConfiguredRenderEffectStage"].is<JsonObjectConst>());
     TEST_ASSERT_EQUAL_STRING(
@@ -549,9 +640,11 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_http_rendering_segment_state_routes_use_staged_projection_and_discard_semantics);
+    RUN_TEST(test_http_rendering_segment_enabled_creates_state_for_curated_definition);
     RUN_TEST(test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys);
     RUN_TEST(test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state);
     RUN_TEST(test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title);
+    RUN_TEST(test_http_rendering_segment_definition_round_trips_curated_and_overview_visibility);
     RUN_TEST(test_http_rendering_segment_definition_mutation_discards_stale_render_draft);
     RUN_TEST(test_http_scene_apply_route_updates_render_state_and_preserves_palette);
     RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);

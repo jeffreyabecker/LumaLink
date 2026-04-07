@@ -21,7 +21,7 @@ namespace PicoLED::RenderingJson::Detail
 using ::PicoLED::Detail::StaticSchemaString;
 
 static constexpr auto SegmentDefinitionConfigSchema = StaticSchemaString{
-    R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
+    R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"cur":{"type":"boolean"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
 
 static constexpr auto SegmentRenderStateConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["seg","en","rm","pal","pp","stg"],"properties":{"seg":{"type":"string"},"en":{"type":"boolean"},"rm":{"oneOf":[{"type":"integer","enum":[0,1,2]},{"type":"string","enum":["off","effect","external"]}]},"pal":{"type":"string"},"pp":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}},"stg":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json"};
@@ -47,6 +47,7 @@ static constexpr const char* PhysicalStart = "ps";
 static constexpr const char* PhysicalLength = "pl";
 static constexpr const char* Title = "ttl";
 static constexpr const char* Key = "id";
+static constexpr const char* Curated = "cur";
 static constexpr const char* Runs = "runs";
 static constexpr const char* Segments = "segs";
 } // namespace SegmentJsonKeys
@@ -423,6 +424,9 @@ inline void writeSegmentRunConfig(JsonObject& json, const SegmentRunConfig& conf
     SegmentDefinitionConfig config;
     config.title = json[SegmentJsonKeys::Title] | "";
     config.key = json[SegmentJsonKeys::Key] | "";
+    config.curated = json[SegmentJsonKeys::Curated].isNull()
+                         ? false
+                         : static_cast<bool>(json[SegmentJsonKeys::Curated] | false);
 
     JsonArrayConst runsJson = json[SegmentJsonKeys::Runs].as<JsonArrayConst>();
     config.runs.reserve(runsJson.size());
@@ -438,6 +442,7 @@ inline void writeSegmentDefinitionConfig(JsonObject& json, const SegmentDefiniti
 {
     json[SegmentJsonKeys::Title] = config.title.c_str();
     json[SegmentJsonKeys::Key] = config.key.c_str();
+    json[SegmentJsonKeys::Curated] = config.curated;
 
     JsonArray runsJson = json[SegmentJsonKeys::Runs].to<JsonArray>();
     for (const SegmentRunConfig& run : config.runs)

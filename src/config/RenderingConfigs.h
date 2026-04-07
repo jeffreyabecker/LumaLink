@@ -56,6 +56,7 @@ struct SegmentDefinitionConfig
 {
     std::string title;
     std::string key;
+    bool curated = false;
     std::vector<SegmentRunConfig> runs;
 };
 

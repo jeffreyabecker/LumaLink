@@ -155,10 +155,10 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
     const HttpRenderingMutationResult result = service_.updateSegmentEnabled(segmentKey, body["enabled"] | false);
     if (result.outcome == HttpRenderingMutationOutcome::NotFound)
     {
-        return missingSegmentStateResponse("Segment state must exist before its enabled state can be changed");
+        return missingSegmentStateResponse("Requested segment key is not defined in the current rendering topology");
     }
 
-    return serviceMutationResponse(result, "Segment state must exist before its enabled state can be changed",
+    return serviceMutationResponse(result, "Requested segment key is not defined in the current rendering topology",
                                    "Enabled-state update was rejected by the rendering manager");
 }
 
@@ -522,7 +522,7 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     HttpOpenApiSupport::addJsonResponse(enabledPut, "200", "Rendering segment enabled mutation response.",
                                         "MutationEnvelope");
     HttpOpenApiSupport::addProblemResponse(enabledPut, "400", "Invalid rendering segment enabled request.");
-    HttpOpenApiSupport::addProblemResponse(enabledPut, "404", "Rendering segment state not found.");
+    HttpOpenApiSupport::addProblemResponse(enabledPut, "404", "Rendering segment key not found.");
     HttpOpenApiSupport::addProblemResponse(enabledPut, "409", "Rendering segment enabled conflict.");
     JsonArray enabledParameters = enabledPut["parameters"].to<JsonArray>();
     JsonObject enabledSegmentKeyParameter = enabledParameters.add<JsonObject>();

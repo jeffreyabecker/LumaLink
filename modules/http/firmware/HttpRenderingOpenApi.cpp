@@ -64,6 +64,7 @@ constexpr const char* RenderingSchemasJson = R"json({
         "properties": {
             "segmentKey": { "type": "string" },
             "title": { "type": "string" },
+            "curated": { "type": "boolean" },
             "runs": { "type": "array", "items": { "$ref": "#/components/schemas/SegmentRun" } }
         }
     },

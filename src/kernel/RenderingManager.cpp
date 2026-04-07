@@ -244,6 +244,22 @@ findConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentStat
     return &(*iterator);
 }
 
+[[nodiscard]] const PicoLED::SegmentDefinitionConfig*
+findSegmentDefinition(const std::span<const PicoLED::SegmentDefinitionConfig> segments,
+                      const std::string_view segmentKey)
+{
+    const auto iterator =
+        std::find_if(segments.begin(), segments.end(), [segmentKey](const PicoLED::SegmentDefinitionConfig& definition)
+                     { return definition.key == segmentKey; });
+
+    if (iterator == segments.end())
+    {
+        return nullptr;
+    }
+
+    return &(*iterator);
+}
+
 [[nodiscard]] uint32_t outputPhysicalLength(const PicoLED::OutputDefinition& output)
 {
     return PicoLED::outputJson(output)[PicoLED::RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
@@ -256,6 +272,7 @@ makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
     definition.key = std::string(PicoLED::outputKey(output));
     const std::string_view title = PicoLED::outputTitle(output);
     definition.title = title.empty() ? definition.key : std::string(title);
+    definition.curated = true;
     definition.runs.push_back(PicoLED::SegmentRunConfig{
         .outputKey = definition.key,
         .physicalStart = 0,
@@ -619,10 +636,12 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
     bool replaced = false;
+    std::optional<SegmentDefinitionConfig> previousDefinition;
     for (SegmentDefinitionConfig& existingDefinition : nextSegmentConfig.segments)
     {
         if (existingDefinition.key == segmentDefinition.key)
         {
+            previousDefinition = existingDefinition;
             existingDefinition = segmentDefinition;
             replaced = true;
             break;
@@ -647,13 +666,26 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
 
     if (renderCommandQueue_ != nullptr)
     {
-        const ConfiguredRenderSegmentState* configuredSegment =
-            findConfiguredSegment(configuredState_.segments(), segmentDefinition.key);
-        if (configuredSegment != nullptr)
+        RenderCommandBatch commands;
+        const bool wasCurated = previousDefinition.has_value() && previousDefinition->curated;
+        if (wasCurated && !segmentDefinition.curated)
         {
-            RenderCommandBatch commands;
+            commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(segmentDefinition.key));
+        }
+        else if (segmentDefinition.curated)
+        {
+            const ConfiguredRenderSegmentState* configuredSegment =
+                findConfiguredSegment(configuredState_.segments(), segmentDefinition.key);
+            const ConfiguredRenderSegmentState runtimeSegment =
+                configuredSegment != nullptr ? *configuredSegment
+                                             : makeDisabledConfiguredRenderSegment(segmentDefinition.key);
+
             commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-                *configuredSegment, std::optional<SegmentDefinitionConfig>(std::move(segmentDefinition))));
+                runtimeSegment, std::optional<SegmentDefinitionConfig>(std::move(segmentDefinition))));
+        }
+
+        if (!commands.empty())
+        {
             publishRenderCommands(renderCommandQueue_, std::move(commands));
         }
     }
@@ -1603,14 +1635,17 @@ void RenderingManager::publishFullState()
 
     for (const SegmentDefinitionConfig& definition : segmentConfig_.segments)
     {
-        const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(segments, definition.key);
-        if (configuredSegment == nullptr)
+        if (!definition.curated)
         {
             continue;
         }
 
+        const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(segments, definition.key);
+        const ConfiguredRenderSegmentState runtimeSegment =
+            configuredSegment != nullptr ? *configuredSegment : makeDisabledConfiguredRenderSegment(definition.key);
+
         commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-            *configuredSegment, std::optional<SegmentDefinitionConfig>(definition)));
+            runtimeSegment, std::optional<SegmentDefinitionConfig>(definition)));
     }
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -1620,10 +1655,8 @@ void RenderingManager::appendSegmentSnapshot(const ConfiguredRenderSegmentState&
                                              RenderCommandBatch& commands) const
 {
     std::optional<SegmentDefinitionConfig> definition;
-    const auto iterator = std::find_if(segmentConfig_.segments.begin(), segmentConfig_.segments.end(),
-                                       [&segment](const SegmentDefinitionConfig& segmentDefinition)
-                                       { return segmentDefinition.key == segment.segmentKey; });
-    if (iterator != segmentConfig_.segments.end())
+    const SegmentDefinitionConfig* iterator = findSegmentDefinition(segmentConfig_.segments, segment.segmentKey);
+    if (iterator != nullptr)
     {
         definition = *iterator;
     }
@@ -1643,8 +1676,24 @@ void RenderingManager::publishConfiguredSegmentChanges(
     RenderCommandBatch commands;
     commands.reserve(previousSegments.size() + (currentSegments.size() * 9U));
 
+    const auto shouldPublishRuntimeSegment = [this](const std::string_view segmentKey) -> bool
+    {
+        if (segmentConfig_.segments.empty())
+        {
+            return true;
+        }
+
+        const SegmentDefinitionConfig* definition = findSegmentDefinition(segmentConfig_.segments, segmentKey);
+        return definition != nullptr && definition->curated;
+    };
+
     for (const ConfiguredRenderSegmentState& previousSegment : previousSegments)
     {
+        if (!shouldPublishRuntimeSegment(previousSegment.segmentKey))
+        {
+            continue;
+        }
+
         if (!containsConfiguredSegment(currentSegments, previousSegment.segmentKey))
         {
             commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(previousSegment.segmentKey));
@@ -1653,6 +1702,11 @@ void RenderingManager::publishConfiguredSegmentChanges(
 
     for (const ConfiguredRenderSegmentState& currentSegment : currentSegments)
     {
+        if (!shouldPublishRuntimeSegment(currentSegment.segmentKey))
+        {
+            continue;
+        }
+
         const ConfiguredRenderSegmentState* previousSegment =
             findConfiguredSegment(previousSegments, currentSegment.segmentKey);
         if (previousSegment == nullptr)

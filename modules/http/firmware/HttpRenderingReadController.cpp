@@ -122,7 +122,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentsOvervi
 
         const HttpRenderingLookupResult<ConfiguredRenderSegmentState> activeState =
             service_.findSegmentState(definition.key);
-        item["active"] = activeState.outcome == HttpRenderingLookupOutcome::Ok && activeState.value != nullptr;
+        item["active"] = definition.curated;
         if (activeState.value != nullptr)
         {
             JsonObject activeStateJson = item["activeState"].to<JsonObject>();

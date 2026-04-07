@@ -423,6 +423,7 @@ SegmentConfig makeSegmentTopologyConfig(const char* key, const char* outputKey, 
     segmentConfig.segments.push_back(SegmentDefinitionConfig{
         .title = key,
         .key = key,
+        .curated = true,
         .runs = {SegmentRunConfig{.outputKey = outputKey, .physicalStart = start, .physicalLength = length}},
     });
     return segmentConfig;
@@ -473,6 +474,7 @@ SegmentConfig makeMappedSegmentConfig()
     SegmentDefinitionConfig front;
     front.title = "Front Edge";
     front.key = "front";
+    front.curated = true;
     front.runs.push_back(SegmentRunConfig{
         .outputKey = "main",
         .physicalStart = 0,
@@ -492,6 +494,7 @@ SegmentConfig makeMappedSegmentConfig()
     SegmentDefinitionConfig accent;
     accent.title = "Accent Strip";
     accent.key = "accent-zone";
+    accent.curated = true;
     accent.runs.push_back(SegmentRunConfig{
         .outputKey = "accent",
         .physicalStart = 1,
@@ -510,6 +513,7 @@ SegmentConfig makeOverlappingMappedSegmentConfig()
     SegmentDefinitionConfig overlap;
     overlap.title = "Overlap";
     overlap.key = "overlap";
+    overlap.curated = true;
     overlap.runs.push_back(SegmentRunConfig{
         .outputKey = "main",
         .physicalStart = 0,
@@ -1537,6 +1541,67 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
+void test_render_pipeline_tracks_curated_segment_definition_transitions_without_state_repair()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    OutputsModule outputsModule;
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    addOutputs(renderingManager, makeOutputsConfig("main", 4));
+    renderQueue.queue.clear();
+
+    RenderPipeline pipeline(renderQueue.queue, outputFactory);
+    (void)adoptFakeBus(pipeline, "main", 4);
+
+    SegmentDefinitionConfig definition;
+    definition.title = "Front";
+    definition.key = "front";
+    definition.curated = false;
+    definition.runs.push_back(SegmentRunConfig{
+        .outputKey = "main",
+        .physicalStart = 0,
+        .physicalLength = 4,
+    });
+
+    TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
+    TEST_ASSERT_FALSE(pipeline.loop());
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+
+    definition.curated = true;
+    TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    const auto& curatedRuntimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto curatedRuntimeSegment = curatedRuntimeSegments.find("front");
+    TEST_ASSERT_TRUE(curatedRuntimeSegment != curatedRuntimeSegments.end());
+    TEST_ASSERT_FALSE(curatedRuntimeSegment->second.enabled);
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(curatedRuntimeSegment->second.pixels.size()));
+
+    definition.curated = false;
+    TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
+    TEST_ASSERT_TRUE(pipeline.loop());
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+
+    definition.curated = true;
+    TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
+    TEST_ASSERT_TRUE(pipeline.loop());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).size()));
+
+    TEST_ASSERT_TRUE(renderingManager.removeSegmentDefinition("front"));
+    TEST_ASSERT_TRUE(pipeline.loop());
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+}
+
 void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
 {
     HostFsFixture fixture;
@@ -1979,6 +2044,7 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
     RUN_TEST(test_render_pipeline_renders_output_backed_segment_after_explicit_activation);
+    RUN_TEST(test_render_pipeline_tracks_curated_segment_definition_transitions_without_state_repair);
     RUN_TEST(test_render_pipeline_clears_pixels_when_standalone_segment_is_removed);
     RUN_TEST(test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_removed);
     RUN_TEST(test_render_pipeline_concatenates_segment_runs_into_external_surface);

@@ -38,9 +38,9 @@ HttpRenderingOutputsView HttpRenderingReadService::listOutputs() const
 HttpRenderingLookupResult<OutputDefinition> HttpRenderingReadService::findOutput(std::string_view outputKey) const
 {
     const OutputDefinition* output = HttpRenderingSerialization::findOutput(renderingManager_, outputKey);
-    return HttpRenderingLookupResult<OutputDefinition>{
-        output == nullptr ? HttpRenderingLookupOutcome::NotFound : HttpRenderingLookupOutcome::Ok,
-        renderingManager_.stateVersion(), output};
+    return HttpRenderingLookupResult<OutputDefinition>{output == nullptr ? HttpRenderingLookupOutcome::NotFound
+                                                                         : HttpRenderingLookupOutcome::Ok,
+                                                       renderingManager_.stateVersion(), output};
 }
 
 HttpRenderingLookupResult<SegmentDefinitionConfig>
@@ -55,12 +55,14 @@ HttpRenderingReadService::findSegmentDefinition(std::string_view segmentKey) con
 
 HttpRenderingSegmentDefinitionsView HttpRenderingReadService::listSegmentDefinitions() const
 {
-    return HttpRenderingSegmentDefinitionsView{renderingManager_.stateVersion(), renderingManager_.segmentConfig().segments};
+    return HttpRenderingSegmentDefinitionsView{renderingManager_.stateVersion(),
+                                               renderingManager_.segmentConfig().segments};
 }
 
 HttpRenderingSegmentStatesView HttpRenderingReadService::listSegmentStates() const
 {
-    return HttpRenderingSegmentStatesView{effectiveStateVersion(renderingManager_), renderingManager_.effectiveSegments()};
+    return HttpRenderingSegmentStatesView{effectiveStateVersion(renderingManager_),
+                                          renderingManager_.effectiveSegments()};
 }
 
 HttpRenderingLookupResult<ConfiguredRenderSegmentState>
@@ -92,7 +94,8 @@ HttpRenderingMutationResult HttpRenderingMutationService::deleteOutput(std::stri
                               previousStateVersion);
     }
 
-    return mutationResult(HttpRenderingMutationOutcome::Deleted, renderingManager_.stateVersion(), previousStateVersion);
+    return mutationResult(HttpRenderingMutationOutcome::Deleted, renderingManager_.stateVersion(),
+                          previousStateVersion);
 }
 
 HttpRenderingMutationResult HttpRenderingMutationService::upsertOutput(OutputDefinition output) const
@@ -124,7 +127,8 @@ HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentDefinitio
                               previousStateVersion);
     }
 
-    return mutationResult(HttpRenderingMutationOutcome::Deleted, renderingManager_.stateVersion(), previousStateVersion);
+    return mutationResult(HttpRenderingMutationOutcome::Deleted, renderingManager_.stateVersion(),
+                          previousStateVersion);
 }
 
 HttpRenderingMutationResult HttpRenderingMutationService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
@@ -189,10 +193,11 @@ HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentState(std
                           previousStateVersion);
 }
 
-HttpRenderingMutationResult
-HttpRenderingMutationService::updateSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode) const
+HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentRenderMode(std::string_view segmentKey,
+                                                                                  SegmentRenderMode renderMode) const
 {
-    const ConfiguredRenderSegmentState* current = HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
+    const ConfiguredRenderSegmentState* current =
+        HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
     if (current == nullptr)
     {
         return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
@@ -217,10 +222,32 @@ HttpRenderingMutationService::updateSegmentRenderMode(std::string_view segmentKe
 HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentEnabled(std::string_view segmentKey,
                                                                                bool enabled) const
 {
-    const ConfiguredRenderSegmentState* current = HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
-    if (current == nullptr)
+    if (!HttpRenderingSerialization::isSegmentKeyAllowed(renderingManager_, segmentKey))
     {
         return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
+    }
+
+    const ConfiguredRenderSegmentState* current =
+        HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
+    if (current == nullptr)
+    {
+        if (!enabled)
+        {
+            return mutationResult(HttpRenderingMutationOutcome::NoChange, effectiveStateVersion(renderingManager_));
+        }
+
+        ConfiguredRenderSegmentState segment;
+        segment.segmentKey = std::string(segmentKey);
+
+        const uint32_t previousStateVersion = effectiveStateVersion(renderingManager_);
+        if (!renderingManager_.stageSegment(std::move(segment)))
+        {
+            return mutationResult(HttpRenderingMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
+                                  previousStateVersion);
+        }
+
+        return mutationResult(HttpRenderingMutationOutcome::Created, effectiveStateVersion(renderingManager_),
+                              previousStateVersion);
     }
 
     if (current->enabled == enabled)
@@ -239,11 +266,12 @@ HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentEnabled(s
                           previousStateVersion);
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentPalette(
-    std::string_view segmentKey, std::string paletteSource,
-    std::vector<RenderPaletteParameterDto> paletteParameters) const
+HttpRenderingMutationResult
+HttpRenderingMutationService::updateSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+                                                   std::vector<RenderPaletteParameterDto> paletteParameters) const
 {
-    const ConfiguredRenderSegmentState* current = HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
+    const ConfiguredRenderSegmentState* current =
+        HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
     if (current == nullptr)
     {
         return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
@@ -281,10 +309,12 @@ HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentDisplay(s
     return mutationResult(HttpRenderingMutationOutcome::Updated, effectiveStateVersion(renderingManager_));
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::replaceSegmentEffectStages(
-    std::string_view segmentKey, std::vector<ConfiguredRenderEffectStage> effectStages) const
+HttpRenderingMutationResult
+HttpRenderingMutationService::replaceSegmentEffectStages(std::string_view segmentKey,
+                                                         std::vector<ConfiguredRenderEffectStage> effectStages) const
 {
-    const ConfiguredRenderSegmentState* current = HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
+    const ConfiguredRenderSegmentState* current =
+        HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
     if (current == nullptr)
     {
         return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
@@ -309,7 +339,8 @@ HttpRenderingMutationResult HttpRenderingMutationService::replaceSegmentEffectSt
 HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentEffectStage(std::string_view segmentKey,
                                                                                    uint32_t stageIndex) const
 {
-    const ConfiguredRenderSegmentState* current = HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
+    const ConfiguredRenderSegmentState* current =
+        HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
     if (current == nullptr)
     {
         return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
@@ -331,10 +362,12 @@ HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentEffectSta
                           previousStateVersion);
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentEffectStage(
-    std::string_view segmentKey, uint32_t stageIndex, ConfiguredRenderEffectStage effectStage) const
+HttpRenderingMutationResult
+HttpRenderingMutationService::updateSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
+                                                       ConfiguredRenderEffectStage effectStage) const
 {
-    const ConfiguredRenderSegmentState* current = HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
+    const ConfiguredRenderSegmentState* current =
+        HttpRenderingSerialization::findEffectiveSegment(renderingManager_, segmentKey);
     if (current == nullptr)
     {
         return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
@@ -370,7 +403,8 @@ HttpRenderingMutationResult HttpRenderingMutationService::applyDraft() const
                               previousStateVersion);
     }
 
-    return mutationResult(HttpRenderingMutationOutcome::Applied, renderingManager_.stateVersion(), previousStateVersion);
+    return mutationResult(HttpRenderingMutationOutcome::Applied, renderingManager_.stateVersion(),
+                          previousStateVersion);
 }
 
 HttpRenderingMutationResult HttpRenderingMutationService::discardDraft() const
