@@ -2,9 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cctype>
-#include <cstdlib>
-#include <limits>
 #include <optional>
 #include <string_view>
 #include <unordered_map>
@@ -241,336 +238,11 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
     return true;
 }
 
-class ExpressionParser
-{
-  public:
-    ExpressionParser(const std::string_view expression,
-                     const std::unordered_map<std::string, ResolvedSceneParameter>& parameters,
-                     const std::unordered_map<std::string, double>& constants)
-        : expression_(expression), parameters_(parameters), constants_(constants)
-    {
-    }
-
-    [[nodiscard]] bool parse(double& value)
-    {
-        position_ = 0;
-        if (!parseExpression(value))
-        {
-            return false;
-        }
-
-        skipWhitespace();
-        return position_ == expression_.size();
-    }
-
-  private:
-    [[nodiscard]] bool parseExpression(double& value)
-    {
-        if (!parseTerm(value))
-        {
-            return false;
-        }
-
-        while (true)
-        {
-            skipWhitespace();
-            if (match('+'))
-            {
-                double rhs = 0.0;
-                if (!parseTerm(rhs))
-                {
-                    return false;
-                }
-
-                value += rhs;
-                continue;
-            }
-
-            if (match('-'))
-            {
-                double rhs = 0.0;
-                if (!parseTerm(rhs))
-                {
-                    return false;
-                }
-
-                value -= rhs;
-                continue;
-            }
-
-            return true;
-        }
-    }
-
-    [[nodiscard]] bool parseTerm(double& value)
-    {
-        if (!parseFactor(value))
-        {
-            return false;
-        }
-
-        while (true)
-        {
-            skipWhitespace();
-            if (match('*'))
-            {
-                double rhs = 0.0;
-                if (!parseFactor(rhs))
-                {
-                    return false;
-                }
-
-                value *= rhs;
-                continue;
-            }
-
-            if (match('/'))
-            {
-                double rhs = 0.0;
-                if (!parseFactor(rhs) || rhs == 0.0)
-                {
-                    return false;
-                }
-
-                value /= rhs;
-                continue;
-            }
-
-            return true;
-        }
-    }
-
-    [[nodiscard]] bool parseFactor(double& value)
-    {
-        skipWhitespace();
-        if (match('-'))
-        {
-            if (!parseFactor(value))
-            {
-                return false;
-            }
-
-            value = -value;
-            return true;
-        }
-
-        return parsePrimary(value);
-    }
-
-    [[nodiscard]] bool parsePrimary(double& value)
-    {
-        skipWhitespace();
-        if (match('('))
-        {
-            if (!parseExpression(value))
-            {
-                return false;
-            }
-
-            skipWhitespace();
-            return match(')');
-        }
-
-        if (position_ >= expression_.size())
-        {
-            return false;
-        }
-
-        const char current = expression_[position_];
-        if (std::isalpha(static_cast<unsigned char>(current)) != 0 || current == '_')
-        {
-            std::string identifier;
-            if (!parseIdentifier(identifier))
-            {
-                return false;
-            }
-
-            skipWhitespace();
-            if (match('('))
-            {
-                return parseFunctionCall(identifier, value);
-            }
-
-            return resolveIdentifier(identifier, value);
-        }
-
-        return parseNumber(value);
-    }
-
-    [[nodiscard]] bool parseFunctionCall(const std::string& name, double& value)
-    {
-        std::vector<double> arguments;
-        skipWhitespace();
-        if (!match(')'))
-        {
-            while (true)
-            {
-                double argument = 0.0;
-                if (!parseExpression(argument))
-                {
-                    return false;
-                }
-
-                arguments.push_back(argument);
-                skipWhitespace();
-                if (match(')'))
-                {
-                    break;
-                }
-
-                if (!match(','))
-                {
-                    return false;
-                }
-            }
-        }
-
-        if (name == "min" && arguments.size() == 2)
-        {
-            value = std::min(arguments[0], arguments[1]);
-            return true;
-        }
-
-        if (name == "max" && arguments.size() == 2)
-        {
-            value = std::max(arguments[0], arguments[1]);
-            return true;
-        }
-
-        if (name == "clamp" && arguments.size() == 3)
-        {
-            value = std::clamp(arguments[0], arguments[1], arguments[2]);
-            return true;
-        }
-
-        if (name == "abs" && arguments.size() == 1)
-        {
-            value = std::abs(arguments[0]);
-            return true;
-        }
-
-        return false;
-    }
-
-    [[nodiscard]] bool resolveIdentifier(const std::string& identifier, double& value) const
-    {
-        const auto constantIterator = constants_.find(identifier);
-        if (constantIterator != constants_.end())
-        {
-            value = constantIterator->second;
-            return true;
-        }
-
-        const auto parameterIterator = parameters_.find(identifier);
-        if (parameterIterator == parameters_.end())
-        {
-            return false;
-        }
-
-        const ResolvedSceneParameter& parameter = parameterIterator->second;
-        if (std::holds_alternative<SceneLookupChoiceValue>(parameter.value))
-        {
-            return false;
-        }
-
-        if (std::holds_alternative<bool>(parameter.value))
-        {
-            value = std::get<bool>(parameter.value) ? 1.0 : 0.0;
-            return true;
-        }
-
-        value = static_cast<double>(std::get<int32_t>(parameter.value));
-        return true;
-    }
-
-    [[nodiscard]] bool parseIdentifier(std::string& identifier)
-    {
-        const std::size_t start = position_;
-        while (position_ < expression_.size())
-        {
-            const char current = expression_[position_];
-            if (std::isalnum(static_cast<unsigned char>(current)) == 0 && current != '_')
-            {
-                break;
-            }
-
-            ++position_;
-        }
-
-        if (position_ == start)
-        {
-            return false;
-        }
-
-        identifier.assign(expression_.substr(start, position_ - start));
-        return true;
-    }
-
-    [[nodiscard]] bool parseNumber(double& value)
-    {
-        const std::size_t start = position_;
-        bool sawDigit = false;
-        bool sawDot = false;
-        while (position_ < expression_.size())
-        {
-            const char current = expression_[position_];
-            if (std::isdigit(static_cast<unsigned char>(current)) != 0)
-            {
-                sawDigit = true;
-                ++position_;
-                continue;
-            }
-
-            if (current == '.' && !sawDot)
-            {
-                sawDot = true;
-                ++position_;
-                continue;
-            }
-
-            break;
-        }
-
-        if (!sawDigit)
-        {
-            return false;
-        }
-
-        const std::string number(expression_.substr(start, position_ - start));
-        char* endPointer = nullptr;
-        value = std::strtod(number.c_str(), &endPointer);
-        return endPointer != nullptr && *endPointer == '\0';
-    }
-
-    void skipWhitespace()
-    {
-        while (position_ < expression_.size() && std::isspace(static_cast<unsigned char>(expression_[position_])) != 0)
-        {
-            ++position_;
-        }
-    }
-
-    [[nodiscard]] bool match(const char token)
-    {
-        if (position_ < expression_.size() && expression_[position_] == token)
-        {
-            ++position_;
-            return true;
-        }
-
-        return false;
-    }
-
-    std::string_view expression_;
-    const std::unordered_map<std::string, ResolvedSceneParameter>& parameters_;
-    const std::unordered_map<std::string, double>& constants_;
-    std::size_t position_ = 0;
-};
-
 [[nodiscard]] Render::EffectParameterValue
 clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const SceneStageParameterValue& rawValue,
                    const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
-                   const std::unordered_map<std::string, double>& constants, bool& ok)
+                   const std::unordered_map<std::string, double>& constants,
+                   const SceneExpressionEvaluator& expressionEvaluator, bool& ok)
 {
     ok = true;
 
@@ -615,9 +287,42 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
         return std::get<std::string>(lookup);
     }
 
+    const auto resolveSymbol = [&resolvedParameters, &constants](const std::string_view identifier,
+                                                                  double& value) -> bool
+    {
+        const auto constantIterator = constants.find(std::string(identifier));
+        if (constantIterator != constants.end())
+        {
+            value = constantIterator->second;
+            return true;
+        }
+
+        const auto parameterIterator = resolvedParameters.find(std::string(identifier));
+        if (parameterIterator == resolvedParameters.end())
+        {
+            return false;
+        }
+
+        const ResolvedSceneParameter& parameter = parameterIterator->second;
+        if (std::holds_alternative<SceneLookupChoiceValue>(parameter.value))
+        {
+            return false;
+        }
+
+        if (std::holds_alternative<bool>(parameter.value))
+        {
+            value = std::get<bool>(parameter.value) ? 1.0 : 0.0;
+            return true;
+        }
+
+        value = static_cast<double>(std::get<int32_t>(parameter.value));
+        return true;
+    };
+
     double expressionValue = 0.0;
-    ExpressionParser parser(std::get<SceneExpressionValue>(rawValue).expression, resolvedParameters, constants);
-    if (!parser.parse(expressionValue) || !std::isfinite(expressionValue))
+    if (!expressionEvaluator.evaluate(std::get<SceneExpressionValue>(rawValue).expression, resolveSymbol,
+                                      expressionValue) ||
+        !std::isfinite(expressionValue))
     {
         ok = false;
         return int32_t{0};
@@ -667,6 +372,7 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
 [[nodiscard]] bool resolveSceneStages(const SceneDefinitionRecord& scene, const EffectManager& effectManager,
                                       const RuntimeControlSnapshot& runtimeSnapshot,
                                       const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
+                                      const SceneExpressionEvaluator& expressionEvaluator,
                                       std::vector<ConfiguredRenderEffectStage>& resolvedStages)
 {
     resolvedStages.clear();
@@ -698,7 +404,8 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
 
             bool ok = false;
             Render::EffectParameterValue resolvedValue =
-                clampResolvedValue(descriptor, parameter.value, resolvedParameters, constants, ok);
+                clampResolvedValue(descriptor, parameter.value, resolvedParameters, constants, expressionEvaluator,
+                                  ok);
             if (!ok)
             {
                 return false;
@@ -750,7 +457,8 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
         runtimeControl_ == nullptr ? RuntimeControlSnapshot{} : runtimeControl_->getRuntimeControlSnapshot();
 
     std::vector<ConfiguredRenderEffectStage> resolvedStages;
-    if (!resolveSceneStages(*scene, effectManager_, runtimeSnapshot, resolvedParameters, resolvedStages))
+    if (!resolveSceneStages(*scene, effectManager_, runtimeSnapshot, resolvedParameters, expressionEvaluator_,
+                            resolvedStages))
     {
         return mutationResult(SceneApplyMutationOutcome::InvalidRequest, previousStateVersion, previousStateVersion);
     }

@@ -5,6 +5,7 @@
 #include <variant>
 #include <vector>
 
+#include "kernel/SceneExpressionEvaluator.h"
 #include "kernel/EffectManager.h"
 #include "kernel/RenderingManager.h"
 #include "kernel/SceneManager.h"
@@ -59,6 +60,7 @@ class SceneApplicationService
     const EffectManager& effectManager_;
     RenderingManager& renderingManager_;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
+    SceneExpressionEvaluator expressionEvaluator_{};
 };
 
 } // namespace PicoLED
