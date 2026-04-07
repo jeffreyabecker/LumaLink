@@ -756,10 +756,7 @@ bool RenderPipeline::loop()
     idleStatePublished_ = false;
 
     const bool rendered = frameRenderer_.renderDueFrame(tick);
-    if (frameRenderer_.lastOutputShowed())
-    {
-        notifyPostRenderCallbacks();
-    }
+    notifyPostRenderCallbacks();
 
     if (!commandQueueDrainer_.drain())
     {
