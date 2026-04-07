@@ -741,11 +741,6 @@ bool RenderPipeline::loop()
 {
     const uint32_t tick = pipelineTickIndex_++;
 
-    if (!commandQueueDrainer_.drain())
-    {
-        return false;
-    }
-
     if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
     {
         if (!idleStatePublished_)
@@ -754,6 +749,7 @@ bool RenderPipeline::loop()
             idleStatePublished_ = true;
         }
 
+        (void)commandQueueDrainer_.drain();
         return false;
     }
 
@@ -763,6 +759,11 @@ bool RenderPipeline::loop()
     if (frameRenderer_.lastOutputShowed())
     {
         notifyPostRenderCallbacks();
+    }
+
+    if (!commandQueueDrainer_.drain())
+    {
+        return false;
     }
 
     return rendered;
