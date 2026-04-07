@@ -8,7 +8,7 @@
 
 #include "platform/native/InMemoryRenderCommandQueue.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 // Thread-safe render-command queue for native host builds.
@@ -35,6 +35,6 @@ class LockedRenderCommandQueue final : public IRenderCommandQueue
     InMemoryRenderCommandQueue queue_;
 };
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif // LUMALINK_PLATFORM_NATIVE

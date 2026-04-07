@@ -2,7 +2,7 @@
 
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -212,4 +212,4 @@ bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor)
     return HttpOpenApiSupport::registerSchemaComponents(accessor, RenderingSchemasJson);
 }
 
-} // namespace LumaLink
+} // namespace lumalink

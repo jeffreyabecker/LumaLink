@@ -9,7 +9,7 @@
 
 #include "render/RenderTiming.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 struct EffectRenderingContext
@@ -29,4 +29,4 @@ struct EffectRenderingContext
 using EffectParameterValue = std::variant<int32_t, float, bool, std::string>;
 using EffectParameterSet = std::span<std::pair<std::string_view, EffectParameterValue>>;
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

@@ -14,7 +14,7 @@
 #include "render/RenderingJsonSupport.h"
 #include "transports/NilTransport.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace DebugOnlyOutputTypeDescriptorDetail
@@ -131,4 +131,4 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
     }
 };
 
-} // namespace LumaLink
+} // namespace lumalink

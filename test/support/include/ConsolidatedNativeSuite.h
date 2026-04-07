@@ -1,6 +1,6 @@
 #pragma once
 
-namespace LumaLink::Test
+namespace lumalink::test
 {
 
 using UnityHook = void (*)();
@@ -28,4 +28,4 @@ int runConsolidatedSuite(UnityHook setUpHook, UnityHook tearDownHook, EntryPoint
     return entryPoint(argc, argv);
 }
 
-} // namespace LumaLink::Test
+} // namespace lumalink::test

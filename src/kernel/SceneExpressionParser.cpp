@@ -4,7 +4,7 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -337,4 +337,4 @@ bool SceneExpressionParser::parse(const std::string_view expression, SceneExpres
     return parser.parse();
 }
 
-} // namespace LumaLink
+} // namespace lumalink

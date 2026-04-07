@@ -10,7 +10,7 @@
 #include "render/EffectsHelper.h"
 #include "render/WaveformEngine.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 class IntensityInTimeOverlay : public BaseEffect
@@ -25,7 +25,7 @@ class IntensityInTimeOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.cycleRate);
+        return effects_helper::computeRateBasedScheduleHint(settings_.cycleRate);
     }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
@@ -48,11 +48,11 @@ class IntensityInTimeOverlay : public BaseEffect
         const WaveformEngine::waveform_value_t progress =
             WaveformEngine::computeLevel(timingContext, makeWaveformSettings());
         const auto sampler =
-            lw::colors::palettes::TransitionSampler<lw::Color, EffectsHelper::PixelViewSampler,
-                                                    EffectsHelper::BackgroundColorSampler,
+            lw::colors::palettes::TransitionSampler<lw::Color, effects_helper::PixelViewSampler,
+                                                    effects_helper::BackgroundColorSampler,
                                                     lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
-                EffectsHelper::PixelViewSampler(pixels),
-                EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
+                effects_helper::PixelViewSampler(pixels),
+                effects_helper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 lw::colors::palettes::ConstantSampler<uint16_t>(progress));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
@@ -61,8 +61,8 @@ class IntensityInTimeOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t cycleRate =
-            EffectsHelper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
+        effects_helper::rendering_rate_t cycleRate =
+            effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         // Closed unit interval in 0..65535 where 65535 is one full cycle.
         WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
@@ -72,37 +72,37 @@ class IntensityInTimeOverlay : public BaseEffect
         WaveformEngine::waveform_value_t minimumLevel = 0U;
         // Closed unit interval in 0..65535 for the waveform output ceiling.
         WaveformEngine::waveform_value_t maximumLevel = WaveformEngine::UnitIntervalMax;
-        EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
-        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+        effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
+        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
     class IntensityInTimeOverlayParameterSettingsApplicator
-        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         IntensityInTimeOverlayParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(EffectsHelper::CycleRateParameterId,
-                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(effects_helper::CycleRateParameterId,
+                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.cycleRate = value; })
-                .addWaveformFractionValue(EffectsHelper::PhaseOffsetFractionParameterId,
+                .addWaveformFractionValue(effects_helper::PhaseOffsetFractionParameterId,
                                           [](ParameterSettings& settings, const uint16_t value)
                                           { settings.phaseOffsetFraction = value; })
                 .addWaveformSettingsApplicators()
-                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
-                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
-                                  EffectsHelper::BackgroundModeMapping),
-                              EffectsHelper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                .addEnumValue(effects_helper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
+                                  effects_helper::BackgroundModeMapping),
+                              effects_helper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
@@ -111,7 +111,7 @@ class IntensityInTimeOverlay : public BaseEffect
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
-        return EffectsHelper::makeDefaultSampleOptions();
+        return effects_helper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
@@ -130,4 +130,4 @@ class IntensityInTimeOverlay : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

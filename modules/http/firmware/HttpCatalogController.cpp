@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -64,12 +64,12 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() cons
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    const std::span<const Render::EffectRegistration> effects = effectManager_.registrations();
+    const std::span<const render::EffectRegistration> effects = effectManager_.registrations();
     root["stateVersion"] = effects.size();
     root["catalogVersion"] = effects.size();
 
     JsonArray effectsJson = root["effects"].to<JsonArray>();
-    for (const Render::EffectRegistration& registration : effects)
+    for (const render::EffectRegistration& registration : effects)
     {
         JsonObject effect = effectsJson.add<JsonObject>();
         effect["id"] = registration.id;
@@ -78,7 +78,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() cons
         effect["description"] = registration.description;
         effect["tags"] = registration.tags;
         JsonArray parameters = effect["parameters"].to<JsonArray>();
-        for (const Render::EffectParameterDescriptor& parameter : registration.parameters)
+        for (const render::EffectParameterDescriptor& parameter : registration.parameters)
         {
             JsonObject parameterJson = parameters.add<JsonObject>();
             writeEffectParameterDescriptor(parameterJson, parameter);
@@ -102,7 +102,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() con
         palette["id"] = entry.id;
         palette["displayName"] = entry.displayName;
         JsonArray parameters = palette["parameters"].to<JsonArray>();
-        for (const Render::EffectParameterDescriptor& parameter : entry.parameters)
+        for (const render::EffectParameterDescriptor& parameter : entry.parameters)
         {
             JsonObject parameterJson = parameters.add<JsonObject>();
             writeEffectParameterDescriptor(parameterJson, parameter);
@@ -411,4 +411,4 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     return schemasOk && effectsOk && palettesOk && paletteLibraryOk && paletteLibraryItemOk && homepageOk;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

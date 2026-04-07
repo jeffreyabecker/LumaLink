@@ -22,7 +22,7 @@
 #include <task.h>
 #endif
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -338,4 +338,4 @@ std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
     return payload;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -4,7 +4,7 @@
 
 #include "render/RenderCommandQueue.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class RenderCommandQueueDrainer
@@ -21,4 +21,4 @@ class RenderCommandQueueDrainer
     ApplyCommandFn applyCommand_;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

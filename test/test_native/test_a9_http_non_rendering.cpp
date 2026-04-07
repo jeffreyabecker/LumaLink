@@ -18,22 +18,22 @@
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
 
-using LumaLink::App;
-using LumaLink::AppDependencies;
-using LumaLink::HttpCatalogController;
-using LumaLink::HttpOpenApiAccessorImpl;
-using LumaLink::HttpOpenApiController;
-using LumaLink::HttpPresetController;
-using LumaLink::HttpSceneController;
-using LumaLink::HttpSystemController;
-using LumaLink::Logger;
-using LumaLink::SceneAbstractParameterDescriptor;
-using LumaLink::SceneDefinitionRecord;
-using LumaLink::SceneManager;
-using LumaLink::SceneScalarValue;
-using LumaLink::SceneStageParameter;
-using LumaLink::SceneStageRecord;
-using LumaLink::Test::HostFsFixture;
+using lumalink::App;
+using lumalink::AppDependencies;
+using lumalink::httpCatalogController;
+using lumalink::HttpOpenApiAccessorImpl;
+using lumalink::httpOpenApiController;
+using lumalink::httpPresetController;
+using lumalink::HttpSceneController;
+using lumalink::httpSystemController;
+using lumalink::Logger;
+using lumalink::SceneAbstractParameterDescriptor;
+using lumalink::SceneDefinitionRecord;
+using lumalink::SceneManager;
+using lumalink::SceneScalarValue;
+using lumalink::SceneStageParameter;
+using lumalink::SceneStageRecord;
+using lumalink::test::HostFsFixture;
 
 namespace
 {
@@ -47,10 +47,10 @@ struct HttpResponse
 class HttpNonRenderingTestFixture
 {
   public:
-    class RuntimeControlStub : public LumaLink::IRuntimeControlSurface
+    class RuntimeControlStub : public lumalink::IRuntimeControlSurface
     {
       public:
-        [[nodiscard]] LumaLink::RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
+        [[nodiscard]] lumalink::RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
 
         bool requestOrderlyShutdown() override
         {
@@ -67,7 +67,7 @@ class HttpNonRenderingTestFixture
         }
 
       private:
-        LumaLink::RuntimeControlSnapshot snapshot_{};
+        lumalink::RuntimeControlSnapshot snapshot_{};
     };
 
     HttpNonRenderingTestFixture()
@@ -76,7 +76,7 @@ class HttpNonRenderingTestFixture
                                           .configPath = hostFs_.configRoot().c_str(),
                                           .runtimeControl = &runtimeControl_})
     {
-        logger_.setSink(LumaLink::nilLogSink);
+        logger_.setSink(lumalink::nilLogSink);
     }
 
     void setUp()
@@ -151,7 +151,7 @@ SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::stri
     SceneAbstractParameterDescriptor speed;
     speed.id = "speed";
     speed.displayName = "Speed";
-    speed.type = LumaLink::SceneAbstractParameterType::Slider;
+    speed.type = lumalink::SceneAbstractParameterType::Slider;
     speed.minValue = 1;
     speed.maxValue = 10;
     speed.defaultValue = 5;
@@ -426,7 +426,7 @@ void test_http_palette_library_routes_reload_persisted_state_across_app_restart(
 {
     HostFsFixture hostFs;
     Logger logger;
-    logger.setSink(LumaLink::nilLogSink);
+    logger.setSink(lumalink::nilLogSink);
     HttpNonRenderingTestFixture::RuntimeControlStub runtimeControl;
 
     TEST_ASSERT_TRUE(hostFs.filesystem().mkdir(hostFs.configRoot()));
@@ -491,7 +491,7 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
 {
     HostFsFixture hostFs;
     Logger logger;
-    logger.setSink(LumaLink::nilLogSink);
+    logger.setSink(lumalink::nilLogSink);
     HttpNonRenderingTestFixture::RuntimeControlStub runtimeControl;
 
     TEST_ASSERT_TRUE(hostFs.filesystem().mkdir(hostFs.configRoot()));
@@ -715,5 +715,5 @@ static int runUnitySuite()
 
 int run_test_a9_http_non_rendering()
 {
-    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

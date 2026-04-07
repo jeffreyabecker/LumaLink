@@ -53,23 +53,23 @@ struct SuiteRunner
 
 extern "C" void setUp()
 {
-    if (LumaLink::Test::ActiveSetUpHook != nullptr)
+    if (lumalink::test::ActiveSetUpHook != nullptr)
     {
-        LumaLink::Test::ActiveSetUpHook();
+        lumalink::test::ActiveSetUpHook();
     }
 }
 
 extern "C" void tearDown()
 {
-    if (LumaLink::Test::ActiveTearDownHook != nullptr)
+    if (lumalink::test::ActiveTearDownHook != nullptr)
     {
-        LumaLink::Test::ActiveTearDownHook();
+        lumalink::test::ActiveTearDownHook();
     }
 }
 
 int main(int, char**)
 {
-    LumaLink::setTimeProvider(LumaLink::Test::testTimeProvider);
+    lumalink::setTimeProvider(lumalink::test::testTimeProvider);
 
     static constexpr std::array<SuiteRunner, 30> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},

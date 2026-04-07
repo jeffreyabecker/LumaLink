@@ -5,7 +5,7 @@
 #include <LumaLinkPlatform.h>
 #include <lumalink/platform/memory/MemoryFileAdapter.h>
 
-namespace LumaLink::Test
+namespace lumalink::test
 {
 
 class HostFsFixture
@@ -29,4 +29,4 @@ class HostFsFixture
     lumalink::platform::memory::MemoryFileSystem fileSystem_{};
 };
 
-} // namespace LumaLink::Test
+} // namespace lumalink::test

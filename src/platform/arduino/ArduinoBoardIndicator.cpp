@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 void ArduinoBoardIndicator::begin()
@@ -21,4 +21,4 @@ void ArduinoBoardIndicator::setActive(const bool active)
 #endif
 }
 
-} // namespace LumaLink
+} // namespace lumalink

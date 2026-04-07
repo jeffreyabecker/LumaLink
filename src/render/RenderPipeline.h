@@ -20,7 +20,7 @@
 #include "render/RenderSegmentState.h"
 #include "render/RenderStateTypes.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class PaletteCatalogStore;
@@ -93,12 +93,12 @@ class RenderPipeline
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteSource) const;
     void applyPaletteParameters(RuntimePaletteInterface* palette,
                                 std::span<const RenderPaletteParameterDto> paletteParameters) const;
-    [[nodiscard]] Render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
-    [[nodiscard]] Render::BaseEffectPtr
+    [[nodiscard]] render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
+    [[nodiscard]] render::BaseEffectPtr
     makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const;
     void buildEffectStages(RenderSegmentState& runtimeSegment,
                            std::span<const ConfiguredRenderEffectStage> configuredStages) const;
-    void applyEffectParameters(Render::BaseEffect* effect,
+    void applyEffectParameters(render::BaseEffect* effect,
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     [[nodiscard]] bool showOutputs();
@@ -110,4 +110,4 @@ class RenderPipeline
     lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -3,7 +3,7 @@
 #include "config/RenderingConfigs.h"
 #include "render/OutputJson.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 [[nodiscard]] inline JsonDocument makeOutputConfigDocument(const OutputDefinition& outputConfig)
@@ -11,4 +11,4 @@ namespace LumaLink
     return cloneOutputDocument(outputConfig);
 }
 
-} // namespace LumaLink
+} // namespace lumalink

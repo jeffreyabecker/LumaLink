@@ -1,7 +1,7 @@
 #pragma once
 #include <span>
 #include <string_view>
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

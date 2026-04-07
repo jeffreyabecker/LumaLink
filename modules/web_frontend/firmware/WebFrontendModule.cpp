@@ -6,7 +6,7 @@
 
 #include <LumaLinkHttp.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -118,4 +118,4 @@ bool WebFrontendModule::configureStaticServing()
     return true;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

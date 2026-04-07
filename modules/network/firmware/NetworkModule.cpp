@@ -1,6 +1,6 @@
 #include "modules/network/firmware/NetworkModule.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -49,4 +49,4 @@ void NetworkModule::publishServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::NetworkTransportFactoryServiceTag, transportFactory_.get());
 }
 
-} // namespace LumaLink
+} // namespace lumalink

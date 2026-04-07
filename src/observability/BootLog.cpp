@@ -2,7 +2,7 @@
 
 #include "LumaLinkConfig.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink)
@@ -20,4 +20,4 @@ void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink)
     logger.setSink(adapterSink ? std::move(adapterSink) : Logger::SinkCallback(nilLogSink));
 }
 
-} // namespace LumaLink
+} // namespace lumalink

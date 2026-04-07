@@ -8,7 +8,7 @@
 #include <span>
 #include <string>
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class LogLevel : uint8_t
@@ -95,4 +95,4 @@ class Logger
     std::array<LogEvent, LogRingMaxCapacity> ring_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink

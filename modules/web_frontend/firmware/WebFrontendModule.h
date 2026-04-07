@@ -5,7 +5,7 @@
 
 #include "module/Module.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class WebFrontendModule : public Module
@@ -29,4 +29,4 @@ class WebFrontendModule : public Module
     bool configured_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

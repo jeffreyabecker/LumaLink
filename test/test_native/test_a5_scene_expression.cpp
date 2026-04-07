@@ -10,9 +10,9 @@
 namespace
 {
 
-using LumaLink::SceneExpressionEvaluator;
-using LumaLink::SceneExpressionParser;
-using LumaLink::SceneExpressionProgram;
+using lumalink::SceneExpressionEvaluator;
+using lumalink::SceneExpressionParser;
+using lumalink::SceneExpressionProgram;
 
 void test_scene_expression_parser_accepts_valid_expression()
 {
@@ -91,5 +91,5 @@ static int runUnitySuite()
 
 int run_test_a5_scene_expression()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

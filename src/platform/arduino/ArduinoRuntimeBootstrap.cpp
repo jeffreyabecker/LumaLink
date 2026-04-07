@@ -23,7 +23,7 @@ uint32_t arduinoTimeProvider()
     return static_cast<uint32_t>(millis());
 }
 
-void serialBootLogSink(const LumaLink::LogEvent& event)
+void serialBootLogSink(const lumalink::LogEvent& event)
 {
     JsonDocument logDocument;
     logDocument["v"] = 1;
@@ -42,18 +42,18 @@ void serialBootLogSink(const LumaLink::LogEvent& event)
 }
 
 lumalink::platform::arduino::ArduinoFS DefaultFileSystem(LittleFS);
-LumaLink::Logger DefaultLogger(LumaLink::currentTimeMs);
-LumaLink::ArduinoBoardIndicator DefaultBoardIndicator;
-LumaLink::FreeRTOSTaskRuntime DefaultTaskRuntime;
+lumalink::Logger DefaultLogger(lumalink::currentTimeMs);
+lumalink::arduinoBoardIndicator DefaultBoardIndicator;
+lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 
 } // namespace
 
-namespace LumaLink
+namespace lumalink
 {
 
 App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTaskRuntime, nullptr, 80});
 
-namespace Platform
+namespace platform_bootstrap
 {
 
 void installTimeProvider()
@@ -72,8 +72,8 @@ void prepareAppStartup(Logger& logger)
     DefaultBoardIndicator.setActive(true);
 }
 
-} // namespace Platform
+} // namespace platform_bootstrap
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

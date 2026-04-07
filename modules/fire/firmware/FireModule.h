@@ -2,17 +2,17 @@
 
 #include "module/Module.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class EffectManager;
 class PaletteCatalogStore;
-} // namespace LumaLink
+} // namespace lumalink
 
-namespace LumaLink::Fire
+namespace lumalink::fire
 {
 
-class FireModule : public LumaLink::Module
+class FireModule : public lumalink::Module
 {
   public:
     static constexpr std::string_view ModuleName = "effects.fire";
@@ -27,4 +27,4 @@ class FireModule : public LumaLink::Module
     bool configure(ServiceRegistry& services);
 };
 
-} // namespace LumaLink::Fire
+} // namespace lumalink::fire

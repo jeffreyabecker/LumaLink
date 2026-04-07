@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace LumaLink::Test
+namespace lumalink::test
 {
 
 [[nodiscard]] inline uint32_t& testTimeStorage()
@@ -26,4 +26,4 @@ inline uint32_t testTimeProvider()
     return testTimeStorage();
 }
 
-} // namespace LumaLink::Test
+} // namespace lumalink::test

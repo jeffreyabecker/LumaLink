@@ -9,25 +9,25 @@
 namespace
 {
 
-using namespace LumaLink::Render::EffectsHelper;
+using namespace lumalink::render::effects_helper;
 
-LumaLink::Render::EffectRenderingContext makeCtx(const uint32_t tickIndex)
+lumalink::render::EffectRenderingContext makeCtx(const uint32_t tickIndex)
 {
-    return LumaLink::Render::EffectRenderingContext{.renderSequence = tickIndex, .tickIndex = tickIndex};
+    return lumalink::render::EffectRenderingContext{.renderSequence = tickIndex, .tickIndex = tickIndex};
 }
 
-LumaLink::Render::EffectParameterValue makeIntValue(const int32_t v)
+lumalink::render::EffectParameterValue makeIntValue(const int32_t v)
 {
-    return LumaLink::Render::EffectParameterValue{v};
+    return lumalink::render::EffectParameterValue{v};
 }
 
-LumaLink::Render::EffectParameterValue makeFloatValue(const float v)
+lumalink::render::EffectParameterValue makeFloatValue(const float v)
 {
-    return LumaLink::Render::EffectParameterValue{v};
+    return lumalink::render::EffectParameterValue{v};
 }
 
-rendering_rate_t requireParsedDurationRate(const LumaLink::Render::EffectParameterValue& value,
-                                          LumaLink::Render::EffectRenderingContext context = {})
+rendering_rate_t requireParsedDurationRate(const lumalink::render::EffectParameterValue& value,
+                                          lumalink::render::EffectRenderingContext context = {})
 {
     const auto [parsed, rate] = readCycleDurationValue(value, context);
     TEST_ASSERT_TRUE(parsed);
@@ -64,7 +64,7 @@ void test_rateFromFloatUnits_preserves_negative_rates()
 
 void test_readCycleDurationValue_maps_seconds_to_internal_rate()
 {
-    const LumaLink::Render::EffectRenderingContext context{};
+    const lumalink::render::EffectRenderingContext context{};
     const rendering_rate_t fromInt = requireParsedDurationRate(makeIntValue(10), context);
     const rendering_rate_t fromFloat = requireParsedDurationRate(makeFloatValue(10.0f), context);
     const rendering_rate_t direct = rateFromCycleDurationSeconds(10.0f, context);
@@ -138,7 +138,7 @@ void test_computeRateBasedScheduleHint_frozen_rate_returns_1()
 
 void test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_defaults()
 {
-    const LumaLink::Render::EffectRenderingContext context{};
+    const lumalink::render::EffectRenderingContext context{};
 
     TEST_ASSERT_EQUAL_UINT32(6U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(10.0f, context)));
     TEST_ASSERT_EQUAL_UINT32(3U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(6.0f, context)));
@@ -151,11 +151,11 @@ void test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_def
 
 void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 {
-    LumaLink::Render::FillEffect effect;
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> params = {
+    lumalink::render::FillEffect effect;
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeIntValue(10)},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
     // int values on FillEffect now mean seconds-per-cycle, not raw rate units.
@@ -164,15 +164,15 @@ void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 
 void test_fill_effect_integer_and_float_duration_parameters_match()
 {
-    LumaLink::Render::FillEffect integerEffect;
-    LumaLink::Render::FillEffect floatEffect;
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> integerParams = {
+    lumalink::render::FillEffect integerEffect;
+    lumalink::render::FillEffect floatEffect;
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> integerParams = {
         {ScrollRateParameterId, makeIntValue(10)},
     };
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> floatParams = {
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> floatParams = {
         {ScrollRateParameterId, makeFloatValue(10.0f)},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     integerEffect.setParameters(integerParams, parameterContext);
     floatEffect.setParameters(floatParams, parameterContext);
 
@@ -184,11 +184,11 @@ void test_fill_effect_integer_and_float_duration_parameters_match()
 
 void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_rendering()
 {
-    LumaLink::Render::FillEffect effect;
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> params = {
+    lumalink::render::FillEffect effect;
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeFloatValue(1.0f)},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
     TEST_ASSERT_EQUAL_UINT32(1U, effect.computeScheduleHint(makeCtx(0U)));
@@ -196,11 +196,11 @@ void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_renderi
 
 void test_fill_effect_non_positive_duration_freezes_but_keeps_schedule_hint_safe()
 {
-    LumaLink::Render::FillEffect effect;
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> params = {
+    lumalink::render::FillEffect effect;
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeFloatValue(0.0f)},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
     TEST_ASSERT_EQUAL_UINT32(1U, effect.computeScheduleHint(makeCtx(0U)));
@@ -232,5 +232,5 @@ static int runUnitySuite()
 
 int run_test_a4_rate_fixed_point()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

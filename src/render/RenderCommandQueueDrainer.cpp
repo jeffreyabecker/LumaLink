@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace LumaLink
+namespace lumalink
 {
 
 RenderCommandQueueDrainer::RenderCommandQueueDrainer(IRenderCommandQueue& renderCommandQueue,
@@ -32,4 +32,4 @@ bool RenderCommandQueueDrainer::drain()
     return true;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

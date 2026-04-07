@@ -10,7 +10,7 @@
 
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace ArduinoOutputTypeDescriptors
@@ -209,4 +209,4 @@ class P9813OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
 
 } // namespace ArduinoOutputTypeDescriptors
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -10,12 +10,12 @@ void test_palette_source_roundtrip_supports_inline_stops()
 {
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
-    const std::string source = LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
+    const std::string source = lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     json["paletteSource"] = source.c_str();
 
     const std::string parsed = json["paletteSource"] | "";
     TEST_ASSERT_EQUAL_STRING(source.c_str(), parsed.c_str());
-    TEST_ASSERT_TRUE(LumaLink::paletteSourceLooksLikeStops(parsed));
+    TEST_ASSERT_TRUE(lumalink::paletteSourceLooksLikeStops(parsed));
 }
 
 void test_palette_source_roundtrip_supports_catalog_selection()
@@ -26,7 +26,7 @@ void test_palette_source_roundtrip_supports_catalog_selection()
 
     const std::string parsed = json["paletteSource"] | "";
     TEST_ASSERT_EQUAL_STRING("aurora", parsed.c_str());
-    TEST_ASSERT_FALSE(LumaLink::paletteSourceLooksLikeStops(parsed));
+    TEST_ASSERT_FALSE(lumalink::paletteSourceLooksLikeStops(parsed));
 }
 
 static int runUnitySuite()
@@ -39,5 +39,5 @@ static int runUnitySuite()
 
 int run_test_a4_palette_config_phase_a()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

@@ -1,16 +1,16 @@
 #pragma once
 
-namespace LumaLink
+namespace lumalink
 {
 
 class Logger;
 
-namespace Platform
+namespace platform_bootstrap
 {
 
 void installTimeProvider();
 void prepareAppStartup(Logger& logger);
 
-} // namespace Platform
+} // namespace platform_bootstrap
 
-} // namespace LumaLink
+} // namespace lumalink

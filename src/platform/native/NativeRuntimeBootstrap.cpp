@@ -35,16 +35,16 @@ lumalink::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic
 #else
 lumalink::platform::posix::PosixFS DefaultFileSystem(DefaultDataRoot.generic_string());
 #endif
-LumaLink::Logger DefaultLogger(LumaLink::currentTimeMs);
+lumalink::Logger DefaultLogger(lumalink::currentTimeMs);
 
 } // namespace
 
-namespace LumaLink
+namespace lumalink
 {
 
 App app(DefaultLogger, DefaultFileSystem, DefaultConfigRoot);
 
-namespace Platform
+namespace platform_bootstrap
 {
 
 void installTimeProvider()
@@ -59,8 +59,8 @@ void prepareAppStartup(Logger& logger)
     std::filesystem::create_directories(DefaultDataRoot, errorCode);
 }
 
-} // namespace Platform
+} // namespace platform_bootstrap
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

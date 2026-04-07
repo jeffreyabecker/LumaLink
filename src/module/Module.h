@@ -5,7 +5,7 @@
 
 #include "module/ServiceRegistry.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class Module
@@ -55,4 +55,4 @@ class Module
     bool critical_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

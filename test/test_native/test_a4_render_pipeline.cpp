@@ -30,33 +30,33 @@
 #include "TestPaletteFactories.h"
 #include "RenderPipelineTestAccess.h"
 
-using LumaLink::AddSegmentRenderCommand;
-using LumaLink::ConfigurationManager;
-using LumaLink::ConfiguredRenderSegmentState;
-using LumaLink::EffectManager;
-using LumaLink::EffectsCoreModule;
-using LumaLink::InMemoryRenderCommandQueue;
-using LumaLink::OutputDefinition;
-using LumaLink::OutputFactory;
-using LumaLink::OutputsConfig;
-using LumaLink::OutputsModule;
-using LumaLink::PaletteCatalogStore;
-using LumaLink::RenderCommandBatch;
-using LumaLink::RenderCommandType;
-using LumaLink::RenderingManager;
-using LumaLink::RenderPipeline;
-using LumaLink::RenderSegmentState;
-using LumaLink::SegmentConfig;
-using LumaLink::SegmentDefinitionConfig;
-using LumaLink::SegmentRenderMode;
-using LumaLink::SegmentRunConfig;
-using LumaLink::ServiceRegistry;
-using LumaLink::SetGlobalBrightnessRenderCommand;
-using LumaLink::SetSegmentDisplayRenderCommand;
-using LumaLink::SetSegmentEnabledRenderCommand;
-using LumaLink::Render::BaseEffect;
-using LumaLink::Test::HostFsFixture;
-using LumaLink::Test::StripOutputOptions;
+using lumalink::AddSegmentRenderCommand;
+using lumalink::ConfigurationManager;
+using lumalink::ConfiguredRenderSegmentState;
+using lumalink::EffectManager;
+using lumalink::EffectsCoreModule;
+using lumalink::InMemoryRenderCommandQueue;
+using lumalink::OutputDefinition;
+using lumalink::OutputFactory;
+using lumalink::OutputsConfig;
+using lumalink::OutputsModule;
+using lumalink::PaletteCatalogStore;
+using lumalink::RenderCommandBatch;
+using lumalink::RenderCommandType;
+using lumalink::RenderingManager;
+using lumalink::RenderPipeline;
+using lumalink::RenderSegmentState;
+using lumalink::SegmentConfig;
+using lumalink::SegmentDefinitionConfig;
+using lumalink::SegmentRenderMode;
+using lumalink::SegmentRunConfig;
+using lumalink::ServiceRegistry;
+using lumalink::SetGlobalBrightnessRenderCommand;
+using lumalink::SetSegmentDisplayRenderCommand;
+using lumalink::SetSegmentEnabledRenderCommand;
+using lumalink::render::BaseEffect;
+using lumalink::test::HostFsFixture;
+using lumalink::test::StripOutputOptions;
 
 namespace
 {
@@ -67,7 +67,7 @@ static constexpr std::string_view FallbackPaletteId = "fallback";
 
 std::string makeStaticPaletteStops()
 {
-    return LumaLink::makeFullRangeStopPaletteSource("000033", "00FFCC");
+    return lumalink::makeFullRangeStopPaletteSource("000033", "00FFCC");
 }
 
 struct RenderQueueFixture
@@ -119,7 +119,7 @@ class FakePixelBus : public lw::IPixelBus<lw::Color>
 FakePixelBus* adoptFakeBus(RenderPipeline& pipeline, const char* key, std::unique_ptr<FakePixelBus> bus)
 {
     FakePixelBus* busPtr = bus.get();
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, key, std::move(bus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, key, std::move(bus)));
     return busPtr;
 }
 
@@ -138,13 +138,13 @@ lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, c
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
-LumaLink::Render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
+lumalink::render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
                                                           const uint32_t renderSequence = 0U,
                                                           const uint32_t tickQuantum = 1U,
                                                           const uint32_t tickDelta = 0U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return LumaLink::Render::EffectRenderingContext{
+    return lumalink::render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
         .tickDelta = tickDelta,
@@ -153,32 +153,32 @@ LumaLink::Render::EffectRenderingContext makeTimingContext(const uint32_t positi
 
 uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
                                   const uint32_t positionUnits, const uint32_t phaseRate,
-                                  const LumaLink::Render::WaveformEngine::Waveform waveform,
+                                  const lumalink::render::waveform_engine::Waveform waveform,
                                   const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
                                   const float maximumLevel = 1.0f)
 {
     const uint16_t spatialPhase =
         pixelCount <= 1U ? 0U
-                         : LumaLink::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
+                         : lumalink::render::effects_helper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
         phaseRate == 0U ? 0U
-                        : LumaLink::Render::EffectsHelper::computeTickCyclePhaseU16(
+                        : lumalink::render::effects_helper::computeTickCyclePhaseU16(
                               makeTimingContext(positionUnits),
-                              LumaLink::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
+                              lumalink::render::effects_helper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
-    const LumaLink::Render::WaveformEngine::Settings settings{
-        .cycleRate = LumaLink::Render::EffectsHelper::rateFromRawValue(65536),
+    const lumalink::render::waveform_engine::Settings settings{
+        .cycleRate = lumalink::render::effects_helper::rateFromRawValue(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
-            0U - LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
-        .phaseSkew = LumaLink::Render::WaveformEngine::SymmetricPhaseSkewValue,
-        .minimumLevel = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
-        .maximumLevel = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
+            0U - lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
+        .phaseSkew = lumalink::render::waveform_engine::SymmetricPhaseSkewValue,
+        .minimumLevel = lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
+        .maximumLevel = lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
     };
 
-    return LumaLink::Render::WaveformEngine::computeLevelForPhase(
-        static_cast<LumaLink::Render::WaveformEngine::waveform_value_t>(spatialPhase + animatedPhase), settings);
+    return lumalink::render::waveform_engine::computeLevelForPhase(
+        static_cast<lumalink::render::waveform_engine::waveform_value_t>(spatialPhase + animatedPhase), settings);
 }
 
 class CountingEffect : public BaseEffect
@@ -190,7 +190,7 @@ class CountingEffect : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const LumaLink::Render::EffectRenderingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
@@ -201,8 +201,8 @@ class CountingEffect : public BaseEffect
     uint32_t lastTickDelta = 0;
 
   protected:
-    void renderEffect(lw::PixelView<lw::Color>& pixels, LumaLink::RuntimePaletteInterface&,
-                      const LumaLink::Render::EffectRenderingContext& timingContext) override
+    void renderEffect(lw::PixelView<lw::Color>& pixels, lumalink::RuntimePaletteInterface&,
+                      const lumalink::render::EffectRenderingContext& timingContext) override
     {
         ++renderCount;
         lastRenderSequence = timingContext.renderSequence;
@@ -228,7 +228,7 @@ class LifecycleTrackingEffect : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const LumaLink::Render::EffectRenderingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         lastReturnedScheduleHintTicks = scheduleHint_;
         return scheduleHint_;
@@ -243,10 +243,10 @@ class LifecycleTrackingEffect : public BaseEffect
     mutable uint32_t lastReturnedScheduleHintTicks = 0;
 
   protected:
-    void onBegin(lw::PixelView<lw::Color>&, LumaLink::RuntimePaletteInterface&) override { ++beginCalls; }
+    void onBegin(lw::PixelView<lw::Color>&, lumalink::RuntimePaletteInterface&) override { ++beginCalls; }
 
-    void renderEffect(lw::PixelView<lw::Color>& pixels, LumaLink::RuntimePaletteInterface&,
-                      const LumaLink::Render::EffectRenderingContext& timingContext) override
+    void renderEffect(lw::PixelView<lw::Color>& pixels, lumalink::RuntimePaletteInterface&,
+                      const lumalink::render::EffectRenderingContext& timingContext) override
     {
         ++renderCalls;
         lastRenderedRenderSequence = timingContext.renderSequence;
@@ -276,14 +276,14 @@ class SolidColorEffect : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const LumaLink::Render::EffectRenderingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
 
   protected:
-    void renderEffect(lw::PixelView<lw::Color>& pixels, LumaLink::RuntimePaletteInterface&,
-                      const LumaLink::Render::EffectRenderingContext&) override
+    void renderEffect(lw::PixelView<lw::Color>& pixels, lumalink::RuntimePaletteInterface&,
+                      const lumalink::render::EffectRenderingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
@@ -309,20 +309,20 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
         else
         {
             segment.paletteSource = paletteId == "aurora" ? makeStaticPaletteStops()
-                                                          : LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
+                                                          : lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
         }
     }
     if (!effectId.empty())
     {
-        segment.effectStages.push_back(LumaLink::makeConfiguredRenderEffectStage(std::move(effectId)));
+        segment.effectStages.push_back(lumalink::makeConfiguredRenderEffectStage(std::move(effectId)));
     }
     return segment;
 }
 
-LumaLink::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
-                                                     std::vector<LumaLink::RenderEffectParameterDto> parameters = {})
+lumalink::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
+                                                     std::vector<lumalink::RenderEffectParameterDto> parameters = {})
 {
-    return LumaLink::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
+    return lumalink::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
 }
 
 void addOutputs(RenderingManager& renderingManager, const OutputsConfig& outputsConfig)
@@ -370,7 +370,7 @@ void writeDefaultCatalog(HostFsFixture& fixture)
             "sortOrder": 20.0,
             "source": {
                 "stops": ")"
-            << LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF") << R"("
+            << lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF") << R"("
             }
         },
         {
@@ -379,7 +379,7 @@ void writeDefaultCatalog(HostFsFixture& fixture)
             "sortOrder": 10.0,
             "source": {
                 "stops": ")"
-            << LumaLink::makeFullRangeStopPaletteSource("000033", "00FFCC") << R"("
+            << lumalink::makeFullRangeStopPaletteSource("000033", "00FFCC") << R"("
             }
         }
     ]
@@ -400,7 +400,7 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
             "sortOrder": 10.0,
             "source": {
                 "stops": ")"
-            << LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF") << R"("
+            << lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF") << R"("
             }
         },
         {
@@ -438,7 +438,7 @@ SegmentConfig makeSegmentTopologyConfig(const char* key, const char* outputKey, 
 OutputsConfig makeOutputsConfig(const char* key, const uint32_t length)
 {
     OutputsConfig outputsConfig;
-    outputsConfig.outputs.push_back(LumaLink::Test::makeStripOutputDefinition({
+    outputsConfig.outputs.push_back(lumalink::test::makeStripOutputDefinition({
         .key = key,
         .type = "debug-only",
         .length = length,
@@ -451,19 +451,19 @@ OutputsConfig makeMappedOutputsConfig()
 {
     OutputsConfig outputsConfig;
 
-    outputsConfig.outputs.push_back(LumaLink::Test::makeStripOutputDefinition({
+    outputsConfig.outputs.push_back(lumalink::test::makeStripOutputDefinition({
         .key = "main",
         .type = "debug-only",
         .length = 8,
         .pin = 2,
     }));
-    outputsConfig.outputs.push_back(LumaLink::Test::makeStripOutputDefinition({
+    outputsConfig.outputs.push_back(lumalink::test::makeStripOutputDefinition({
         .key = "accent",
         .type = "debug-only",
         .length = 4,
         .pin = 3,
     }));
-    outputsConfig.outputs.push_back(LumaLink::Test::makeStripOutputDefinition({
+    outputsConfig.outputs.push_back(lumalink::test::makeStripOutputDefinition({
         .key = "lamp",
         .type = "debug-only",
         .length = 1,
@@ -535,15 +535,15 @@ SegmentConfig makeOverlappingMappedSegmentConfig()
     return config;
 }
 
-LumaLink::Render::EffectRegistration makeEffectRegistration(const char* effectId,
-                                                           LumaLink::Render::EffectInstanceFactory factory)
+lumalink::render::EffectRegistration makeEffectRegistration(const char* effectId,
+                                                           lumalink::render::EffectInstanceFactory factory)
 {
-    LumaLink::Render::EffectRegistration registration;
+    lumalink::render::EffectRegistration registration;
     registration.id = effectId;
     registration.displayName = effectId;
     registration.sourceModule = "test.render-pipeline";
     registration.description = effectId;
-    registration.stageKind = LumaLink::Render::EffectStageKind::Source;
+    registration.stageKind = lumalink::render::EffectStageKind::Source;
     registration.factory = std::move(factory);
     return registration;
 }
@@ -553,7 +553,7 @@ std::string makeCatalogSource(std::string_view paletteId)
     return std::string(paletteId);
 }
 
-LumaLink::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& paletteManager,
+lumalink::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& paletteManager,
                                                    std::string_view paletteId)
 {
     if (paletteId == "aurora")
@@ -601,7 +601,7 @@ void test_render_pipeline_renders_on_fixed_tick_schedule()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    const auto& runtimeSegmentsAfterFirstRender = LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto& runtimeSegmentsAfterFirstRender = lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline);
     const auto runtimeSegmentAfterFirstRender = runtimeSegmentsAfterFirstRender.find("main");
     TEST_ASSERT_TRUE(runtimeSegmentAfterFirstRender != runtimeSegmentsAfterFirstRender.end());
     TEST_ASSERT_EQUAL_UINT32(11, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
@@ -845,11 +845,11 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     std::array<lw::Color, 3> expected{};
-    LumaLink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
+    lumalink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const size_t initialPhaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), LumaLink::Render::EffectsHelper::rateFromCycleDurationSeconds(
-                                       LumaLink::Render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t initialPhaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
+                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, initialPhaseIndex, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
@@ -871,15 +871,15 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(
-        makeEffectRegistration("default-10", []() { return std::make_unique<LumaLink::Render::FillEffect>(); })));
+        makeEffectRegistration("default-10", []() { return std::make_unique<lumalink::render::FillEffect>(); })));
     OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
 
-    std::vector<LumaLink::RenderEffectParameterDto> parameters;
-    parameters.push_back(LumaLink::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
-    parameters.push_back(LumaLink::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
+    std::vector<lumalink::RenderEffectParameterDto> parameters;
+    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
+    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("", parameters)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
@@ -925,11 +925,11 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     std::vector<lw::Color> expected(3);
-    LumaLink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
+    lumalink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const size_t phaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(3U, 0U), LumaLink::Render::EffectsHelper::rateFromCycleDurationSeconds(
-                                       LumaLink::Render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        makeTimingContext(3U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
+                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -953,8 +953,8 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     auto overlayHalf = makeEffectRegistration("overlay-half", []()
-                                              { return std::make_unique<LumaLink::Render::IntensityInTimeOverlay>(); });
-    overlayHalf.stageKind = LumaLink::Render::EffectStageKind::Filter;
+                                              { return std::make_unique<lumalink::render::IntensityInTimeOverlay>(); });
+    overlayHalf.stageKind = lumalink::render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
     OutputFactory outputFactory;
@@ -963,7 +963,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U,
-                                                            LumaLink::ConfiguredRenderEffectStage{
+                                                            lumalink::ConfiguredRenderEffectStage{
                                                                 .requestedEffectId = "overlay-half",
                                                                 .parameterValues = {},
                                                                 .enabled = true,
@@ -971,8 +971,8 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const auto runtimeSegmentIterator = LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
-    TEST_ASSERT_TRUE(runtimeSegmentIterator != LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
+    const auto runtimeSegmentIterator = lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
+    TEST_ASSERT_TRUE(runtimeSegmentIterator != lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegmentIterator->second.effectStages.size()));
     TEST_ASSERT_NOT_NULL(runtimeSegmentIterator->second.effectStages[0].get());
     TEST_ASSERT_EQUAL_UINT32(1, busPtr->showCount());
@@ -1009,18 +1009,18 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     segment.effectStages.push_back(makeEffectStage("stage-3"));
 
     TEST_ASSERT_TRUE(
-        LumaLink::RenderPipelineTestAccess::applyCommand(pipeline, AddSegmentRenderCommand(segment, std::nullopt)));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::applyCommand(
-        pipeline, LumaLink::DeleteSegmentEffectStageRenderCommand("main", 1U)));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::applyCommand(
-        pipeline, LumaLink::DeleteSegmentEffectStageRenderCommand("main", 1U)));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::applyCommand(
-        pipeline, LumaLink::DeleteSegmentEffectStageRenderCommand("main", 1U)));
+        lumalink::RenderPipelineTestAccess::applyCommand(pipeline, AddSegmentRenderCommand(segment, std::nullopt)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::applyCommand(
+        pipeline, lumalink::DeleteSegmentEffectStageRenderCommand("main", 1U)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::applyCommand(
+        pipeline, lumalink::DeleteSegmentEffectStageRenderCommand("main", 1U)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::applyCommand(
+        pipeline, lumalink::DeleteSegmentEffectStageRenderCommand("main", 1U)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const auto runtimeSegmentIterator = LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
-    TEST_ASSERT_TRUE(runtimeSegmentIterator != LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
+    const auto runtimeSegmentIterator = lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
+    TEST_ASSERT_TRUE(runtimeSegmentIterator != lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegmentIterator->second.effectStages.size()));
     TEST_ASSERT_NOT_NULL(runtimeSegmentIterator->second.effectStages[0].get());
     const lw::Color stage0Color{1000, 0, 0, 0, 0};
@@ -1039,17 +1039,17 @@ void test_render_pipeline_applies_global_brightness_to_existing_and_new_outputs(
     FakePixelBus* mainBus = adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_EQUAL_UINT32(lw::Color::MaxComponent, mainBus->brightness());
 
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::applyCommand(
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::applyCommand(
         pipeline, SetGlobalBrightnessRenderCommand(static_cast<lw::Color::ComponentType>(77))));
     TEST_ASSERT_EQUAL_UINT32(77, mainBus->brightness());
 
     auto accentBus = std::make_unique<FakePixelBus>(1);
     FakePixelBus* accentBusPtr = accentBus.get();
     accentBus->setBrightness(12);
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "accent", std::move(accentBus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "accent", std::move(accentBus)));
 
     TEST_ASSERT_EQUAL_UINT32(12, accentBusPtr->brightness());
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::applyCommand(
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::applyCommand(
         pipeline, SetGlobalBrightnessRenderCommand(static_cast<lw::Color::ComponentType>(91))));
     TEST_ASSERT_EQUAL_UINT32(91, mainBus->brightness());
     TEST_ASSERT_EQUAL_UINT32(91, accentBusPtr->brightness());
@@ -1122,8 +1122,8 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayHalf = makeEffectRegistration("overlay-half", []()
-                                              { return std::make_unique<LumaLink::Render::IntensityInTimeOverlay>(); });
-    overlayHalf.stageKind = LumaLink::Render::EffectStageKind::Filter;
+                                              { return std::make_unique<lumalink::render::IntensityInTimeOverlay>(); });
+    overlayHalf.stageKind = lumalink::render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
     OutputFactory outputFactory;
@@ -1131,14 +1131,14 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
-    configuredSegment.effectStages.push_back(LumaLink::ConfiguredRenderEffectStage{
+    configuredSegment.effectStages.push_back(lumalink::ConfiguredRenderEffectStage{
         .requestedEffectId = "overlay-half",
         .parameterValues =
             {
-                LumaLink::RenderEffectParameterDto{.id = "cycle_rate", .value = int32_t{0}},
-                LumaLink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.5f},
-                LumaLink::RenderEffectParameterDto{.id = "maximum_level", .value = 0.5f},
-                LumaLink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"sine"}},
+                lumalink::RenderEffectParameterDto{.id = "cycle_rate", .value = int32_t{0}},
+                lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.5f},
+                lumalink::RenderEffectParameterDto{.id = "maximum_level", .value = 0.5f},
+                lumalink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"sine"}},
             },
         .enabled = true,
     });
@@ -1168,8 +1168,8 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayShifted = makeEffectRegistration(
-        "overlay-shifted", []() { return std::make_unique<LumaLink::Render::IntensityInSpaceOverlay>(); });
-    overlayShifted.stageKind = LumaLink::Render::EffectStageKind::Filter;
+        "overlay-shifted", []() { return std::make_unique<lumalink::render::IntensityInSpaceOverlay>(); });
+    overlayShifted.stageKind = lumalink::render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayShifted)));
 
     OutputFactory outputFactory;
@@ -1177,15 +1177,15 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
-    configuredSegment.effectStages.push_back(LumaLink::ConfiguredRenderEffectStage{
+    configuredSegment.effectStages.push_back(lumalink::ConfiguredRenderEffectStage{
         .requestedEffectId = "overlay-shifted",
         .parameterValues =
             {
-                LumaLink::RenderEffectParameterDto{.id = "drift_rate", .value = int32_t{0}},
-                LumaLink::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
-                LumaLink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
-                LumaLink::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},
-                LumaLink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"triangle"}},
+                lumalink::RenderEffectParameterDto{.id = "drift_rate", .value = int32_t{0}},
+                lumalink::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
+                lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
+                lumalink::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},
+                lumalink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"triangle"}},
             },
         .enabled = true,
     });
@@ -1197,10 +1197,10 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     const lw::Color background{};
     const lw::Color expected0 =
         blendColor(foreground, background,
-                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, LumaLink::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
     const lw::Color expected1 =
         blendColor(foreground, background,
-                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, LumaLink::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected0);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected1);
 }
@@ -1221,8 +1221,8 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
 
     renderQueue.queue.clear();
 
-    std::vector<LumaLink::RenderEffectParameterDto> parameters;
-    parameters.push_back(LumaLink::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
+    std::vector<lumalink::RenderEffectParameterDto> parameters;
+    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("effects.custom", parameters)));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
@@ -1232,7 +1232,7 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
                             static_cast<uint8_t>(commands[0]->typeCode()));
-    const auto* effectStageCommand = static_cast<const LumaLink::SetSegmentEffectStageRenderCommand*>(commands[0].get());
+    const auto* effectStageCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[0].get());
     TEST_ASSERT_EQUAL_STRING("main", effectStageCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, effectStageCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.custom", effectStageCommand->effectStage.requestedEffectId.c_str());
@@ -1286,16 +1286,16 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "effects.original");
     configuredSegment.effectStages.push_back(makeEffectStage(
-        "effects.overlay.original", {LumaLink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.2f}}));
+        "effects.overlay.original", {lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.2f}}));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(configuredSegment)));
 
     renderQueue.queue.clear();
 
-    std::vector<LumaLink::ConfiguredRenderEffectStage> replacementStages;
+    std::vector<lumalink::ConfiguredRenderEffectStage> replacementStages;
     replacementStages.push_back(makeEffectStage(
-        "effects.replacement", {LumaLink::RenderEffectParameterDto{.id = "speed", .value = int32_t{7}}}));
+        "effects.replacement", {lumalink::RenderEffectParameterDto{.id = "speed", .value = int32_t{7}}}));
     replacementStages.push_back(makeEffectStage(
-        "effects.overlay.replacement", {LumaLink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.6f}}));
+        "effects.overlay.replacement", {lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.6f}}));
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStages("main", replacementStages));
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(renderQueue.queue.count()));
@@ -1312,8 +1312,8 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
                             static_cast<uint8_t>(commands[3]->typeCode()));
 
-    const auto* sourceCommand = static_cast<const LumaLink::SetSegmentEffectStageRenderCommand*>(commands[2].get());
-    const auto* overlayCommand = static_cast<const LumaLink::SetSegmentEffectStageRenderCommand*>(commands[3].get());
+    const auto* sourceCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[2].get());
+    const auto* overlayCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[3].get());
     TEST_ASSERT_EQUAL_STRING("main", sourceCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, sourceCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.replacement", sourceCommand->effectStage.requestedEffectId.c_str());
@@ -1340,8 +1340,8 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
 
     renderQueue.queue.clear();
 
-    std::vector<LumaLink::RenderEffectParameterDto> parameters;
-    parameters.push_back(LumaLink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
+    std::vector<lumalink::RenderEffectParameterDto> parameters;
+    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
 
     TEST_ASSERT_TRUE(
         renderingManager.setSegmentEffectStage("main", 1U, makeEffectStage("effects.overlay", parameters)));
@@ -1353,7 +1353,7 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
                             static_cast<uint8_t>(commands[0]->typeCode()));
 
-    const auto* effectStageCommand = static_cast<const LumaLink::SetSegmentEffectStageRenderCommand*>(commands[0].get());
+    const auto* effectStageCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[0].get());
     TEST_ASSERT_EQUAL_STRING("main", effectStageCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, effectStageCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.overlay", effectStageCommand->effectStage.requestedEffectId.c_str());
@@ -1393,9 +1393,9 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     TEST_ASSERT_TRUE(static_cast<uint32_t>(commands.size()) >= 1U);
 
     const AddSegmentRenderCommand* addSegmentCommand = nullptr;
-    const LumaLink::SetSegmentPaletteRenderCommand* paletteCommand = nullptr;
-    std::vector<const LumaLink::SetSegmentEffectStageRenderCommand*> effectStageCommands;
-    std::vector<const LumaLink::DeleteSegmentEffectStageRenderCommand*> deleteEffectStageCommands;
+    const lumalink::SetSegmentPaletteRenderCommand* paletteCommand = nullptr;
+    std::vector<const lumalink::SetSegmentEffectStageRenderCommand*> effectStageCommands;
+    std::vector<const lumalink::DeleteSegmentEffectStageRenderCommand*> deleteEffectStageCommands;
 
     for (const auto& command : commands)
     {
@@ -1406,17 +1406,17 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
                 break;
 
             case RenderCommandType::SetSegmentPalette:
-                paletteCommand = static_cast<const LumaLink::SetSegmentPaletteRenderCommand*>(command.get());
+                paletteCommand = static_cast<const lumalink::SetSegmentPaletteRenderCommand*>(command.get());
                 break;
 
             case RenderCommandType::SetSegmentEffectStage:
                 effectStageCommands.push_back(
-                    static_cast<const LumaLink::SetSegmentEffectStageRenderCommand*>(command.get()));
+                    static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(command.get()));
                 break;
 
             case RenderCommandType::DeleteSegmentEffectStage:
                 deleteEffectStageCommands.push_back(
-                    static_cast<const LumaLink::DeleteSegmentEffectStageRenderCommand*>(command.get()));
+                    static_cast<const lumalink::DeleteSegmentEffectStageRenderCommand*>(command.get()));
                 break;
 
             default:
@@ -1491,7 +1491,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     renderQueue.queue.clear();
 
     ConfiguredRenderSegmentState externalSegment = makeConfiguredSegment("front", "aurora", "");
-    externalSegment.renderMode = LumaLink::SegmentRenderMode::External;
+    externalSegment.renderMode = lumalink::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(externalSegment));
 
     RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
@@ -1542,11 +1542,11 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     std::array<lw::Color, 3> expected{};
-    LumaLink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
+    lumalink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const size_t activatedPhaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), LumaLink::Render::EffectsHelper::rateFromCycleDurationSeconds(
-                                       LumaLink::Render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t activatedPhaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
+                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, activatedPhaseIndex, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
@@ -1586,13 +1586,13 @@ void test_render_pipeline_tracks_curated_segment_definition_transitions_without_
 
     TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
     TEST_ASSERT_FALSE(pipeline.loop());
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
 
     definition.curated = true;
     TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const auto& curatedRuntimeSegments = LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto& curatedRuntimeSegments = lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline);
     const auto curatedRuntimeSegment = curatedRuntimeSegments.find("front");
     TEST_ASSERT_TRUE(curatedRuntimeSegment != curatedRuntimeSegments.end());
     TEST_ASSERT_FALSE(curatedRuntimeSegment->second.enabled);
@@ -1601,17 +1601,17 @@ void test_render_pipeline_tracks_curated_segment_definition_transitions_without_
     definition.curated = false;
     TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
 
     definition.curated = true;
     TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(definition));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).size()));
+        1, static_cast<uint32_t>(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).size()));
 
     TEST_ASSERT_TRUE(renderingManager.removeSegmentDefinition("front"));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
 }
 
 void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
@@ -1629,7 +1629,7 @@ void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 5);
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("main", "");
-    segment.renderMode = LumaLink::SegmentRenderMode::External;
+    segment.renderMode = lumalink::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
     const std::vector<lw::Color> colors{
@@ -1653,7 +1653,7 @@ void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
         TEST_ASSERT_TRUE(busPtr->pixels()[index] == lw::Color{});
     }
 
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
     TEST_ASSERT_EQUAL_UINT32(2, busPtr->showCount());
 }
 
@@ -1682,11 +1682,11 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
     FakePixelBus* lampBusPtr = lampBus.get();
 
     RenderPipeline pipeline(renderQueue.queue, outputFactory);
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("front", "");
-    segment.renderMode = LumaLink::SegmentRenderMode::External;
+    segment.renderMode = lumalink::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
     const std::vector<lw::Color> colors{
@@ -1718,7 +1718,7 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == lw::Color{});
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == lw::Color{});
     TEST_ASSERT_TRUE(lampBusPtr->pixels()[0] == lw::Color{});
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
     TEST_ASSERT_EQUAL_UINT32(2, mainBusPtr->showCount());
     TEST_ASSERT_EQUAL_UINT32(2, lampBusPtr->showCount());
 }
@@ -1748,11 +1748,11 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     FakePixelBus* lampBusPtr = lampBus.get();
 
     RenderPipeline pipeline(renderQueue.queue, outputFactory);
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("front", "");
-    segment.renderMode = LumaLink::SegmentRenderMode::External;
+    segment.renderMode = lumalink::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
     const std::vector<lw::Color> colors{
@@ -1763,7 +1763,7 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
-    const auto& runtimeSegments = LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto& runtimeSegments = lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegments.size()));
     const auto runtimeSegment = runtimeSegments.find("front");
     TEST_ASSERT_TRUE(runtimeSegment != runtimeSegments.end());
@@ -1803,14 +1803,14 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
     auto mainBus = std::make_unique<FakePixelBus>(8);
 
     RenderPipeline pipeline(renderQueue.queue, outputFactory);
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("overlap", "");
-    segment.renderMode = LumaLink::SegmentRenderMode::External;
+    segment.renderMode = lumalink::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
     TEST_ASSERT_FALSE(pipeline.loop());
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
 }
 
 void test_base_effect_keeps_timing_separate_from_runtime_state()
@@ -1827,7 +1827,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     std::array<lw::PixelView<lw::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
     lw::PixelView<lw::Color> firstView(
         std::span<lw::PixelView<lw::Color>::ChunkType>(firstChunks.data(), firstChunks.size()));
-    LumaLink::RuntimePaletteHandle palette = buildResolvedPalette(paletteManager, "aurora");
+    lumalink::RuntimePaletteHandle palette = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(palette));
 
     LifecycleTrackingEffect effect(10);
@@ -1864,40 +1864,40 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
 
 void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
 {
-    const LumaLink::Render::EffectRenderingContext fineTickContext = makeTimingContext(250U, 250U, 1U);
-    const LumaLink::Render::EffectRenderingContext coarseTickContext = makeTimingContext(1250U, 50U, 5U);
-    const auto cycleRate = LumaLink::Render::EffectsHelper::rateFromWholeUnits(1000);
-    const auto scrollRate = LumaLink::Render::EffectsHelper::rateFromWholeUnits(256);
+    const lumalink::render::EffectRenderingContext fineTickContext = makeTimingContext(250U, 250U, 1U);
+    const lumalink::render::EffectRenderingContext coarseTickContext = makeTimingContext(1250U, 50U, 5U);
+    const auto cycleRate = lumalink::render::effects_helper::rateFromWholeUnits(1000);
+    const auto scrollRate = lumalink::render::effects_helper::rateFromWholeUnits(256);
 
-    TEST_ASSERT_EQUAL_UINT16(LumaLink::Render::EffectsHelper::computeTickCyclePhaseU16(fineTickContext, cycleRate),
-                             LumaLink::Render::EffectsHelper::computeTickCyclePhaseU16(coarseTickContext, cycleRate));
-    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
+    TEST_ASSERT_EQUAL_UINT16(lumalink::render::effects_helper::computeTickCyclePhaseU16(fineTickContext, cycleRate),
+                             lumalink::render::effects_helper::computeTickCyclePhaseU16(coarseTickContext, cycleRate));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(
                                  fineTickContext, scrollRate, 0.25f)),
-                             static_cast<uint32_t>(LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
+                             static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(
                                  coarseTickContext, scrollRate, 0.25f)));
     TEST_ASSERT_EQUAL_UINT16(
-        LumaLink::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, cycleRate, false).seamPosition,
-        LumaLink::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, cycleRate, false).seamPosition);
+        lumalink::render::effects_helper::computeTickTravelBlendState(fineTickContext, cycleRate, false).seamPosition,
+        lumalink::render::effects_helper::computeTickTravelBlendState(coarseTickContext, cycleRate, false).seamPosition);
     TEST_ASSERT_EQUAL_UINT16(
-        LumaLink::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, cycleRate, true).seamPosition,
-        LumaLink::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, cycleRate, true).seamPosition);
+        lumalink::render::effects_helper::computeTickTravelBlendState(fineTickContext, cycleRate, true).seamPosition,
+        lumalink::render::effects_helper::computeTickTravelBlendState(coarseTickContext, cycleRate, true).seamPosition);
 }
 
 void test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs()
 {
-    const LumaLink::Render::EffectRenderingContext fastRateTiming = makeTimingContext(64U, 64U);
-    const LumaLink::Render::EffectRenderingContext slowRateTiming = makeTimingContext(128U, 128U);
-    const auto fastRate = LumaLink::Render::EffectsHelper::rateFromWholeUnits(256);
-    const auto slowRate = LumaLink::Render::EffectsHelper::rateFromWholeUnits(128);
+    const lumalink::render::EffectRenderingContext fastRateTiming = makeTimingContext(64U, 64U);
+    const lumalink::render::EffectRenderingContext slowRateTiming = makeTimingContext(128U, 128U);
+    const auto fastRate = lumalink::render::effects_helper::rateFromWholeUnits(256);
+    const auto slowRate = lumalink::render::effects_helper::rateFromWholeUnits(128);
 
-    TEST_ASSERT_EQUAL_UINT16(LumaLink::Render::EffectsHelper::computeTickCyclePhaseU16(fastRateTiming, fastRate),
-                             LumaLink::Render::EffectsHelper::computeTickCyclePhaseU16(slowRateTiming, slowRate));
+    TEST_ASSERT_EQUAL_UINT16(lumalink::render::effects_helper::computeTickCyclePhaseU16(fastRateTiming, fastRate),
+                             lumalink::render::effects_helper::computeTickCyclePhaseU16(slowRateTiming, slowRate));
     TEST_ASSERT_EQUAL_UINT32(
-        static_cast<uint32_t>(LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(fastRateTiming, fastRate)),
-        static_cast<uint32_t>(LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(slowRateTiming, slowRate)));
+        static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(fastRateTiming, fastRate)),
+        static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(slowRateTiming, slowRate)));
     TEST_ASSERT_EQUAL_UINT16(
-        LumaLink::Render::EffectsHelper::computeTickTravelBlendState(fastRateTiming, fastRate, false).seamPosition,
-        LumaLink::Render::EffectsHelper::computeTickTravelBlendState(slowRateTiming, slowRate, false).seamPosition);
+        lumalink::render::effects_helper::computeTickTravelBlendState(fastRateTiming, fastRate, false).seamPosition,
+        lumalink::render::effects_helper::computeTickTravelBlendState(slowRateTiming, slowRate, false).seamPosition);
 }
 
 void test_render_pipeline_pipeline_tick_index_increments_per_call()
@@ -1910,11 +1910,11 @@ void test_render_pipeline_pipeline_tick_index_increments_per_call()
 
     for (uint32_t i = 0; i < 100; ++i)
         (void)pipeline.loop();
-    TEST_ASSERT_EQUAL_UINT32(100U, LumaLink::RenderPipelineTestAccess::pipelineTickIndex(pipeline));
+    TEST_ASSERT_EQUAL_UINT32(100U, lumalink::RenderPipelineTestAccess::pipelineTickIndex(pipeline));
 
     for (uint32_t i = 0; i < 400; ++i)
         (void)pipeline.loop();
-    TEST_ASSERT_EQUAL_UINT32(500U, LumaLink::RenderPipelineTestAccess::pipelineTickIndex(pipeline));
+    TEST_ASSERT_EQUAL_UINT32(500U, lumalink::RenderPipelineTestAccess::pipelineTickIndex(pipeline));
 }
 
 void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
@@ -2074,5 +2074,5 @@ static int runUnitySuite()
 
 int run_test_a4_render_pipeline()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

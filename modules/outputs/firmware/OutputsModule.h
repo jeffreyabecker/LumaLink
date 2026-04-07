@@ -5,7 +5,7 @@
 
 #include "module/Module.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class OutputTypeDescriptor;
@@ -26,4 +26,4 @@ class OutputsModule : public Module
     std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink

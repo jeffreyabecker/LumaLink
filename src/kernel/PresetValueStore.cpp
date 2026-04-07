@@ -7,7 +7,7 @@
 
 #include <LumaLinkPlatform.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -429,4 +429,4 @@ bool PresetValueStore::ensureParentDirectory(std::string_view filePath) const
     return true;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

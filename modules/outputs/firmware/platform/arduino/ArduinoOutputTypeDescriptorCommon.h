@@ -30,7 +30,7 @@
 #include "render/RenderingJsonSupport.h"
 #include "transports/Transports.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace ArduinoOutputTypeDescriptors
@@ -456,4 +456,4 @@ buildBuiltinOneWireStripOutput(const BuiltinStripConfig& config)
 
 } // namespace ArduinoOutputTypeDescriptors
 
-} // namespace LumaLink
+} // namespace lumalink

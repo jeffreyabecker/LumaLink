@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class SceneExpressionOpcode : uint8_t
@@ -45,4 +45,4 @@ class SceneExpressionParser
     [[nodiscard]] bool parse(std::string_view expression, SceneExpressionProgram& program) const;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

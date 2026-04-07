@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 #ifndef LUMALINK_RENDER_TICK_PERIOD_MS
@@ -10,4 +10,4 @@ namespace LumaLink::Render
 #endif
 static constexpr uint32_t RenderTickPeriodMs = LUMALINK_RENDER_TICK_PERIOD_MS;
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

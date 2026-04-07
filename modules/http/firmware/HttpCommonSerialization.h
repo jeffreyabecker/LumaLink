@@ -8,7 +8,7 @@
 
 #include "kernel/EffectRegistration.h"
 
-namespace LumaLink::HttpCommonSerialization
+namespace lumalink::http_common_serialization
 {
 
 static constexpr uint32_t HttpApiSchemaVersion = 1;
@@ -21,6 +21,6 @@ static constexpr uint32_t HttpApiSchemaVersion = 1;
 acceptedResponse(std::optional<uint32_t> stateVersion = std::nullopt,
                  std::optional<uint32_t> previousStateVersion = std::nullopt);
 
-void writeEffectParameterDescriptor(JsonObject json, const Render::EffectParameterDescriptor& parameter);
+void writeEffectParameterDescriptor(JsonObject json, const render::EffectParameterDescriptor& parameter);
 
-} // namespace LumaLink::HttpCommonSerialization
+} // namespace lumalink::http_common_serialization

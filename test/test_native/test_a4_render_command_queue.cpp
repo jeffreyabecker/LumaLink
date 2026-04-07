@@ -9,12 +9,12 @@
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "platform/native/LockedRenderCommandQueue.h"
 
-using LumaLink::InMemoryRenderCommandQueue;
-using LumaLink::IRenderCommandQueue;
-using LumaLink::LockedRenderCommandQueue;
-using LumaLink::RenderCommandBatch;
-using LumaLink::RenderCommandPtr;
-using LumaLink::RenderCommandQueueDepth;
+using lumalink::InMemoryRenderCommandQueue;
+using lumalink::IRenderCommandQueue;
+using lumalink::LockedRenderCommandQueue;
+using lumalink::RenderCommandBatch;
+using lumalink::renderCommandPtr;
+using lumalink::renderCommandQueueDepth;
 
 namespace
 {

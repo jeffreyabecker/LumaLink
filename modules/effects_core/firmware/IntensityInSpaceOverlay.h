@@ -11,7 +11,7 @@
 #include "render/EffectsHelper.h"
 #include "render/WaveformEngine.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 class IntensityInSpaceOverlay : public BaseEffect
@@ -26,7 +26,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.driftRate);
+        return effects_helper::computeRateBasedScheduleHint(settings_.driftRate);
     }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
@@ -47,10 +47,10 @@ class IntensityInSpaceOverlay : public BaseEffect
 
         const auto options = makeSamplingOptions();
         const auto sampler =
-            lw::colors::palettes::TransitionSampler<lw::Color, EffectsHelper::PixelViewSampler,
-                                                    EffectsHelper::BackgroundColorSampler, ProgressSampler, uint16_t>(
-                EffectsHelper::PixelViewSampler(pixels),
-                EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
+            lw::colors::palettes::TransitionSampler<lw::Color, effects_helper::PixelViewSampler,
+                                                    effects_helper::BackgroundColorSampler, ProgressSampler, uint16_t>(
+                effects_helper::PixelViewSampler(pixels),
+                effects_helper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 ProgressSampler(makeWaveformSettings(), settings_.driftRate, pixels.size(), timingContext));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
@@ -60,7 +60,7 @@ class IntensityInSpaceOverlay : public BaseEffect
     class ProgressSampler
     {
       public:
-        ProgressSampler(const WaveformEngine::Settings& settings, const EffectsHelper::rendering_rate_t driftRate,
+        ProgressSampler(const WaveformEngine::Settings& settings, const effects_helper::rendering_rate_t driftRate,
                         const std::size_t pixelCount, const EffectRenderingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
               animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
@@ -82,9 +82,9 @@ class IntensityInSpaceOverlay : public BaseEffect
 
         [[nodiscard]] static WaveformEngine::waveform_value_t
         computeAnimatedPhase(const EffectRenderingContext& timingContext,
-                             const EffectsHelper::rendering_rate_t driftRate)
+                             const effects_helper::rendering_rate_t driftRate)
         {
-            return driftRate == 0 ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, driftRate);
+            return driftRate == 0 ? 0U : effects_helper::computeTickCyclePhaseU16(timingContext, driftRate);
         }
 
         WaveformEngine::WaveFormSampler sampler_;
@@ -94,8 +94,8 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t driftRate =
-            EffectsHelper::rateFromCycleDurationSeconds(DefaultDriftDurationSeconds);
+        effects_helper::rendering_rate_t driftRate =
+            effects_helper::rateFromCycleDurationSeconds(DefaultDriftDurationSeconds);
         // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
         WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
@@ -105,37 +105,37 @@ class IntensityInSpaceOverlay : public BaseEffect
         // Closed unit interval in 0..65535 for the waveform output ceiling.
         WaveformEngine::waveform_value_t maximumLevel = WaveformEngine::UnitIntervalMax;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
-        EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
-        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+        effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
+        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
     class IntensityInSpaceOverlayParameterSettingsApplicator
-        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         IntensityInSpaceOverlayParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(EffectsHelper::DriftRateParameterId,
-                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(effects_helper::DriftRateParameterId,
+                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.driftRate = value; })
-                .addWaveformFractionValue(EffectsHelper::PhaseOffsetFractionParameterId,
+                .addWaveformFractionValue(effects_helper::PhaseOffsetFractionParameterId,
                                           [](ParameterSettings& settings, const uint16_t value)
                                           { settings.phaseOffsetFraction = value; })
                 .addWaveformSettingsApplicators()
-                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
-                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
-                                  EffectsHelper::BackgroundModeMapping),
-                              EffectsHelper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                .addEnumValue(effects_helper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
+                                  effects_helper::BackgroundModeMapping),
+                              effects_helper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
@@ -144,7 +144,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
-        return EffectsHelper::makeDefaultSampleOptions();
+        return effects_helper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
@@ -166,11 +166,11 @@ class IntensityInSpaceOverlay : public BaseEffect
             return 0U;
         }
 
-        return EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
+        return effects_helper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
     }
 
     IntensityInSpaceOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

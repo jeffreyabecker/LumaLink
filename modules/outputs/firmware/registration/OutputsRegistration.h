@@ -11,7 +11,7 @@
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptors.h"
 #endif
 
-namespace LumaLink::OutputsRegistration
+namespace lumalink::outputs_registration
 {
 
 [[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeBuiltInOutputTypeDescriptors()
@@ -27,4 +27,4 @@ namespace LumaLink::OutputsRegistration
     return descriptors;
 }
 
-} // namespace LumaLink::OutputsRegistration
+} // namespace lumalink::outputs_registration

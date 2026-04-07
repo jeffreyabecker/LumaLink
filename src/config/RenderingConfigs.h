@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/RenderStateTypes.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct OutputDefinition
@@ -65,7 +65,7 @@ struct SegmentConfig
     std::vector<SegmentDefinitionConfig> segments;
 };
 
-using RenderStateConfigParameterValue = Render::EffectParameterValue;
+using RenderStateConfigParameterValue = render::EffectParameterValue;
 
 struct RenderEffectParameterConfig
 {
@@ -110,4 +110,4 @@ struct RenderStateConfig
     [[nodiscard]] bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
 };
 
-} // namespace LumaLink
+} // namespace lumalink

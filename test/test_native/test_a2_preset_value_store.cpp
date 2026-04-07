@@ -10,9 +10,9 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PresetValueStore.h"
 
-using LumaLink::ConfigurationManager;
-using LumaLink::PresetValueStore;
-using LumaLink::Test::HostFsFixture;
+using lumalink::ConfigurationManager;
+using lumalink::PresetValueStore;
+using lumalink::test::HostFsFixture;
 
 static void localSetUp()
 {
@@ -83,5 +83,5 @@ static int runUnitySuite()
 
 int run_test_a2_preset_value_store()
 {
-    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

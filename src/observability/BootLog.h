@@ -2,9 +2,9 @@
 
 #include "observability/Logger.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink = {});
 
-} // namespace LumaLink
+} // namespace lumalink

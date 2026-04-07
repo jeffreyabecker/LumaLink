@@ -12,7 +12,7 @@
 #include "render/OutputFactory.h"
 #include "render/PaletteDefinitions.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -202,14 +202,14 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view palet
     return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(fallbackPaletteSource.c_str());
 }
 
-Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const
+render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const
 {
     if (effectManager_ != nullptr && !effectId.empty())
     {
-        const Render::EffectRegistration* registration = effectManager_->find(effectId);
+        const render::EffectRegistration* registration = effectManager_->find(effectId);
         if (registration != nullptr)
         {
-            Render::BaseEffectPtr instance = registration->createInstance();
+            render::BaseEffectPtr instance = registration->createInstance();
             if (instance != nullptr)
             {
                 return instance;
@@ -219,10 +219,10 @@ Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
 
     if (effectManager_ != nullptr)
     {
-        const Render::EffectRegistration* fallbackRegistration = effectManager_->find(FallbackEffectId);
+        const render::EffectRegistration* fallbackRegistration = effectManager_->find(FallbackEffectId);
         if (fallbackRegistration != nullptr)
         {
-            Render::BaseEffectPtr instance = fallbackRegistration->createInstance();
+            render::BaseEffectPtr instance = fallbackRegistration->createInstance();
             if (instance != nullptr)
             {
                 return instance;
@@ -230,17 +230,17 @@ Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
         }
     }
 
-    return std::make_unique<Render::FillEffect>();
+    return std::make_unique<render::FillEffect>();
 }
 
-Render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const
+render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const
 {
     if (!configuredStage.enabled)
     {
         return nullptr;
     }
 
-    Render::BaseEffectPtr instance = resolveEffect(configuredStage.requestedEffectId);
+    render::BaseEffectPtr instance = resolveEffect(configuredStage.requestedEffectId);
     if (instance == nullptr)
     {
         return nullptr;
@@ -268,7 +268,7 @@ void RenderPipeline::buildEffectStages(RenderSegmentState& runtimeSegment,
     }
 }
 
-void RenderPipeline::applyEffectParameters(Render::BaseEffect* effect,
+void RenderPipeline::applyEffectParameters(render::BaseEffect* effect,
                                            const std::span<const RenderEffectParameterDto> effectParameters) const
 {
     if (effect == nullptr)
@@ -276,14 +276,14 @@ void RenderPipeline::applyEffectParameters(Render::BaseEffect* effect,
         return;
     }
 
-    std::vector<std::pair<std::string_view, Render::EffectParameterValue>> parameters;
+    std::vector<std::pair<std::string_view, render::EffectParameterValue>> parameters;
     parameters.reserve(effectParameters.size());
     for (const RenderEffectParameterDto& parameter : effectParameters)
     {
         parameters.emplace_back(parameter.id, parameter.value);
     }
 
-    Render::EffectRenderingContext context{};
+    render::EffectRenderingContext context{};
     effect->setParameters(parameters, context);
 }
 
@@ -781,4 +781,4 @@ void RenderPipeline::notifyPostRenderCallbacks() const
     }
 }
 
-} // namespace LumaLink
+} // namespace lumalink

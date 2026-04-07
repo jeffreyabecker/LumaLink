@@ -11,7 +11,7 @@
 
 #include "kernel/Tasks.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class NativeTaskRuntime : public ITaskRuntime
@@ -33,6 +33,6 @@ class NativeTaskRuntime : public ITaskRuntime
     std::vector<std::thread> threads_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

@@ -35,93 +35,93 @@ void nativeSignalHandler(int)
     }
 }
 
-const char* runModeName(const LumaLink::NativeRunMode mode)
+const char* runModeName(const lumalink::nativeRunMode mode)
 {
     switch (mode)
     {
-        case LumaLink::NativeRunMode::Foreground:
+        case lumalink::nativeRunMode::Foreground:
             return "foreground";
-        case LumaLink::NativeRunMode::Service:
+        case lumalink::nativeRunMode::Service:
             return "service";
     }
 
     return "foreground";
 }
 
-const char* lifecycleStateName(const LumaLink::NativeLifecycleState state)
+const char* lifecycleStateName(const lumalink::nativeLifecycleState state)
 {
     switch (state)
     {
-        case LumaLink::NativeLifecycleState::Constructed:
+        case lumalink::nativeLifecycleState::Constructed:
             return "Constructed";
-        case LumaLink::NativeLifecycleState::Configuring:
+        case lumalink::nativeLifecycleState::Configuring:
             return "Configuring";
-        case LumaLink::NativeLifecycleState::SettingUp:
+        case lumalink::nativeLifecycleState::SettingUp:
             return "SettingUp";
-        case LumaLink::NativeLifecycleState::Starting:
+        case lumalink::nativeLifecycleState::Starting:
             return "Starting";
-        case LumaLink::NativeLifecycleState::Running:
+        case lumalink::nativeLifecycleState::Running:
             return "Running";
-        case LumaLink::NativeLifecycleState::Degraded:
+        case lumalink::nativeLifecycleState::Degraded:
             return "Degraded";
-        case LumaLink::NativeLifecycleState::Stopping:
+        case lumalink::nativeLifecycleState::Stopping:
             return "Stopping";
-        case LumaLink::NativeLifecycleState::Stopped:
+        case lumalink::nativeLifecycleState::Stopped:
             return "Stopped";
-        case LumaLink::NativeLifecycleState::Faulted:
+        case lumalink::nativeLifecycleState::Faulted:
             return "Faulted";
     }
 
     return "Constructed";
 }
 
-const char* outcomeName(const LumaLink::NativeRuntimeOutcome outcome)
+const char* outcomeName(const lumalink::NativeRuntimeOutcome outcome)
 {
     switch (outcome)
     {
-        case LumaLink::NativeRuntimeOutcome::InvalidCli:
+        case lumalink::NativeRuntimeOutcome::InvalidCli:
             return "invalid-cli";
-        case LumaLink::NativeRuntimeOutcome::BootstrapPathFailure:
+        case lumalink::NativeRuntimeOutcome::BootstrapPathFailure:
             return "bootstrap-path-failure";
-        case LumaLink::NativeRuntimeOutcome::StartupDependencyFailure:
+        case lumalink::NativeRuntimeOutcome::StartupDependencyFailure:
             return "startup-dependency-failure";
-        case LumaLink::NativeRuntimeOutcome::DegradedButRunning:
+        case lumalink::NativeRuntimeOutcome::DegradedButRunning:
             return "degraded-but-running";
-        case LumaLink::NativeRuntimeOutcome::Running:
+        case lumalink::NativeRuntimeOutcome::Running:
             return "running";
-        case LumaLink::NativeRuntimeOutcome::RuntimeFatalFault:
+        case lumalink::NativeRuntimeOutcome::RuntimeFatalFault:
             return "runtime-fatal-fault";
-        case LumaLink::NativeRuntimeOutcome::CleanStop:
+        case lumalink::NativeRuntimeOutcome::CleanStop:
             return "clean-stop";
     }
 
     return "startup-dependency-failure";
 }
 
-int exitCodeValue(const LumaLink::NativeRuntimeOutcome outcome)
+int exitCodeValue(const lumalink::NativeRuntimeOutcome outcome)
 {
     switch (outcome)
     {
-        case LumaLink::NativeRuntimeOutcome::InvalidCli:
-            return static_cast<int>(LumaLink::NativeExitCode::InvalidCli);
-        case LumaLink::NativeRuntimeOutcome::BootstrapPathFailure:
-            return static_cast<int>(LumaLink::NativeExitCode::BootstrapPathFailure);
-        case LumaLink::NativeRuntimeOutcome::StartupDependencyFailure:
-            return static_cast<int>(LumaLink::NativeExitCode::StartupDependencyFailure);
-        case LumaLink::NativeRuntimeOutcome::RuntimeFatalFault:
-            return static_cast<int>(LumaLink::NativeExitCode::RuntimeFatalFault);
-        case LumaLink::NativeRuntimeOutcome::DegradedButRunning:
-        case LumaLink::NativeRuntimeOutcome::Running:
-        case LumaLink::NativeRuntimeOutcome::CleanStop:
-            return static_cast<int>(LumaLink::NativeExitCode::Success);
+        case lumalink::NativeRuntimeOutcome::InvalidCli:
+            return static_cast<int>(lumalink::NativeExitCode::InvalidCli);
+        case lumalink::NativeRuntimeOutcome::BootstrapPathFailure:
+            return static_cast<int>(lumalink::NativeExitCode::BootstrapPathFailure);
+        case lumalink::NativeRuntimeOutcome::StartupDependencyFailure:
+            return static_cast<int>(lumalink::NativeExitCode::StartupDependencyFailure);
+        case lumalink::NativeRuntimeOutcome::RuntimeFatalFault:
+            return static_cast<int>(lumalink::NativeExitCode::RuntimeFatalFault);
+        case lumalink::NativeRuntimeOutcome::DegradedButRunning:
+        case lumalink::NativeRuntimeOutcome::Running:
+        case lumalink::NativeRuntimeOutcome::CleanStop:
+            return static_cast<int>(lumalink::NativeExitCode::Success);
     }
 
-    return static_cast<int>(LumaLink::NativeExitCode::StartupDependencyFailure);
+    return static_cast<int>(lumalink::NativeExitCode::StartupDependencyFailure);
 }
 
-std::filesystem::path defaultDataRootForMode(const LumaLink::NativeRunMode mode)
+std::filesystem::path defaultDataRootForMode(const lumalink::nativeRunMode mode)
 {
-    if (mode == LumaLink::NativeRunMode::Service)
+    if (mode == lumalink::nativeRunMode::Service)
     {
 #if defined(_WIN32)
         const char* progData = std::getenv("PROGRAMDATA");
@@ -206,7 +206,7 @@ std::string jsonEscape(const std::string& value)
 
 } // namespace
 
-namespace LumaLink
+namespace lumalink
 {
 
 std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int argc, char** argv)
@@ -315,7 +315,7 @@ NativeRuntimeReport NativeRuntimeHost::start()
     state_.store(NativeLifecycleState::Configuring);
     runtimeStateVersion_.fetch_add(1);
     installLogSink();
-    Platform::installTimeProvider();
+    platform_bootstrap::installTimeProvider();
 
     std::vector<std::string> diagnostics;
     if (!ensureDataDirectories(diagnostics))
@@ -410,7 +410,7 @@ RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
         (state_.load() == NativeLifecycleState::Running || state_.load() == NativeLifecycleState::Degraded);
     snapshot.degraded =
         (state_.load() == NativeLifecycleState::Degraded || state_.load() == NativeLifecycleState::Faulted);
-    snapshot.millisecondsPerTick = Render::RenderTickPeriodMs;
+    snapshot.millisecondsPerTick = render::RenderTickPeriodMs;
 
     {
         std::scoped_lock lock(diagnosticsMutex_);
@@ -544,6 +544,6 @@ void NativeRuntimeHost::rememberDiagnostics(const std::vector<std::string>& diag
     latestDiagnostics_ = diagnostics;
 }
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

@@ -6,7 +6,7 @@
 
 #include "render/RenderCommand.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 #ifndef LUMALINK_RENDER_COMMAND_QUEUE_DEPTH
@@ -31,4 +31,4 @@ class IRenderCommandQueue
     virtual void clear() = 0;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

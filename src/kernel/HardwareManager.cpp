@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -278,4 +278,4 @@ void HardwareManager::copyLabel(std::array<char, 32>& destination, std::string_v
     }
 }
 
-} // namespace LumaLink
+} // namespace lumalink

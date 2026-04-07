@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace LumaLink
+namespace lumalink
 {
 
 RenderFrameRenderer::RenderFrameRenderer(std::map<std::string, RenderSegmentState>& runtimeSegments,
@@ -37,4 +37,4 @@ bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
     return renderedAny || hasOutputs_();
 }
 
-} // namespace LumaLink
+} // namespace lumalink

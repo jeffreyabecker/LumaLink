@@ -35,19 +35,19 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
+lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return LumaLink::Render::EffectParameterValue{value};
+    return lumalink::render::EffectParameterValue{value};
 }
 
-LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
+lumalink::render::EffectParameterValue makeFloatValue(const float value)
 {
-    return LumaLink::Render::EffectParameterValue{value};
+    return lumalink::render::EffectParameterValue{value};
 }
 
-LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
+lumalink::render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return LumaLink::Render::EffectParameterValue{std::string(value)};
+    return lumalink::render::EffectParameterValue{std::string(value)};
 }
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
@@ -60,11 +60,11 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
     return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
 }
 
-LumaLink::Render::EffectRenderingContext
+lumalink::render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return LumaLink::Render::EffectRenderingContext{
+    return lumalink::render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -74,19 +74,19 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 {
-    LumaLink::Render::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
-        {LumaLink::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {LumaLink::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
-        {LumaLink::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(LumaLink::Render::EffectsHelper::TravelModeOneWayReset.data())},
+    lumalink::render::WipeTravelEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {lumalink::render::effects_helper::BackgroundModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+        {lumalink::render::effects_helper::TravelModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::TravelModeOneWayReset.data())},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
+    lumalink::RuntimePalette palette = lumalink::test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, makeTimingContext(500U, 500U));
@@ -100,21 +100,21 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 
 void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
-    LumaLink::Render::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
-        {LumaLink::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {LumaLink::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
-        {LumaLink::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(LumaLink::Render::EffectsHelper::TravelModeOneWayReset.data())},
+    lumalink::render::WipeTravelEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {lumalink::render::effects_helper::BackgroundModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+        {lumalink::render::effects_helper::TravelModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::TravelModeOneWayReset.data())},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
         (std::string("0,000000|127,00FF00|") +
-         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(4);
 
@@ -133,19 +133,19 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 
 void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
-    LumaLink::Render::WipeTravelEffect fineTickEffect{};
-    LumaLink::Render::WipeTravelEffect coarseTickEffect{};
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
-        {LumaLink::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {LumaLink::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
+    lumalink::render::WipeTravelEffect fineTickEffect{};
+    lumalink::render::WipeTravelEffect coarseTickEffect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {lumalink::render::effects_helper::BackgroundModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
     coarseTickEffect.setParameters(parameters, parameterContext);
 
-    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
+    lumalink::RuntimePalette palette = lumalink::test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
     PixelSurface fastSurface(4);
     PixelSurface coarseSurface(4);
 
@@ -169,5 +169,5 @@ static int runUnitySuite()
 
 int run_test_a4_wipe_effect()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

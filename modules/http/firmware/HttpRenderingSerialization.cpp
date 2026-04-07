@@ -8,7 +8,7 @@
 #include "render/RenderingJsonSupport.h"
 #include "util/Json.h"
 
-namespace LumaLink::HttpRenderingSerialization
+namespace lumalink::http_rendering_serialization
 {
 
 namespace
@@ -21,7 +21,7 @@ namespace
 
 [[nodiscard]] std::string_view outputTitle(const JsonObjectConst outputConfig)
 {
-    return LumaLink::outputTitle(outputConfig);
+    return lumalink::outputTitle(outputConfig);
 }
 
 [[nodiscard]] uint32_t outputLength(const JsonObjectConst outputConfig)
@@ -451,4 +451,4 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
     return response;
 }
 
-} // namespace LumaLink::HttpRenderingSerialization
+} // namespace lumalink::http_rendering_serialization

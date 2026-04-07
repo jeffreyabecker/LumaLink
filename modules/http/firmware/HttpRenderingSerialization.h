@@ -9,7 +9,7 @@
 #include <LumaLinkHttp.h>
 #include "render/OutputFactory.h"
 
-namespace LumaLink::HttpRenderingSerialization
+namespace lumalink::http_rendering_serialization
 {
 
 static constexpr uint32_t HttpApiSchemaVersion = 1;
@@ -45,4 +45,4 @@ void writeSegmentDefinition(JsonObject json, const SegmentDefinitionConfig& segm
 void writeSegmentState(JsonObject json, const ConfiguredRenderSegmentState& segment);
 [[nodiscard]] JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory);
 
-} // namespace LumaLink::HttpRenderingSerialization
+} // namespace lumalink::http_rendering_serialization

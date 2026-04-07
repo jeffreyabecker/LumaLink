@@ -4,7 +4,7 @@
 #include <string_view>
 #include <ArduinoJson.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 class IHttpOpenApiAccessor
@@ -39,4 +39,4 @@ class IHttpOpenApiAccessor
     virtual bool registerComponent(const std::string& name, const JsonDocument& doc) = 0;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

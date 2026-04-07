@@ -33,7 +33,7 @@
 #include <task.h>
 #endif
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -412,4 +412,4 @@ void HttpModule::serviceServer(TaskContext& taskContext)
     }
 }
 
-} // namespace LumaLink
+} // namespace lumalink

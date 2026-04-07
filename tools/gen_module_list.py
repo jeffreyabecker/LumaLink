@@ -243,7 +243,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
     rendered.extend(
         [
             "",
-            "namespace LumaLink",
+            "namespace lumalink",
             "{",
             "",
             "[[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)",
@@ -256,7 +256,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
             "    return true;",
             "}",
             "",
-            "} // namespace LumaLink",
+            "} // namespace lumalink",
             "",
         ]
     )

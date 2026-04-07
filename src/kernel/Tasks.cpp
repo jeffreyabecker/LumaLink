@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace LumaLink
+namespace lumalink
 {
 
 Tasks::Tasks(ITaskRuntime* runtime) : runtime_(runtime)
@@ -196,4 +196,4 @@ const KernelTaskRegistration* Tasks::findTask(const std::string_view name) const
     return nullptr;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

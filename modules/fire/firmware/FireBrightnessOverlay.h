@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 class FireBrightnessOverlay : public BaseEffect
@@ -46,7 +46,7 @@ class FireBrightnessOverlay : public BaseEffect
             }
 
             const uint16_t level =
-                EffectsHelper::interpolateUnitU16(settings_.minimumLevel, settings_.maximumLevel, hotspot.level);
+                effects_helper::interpolateUnitU16(settings_.minimumLevel, settings_.maximumLevel, hotspot.level);
             pixels[index] = scaleColor(pixel, level);
         }
     }
@@ -60,22 +60,22 @@ class FireBrightnessOverlay : public BaseEffect
     };
 
     class FireBrightnessOverlayParameterSettingsApplicator
-        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         FireBrightnessOverlayParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            auto applicators = EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                                   .addWaveformFractionValue(EffectsHelper::MinimumLevelParameterId,
+            auto applicators = effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                                   .addWaveformFractionValue(effects_helper::MinimumLevelParameterId,
                                                              [](ParameterSettings& settings, const uint16_t value)
                                                              { settings.minimumLevel = value; })
-                                   .addWaveformFractionValue(EffectsHelper::MaximumLevelParameterId,
+                                   .addWaveformFractionValue(effects_helper::MaximumLevelParameterId,
                                                              [](ParameterSettings& settings, const uint16_t value)
                                                              { settings.maximumLevel = value; })
                                    .build();
@@ -96,9 +96,9 @@ class FireBrightnessOverlay : public BaseEffect
     [[nodiscard]] static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
     {
         return lw::Color{
-            EffectsHelper::scaleUnitU16(color['R'], level), EffectsHelper::scaleUnitU16(color['G'], level),
-            EffectsHelper::scaleUnitU16(color['B'], level), 0U,
-            EffectsHelper::scaleUnitU16(color['W'], level),
+            effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),
+            effects_helper::scaleUnitU16(color['B'], level), 0U,
+            effects_helper::scaleUnitU16(color['W'], level),
         };
     }
 
@@ -106,4 +106,4 @@ class FireBrightnessOverlay : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

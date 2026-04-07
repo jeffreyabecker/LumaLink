@@ -7,15 +7,15 @@
 
 #include "kernel/EffectManager.h"
 
-using LumaLink::EffectManager;
-using LumaLink::Render::BaseEffect;
-using LumaLink::Render::EffectParameterControlType;
-using LumaLink::Render::EffectParameterDescriptor;
-using LumaLink::Render::EffectParameterNumericValue;
-using LumaLink::Render::EffectParameterOption;
-using LumaLink::Render::EffectParameterValue;
-using LumaLink::Render::EffectParameterValueType;
-using LumaLink::Render::EffectRegistration;
+using lumalink::EffectManager;
+using lumalink::render::BaseEffect;
+using lumalink::render::EffectParameterControlType;
+using lumalink::render::EffectParameterDescriptor;
+using lumalink::render::EffectParameterNumericValue;
+using lumalink::render::EffectParameterOption;
+using lumalink::render::EffectParameterValue;
+using lumalink::render::EffectParameterValueType;
+using lumalink::render::EffectRegistration;
 
 namespace
 {
@@ -29,14 +29,14 @@ class TestEffect : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const LumaLink::Render::EffectRenderingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
 
   protected:
-    void renderEffect(lw::PixelView<lw::Color>&, LumaLink::RuntimePaletteInterface&,
-                      const LumaLink::Render::EffectRenderingContext&) override
+    void renderEffect(lw::PixelView<lw::Color>&, lumalink::RuntimePaletteInterface&,
+                      const lumalink::render::EffectRenderingContext&) override
     {
     }
 
@@ -99,7 +99,7 @@ EffectRegistration makeRegistration()
     registration.parameters.push_back(std::move(blendAmount));
     registration.parameters.push_back(std::move(mode));
     registration.parameters.push_back(std::move(accentColor));
-    registration.factory = []() -> LumaLink::Render::BaseEffectPtr { return std::make_unique<TestEffect>(17); };
+    registration.factory = []() -> lumalink::render::BaseEffectPtr { return std::make_unique<TestEffect>(17); };
     return registration;
 }
 
@@ -193,5 +193,5 @@ static int runUnitySuite()
 
 int run_test_a4_effect_manager()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

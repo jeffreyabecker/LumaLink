@@ -21,7 +21,7 @@
 #define LUMALINK_PRESET_VALUE_STORE_ROOT "preset-store"
 #endif
 
-namespace LumaLink
+namespace lumalink
 {
 
 class PresetValueStore
@@ -58,4 +58,4 @@ class PresetValueStore
     uint32_t stateVersion_ = 0;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

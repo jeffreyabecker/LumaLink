@@ -6,7 +6,7 @@
 #include "kernel/RenderingManager.h"
 #include "platform/IRuntimeControlSurface.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct SystemGlobalLightView
@@ -54,4 +54,4 @@ class SystemControlService
     IRuntimeControlSurface* runtimeControl_ = nullptr;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

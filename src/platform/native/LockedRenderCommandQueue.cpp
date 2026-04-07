@@ -4,7 +4,7 @@
 
 #include <mutex>
 
-namespace LumaLink
+namespace lumalink
 {
 
 LockedRenderCommandQueue::LockedRenderCommandQueue(std::size_t capacity) : queue_(capacity)
@@ -35,6 +35,6 @@ void LockedRenderCommandQueue::clear()
     queue_.clear();
 }
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif // LUMALINK_PLATFORM_NATIVE

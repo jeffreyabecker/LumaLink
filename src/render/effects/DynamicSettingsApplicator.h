@@ -8,7 +8,7 @@
 
 #include "render/effects/ApplySettings.h"
 
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 
 template <typename TSettings>
@@ -159,4 +159,4 @@ template <typename TSettings> class DynamicSettingsApplicator
     }
 };
 
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

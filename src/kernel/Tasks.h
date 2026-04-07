@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class KernelTaskCore : int8_t
@@ -126,4 +126,4 @@ class Tasks
     std::vector<KernelTaskRegistration> registrations_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink

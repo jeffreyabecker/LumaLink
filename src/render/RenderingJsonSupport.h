@@ -15,10 +15,10 @@
 #include "util/Json.h"
 #include "util/StaticSchemaString.h"
 
-namespace LumaLink::RenderingJson::Detail
+namespace lumalink::rendering_json::Detail
 {
 
-using ::LumaLink::Detail::StaticSchemaString;
+using ::lumalink::detail::StaticSchemaString;
 
 static constexpr auto SegmentDefinitionConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"cur":{"type":"boolean"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
@@ -564,4 +564,4 @@ inline void writeSegmentRenderStateConfig(JsonObject& json, const SegmentRenderS
     }
 }
 
-} // namespace LumaLink::RenderingJson::Detail
+} // namespace lumalink::rendering_json::Detail

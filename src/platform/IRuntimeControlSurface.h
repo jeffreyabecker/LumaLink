@@ -6,7 +6,7 @@
 
 #include "render/RenderTiming.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct RuntimeControlSnapshot
@@ -16,7 +16,7 @@ struct RuntimeControlSnapshot
     std::string lifecycleState;
     bool ready = false;
     bool degraded = false;
-    uint32_t millisecondsPerTick = Render::RenderTickPeriodMs;
+    uint32_t millisecondsPerTick = render::RenderTickPeriodMs;
     std::vector<std::string> degradedReasons{};
 };
 
@@ -30,4 +30,4 @@ class IRuntimeControlSurface
     virtual bool requestReboot() = 0;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

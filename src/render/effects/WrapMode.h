@@ -5,7 +5,7 @@
 #include "render/BaseEffect.h"
 #include "render/RuntimePaletteTypes.h"
 #include "render/effects/BackgroundMode.h"
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 inline constexpr std::string_view WrapModeClamp = "clamp";
 inline constexpr std::string_view WrapModeCircular = "circular";
@@ -23,4 +23,4 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> Wra
     {WrapModeBlackout, lw::colors::palettes::WrapMode::Blackout},
 };
 
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

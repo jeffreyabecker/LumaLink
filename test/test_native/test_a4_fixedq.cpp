@@ -6,7 +6,7 @@
 
 namespace
 {
-using namespace LumaLink::Render::EffectsHelper;
+using namespace lumalink::render::effects_helper;
 
 void test_fixedq_from_integer_and_parts()
 {
@@ -67,5 +67,5 @@ static int runUnitySuite()
 
 int run_test_a4_fixedq()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

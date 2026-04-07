@@ -9,7 +9,7 @@
 
 #include "render/RenderCommandQueue.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
@@ -105,6 +105,6 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
     QueueHandle_t queueHandle_ = nullptr;
 };
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif // LUMALINK_PLATFORM_ARDUINO

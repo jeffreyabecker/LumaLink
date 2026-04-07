@@ -1,6 +1,6 @@
 #pragma once
 
-namespace LumaLink
+namespace lumalink
 {
 
 class ArduinoBoardIndicator
@@ -10,4 +10,4 @@ class ArduinoBoardIndicator
     void setActive(bool active);
 };
 
-} // namespace LumaLink
+} // namespace lumalink

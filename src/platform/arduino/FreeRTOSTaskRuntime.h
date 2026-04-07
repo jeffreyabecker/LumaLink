@@ -6,7 +6,7 @@
 
 #include "kernel/Tasks.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class FreeRTOSTaskRuntime final : public ITaskRuntime
@@ -21,6 +21,6 @@ class FreeRTOSTaskRuntime final : public ITaskRuntime
     void join() override;
 };
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

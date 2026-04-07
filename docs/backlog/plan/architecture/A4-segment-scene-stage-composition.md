@@ -132,7 +132,7 @@ struct RenderEffectStageRuntime
 {
     std::string requestedEffectId{};
     EffectStageKind stageKind = EffectStageKind::Source;
-    Render::BaseEffectPtr instance{};
+    render::BaseEffectPtr instance{};
 };
 
 struct RenderSegmentState

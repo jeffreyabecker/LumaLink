@@ -12,7 +12,7 @@
 #include "render/PaletteDefinitions.h"
 #include "render/BaseEffect.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class RenderStateChange : uint32_t
@@ -81,7 +81,7 @@ inline constexpr std::array<std::string_view, 3> SegmentRenderModeNames = {
     return false;
 }
 
-using RenderEffectParameterValue = Render::EffectParameterValue;
+using RenderEffectParameterValue = render::EffectParameterValue;
 
 struct RenderEffectParameterDto
 {
@@ -123,4 +123,4 @@ makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
     return stage;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -7,7 +7,7 @@
 #include "kernel/EffectRegistration.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 [[nodiscard]] inline bool paletteSourceLooksLikeStops(const std::string_view source)
@@ -26,9 +26,9 @@ struct PaletteCatalogEntry
 {
     std::string id;
     std::string displayName;
-    std::vector<Render::EffectParameterDescriptor> parameters{};
+    std::vector<render::EffectParameterDescriptor> parameters{};
 
     [[nodiscard]] bool operator==(const PaletteCatalogEntry& other) const = default;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

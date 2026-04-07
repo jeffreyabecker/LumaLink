@@ -21,70 +21,70 @@ namespace PersistenceDetail
 
 template <typename TConfig> struct DocumentTraits;
 
-template <> struct DocumentTraits<LumaLink::OutputsConfig>
+template <> struct DocumentTraits<lumalink::OutputsConfig>
 {
-    using Item = LumaLink::OutputDefinition;
+    using Item = lumalink::OutputDefinition;
 
-    static constexpr const char* DocumentKey = LumaLink::RenderingJson::Detail::OutputsDocumentKey;
-    static constexpr const char* CollectionKey = LumaLink::RenderingJson::Detail::OutputJsonKeys::Outputs;
+    static constexpr const char* DocumentKey = lumalink::rendering_json::Detail::OutputsDocumentKey;
+    static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::OutputJsonKeys::Outputs;
 
-    [[nodiscard]] static std::vector<Item>& items(LumaLink::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static const std::vector<Item>& items(const LumaLink::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return LumaLink::OutputDefinition(json); }
-    static void writeItem(JsonObject& json, const Item& item) { json.set(LumaLink::outputJson(item)); }
+    [[nodiscard]] static std::vector<Item>& items(lumalink::OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static const std::vector<Item>& items(const lumalink::OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return lumalink::OutputDefinition(json); }
+    static void writeItem(JsonObject& json, const Item& item) { json.set(lumalink::outputJson(item)); }
 };
 
-template <> struct DocumentTraits<LumaLink::SegmentConfig>
+template <> struct DocumentTraits<lumalink::SegmentConfig>
 {
-    using Item = LumaLink::SegmentDefinitionConfig;
+    using Item = lumalink::SegmentDefinitionConfig;
 
-    static constexpr const char* DocumentKey = LumaLink::RenderingJson::Detail::SegmentDocumentKey;
-    static constexpr const char* CollectionKey = LumaLink::RenderingJson::Detail::SegmentJsonKeys::Segments;
+    static constexpr const char* DocumentKey = lumalink::rendering_json::Detail::SegmentDocumentKey;
+    static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::SegmentJsonKeys::Segments;
 
-    [[nodiscard]] static std::vector<Item>& items(LumaLink::SegmentConfig& config) { return config.segments; }
-    [[nodiscard]] static const std::vector<Item>& items(const LumaLink::SegmentConfig& config)
+    [[nodiscard]] static std::vector<Item>& items(lumalink::SegmentConfig& config) { return config.segments; }
+    [[nodiscard]] static const std::vector<Item>& items(const lumalink::SegmentConfig& config)
     {
         return config.segments;
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return LumaLink::RenderingJson::Detail::parseSegmentDefinitionConfig(json);
+        return lumalink::rendering_json::Detail::parseSegmentDefinitionConfig(json);
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        LumaLink::RenderingJson::Detail::writeSegmentDefinitionConfig(json, item);
+        lumalink::rendering_json::Detail::writeSegmentDefinitionConfig(json, item);
     }
 };
 
-template <> struct DocumentTraits<LumaLink::RenderStateConfig>
+template <> struct DocumentTraits<lumalink::RenderStateConfig>
 {
-    using Item = LumaLink::SegmentRenderStateConfig;
+    using Item = lumalink::SegmentRenderStateConfig;
 
-    static constexpr const char* DocumentKey = LumaLink::RenderingJson::Detail::RenderStateDocumentKey;
-    static constexpr const char* CollectionKey = LumaLink::RenderingJson::Detail::RenderStateJsonKeys::Segments;
+    static constexpr const char* DocumentKey = lumalink::rendering_json::Detail::RenderStateDocumentKey;
+    static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::RenderStateJsonKeys::Segments;
 
-    [[nodiscard]] static std::vector<Item>& items(LumaLink::RenderStateConfig& config) { return config.segments; }
-    [[nodiscard]] static const std::vector<Item>& items(const LumaLink::RenderStateConfig& config)
+    [[nodiscard]] static std::vector<Item>& items(lumalink::RenderStateConfig& config) { return config.segments; }
+    [[nodiscard]] static const std::vector<Item>& items(const lumalink::RenderStateConfig& config)
     {
         return config.segments;
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return LumaLink::RenderingJson::Detail::parseSegmentRenderStateConfig(json);
+        return lumalink::rendering_json::Detail::parseSegmentRenderStateConfig(json);
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        LumaLink::RenderingJson::Detail::writeSegmentRenderStateConfig(json, item);
+        lumalink::rendering_json::Detail::writeSegmentRenderStateConfig(json, item);
     }
 };
 
 template <typename TConfig>
-[[nodiscard]] inline TConfig readConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+[[nodiscard]] inline TConfig readConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                 const TConfig& defaultValue = TConfig{})
 {
     using Traits = DocumentTraits<TConfig>;
 
-    const LumaLink::ConfigDocument document = configurationManager.readDocument(Traits::DocumentKey);
+    const lumalink::ConfigDocument document = configurationManager.readDocument(Traits::DocumentKey);
     if (!document.exists || document.content.empty())
     {
         return defaultValue;
@@ -117,7 +117,7 @@ template <typename TConfig>
 }
 
 template <typename TConfig>
-[[nodiscard]] inline bool writeConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+[[nodiscard]] inline bool writeConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                               const TConfig& config)
 {
     using Traits = DocumentTraits<TConfig>;
@@ -145,41 +145,41 @@ template <typename TConfig>
 
 } // namespace PersistenceDetail
 
-[[nodiscard]] inline LumaLink::OutputsConfig
-readOutputsConfigDocument(LumaLink::ConfigurationManager& configurationManager,
-                          const LumaLink::OutputsConfig& defaultValue = LumaLink::OutputsConfig{})
+[[nodiscard]] inline lumalink::OutputsConfig
+readOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
+                          const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
 {
     return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
-[[nodiscard]] inline bool writeOutputsConfigDocument(LumaLink::ConfigurationManager& configurationManager,
-                                                     const LumaLink::OutputsConfig& config)
+[[nodiscard]] inline bool writeOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
+                                                     const lumalink::OutputsConfig& config)
 {
     return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
-[[nodiscard]] inline LumaLink::SegmentConfig
-readSegmentConfigDocument(LumaLink::ConfigurationManager& configurationManager,
-                          const LumaLink::SegmentConfig& defaultValue = LumaLink::SegmentConfig{})
+[[nodiscard]] inline lumalink::SegmentConfig
+readSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
+                          const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
 {
     return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
-[[nodiscard]] inline bool writeSegmentConfigDocument(LumaLink::ConfigurationManager& configurationManager,
-                                                     const LumaLink::SegmentConfig& config)
+[[nodiscard]] inline bool writeSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
+                                                     const lumalink::SegmentConfig& config)
 {
     return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
-[[nodiscard]] inline LumaLink::RenderStateConfig
-readRenderStateConfigDocument(LumaLink::ConfigurationManager& configurationManager,
-                              const LumaLink::RenderStateConfig& defaultValue = LumaLink::RenderStateConfig{})
+[[nodiscard]] inline lumalink::RenderStateConfig
+readRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
+                              const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
 {
     return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
-[[nodiscard]] inline bool writeRenderStateConfigDocument(LumaLink::ConfigurationManager& configurationManager,
-                                                         const LumaLink::RenderStateConfig& config)
+[[nodiscard]] inline bool writeRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
+                                                         const lumalink::RenderStateConfig& config)
 {
     return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
@@ -188,31 +188,31 @@ readRenderStateConfigDocument(LumaLink::ConfigurationManager& configurationManag
 
 constexpr std::string_view AllSegmentsWildcard = "*";
 
-[[nodiscard]] LumaLink::ConfiguredRenderSegmentState
+[[nodiscard]] lumalink::ConfiguredRenderSegmentState
 makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 {
-    LumaLink::ConfiguredRenderSegmentState segment;
+    lumalink::ConfiguredRenderSegmentState segment;
     segment.segmentKey = segmentKey;
     return segment;
 }
 
-[[nodiscard]] LumaLink::ConfiguredRenderSegmentState
+[[nodiscard]] lumalink::ConfiguredRenderSegmentState
 makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
 {
-    LumaLink::ConfiguredRenderSegmentState segment = makeDefaultConfiguredRenderSegment(segmentKey);
+    lumalink::ConfiguredRenderSegmentState segment = makeDefaultConfiguredRenderSegment(segmentKey);
     segment.enabled = false;
     return segment;
 }
 
-[[nodiscard]] LumaLink::RenderStateConfig buildRenderStateConfig(
-    const std::span<const LumaLink::ConfiguredRenderSegmentState> segments,
-    const std::function<LumaLink::SegmentRenderStateConfig(const LumaLink::ConfiguredRenderSegmentState&)>&
+[[nodiscard]] lumalink::RenderStateConfig buildRenderStateConfig(
+    const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
+    const std::function<lumalink::SegmentRenderStateConfig(const lumalink::ConfiguredRenderSegmentState&)>&
         convertSegment)
 {
-    LumaLink::RenderStateConfig config;
+    lumalink::RenderStateConfig config;
     config.segments.reserve(segments.size());
 
-    for (const LumaLink::ConfiguredRenderSegmentState& segment : segments)
+    for (const lumalink::ConfiguredRenderSegmentState& segment : segments)
     {
         config.segments.push_back(convertSegment(segment));
     }
@@ -220,20 +220,20 @@ makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
     return config;
 }
 
-[[nodiscard]] bool containsConfiguredSegment(const std::span<const LumaLink::ConfiguredRenderSegmentState> segments,
+[[nodiscard]] bool containsConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
                                              const std::string_view segmentKey)
 {
     return std::any_of(segments.begin(), segments.end(),
-                       [segmentKey](const LumaLink::ConfiguredRenderSegmentState& segment)
+                       [segmentKey](const lumalink::ConfiguredRenderSegmentState& segment)
                        { return segment.segmentKey == segmentKey; });
 }
 
-[[nodiscard]] const LumaLink::ConfiguredRenderSegmentState*
-findConfiguredSegment(const std::span<const LumaLink::ConfiguredRenderSegmentState> segments,
+[[nodiscard]] const lumalink::ConfiguredRenderSegmentState*
+findConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
                       const std::string_view segmentKey)
 {
     const auto iterator = std::find_if(segments.begin(), segments.end(),
-                                       [segmentKey](const LumaLink::ConfiguredRenderSegmentState& segment)
+                                       [segmentKey](const lumalink::ConfiguredRenderSegmentState& segment)
                                        { return segment.segmentKey == segmentKey; });
 
     if (iterator == segments.end())
@@ -244,12 +244,12 @@ findConfiguredSegment(const std::span<const LumaLink::ConfiguredRenderSegmentSta
     return &(*iterator);
 }
 
-[[nodiscard]] const LumaLink::SegmentDefinitionConfig*
-findSegmentDefinition(const std::span<const LumaLink::SegmentDefinitionConfig> segments,
+[[nodiscard]] const lumalink::SegmentDefinitionConfig*
+findSegmentDefinition(const std::span<const lumalink::SegmentDefinitionConfig> segments,
                       const std::string_view segmentKey)
 {
     const auto iterator =
-        std::find_if(segments.begin(), segments.end(), [segmentKey](const LumaLink::SegmentDefinitionConfig& definition)
+        std::find_if(segments.begin(), segments.end(), [segmentKey](const lumalink::SegmentDefinitionConfig& definition)
                      { return definition.key == segmentKey; });
 
     if (iterator == segments.end())
@@ -260,20 +260,20 @@ findSegmentDefinition(const std::span<const LumaLink::SegmentDefinitionConfig> s
     return &(*iterator);
 }
 
-[[nodiscard]] uint32_t outputPhysicalLength(const LumaLink::OutputDefinition& output)
+[[nodiscard]] uint32_t outputPhysicalLength(const lumalink::OutputDefinition& output)
 {
-    return LumaLink::outputJson(output)[LumaLink::RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
+    return lumalink::outputJson(output)[lumalink::rendering_json::Detail::OutputJsonKeys::Length] | 0U;
 }
 
-[[nodiscard]] LumaLink::SegmentDefinitionConfig
-makeOutputBackedSegmentDefinition(const LumaLink::OutputDefinition& output)
+[[nodiscard]] lumalink::SegmentDefinitionConfig
+makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
 {
-    LumaLink::SegmentDefinitionConfig definition;
-    definition.key = std::string(LumaLink::outputKey(output));
-    const std::string_view title = LumaLink::outputTitle(output);
+    lumalink::SegmentDefinitionConfig definition;
+    definition.key = std::string(lumalink::outputKey(output));
+    const std::string_view title = lumalink::outputTitle(output);
     definition.title = title.empty() ? definition.key : std::string(title);
     definition.curated = true;
-    definition.runs.push_back(LumaLink::SegmentRunConfig{
+    definition.runs.push_back(lumalink::SegmentRunConfig{
         .outputKey = definition.key,
         .physicalStart = 0,
         .physicalLength = outputPhysicalLength(output),
@@ -281,9 +281,9 @@ makeOutputBackedSegmentDefinition(const LumaLink::OutputDefinition& output)
     return definition;
 }
 
-[[nodiscard]] LumaLink::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
+[[nodiscard]] lumalink::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
 {
-    return LumaLink::makeConfiguredRenderEffectStage({}, {}, false);
+    return lumalink::makeConfiguredRenderEffectStage({}, {}, false);
 }
 
 [[nodiscard]] bool isHexColorString(const std::string& value)
@@ -301,7 +301,7 @@ makeOutputBackedSegmentDefinition(const LumaLink::OutputDefinition& output)
                        });
 }
 
-void publishRenderCommands(LumaLink::IRenderCommandQueue* renderCommandQueue, LumaLink::RenderCommandBatch&& commandBatch)
+void publishRenderCommands(lumalink::IRenderCommandQueue* renderCommandQueue, lumalink::RenderCommandBatch&& commandBatch)
 {
     if (renderCommandQueue == nullptr || commandBatch.empty())
     {
@@ -311,9 +311,9 @@ void publishRenderCommands(LumaLink::IRenderCommandQueue* renderCommandQueue, Lu
     (void)renderCommandQueue->enqueue(std::move(commandBatch));
 }
 
-void appendEffectStageMutationCommands(const LumaLink::ConfiguredRenderSegmentState& previousSegment,
-                                       const LumaLink::ConfiguredRenderSegmentState& currentSegment,
-                                       LumaLink::RenderCommandBatch& commands)
+void appendEffectStageMutationCommands(const lumalink::ConfiguredRenderSegmentState& previousSegment,
+                                       const lumalink::ConfiguredRenderSegmentState& currentSegment,
+                                       lumalink::RenderCommandBatch& commands)
 {
     const std::size_t sharedPrefixCount = [&previousSegment, &currentSegment]() -> std::size_t
     {
@@ -333,20 +333,20 @@ void appendEffectStageMutationCommands(const LumaLink::ConfiguredRenderSegmentSt
 
     for (std::size_t index = previousSegment.effectStages.size(); index > sharedPrefixCount; --index)
     {
-        commands.push_back(std::make_unique<LumaLink::DeleteSegmentEffectStageRenderCommand>(
+        commands.push_back(std::make_unique<lumalink::DeleteSegmentEffectStageRenderCommand>(
             currentSegment.segmentKey, static_cast<uint32_t>(index - 1U)));
     }
 
     for (std::size_t index = sharedPrefixCount; index < currentSegment.effectStages.size(); ++index)
     {
-        commands.push_back(std::make_unique<LumaLink::SetSegmentEffectStageRenderCommand>(
+        commands.push_back(std::make_unique<lumalink::SetSegmentEffectStageRenderCommand>(
             currentSegment.segmentKey, static_cast<uint32_t>(index), currentSegment.effectStages[index]));
     }
 }
 
 } // namespace
 
-namespace LumaLink
+namespace lumalink
 {
 
 RenderingManager::RenderingManager(ConfigurationManager& configurationManager)
@@ -467,7 +467,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    const std::string outputKey(LumaLink::outputKey(outputConfigJson));
+    const std::string outputKey(lumalink::outputKey(outputConfigJson));
     if (outputKey.empty())
     {
         return false;
@@ -479,7 +479,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     bool replaced = false;
     for (OutputDefinition& existingOutput : nextOutputs.outputs)
     {
-        if (LumaLink::outputKey(existingOutput) == outputKey)
+        if (lumalink::outputKey(existingOutput) == outputKey)
         {
             existingOutput = std::move(outputConfig);
             replaced = true;
@@ -545,7 +545,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         RenderCommandBatch commands;
         const auto outputIterator = std::find_if(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
                                                  [&outputKey](const OutputDefinition& config)
-                                                 { return LumaLink::outputKey(config) == outputKey; });
+                                                 { return lumalink::outputKey(config) == outputKey; });
         if (outputIterator == outputsConfig_.outputs.end())
         {
             return false;
@@ -581,7 +581,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
 
     OutputsConfig nextOutputs = outputsConfig_;
     std::erase_if(nextOutputs.outputs, [outputKey](const OutputDefinition& outputConfig)
-                  { return LumaLink::outputKey(outputConfig) == outputKey; });
+                  { return lumalink::outputKey(outputConfig) == outputKey; });
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
     ConfiguredRenderStateStore nextConfiguredState = configuredState_;
@@ -1568,7 +1568,7 @@ bool RenderingManager::hasOutputDefinition(const std::string_view outputKey) con
 {
     return std::any_of(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
                        [outputKey](const OutputDefinition& outputConfig)
-                       { return LumaLink::outputKey(outputConfig) == outputKey; });
+                       { return lumalink::outputKey(outputConfig) == outputKey; });
 }
 
 bool RenderingManager::segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const
@@ -1615,7 +1615,7 @@ void RenderingManager::publishFullState()
 
     for (const OutputDefinition& outputConfig : outputsConfig_.outputs)
     {
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(LumaLink::outputKey(outputConfig)),
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(lumalink::outputKey(outputConfig)),
                                                                     makeOutputConfigDocument(outputConfig)));
     }
 
@@ -1783,7 +1783,7 @@ bool RenderingManager::normalizeEffectStage(std::string effectId,
         return true;
     }
 
-    const Render::EffectRegistration* registration = effectManager_->find(normalizedStage.requestedEffectId);
+    const render::EffectRegistration* registration = effectManager_->find(normalizedStage.requestedEffectId);
     if (registration == nullptr)
     {
         normalizedStage.parameterValues = std::move(effectParameters);
@@ -1792,13 +1792,13 @@ bool RenderingManager::normalizeEffectStage(std::string effectId,
 
     normalizedStage.parameterValues.reserve(registration->parameters.size());
 
-    for (const Render::EffectParameterDescriptor& descriptor : registration->parameters)
+    for (const render::EffectParameterDescriptor& descriptor : registration->parameters)
     {
         const auto suppliedIterator = std::find_if(effectParameters.begin(), effectParameters.end(),
                                                    [&descriptor](const RenderEffectParameterDto& parameter)
                                                    { return parameter.id == descriptor.id; });
 
-        Render::EffectParameterValue normalizedValue = descriptor.initialValue;
+        render::EffectParameterValue normalizedValue = descriptor.initialValue;
         if (suppliedIterator != effectParameters.end())
         {
             if (!canonicalizeParameterValue(descriptor, suppliedIterator->value, normalizedValue))
@@ -1813,7 +1813,7 @@ bool RenderingManager::normalizeEffectStage(std::string effectId,
     for (const RenderEffectParameterDto& parameter : effectParameters)
     {
         const auto descriptorIterator = std::find_if(registration->parameters.begin(), registration->parameters.end(),
-                                                     [&parameter](const Render::EffectParameterDescriptor& descriptor)
+                                                     [&parameter](const render::EffectParameterDescriptor& descriptor)
                                                      { return descriptor.id == parameter.id; });
         if (descriptorIterator == registration->parameters.end())
         {
@@ -1855,13 +1855,13 @@ bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectS
     return true;
 }
 
-bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterDescriptor& descriptor,
-                                                  const Render::EffectParameterValue& value,
-                                                  Render::EffectParameterValue& normalizedValue) const
+bool RenderingManager::canonicalizeParameterValue(const render::EffectParameterDescriptor& descriptor,
+                                                  const render::EffectParameterValue& value,
+                                                  render::EffectParameterValue& normalizedValue) const
 {
     switch (descriptor.valueType)
     {
-        case Render::EffectParameterValueType::Integer:
+        case render::EffectParameterValueType::Integer:
         {
             if (!std::holds_alternative<int32_t>(value))
             {
@@ -1884,7 +1884,7 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
             return true;
         }
 
-        case Render::EffectParameterValueType::Float:
+        case render::EffectParameterValueType::Float:
         {
             if (!std::holds_alternative<float>(value))
             {
@@ -1907,7 +1907,7 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
             return true;
         }
 
-        case Render::EffectParameterValueType::Boolean:
+        case render::EffectParameterValueType::Boolean:
             if (!std::holds_alternative<bool>(value))
             {
                 return false;
@@ -1916,7 +1916,7 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
             normalizedValue = std::get<bool>(value);
             return true;
 
-        case Render::EffectParameterValueType::Enum:
+        case render::EffectParameterValueType::Enum:
         {
             if (!std::holds_alternative<std::string>(value))
             {
@@ -1925,7 +1925,7 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
 
             const std::string& concreteValue = std::get<std::string>(value);
             const auto optionIterator = std::find_if(descriptor.options.begin(), descriptor.options.end(),
-                                                     [&concreteValue](const Render::EffectParameterOption& option)
+                                                     [&concreteValue](const render::EffectParameterOption& option)
                                                      { return option.id == concreteValue; });
             if (optionIterator == descriptor.options.end())
             {
@@ -1936,7 +1936,7 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
             return true;
         }
 
-        case Render::EffectParameterValueType::Color:
+        case render::EffectParameterValueType::Color:
         {
             if (!std::holds_alternative<std::string>(value))
             {
@@ -2050,4 +2050,4 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
     return entry;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

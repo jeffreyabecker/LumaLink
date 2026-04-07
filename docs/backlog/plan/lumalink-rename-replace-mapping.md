@@ -49,12 +49,12 @@ This section locks the directory-to-namespace policy for the rename. Use these a
 | Ownership Or Directory | Target Namespace Shape | Notes |
 |---|---|---|
 | repo-wide shared runtime under `src/` | `LumaLink` | Default root namespace for project-owned runtime code. |
-| project-owned platform seams under `src/platform/` | `LumaLink` plus domain-local types, or `LumaLink::Platform` only when a project-owned namespace is genuinely needed | Do not mirror `lumalink::platform` names just to wrap them. |
-| Arduino-specific adapters under `src/platform/arduino/` | `LumaLink::Arduino` | For project-owned Arduino adapter types and bootstrap code. |
-| Native-specific adapters under `src/platform/native/` | `LumaLink::Native` | For host-native adapters and bootstrap code. |
-| render-owned code and render-specific helpers | `LumaLink::Render` | Preferred replacement for current render-oriented nested namespaces. |
-| test support and native test helpers under `test/support/` | `LumaLink::Test` | Single test/support namespace family. |
-| module-owned firmware under `modules/<module>/firmware/` | `LumaLink::<ModuleDomain>` | Example: `LumaLink::Fire`, `LumaLink::Network`. Keep module metadata aligned with this. |
+| project-owned platform seams under `src/platform/` | `LumaLink` plus domain-local types, or `lumalink::platform` only when a project-owned namespace is genuinely needed | Do not mirror `lumalink::platform` names just to wrap them. |
+| Arduino-specific adapters under `src/platform/arduino/` | `lumalink::arduino` | For project-owned Arduino adapter types and bootstrap code. |
+| Native-specific adapters under `src/platform/native/` | `lumalink::native` | For host-native adapters and bootstrap code. |
+| render-owned code and render-specific helpers | `lumalink::render` | Preferred replacement for current render-oriented nested namespaces. |
+| test support and native test helpers under `test/support/` | `lumalink::test` | Single test/support namespace family. |
+| module-owned firmware under `modules/<module>/firmware/` | `lumalink::<ModuleDomain>` | Example: `lumalink::fire`, `lumalink::network`. Keep module metadata aligned with this. |
 | helper-local implementation details | `<OwningNamespace>::Detail` | Allowed only as an implementation detail under an owning namespace, not as an orphan top-level taxonomy. |
 
 ## Public Surface Replacement Policy
@@ -163,7 +163,7 @@ Use this section as the concrete file rename or replace worksheet. The `To` colu
 | `src/platform/IByteStream.h` | removed; use canonical `lumalink::platform::buffers::*` symbols directly if future byte-stream call sites appear | done | Removed because the wrapper had no repo-owned consumers outside the header itself. |
 | `src/platform/IFileSystem.h` | removed; use canonical `lumalink::platform::filesystem::*` symbols directly | done | Removed after core, module, and test call sites were cut over to direct filesystem types. |
 | `test/support/include/HostFsFixture.h` | same file, but replace in-memory filesystem type with `lumalink::platform::memory::MemoryFileSystem` via `LumaLinkPlatform.h` | todo | First required filesystem-test cutover site. |
-| `tools/gen_module_list.py` generated `namespace PicoLED` text | generated `namespace LumaLink` text in `src/module/ModuleRegistry.h` | todo | Generator output change, not just hand edit of generated file. |
+| `tools/gen_module_list.py` generated `namespace PicoLED` text | generated `namespace lumalink` text in `src/module/ModuleRegistry.h` | todo | Generator output change, not just hand edit of generated file. |
 | `modules/*/module.json` namespace fields | canonical `LumaLink` namespace family in each module manifest | todo | Update every module manifest together with schema/template updates. |
 | `docs/schemas/module.template.json` namespace default | canonical `LumaLink` namespace default | todo | Prevents newly generated modules from reintroducing old names. |
 | `web/package.json` package name `picoled-ui` | canonical package name, likely `lumalink-ui` | todo | Keep `package-lock.json` in sync. |
@@ -194,7 +194,7 @@ Use this section as the execution sheet for the Phase 3 header and include-surfa
 |---|---|---|---|---|
 | `#include "PicoLedBuild.h"` | `#include "LumaLinkBuild.h"` | `src/App.h`, `src/App.cpp`, `src/main_arduino.cpp`, `src/main_native.cpp`, `modules/http/firmware/HttpModule.cpp` | todo | Run as one wave after the new header exists. |
 | `#include "PicoLedConfig.h"` | `#include "LumaLinkConfig.h"` | `src/observability/BootLog.cpp`, `src/config/DeviceConfig.h` | todo | Keep synchronized with any identity macro renames in the config header. |
-| generated `namespace PicoLED` text in `src/module/ModuleRegistry.h` | generated `namespace LumaLink` text | `tools/gen_module_list.py`, `src/module/ModuleRegistry.h` | todo | Generator-owned output, not a hand-maintained surface. |
+| generated `namespace PicoLED` text in `src/module/ModuleRegistry.h` | generated `namespace lumalink` text | `tools/gen_module_list.py`, `src/module/ModuleRegistry.h` | todo | Generator-owned output, not a hand-maintained surface. |
 
 ## Phase 3 Symbol Rename Mapping
 
@@ -205,14 +205,14 @@ Use this section as the concrete symbol-level rename inventory for the project-o
 | Current Symbol | Target Symbol | Representative Files | Status | Notes |
 |---|---|---|---|---|
 | `PicoLED` | `LumaLink` | `src/App.h`, `src/App.cpp`, `src/kernel/ConfigurationManager.h`, `modules/network/firmware/NetworkModule.h`, `modules/http/firmware/HttpModule.h`, `test/support/include/RenderPipelineTestAccess.h` | todo | Root namespace rename should be executed as a single batch across `src/`, `modules/`, and `test/` once build-header rename is ready. |
-| `PicoLED::Detail` | `LumaLink::Detail` or owning-domain detail namespace | `src/util/StaticSchemaString.h` | todo | Prefer collapsing helper-local namespaces under the owning domain where that makes the file clearer. |
-| `PicoLED::Render` | `LumaLink::Render` | `src/render/BaseEffect.h`, `src/render/FillEffect.h`, `modules/effects_core/firmware/ColorLoopEffect.h`, `modules/effects_core/firmware/SparkleOverlay.h` | todo | High-fan-out render namespace; coordinate with any remaining `lw::*` alias cleanup in the same batch. |
-| `PicoLED::Test` | `LumaLink::Test` | `test/support/include/HostFsFixture.h`, `test/support/include/OutputTestBuilders.h`, `test/support/include/TestPaletteFactories.h`, `test/support/include/TimeTestSupport.h` | todo | First-wave test-support rename surface. |
-| `PicoLED::OutputsRegistration` | `LumaLink::OutputsRegistration` | `modules/outputs/firmware/registration/OutputDescriptorVector.h`, `modules/outputs/firmware/registration/OutputsRegistration.h` | todo | Narrow module-owned helper namespace; rename together with module generator and registry references if needed. |
-| `PicoLED::HttpCommonSerialization` | `LumaLink::HttpCommonSerialization` | `modules/http/firmware/HttpCommonSerialization.h`, `modules/http/firmware/HttpCommonSerialization.cpp` | todo | Representative of helper namespaces under module-owned firmware. |
-| `PicoLED::HttpRenderingSerialization` | `LumaLink::HttpRenderingSerialization` | `modules/http/firmware/HttpRenderingSerialization.h`, `modules/http/firmware/HttpRenderingSerialization.cpp` | todo | Rename alongside related HTTP helper namespaces. |
-| `PicoLED::HttpOpenApiSupport` | `LumaLink::HttpOpenApiSupport` | `modules/http/firmware/HttpOpenApiSupport.h` | todo | Narrow helper namespace; keep grouped with the HTTP module rename batch. |
-| `PicoLED::Fire` | `LumaLink::Fire` | `modules/fire/module.json`, fire firmware headers and tests referencing `PicoLED::Fire::*` | todo | Must stay aligned with module metadata namespace updates. |
+| `PicoLED::Detail` | `lumalink::detail` or owning-domain detail namespace | `src/util/StaticSchemaString.h` | todo | Prefer collapsing helper-local namespaces under the owning domain where that makes the file clearer. |
+| `PicoLED::Render` | `lumalink::render` | `src/render/BaseEffect.h`, `src/render/FillEffect.h`, `modules/effects_core/firmware/ColorLoopEffect.h`, `modules/effects_core/firmware/SparkleOverlay.h` | todo | High-fan-out render namespace; coordinate with any remaining `lw::*` alias cleanup in the same batch. |
+| `PicoLED::Test` | `lumalink::test` | `test/support/include/HostFsFixture.h`, `test/support/include/OutputTestBuilders.h`, `test/support/include/TestPaletteFactories.h`, `test/support/include/TimeTestSupport.h` | todo | First-wave test-support rename surface. |
+| `PicoLED::OutputsRegistration` | `lumalink::outputs_registration` | `modules/outputs/firmware/registration/OutputDescriptorVector.h`, `modules/outputs/firmware/registration/OutputsRegistration.h` | todo | Narrow module-owned helper namespace; rename together with module generator and registry references if needed. |
+| `PicoLED::HttpCommonSerialization` | `lumalink::http_common_serialization` | `modules/http/firmware/HttpCommonSerialization.h`, `modules/http/firmware/HttpCommonSerialization.cpp` | todo | Representative of helper namespaces under module-owned firmware. |
+| `PicoLED::HttpRenderingSerialization` | `lumalink::http_rendering_serialization` | `modules/http/firmware/HttpRenderingSerialization.h`, `modules/http/firmware/HttpRenderingSerialization.cpp` | todo | Rename alongside related HTTP helper namespaces. |
+| `PicoLED::HttpOpenApiSupport` | `lumalink::http_openapi_support` | `modules/http/firmware/HttpOpenApiSupport.h` | todo | Narrow helper namespace; keep grouped with the HTTP module rename batch. |
+| `PicoLED::Fire` | `lumalink::fire` | `modules/fire/module.json`, fire firmware headers and tests referencing `PicoLED::Fire::*` | todo | Must stay aligned with module metadata namespace updates. |
 
 ### LumaWave Alias Cleanup Targets
 
@@ -252,11 +252,11 @@ Use these mappings when renaming code symbols, module metadata, and generated so
 | From | To | Status | Notes |
 |---|---|---|---|
 | `PicoLED` | `LumaLink` | todo | Root namespace for all project-owned C++ code. |
-| `PicoLED::Detail` | `LumaLink::Detail` or owning-domain replacement after policy lock | todo | Prefer folder-owned namespaces where possible. |
-| `PicoLED::Render` | `LumaLink::Render` or final render-domain namespace | todo | Keep consistent across source and tests. |
-| `PicoLED::Test` | `LumaLink::Test` | todo | Apply to support headers and test helpers. |
-| `PicoLED::Fire` | `LumaLink::Fire` | todo | Also update module manifest namespace metadata. |
-| `PicoLED::RenderingJson::Detail` | `LumaLink::RenderingJson::Detail` or simplified owning namespace after policy lock | todo | Example of a currently ad hoc nested helper namespace. |
+| `PicoLED::Detail` | `lumalink::detail` or owning-domain replacement after policy lock | todo | Prefer folder-owned namespaces where possible. |
+| `PicoLED::Render` | `lumalink::render` or final render-domain namespace | todo | Keep consistent across source and tests. |
+| `PicoLED::Test` | `lumalink::test` | todo | Apply to support headers and test helpers. |
+| `PicoLED::Fire` | `lumalink::fire` | todo | Also update module manifest namespace metadata. |
+| `PicoLED::RenderingJson::Detail` | `lumalink::rendering_json::Detail` or simplified owning namespace after policy lock | todo | Example of a currently ad hoc nested helper namespace. |
 
 ### Dependency Namespace Family
 
@@ -311,7 +311,7 @@ These files have the highest concentration of alias usage and should be treated 
 
 | From | To | Status | Notes |
 |---|---|---|---|
-| `lw::Color` | direct `lw::Rgbcw16Color` usage | todo | Remove the project-owned alias instead of renaming it to `LumaLink::Color`. |
+| `lw::Color` | direct `lw::Rgbcw16Color` usage | todo | Remove the project-owned alias instead of renaming it to `lumalink::Color`. |
 | project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | todo | Keep domain-owned wrappers only where they add behavior rather than just rename the LumaWave type. |
 | project-owned aliases over LumaWave palette or sampling helper types | direct `lw::colors::*` usage | todo | Applies where local aliases merely restate the dependency type. |
 
@@ -343,10 +343,10 @@ This section maps high-value files to the namespace or symbol replacement they r
 | `src/platform/HttpServerAdvancedCompat.h` | `HttpServerAdvanced`, `httpadv::v1::*` aliases | remove file; use canonical dependency namespaces directly | todo |
 | `src/kernel/ConfigurationManager.cpp` | `HttpServerAdvanced::span`, old compat include | direct canonical dependency includes and types | todo |
 | `src/kernel/SceneManager.cpp` | old compat include | direct canonical dependency includes and types | todo |
-| `test/support/include/HostFsFixture.h` | `PicoLED::Test`, old memory filesystem type | `LumaLink::Test`, canonical memory filesystem type | todo |
+| `test/support/include/HostFsFixture.h` | `PicoLED::Test`, old memory filesystem type | `lumalink::test`, canonical memory filesystem type | todo |
 | `test/test_native/test_a5_scene_manager.cpp` | old compat include, `PicoLED::*`, `HttpServerAdvanced::span` | canonical project namespace and dependency types | todo |
 | `tools/gen_module_list.py` | emits `namespace PicoLED` | emits canonical namespace | todo |
-| `modules/fire/module.json` | `"namespace": "PicoLED::Fire"` | `"namespace": "LumaLink::Fire"` or final canonical module namespace | todo |
+| `modules/fire/module.json` | `"namespace": "PicoLED::Fire"` | `"namespace": "lumalink::fire"` or final canonical module namespace | todo |
 | `web/vite.config.ts` | `LUMALINK_WEB_OUT_DIR`, `picoled.local` | canonical env var and host target | todo |
 | `modules/web_frontend/web/index.html` | `PicoLED` title and `picoled:*` metadata | canonical title and metadata prefix | todo |
 
@@ -380,8 +380,8 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 | Area | Current Surface | Target Replacement | Status | Representative Files |
 |---|---|---|---|---|
-| Root namespace | `namespace PicoLED` | canonical `namespace LumaLink` | todo | `src/App.h`, `src/App.cpp`, most files under `src/`, `modules/`, and `test/` |
-| Nested namespaces | `PicoLED::Detail`, `PicoLED::Render`, `PicoLED::Test`, other child namespaces | folder-aligned canonical `LumaLink::*` family | todo | `src/util/StaticSchemaString.h`, render files, test helpers |
+| Root namespace | `namespace PicoLED` | canonical `namespace lumalink` | todo | `src/App.h`, `src/App.cpp`, most files under `src/`, `modules/`, and `test/` |
+| Nested namespaces | `PicoLED::Detail`, `PicoLED::Render`, `PicoLED::Test`, other child namespaces | folder-aligned canonical `lumalink::*` family | todo | `src/util/StaticSchemaString.h`, render files, test helpers |
 | Generated module registry namespace | `namespace PicoLED` in generated registry | canonical generated namespace | todo | `src/module/ModuleRegistry.h`, generated by `tools/gen_module_list.py` |
 | PowerShell helper namespace | `PicoLed.NativeBuildLocks` | canonical `LumaLink` PowerShell namespace | todo | `tools/ResolveNativeBuildLocks.ps1` |
 

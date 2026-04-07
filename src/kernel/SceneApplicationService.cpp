@@ -6,7 +6,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -238,8 +238,8 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
     return true;
 }
 
-[[nodiscard]] Render::EffectParameterValue
-clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const SceneStageParameterValue& rawValue,
+[[nodiscard]] render::EffectParameterValue
+clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const SceneStageParameterValue& rawValue,
                    const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                    const std::unordered_map<std::string, double>& constants,
                    const SceneExpressionEvaluator& expressionEvaluator, bool& ok)
@@ -336,10 +336,10 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
 
     switch (descriptor->valueType)
     {
-        case Render::EffectParameterValueType::Boolean:
+        case render::EffectParameterValueType::Boolean:
             return roundedValue != 0.0;
 
-        case Render::EffectParameterValueType::Float:
+        case render::EffectParameterValueType::Float:
         {
             double clamped = roundedValue;
             const double minimum = std::holds_alternative<float>(descriptor->minValue)
@@ -352,9 +352,9 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
             return static_cast<float>(clamped);
         }
 
-        case Render::EffectParameterValueType::Integer:
-        case Render::EffectParameterValueType::Enum:
-        case Render::EffectParameterValueType::Color:
+        case render::EffectParameterValueType::Integer:
+        case render::EffectParameterValueType::Enum:
+        case render::EffectParameterValueType::Color:
         default:
         {
             const int32_t minimum = std::holds_alternative<float>(descriptor->minValue)
@@ -386,15 +386,15 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
         std::vector<RenderEffectParameterDto> parameterValues;
         parameterValues.reserve(stage.parameters.size());
 
-        const Render::EffectRegistration* registration = effectManager.find(stage.effectId);
+        const render::EffectRegistration* registration = effectManager.find(stage.effectId);
         for (const SceneStageParameter& parameter : stage.parameters)
         {
-            const Render::EffectParameterDescriptor* descriptor = nullptr;
+            const render::EffectParameterDescriptor* descriptor = nullptr;
             if (registration != nullptr)
             {
                 const auto descriptorIterator =
                     std::find_if(registration->parameters.begin(), registration->parameters.end(),
-                                 [&parameter](const Render::EffectParameterDescriptor& candidate)
+                                 [&parameter](const render::EffectParameterDescriptor& candidate)
                                  { return candidate.id == parameter.parameterId; });
                 if (descriptorIterator != registration->parameters.end())
                 {
@@ -403,7 +403,7 @@ clampResolvedValue(const Render::EffectParameterDescriptor* descriptor, const Sc
             }
 
             bool ok = false;
-            Render::EffectParameterValue resolvedValue =
+            render::EffectParameterValue resolvedValue =
                 clampResolvedValue(descriptor, parameter.value, resolvedParameters, constants, expressionEvaluator,
                                   ok);
             if (!ok)
@@ -556,4 +556,4 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     return mutationResult(SceneApplyMutationOutcome::Applied, renderingManager_.stateVersion(), previousStateVersion);
 }
 
-} // namespace LumaLink
+} // namespace lumalink

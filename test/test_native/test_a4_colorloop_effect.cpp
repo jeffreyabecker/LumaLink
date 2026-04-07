@@ -34,80 +34,80 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
+lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return LumaLink::Render::EffectParameterValue{value};
+    return lumalink::render::EffectParameterValue{value};
 }
 
-LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
+lumalink::render::EffectParameterValue makeFloatValue(const float value)
 {
-    return LumaLink::Render::EffectParameterValue{value};
+    return lumalink::render::EffectParameterValue{value};
 }
 
-LumaLink::Render::EffectParameterValue makeBoolValue(const bool value)
+lumalink::render::EffectParameterValue makeBoolValue(const bool value)
 {
-    return LumaLink::Render::EffectParameterValue{value};
+    return lumalink::render::EffectParameterValue{value};
 }
 
 } // namespace
 
 void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
-    LumaLink::Render::ColorLoopEffect effect{};
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
-        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(0)},
-        {LumaLink::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
+    lumalink::render::ColorLoopEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
+        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
         (std::string("0,000000|127,00FF00|") +
-         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(3);
 
-    (void)effect.render(surface.view(), palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, lumalink::render::EffectRenderingContext{.renderSequence = 0});
 
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     const lw::Color expected = lw::colors::palettes::samplePaletteAt<lw::Color>(
         palette.stops(),
-        LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-            LumaLink::Render::EffectRenderingContext{.renderSequence = 0},
-            LumaLink::Render::EffectsHelper::rendering_rate_t::zero(), 0.5f),
+        lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+            lumalink::render::EffectRenderingContext{.renderSequence = 0},
+            lumalink::render::effects_helper::rendering_rate_t::zero(), 0.5f),
         options);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 
 void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain()
 {
-    LumaLink::Render::ColorLoopEffect effect{};
-    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
-        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(0)},
-        {LumaLink::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
-        {LumaLink::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
+    lumalink::render::ColorLoopEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
+        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
+        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
     };
-    LumaLink::Render::EffectRenderingContext parameterContext{};
+    lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
         (std::string("0,000000|127,00FF00|") +
-         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, lumalink::render::EffectRenderingContext{.renderSequence = 0});
 
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     options.scaledSampleCount = surface.pixels().size();
 
-    const size_t phaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        LumaLink::Render::EffectRenderingContext{.renderSequence = 0},
-        LumaLink::Render::EffectsHelper::rendering_rate_t::zero(), 1.0f);
+    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        lumalink::render::EffectRenderingContext{.renderSequence = 0},
+        lumalink::render::effects_helper::rendering_rate_t::zero(), 1.0f);
 
     const lw::Color expected = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
 
@@ -127,5 +127,5 @@ static int runUnitySuite()
 
 int run_test_a4_colorloop_effect()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

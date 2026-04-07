@@ -8,7 +8,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 // Full-field palette scroll effect.
@@ -28,7 +28,7 @@ class ColorLoopEffect : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.scrollRate);
+        return effects_helper::computeRateBasedScheduleHint(settings_.scrollRate);
     }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
@@ -57,38 +57,38 @@ class ColorLoopEffect : public BaseEffect
     {
         // Internal fixed-point rate for one full rotation through palette space.
         // Zero freezes the loop at the current offset.
-        EffectsHelper::rendering_rate_t scrollRate =
-            EffectsHelper::rateFromCycleDurationSeconds(DefaultScrollDurationSeconds);
+        effects_helper::rendering_rate_t scrollRate =
+            effects_helper::rateFromCycleDurationSeconds(DefaultScrollDurationSeconds);
 
         // Starting point within the palette expressed as a closed unit
         // interval in 0..65535 across the full palette span.
         uint16_t phaseOffsetFraction = 0U;
         bool scalePalette = false;
-        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
     class ColorLoopEffectParameterSettingsApplicator
-        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         ColorLoopEffectParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(EffectsHelper::ScrollRateParameterId,
-                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(effects_helper::ScrollRateParameterId,
+                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.scrollRate = value; })
-                .addUnitIntervalValue(EffectsHelper::PhaseOffsetFractionParameterId,
+                .addUnitIntervalValue(effects_helper::PhaseOffsetFractionParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.phaseOffsetFraction = value; })
-                .addBoolValue(EffectsHelper::ScalePaletteParameterId,
+                .addBoolValue(effects_helper::ScalePaletteParameterId,
                               [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
@@ -98,10 +98,10 @@ class ColorLoopEffect : public BaseEffect
     [[nodiscard]] lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
                                              const EffectRenderingContext& timingContext, const size_t pixelCount) const
     {
-        auto options = EffectsHelper::makeDefaultSampleOptions();
+        auto options = effects_helper::makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
 
-        const size_t phaseIndex = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate,
+        const size_t phaseIndex = effects_helper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate,
                                                                               settings_.phaseOffsetFraction);
         return lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
     }
@@ -110,4 +110,4 @@ class ColorLoopEffect : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

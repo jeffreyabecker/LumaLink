@@ -13,7 +13,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "render/effects/Waveform.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -34,11 +34,11 @@ static constexpr std::string_view HomepageSceneCurationDocument = "scenes/curati
 const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
 {
     static const std::array<SceneLookupChoice, 5> choices = {
-        SceneLookupChoice{"Sine", std::string(Render::EffectsHelper::WaveformSine)},
-        SceneLookupChoice{"Triangle", std::string(Render::EffectsHelper::WaveformTriangle)},
-        SceneLookupChoice{"Saw", std::string(Render::EffectsHelper::WaveformSaw)},
-        SceneLookupChoice{"Pulse", std::string(Render::EffectsHelper::WaveformPulse)},
-        SceneLookupChoice{"Eased Breathe", std::string(Render::EffectsHelper::WaveformEasedBreathe)},
+        SceneLookupChoice{"Sine", std::string(render::effects_helper::WaveformSine)},
+        SceneLookupChoice{"Triangle", std::string(render::effects_helper::WaveformTriangle)},
+        SceneLookupChoice{"Saw", std::string(render::effects_helper::WaveformSaw)},
+        SceneLookupChoice{"Pulse", std::string(render::effects_helper::WaveformPulse)},
+        SceneLookupChoice{"Eased Breathe", std::string(render::effects_helper::WaveformEasedBreathe)},
     };
 
     return choices;
@@ -1077,4 +1077,4 @@ bool SceneManager::sceneIdExists(const std::string_view sceneId) const
     return false;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

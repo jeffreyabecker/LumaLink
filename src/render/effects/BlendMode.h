@@ -5,7 +5,7 @@
 #include "render/BaseEffect.h"
 #include "render/RuntimePaletteTypes.h"
 #include "render/effects/BackgroundMode.h"
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 inline constexpr std::string_view BlendModeLinear = "linear";
 inline constexpr std::string_view BlendModeNearest = "nearest";
@@ -29,4 +29,4 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::BlendMode> Bl
     {BlendModeDitheredLinear, lw::colors::palettes::BlendMode::DitheredLinear},
 };
 
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

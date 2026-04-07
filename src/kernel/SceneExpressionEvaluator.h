@@ -6,7 +6,7 @@
 
 #include "kernel/SceneExpressionParser.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class SceneExpressionEvaluator
@@ -24,4 +24,4 @@ class SceneExpressionEvaluator
     SceneExpressionParser parser_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink

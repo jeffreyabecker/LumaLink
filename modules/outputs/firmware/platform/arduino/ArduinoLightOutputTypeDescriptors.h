@@ -9,7 +9,7 @@
 
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace ArduinoOutputTypeDescriptors
@@ -97,4 +97,4 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 
 } // namespace ArduinoOutputTypeDescriptors
 
-} // namespace LumaLink
+} // namespace lumalink

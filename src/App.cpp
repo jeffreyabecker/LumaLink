@@ -6,7 +6,7 @@
 #include "module/ModuleRegistry.h"
 #include "render/RenderTiming.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -159,7 +159,7 @@ bool App::ensureRenderTaskRegistered()
         std::string(RenderTaskName), std::string(RenderTaskOwner),
         [this](TaskContext& taskContext)
         {
-            const TaskContext::TickCount tickPeriod = taskContext.millisecondsToTicks(Render::RenderTickPeriodMs);
+            const TaskContext::TickCount tickPeriod = taskContext.millisecondsToTicks(render::RenderTickPeriodMs);
             TaskContext::TickCount lastWakeTime = taskContext.currentTickCount();
 
             while (!taskContext.stopRequested())
@@ -271,4 +271,4 @@ void App::shutdownModules()
     started_ = false;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

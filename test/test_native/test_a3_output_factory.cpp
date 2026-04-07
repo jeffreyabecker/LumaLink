@@ -10,12 +10,12 @@
 #include "render/OutputFactory.h"
 #include "test/support/include/OutputTestBuilders.h"
 
-using LumaLink::MessageDispatchError;
-using LumaLink::OutputFactory;
-using LumaLink::OutputErrorCode::BuilderNotFound;
-using LumaLink::OutputErrorCode::DescriptorInvalid;
-using LumaLink::Test::LightOutputOptions;
-using LumaLink::Test::StripOutputOptions;
+using lumalink::MessageDispatchError;
+using lumalink::OutputFactory;
+using lumalink::OutputErrorCode::BuilderNotFound;
+using lumalink::OutputErrorCode::DescriptorInvalid;
+using lumalink::test::LightOutputOptions;
+using lumalink::test::StripOutputOptions;
 
 static void localSetUp()
 {
@@ -44,13 +44,13 @@ static bool issueContains(const std::optional<MessageDispatchError>& issue, std:
 void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 {
     OutputFactory outputFactory;
-    LumaLink::ServiceRegistry services;
-    services.set(LumaLink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    lumalink::ServiceRegistry services;
+    services.set(lumalink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
 
-    LumaLink::OutputsModule outputsModule;
+    lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
-    const auto issue = outputFactory.validateConfig(LumaLink::Test::makeStripOutputDefinition(StripOutputOptions{
+    const auto issue = outputFactory.validateConfig(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
                                                                                                  .key = "",
                                                                                                  .type = "debug-only",
                                                                                                  .length = 4,
@@ -64,7 +64,7 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 {
     OutputFactory outputFactory;
     const auto issue =
-        outputFactory.validateConfig(LumaLink::Test::makeStripOutputDefinition(StripOutputOptions{
+        outputFactory.validateConfig(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
                                                                                   .key = "ucs",
                                                                                   .type = "Ucs8903",
                                                                                   .length = 16,
@@ -79,7 +79,7 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 
 void test_output_factory_builds_debug_only_output_after_module_registration()
 {
-    LumaLink::OutputDefinition stripDocument = LumaLink::Test::makeStripOutputDefinition(StripOutputOptions{
+    lumalink::OutputDefinition stripDocument = lumalink::test::makeStripOutputDefinition(StripOutputOptions{
         .key = "main",
         .type = "debug-only",
         .length = 8,
@@ -88,17 +88,17 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
         .protocolColorModel = "rgb",
         .frequencyKHz = 800,
     });
-    LumaLink::OutputDefinition lightDocument = LumaLink::Test::makeLightOutputDefinition(LightOutputOptions{
+    lumalink::OutputDefinition lightDocument = lumalink::test::makeLightOutputDefinition(LightOutputOptions{
         .key = "lamp",
         .driver = "pwm",
         .channelPins = {{'W', 4}, {'C', 5}},
     });
 
     OutputFactory outputFactory;
-    LumaLink::ServiceRegistry services;
-    services.set(LumaLink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    lumalink::ServiceRegistry services;
+    services.set(lumalink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
 
-    LumaLink::OutputsModule outputsModule;
+    lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
     std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus =
@@ -113,15 +113,15 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
 
 void test_output_factory_accepts_debug_only_with_protocol_specific_fields_present()
 {
-    LumaLink::ServiceRegistry services;
+    lumalink::ServiceRegistry services;
     OutputFactory outputFactory;
-    services.set(LumaLink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    services.set(lumalink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
 
-    LumaLink::OutputsModule outputsModule;
+    lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
     const auto issue =
-        outputFactory.validateConfig(LumaLink::Test::makeStripOutputDefinition(StripOutputOptions{
+        outputFactory.validateConfig(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
                                                                                   .key = "main",
                                                                                   .type = "debug-only",
                                                                                   .length = 8,
@@ -148,5 +148,5 @@ static int runUnitySuite()
 
 int run_test_a3_output_factory()
 {
-    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

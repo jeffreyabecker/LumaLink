@@ -4,7 +4,7 @@
 #include <string>
 #include <utility>
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct MessageDispatchError
@@ -32,4 +32,4 @@ struct MessageDispatchError
     }
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -5,7 +5,7 @@
 
 #include "module/OutputTypeDescriptor.h"
 
-namespace LumaLink::OutputsRegistration
+namespace lumalink::outputs_registration
 {
 
 inline void appendDescriptors(std::vector<std::unique_ptr<OutputTypeDescriptor>>& target,
@@ -14,4 +14,4 @@ inline void appendDescriptors(std::vector<std::unique_ptr<OutputTypeDescriptor>>
     target.insert(target.end(), std::make_move_iterator(source.begin()), std::make_move_iterator(source.end()));
 }
 
-} // namespace LumaLink::OutputsRegistration
+} // namespace lumalink::outputs_registration

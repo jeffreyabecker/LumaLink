@@ -3,7 +3,7 @@
 #include "modules/outputs/firmware/registration/OutputsRegistration.h"
 #include "render/OutputFactory.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 OutputsModule::OutputsModule() : Module(ModuleName, StartupRequiredRank, true)
@@ -41,4 +41,4 @@ bool OutputsModule::configure(ServiceRegistry& services)
     return registered_;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

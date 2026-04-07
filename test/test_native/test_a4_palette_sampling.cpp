@@ -19,14 +19,14 @@
 #include "HostFsFixture.h"
 #include "RenderPipelineTestAccess.h"
 
-using LumaLink::ConfigurationManager;
-using LumaLink::ConfiguredRenderSegmentState;
-using LumaLink::InMemoryRenderCommandQueue;
-using LumaLink::OutputFactory;
-using LumaLink::PaletteCatalogStore;
-using LumaLink::RenderingManager;
-using LumaLink::RenderPipeline;
-using LumaLink::Test::HostFsFixture;
+using lumalink::ConfigurationManager;
+using lumalink::ConfiguredRenderSegmentState;
+using lumalink::InMemoryRenderCommandQueue;
+using lumalink::OutputFactory;
+using lumalink::PaletteCatalogStore;
+using lumalink::RenderingManager;
+using lumalink::RenderPipeline;
+using lumalink::test::HostFsFixture;
 
 namespace
 {
@@ -35,14 +35,14 @@ static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
 
 std::string makeStaticPaletteStops()
 {
-    return LumaLink::makeFullRangeStopPaletteSource("000033", "00FFCC");
+    return lumalink::makeFullRangeStopPaletteSource("000033", "00FFCC");
 }
 
-LumaLink::Render::EffectRenderingContext
+lumalink::render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return LumaLink::Render::EffectRenderingContext{
+    return lumalink::render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -63,16 +63,16 @@ std::string makePaletteSourceForSelection(std::string_view selection)
     return {};
 }
 
-LumaLink::RuntimePaletteHandle buildPaletteFromSource(std::string_view source)
+lumalink::RuntimePaletteHandle buildPaletteFromSource(std::string_view source)
 {
-    if (LumaLink::paletteSourceLooksLikeStops(source))
+    if (lumalink::paletteSourceLooksLikeStops(source))
     {
-        return LumaLink::Test::makeStopPalette(source);
+        return lumalink::test::makeStopPalette(source);
     }
 
     if (source == RandomCyclePaletteId)
     {
-        return LumaLink::Test::makeRandomCyclePaletteFactory(4, 1234, 8)();
+        return lumalink::test::makeRandomCyclePaletteFactory(4, 1234, 8)();
     }
 
     return nullptr;
@@ -147,14 +147,14 @@ void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
     TEST_ASSERT_TRUE(fixture.renderingManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(length);
-    TEST_ASSERT_TRUE(LumaLink::RenderPipelineTestAccess::adoptOutputBus(fixture.pipeline, "main", std::move(bus)));
+    TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::adoptOutputBus(fixture.pipeline, "main", std::move(bus)));
     TEST_ASSERT_TRUE(
         fixture.renderingManager.upsertSegment(makeConfiguredSegment("main", fixture.selectedPaletteSource)));
 }
 
 std::vector<lw::Color> renderedPixels(const RenderPipeline& pipeline)
 {
-    const lw::IPixelBus<lw::Color>* bus = LumaLink::RenderPipelineTestAccess::findOutputBus(pipeline, "main");
+    const lw::IPixelBus<lw::Color>* bus = lumalink::RenderPipelineTestAccess::findOutputBus(pipeline, "main");
     TEST_ASSERT_NOT_NULL(bus);
     const lw::PixelView<lw::Color>& pixels = bus->pixels();
 
@@ -182,12 +182,12 @@ void test_palette_sampling_samples_static_palette_by_id()
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
 
-    LumaLink::RuntimePaletteHandle aurora = buildPaletteFromSource(makePaletteSourceForSelection("aurora"));
+    lumalink::RuntimePaletteHandle aurora = buildPaletteFromSource(makePaletteSourceForSelection("aurora"));
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     std::vector<lw::Color> expected(3);
-    const size_t phaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), LumaLink::Render::EffectsHelper::rateFromCycleDurationSeconds(
-                                       LumaLink::Render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
+                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     const std::vector<lw::Color> actual = renderedPixels(fixture.pipeline);
@@ -201,13 +201,13 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
 
-    const std::string fallbackSource = LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
-    LumaLink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
+    const std::string fallbackSource = lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
+    lumalink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<lw::Color> expected(2);
-    const size_t phaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), LumaLink::Render::EffectsHelper::rateFromCycleDurationSeconds(
-                                       LumaLink::Render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
+                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
@@ -222,11 +222,11 @@ void test_palette_sampling_uses_generator_backed_palette_across_successive_frame
     PipelineFixture fixture(makePaletteSourceForSelection("cycle"));
     initializePipelineFixture(fixture, 4);
 
-    std::vector<LumaLink::RenderEffectParameterDto> parameters;
-    parameters.push_back(LumaLink::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
-    parameters.push_back(LumaLink::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
+    std::vector<lumalink::RenderEffectParameterDto> parameters;
+    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
+    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentEffectStage(
-        "main", 0U, LumaLink::makeConfiguredRenderEffectStage("", parameters)));
+        "main", 0U, lumalink::makeConfiguredRenderEffectStage("", parameters)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
     const std::vector<lw::Color> before = renderedPixels(fixture.pipeline);
@@ -245,7 +245,7 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
     const std::vector<lw::Color> before = renderedPixels(fixture.pipeline);
 
-    const std::string updatedSource = LumaLink::makeFullRangeStopPaletteSource("FF0000", "00FF00");
+    const std::string updatedSource = lumalink::makeFullRangeStopPaletteSource("FF0000", "00FF00");
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
@@ -262,13 +262,13 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", {}));
 
-    const std::string fallbackSource = LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
-    LumaLink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
+    const std::string fallbackSource = lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
+    lumalink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<lw::Color> expected(2);
-    const size_t phaseIndex = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(3U, 0U), LumaLink::Render::EffectsHelper::rateFromCycleDurationSeconds(
-                                       LumaLink::Render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        makeTimingContext(3U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
+                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
@@ -293,5 +293,5 @@ static int runUnitySuite()
 
 int run_test_a4_palette_sampling()
 {
-    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

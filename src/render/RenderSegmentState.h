@@ -10,7 +10,7 @@
 #include "render/RuntimePaletteTypes.h"
 #include "render/RenderStateTypes.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct RenderSegmentState
@@ -20,7 +20,7 @@ struct RenderSegmentState
     bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
-    std::vector<Render::BaseEffectPtr> effectStages{};
+    std::vector<render::BaseEffectPtr> effectStages{};
     lw::PixelView<lw::Color> pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextEligibleFrameIndex = 0;
@@ -36,4 +36,4 @@ struct RenderSegmentState
     [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t tickIndex);
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -9,7 +9,7 @@
 
 #include "render/RenderCommandQueue.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class InMemoryRenderCommandQueue final : public IRenderCommandQueue
@@ -67,6 +67,6 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
     std::deque<RenderCommandBatch> commands_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif // LUMALINK_PLATFORM_NATIVE

@@ -5,7 +5,7 @@
 
 #include <lumalink/http/routing/HandlerMatcher.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -379,4 +379,4 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
            globalBrightnessOk && hardwareOk;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

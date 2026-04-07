@@ -4,7 +4,7 @@
 #include "render/BaseEffect.h"
 #include "render/effects/FixedPoint.h"
 
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 // All _rate parameters are stored as signed Q10 fixed-point values.
 // Sub-unit rates still produce slower phase progression because the shared helpers operate on raw increments.
@@ -35,4 +35,4 @@ struct TravelBlendState
     return TravelBlendState{scaleClosedRatioToU16(halfPhase, 32767U)};
 }
 
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

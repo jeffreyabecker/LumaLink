@@ -10,7 +10,7 @@
 #include "module/Module.h"
 #include <LumaLinkHttp.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 class Logger;
@@ -75,4 +75,4 @@ class RenderStreamModule : public Module
     bool taskRegistered_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

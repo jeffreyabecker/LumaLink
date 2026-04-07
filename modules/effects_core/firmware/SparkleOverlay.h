@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 class SparkleOverlay : public BaseEffect
@@ -42,7 +42,7 @@ class SparkleOverlay : public BaseEffect
         palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
-        const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
+        const effects_helper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
         const uint16_t densityThreshold = settings_.density;
         const uint16_t backgroundLevel = settings_.backgroundLevel;
 
@@ -57,7 +57,7 @@ class SparkleOverlay : public BaseEffect
         }
 
         const uint32_t sparkleBucket =
-            static_cast<uint32_t>(EffectsHelper::computeRateIncrement(timingContext.tickIndex, settings_.churnRate));
+            static_cast<uint32_t>(effects_helper::computeRateIncrement(timingContext.tickIndex, settings_.churnRate));
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {
@@ -73,44 +73,44 @@ class SparkleOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t churnRate =
-            EffectsHelper::rateFromCycleDurationSeconds(DefaultChurnDurationSeconds);
+        effects_helper::rendering_rate_t churnRate =
+            effects_helper::rateFromCycleDurationSeconds(DefaultChurnDurationSeconds);
         // Closed unit interval threshold in 0..65535 for sparkle occupancy.
         uint16_t density = DefaultDensity;
-        EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
+        effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
         // Closed unit interval in 0..65535 for background brightness scaling.
         uint16_t backgroundLevel = DefaultBackgroundLevel;
-        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
-    class SparkleOverlayParameterSettingsApplicator : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    class SparkleOverlayParameterSettingsApplicator : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         SparkleOverlayParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(EffectsHelper::ChurnRateParameterId,
-                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(effects_helper::ChurnRateParameterId,
+                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.churnRate = value; })
-                .addUnitIntervalValue(EffectsHelper::DensityParameterId,
+                .addUnitIntervalValue(effects_helper::DensityParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.density = value; })
-                .addUnitIntervalValue(EffectsHelper::BackgroundLevelParameterId,
+                .addUnitIntervalValue(effects_helper::BackgroundLevelParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.backgroundLevel = value; })
-                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
-                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
-                                  EffectsHelper::BackgroundModeMapping),
-                              EffectsHelper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                .addEnumValue(effects_helper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
+                                  effects_helper::BackgroundModeMapping),
+                              effects_helper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
@@ -119,7 +119,7 @@ class SparkleOverlay : public BaseEffect
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
-        return EffectsHelper::makeDefaultSampleOptions();
+        return effects_helper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] static uint32_t hash32(uint32_t value)
@@ -150,9 +150,9 @@ class SparkleOverlay : public BaseEffect
     [[nodiscard]] static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
     {
         return lw::Color{
-            EffectsHelper::scaleUnitU16(color['R'], level), EffectsHelper::scaleUnitU16(color['G'], level),
-            EffectsHelper::scaleUnitU16(color['B'], level), EffectsHelper::scaleUnitU16(color['C'], level),
-            EffectsHelper::scaleUnitU16(color['W'], level),
+            effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),
+            effects_helper::scaleUnitU16(color['B'], level), effects_helper::scaleUnitU16(color['C'], level),
+            effects_helper::scaleUnitU16(color['W'], level),
         };
     }
 
@@ -160,4 +160,4 @@ class SparkleOverlay : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

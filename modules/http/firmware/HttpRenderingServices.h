@@ -8,7 +8,7 @@
 #include "kernel/RenderingManager.h"
 #include "render/OutputFactory.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class HttpRenderingLookupOutcome
@@ -115,4 +115,4 @@ class HttpRenderingMutationService
     RenderingManager& renderingManager_;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -3,7 +3,7 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
-} // namespace LumaLink
+} // namespace lumalink

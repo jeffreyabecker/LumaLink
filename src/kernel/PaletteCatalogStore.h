@@ -12,7 +12,7 @@
 #include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct StoppedPaletteRecord
@@ -42,7 +42,7 @@ class PaletteCatalogStore
     [[nodiscard]] std::span<const std::string> homepagePaletteIds() const;
     [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const;
     bool registerPalette(std::string id, std::string displayName,
-                         std::vector<Render::EffectParameterDescriptor> parameters, RuntimePaletteFactory factory);
+                         std::vector<render::EffectParameterDescriptor> parameters, RuntimePaletteFactory factory);
     bool upsertStoppedPalette(std::string id, std::string displayName, std::string stops);
     bool removeStoppedPalette(std::string_view paletteId);
     bool setHomepagePaletteIds(std::vector<std::string> paletteIds);
@@ -68,7 +68,7 @@ class PaletteCatalogStore
     void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
     [[nodiscard]] bool paletteIdExists(std::string_view paletteId) const;
     [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName,
-                                               std::vector<Render::EffectParameterDescriptor> parameters,
+                                               std::vector<render::EffectParameterDescriptor> parameters,
                                                RuntimePaletteFactory factory);
     [[nodiscard]] RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
@@ -87,4 +87,4 @@ class PaletteCatalogStore
     bool initialized_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

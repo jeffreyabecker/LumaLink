@@ -11,10 +11,10 @@
 #include "kernel/ConfigurationManager.h"
 #include "HostFsFixture.h"
 
-using LumaLink::ConfigDocument;
-using LumaLink::ConfigurationManager;
-using LumaLink::StaticDeviceConfig;
-using LumaLink::Test::HostFsFixture;
+using lumalink::ConfigDocument;
+using lumalink::ConfigurationManager;
+using lumalink::StaticDeviceConfig;
+using lumalink::test::HostFsFixture;
 
 namespace
 {
@@ -249,5 +249,5 @@ static int runUnitySuite()
 
 int run_test_a2_configuration_manager_roundtrip()
 {
-    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

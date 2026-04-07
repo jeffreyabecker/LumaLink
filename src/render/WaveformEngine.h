@@ -10,20 +10,20 @@
 
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Render::WaveformEngine
+namespace lumalink::render::waveform_engine
 {
 
-using Waveform = EffectsHelper::Waveform;
+using Waveform = effects_helper::Waveform;
 using waveform_value_t = uint16_t;
 
-inline constexpr std::string_view PhaseSkewParameterId = EffectsHelper::PhaseSkewParameterId;
+inline constexpr std::string_view PhaseSkewParameterId = effects_helper::PhaseSkewParameterId;
 static constexpr float SymmetricPhaseSkew = 0.5f;
 static constexpr waveform_value_t UnitIntervalMax = 65535U;
 static constexpr waveform_value_t SymmetricPhaseSkewValue = 32768U;
 
 struct Settings
 {
-    EffectsHelper::rendering_rate_t cycleRate = EffectsHelper::rateFromCycleDurationSeconds(1.0f);
+    effects_helper::rendering_rate_t cycleRate = effects_helper::rateFromCycleDurationSeconds(1.0f);
     Waveform waveform = Waveform::Sine;
     waveform_value_t phaseOffsetFraction = 0U;
     waveform_value_t phaseSkew = SymmetricPhaseSkewValue;
@@ -41,7 +41,7 @@ struct Settings
 {
     const waveform_value_t segmentIndex = static_cast<waveform_value_t>(phase >> 8U);
     const waveform_value_t fraction = static_cast<waveform_value_t>(static_cast<uint32_t>(phase & 0x00FFU) * 257U);
-    return EffectsHelper::interpolateUnitU16(lut[segmentIndex], lut[segmentIndex + 1U], fraction);
+    return effects_helper::interpolateUnitU16(lut[segmentIndex], lut[segmentIndex + 1U], fraction);
 }
 
 [[nodiscard]] inline const std::array<waveform_value_t, 257>& sineEnvelopeLut()
@@ -52,7 +52,7 @@ struct Settings
         for (size_t index = 0; index < values.size(); ++index)
         {
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
-            values[index] = EffectsHelper::sanitizeUnitIntervalU16(
+            values[index] = effects_helper::sanitizeUnitIntervalU16(
                 0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>)));
         }
 
@@ -71,7 +71,7 @@ struct Settings
         {
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
             const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
-            values[index] = EffectsHelper::sanitizeUnitIntervalU16(triangle * triangle * triangle *
+            values[index] = effects_helper::sanitizeUnitIntervalU16(triangle * triangle * triangle *
                                                                    (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
         }
 
@@ -111,24 +111,24 @@ struct Settings
 {
     if (phaseSkew == 0U)
     {
-        return phase == 0U ? 0U : EffectsHelper::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, phase);
+        return phase == 0U ? 0U : effects_helper::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, phase);
     }
 
     if (phaseSkew == UnitIntervalMax)
     {
         return phase == UnitIntervalMax ? UnitIntervalMax
-                                        : EffectsHelper::interpolateUnitU16(0U, SymmetricPhaseSkewValue, phase);
+                                        : effects_helper::interpolateUnitU16(0U, SymmetricPhaseSkewValue, phase);
     }
 
     if (phase < phaseSkew)
     {
-        const waveform_value_t normalizedPhase = EffectsHelper::scaleClosedRatioToU16(phase, phaseSkew);
-        return EffectsHelper::scaleUnitU16(normalizedPhase, SymmetricPhaseSkewValue);
+        const waveform_value_t normalizedPhase = effects_helper::scaleClosedRatioToU16(phase, phaseSkew);
+        return effects_helper::scaleUnitU16(normalizedPhase, SymmetricPhaseSkewValue);
     }
 
-    const waveform_value_t normalizedPhase = EffectsHelper::scaleClosedRatioToU16(
+    const waveform_value_t normalizedPhase = effects_helper::scaleClosedRatioToU16(
         static_cast<uint32_t>(phase - phaseSkew), static_cast<uint32_t>(UnitIntervalMax - phaseSkew));
-    return EffectsHelper::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, normalizedPhase);
+    return effects_helper::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, normalizedPhase);
 }
 
 [[nodiscard]] inline waveform_value_t computeLevelForPhase(const waveform_value_t phase, const Settings& settings)
@@ -138,7 +138,7 @@ struct Settings
     const waveform_value_t shiftedPhase = static_cast<waveform_value_t>(phase + settings.phaseOffsetFraction);
     const waveform_value_t skewedPhase = applyPhaseSkew(shiftedPhase, settings.phaseSkew);
     const waveform_value_t envelope = computeEnvelope(skewedPhase, settings.waveform);
-    return EffectsHelper::interpolateUnitU16(lowerLevel, upperLevel, envelope);
+    return effects_helper::interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
 [[nodiscard]] inline waveform_value_t computeLevel(const EffectRenderingContext& timingContext,
@@ -151,7 +151,7 @@ struct Settings
         return upperLevel;
     }
 
-    const waveform_value_t cyclePhase = EffectsHelper::computeTickCyclePhaseU16(timingContext, settings.cycleRate);
+    const waveform_value_t cyclePhase = effects_helper::computeTickCyclePhaseU16(timingContext, settings.cycleRate);
     return computeLevelForPhase(cyclePhase, settings);
 }
 
@@ -169,4 +169,4 @@ class WaveFormSampler
     WaveformEngine::Settings _settings;
 };
 
-} // namespace LumaLink::Render::WaveformEngine
+} // namespace lumalink::render::waveform_engine

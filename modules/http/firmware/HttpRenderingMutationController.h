@@ -5,7 +5,7 @@
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class HttpRenderingMutationController
@@ -43,4 +43,4 @@ class HttpRenderingMutationController
     const HttpRenderingMutationService& service_;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

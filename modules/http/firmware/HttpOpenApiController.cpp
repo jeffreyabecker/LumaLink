@@ -3,7 +3,7 @@
 
 #include <ArduinoJson.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -62,4 +62,4 @@ bool HttpOpenApiController::registerRoutes(lumalink::http::server::WebServerConf
     return true;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

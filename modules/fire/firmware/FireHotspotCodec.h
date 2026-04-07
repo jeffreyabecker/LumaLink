@@ -7,7 +7,7 @@
 #include "ColorTypes.h"
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Fire
+namespace lumalink::fire
 {
 
 inline constexpr std::string_view HotspotSourceParameterId = "hotspot_source";
@@ -68,7 +68,7 @@ struct HotspotDecodeResult
         return 0U;
     }
 
-    return Render::EffectsHelper::scaleClosedRatioToU16(static_cast<uint32_t>(heat - threshold),
+    return render::effects_helper::scaleClosedRatioToU16(static_cast<uint32_t>(heat - threshold),
                                                         static_cast<uint32_t>(255U - threshold));
 }
 
@@ -107,9 +107,9 @@ struct HotspotDecodeResult
     }
 
     const uint32_t maxWarmComposite = static_cast<uint32_t>(lw::Color::MaxComponent) * 2U;
-    const uint16_t warmBias = Render::EffectsHelper::scaleClosedRatioToU16(
+    const uint16_t warmBias = render::effects_helper::scaleClosedRatioToU16(
         std::min<uint32_t>(warmComposite - coolPenalty, maxWarmComposite), maxWarmComposite);
-    return Render::EffectsHelper::scaleUnitU16(brightness, warmBias);
+    return render::effects_helper::scaleUnitU16(brightness, warmBias);
 }
 
 [[nodiscard]] inline HotspotDecodeResult resolveHotspot(const lw::Color& color, const HotspotSourceMode mode)
@@ -140,4 +140,4 @@ inline void clearHotspotMetadata(lw::Color& color)
     color['C'] = 0U;
 }
 
-} // namespace LumaLink::Fire
+} // namespace lumalink::fire

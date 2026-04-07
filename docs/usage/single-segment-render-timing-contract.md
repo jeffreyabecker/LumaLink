@@ -122,12 +122,12 @@ Use these rules when choosing a timing value in effect or helper code:
 
 The following helpers define the shared timing contract and must stay aligned with it.
 
-- `EffectsHelper::computeTickCyclePhaseU16(...)`
-- `EffectsHelper::computeTickPalettePhaseIndex(...)`
-- `EffectsHelper::computeTickTravelBlendState(...)`
-- `EffectsHelper::computeRateBasedScheduleHint(...)`
+- `effects_helper::computeTickCyclePhaseU16(...)`
+- `effects_helper::computeTickPalettePhaseIndex(...)`
+- `effects_helper::computeTickTravelBlendState(...)`
+- `effects_helper::computeRateBasedScheduleHint(...)`
 - `WaveformEngine::computeLevelU16(...)`
-- `EffectsHelper::applySettingsFromParameters(...)` timing-parameter parsing branches
+- `effects_helper::applySettingsFromParameters(...)` timing-parameter parsing branches
 - effect descriptor creation in `EffectsCoreModule.cpp` for public timing parameter ids and titles
 
 ## First-Party Effects Covered By This Contract

@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace LumaLink::Detail
+namespace lumalink::detail
 {
 
 template <size_t N> struct StaticSchemaString
@@ -45,4 +45,4 @@ template <size_t NLeft, size_t NRight>
     return combined;
 }
 
-} // namespace LumaLink::Detail
+} // namespace lumalink::detail

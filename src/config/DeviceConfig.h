@@ -4,7 +4,7 @@
 
 #include "LumaLinkConfig.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct DeviceConfig
@@ -18,4 +18,4 @@ inline const DeviceConfig StaticDeviceConfig{
     DeviceVersion,
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -2,7 +2,7 @@
 
 #include "module/Module.h"
 
-namespace LumaLink
+namespace lumalink
 {
 class EffectsCoreModule : public Module
 {
@@ -40,4 +40,4 @@ class EffectsCoreModule : public Module
     bool configure(ServiceRegistry& services);
 };
 
-} // namespace LumaLink
+} // namespace lumalink

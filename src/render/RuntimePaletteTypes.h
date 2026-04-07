@@ -9,7 +9,7 @@
 #include "colors/palette/Types.h"
 #include "colors/palette/PaletteDomain.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 using RuntimePaletteInterface = ::lw::colors::palettes::IPalette<lw::Color>;
@@ -26,4 +26,4 @@ using RuntimePaletteIndex = size_t;
 inline constexpr RuntimePaletteIndex PaletteDomainMaxIndex =
     static_cast<RuntimePaletteIndex>(LW_PALETTE_DOMAIN_MAX_INDEX);
 
-} // namespace LumaLink
+} // namespace lumalink

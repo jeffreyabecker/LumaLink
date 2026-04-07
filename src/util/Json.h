@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace LumaLink
+namespace lumalink
 {
 
 template <typename T> struct JsonContractTraits;
@@ -200,4 +200,4 @@ template <typename TValue> void writeOptional(JsonObject& json, const char* key,
     }
 }
 
-} // namespace LumaLink
+} // namespace lumalink

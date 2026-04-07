@@ -9,11 +9,10 @@
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
 #include "modules/http/firmware/HttpModule.h"
-#include "modules/web_frontend/firmware/WebFrontendModule.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 [[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
@@ -28,17 +27,12 @@ namespace LumaLink
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::Fire::FireModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>()))
     {
         return false;
     }
 
     if (!moduleManager.add(ModuleRegistration::create<LumaLink::HttpModule>()))
-    {
-        return false;
-    }
-
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::WebFrontendModule>()))
     {
         return false;
     }
@@ -56,4 +50,4 @@ namespace LumaLink
     return true;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

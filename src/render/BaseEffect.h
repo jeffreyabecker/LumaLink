@@ -6,7 +6,7 @@
 #include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 class BaseEffect
@@ -80,4 +80,4 @@ class NilEffect : public BaseEffect
 };
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

@@ -7,7 +7,7 @@
 #include "module/ModuleRegistration.h"
 #include "module/ServiceRegistry.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class ModuleManager
@@ -38,4 +38,4 @@ class ModuleManager
     bool modulesSorted_ = true;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

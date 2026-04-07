@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -112,4 +112,4 @@ void ModuleManager::ensureModulesSorted()
     modulesSorted_ = true;
 }
 
-} // namespace LumaLink
+} // namespace lumalink

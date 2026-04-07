@@ -7,7 +7,7 @@
 
 #include "kernel/ConfigurationManager.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class HardwareResourceType : uint8_t
@@ -161,4 +161,4 @@ class HardwareManager
     std::size_t allocationCount_ = 0;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

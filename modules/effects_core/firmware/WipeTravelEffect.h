@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 // Shared travelling seam effect used by wipe-like motion families.
@@ -23,8 +23,8 @@ class WipeTravelEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x5452464Cu;
     static constexpr float DefaultTravelDurationSeconds = 2.0f;
 
-    using BackgroundMode = EffectsHelper::BackgroundMode;
-    using TravelMode = EffectsHelper::TravelMode;
+    using BackgroundMode = effects_helper::BackgroundMode;
+    using TravelMode = effects_helper::TravelMode;
 
     WipeTravelEffect() = default;
 
@@ -32,7 +32,7 @@ class WipeTravelEffect : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.travelRate);
+        return effects_helper::computeRateBasedScheduleHint(settings_.travelRate);
     }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
@@ -50,7 +50,7 @@ class WipeTravelEffect : public BaseEffect
             return;
         }
 
-        const auto options = EffectsHelper::samplingOptionsForRender(settings_, pixels.size());
+        const auto options = effects_helper::samplingOptionsForRender(settings_, pixels.size());
         auto sampler = WipeTravelSampler(palette, pixels.size(), timingContext, settings_, options);
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
     }
@@ -60,8 +60,8 @@ class WipeTravelEffect : public BaseEffect
     {
         // Internal fixed-point rate controlling seam crossing speed.
         // Sweep-style effects use the same rate for each leg of the out-and-back motion.
-        EffectsHelper::rendering_rate_t travelRate =
-            EffectsHelper::rateFromCycleDurationSeconds(DefaultTravelDurationSeconds);
+        effects_helper::rendering_rate_t travelRate =
+            effects_helper::rateFromCycleDurationSeconds(DefaultTravelDurationSeconds);
 
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and
@@ -76,57 +76,57 @@ class WipeTravelEffect : public BaseEffect
         // returns in a bounce-refill pass.
         TravelMode travelMode = TravelMode::OneWayReset;
         lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions =
-            EffectsHelper::makeDefaultSampleOptions();
+            effects_helper::makeDefaultSampleOptions();
         bool scalePalette = false;
-        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
     class WipeTravelEffectParameterSettingsApplicator
-        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         WipeTravelEffectParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(EffectsHelper::TravelRateParameterId,
-                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(effects_helper::TravelRateParameterId,
+                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.travelRate = value; })
-                .addUnitIntervalValue(EffectsHelper::EdgeSoftnessParameterId,
+                .addUnitIntervalValue(effects_helper::EdgeSoftnessParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.edgeSoftness = value; })
-                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
-                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
-                                  EffectsHelper::BackgroundModeMapping),
-                              EffectsHelper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                .addEnumValue(effects_helper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
+                                  effects_helper::BackgroundModeMapping),
+                              effects_helper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
-                .addEnumValue(EffectsHelper::TravelModeParameterId,
-                              std::span<const std::pair<std::string_view, EffectsHelper::TravelMode>>(
-                                  EffectsHelper::TravelModeMapping),
-                              EffectsHelper::TravelMode::OneWayReset,
-                              [](ParameterSettings& settings, const EffectsHelper::TravelMode value)
+                .addEnumValue(effects_helper::TravelModeParameterId,
+                              std::span<const std::pair<std::string_view, effects_helper::TravelMode>>(
+                                  effects_helper::TravelModeMapping),
+                              effects_helper::TravelMode::OneWayReset,
+                              [](ParameterSettings& settings, const effects_helper::TravelMode value)
                               { settings.travelMode = value; })
-                .addEnumValue(EffectsHelper::WrapModeParameterId,
+                .addEnumValue(effects_helper::WrapModeParameterId,
                               std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
-                                  EffectsHelper::WrapModeMapping),
+                                  effects_helper::WrapModeMapping),
                               lw::colors::palettes::WrapMode::Circular,
                               [](ParameterSettings& settings, const lw::colors::palettes::WrapMode value)
                               { settings.samplingOptions.wrapMode = value; })
-                .addEnumValue(EffectsHelper::BlendModeParameterId,
+                .addEnumValue(effects_helper::BlendModeParameterId,
                               std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
-                                  EffectsHelper::BlendModeMapping),
+                                  effects_helper::BlendModeMapping),
                               lw::colors::palettes::BlendMode::Linear,
                               [](ParameterSettings& settings, const lw::colors::palettes::BlendMode value)
                               { settings.samplingOptions.blendMode = value; })
-                .addBoolValue(EffectsHelper::ScalePaletteParameterId,
+                .addBoolValue(effects_helper::ScalePaletteParameterId,
                               [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
@@ -141,7 +141,7 @@ class WipeTravelEffect : public BaseEffect
                           const lw::colors::palettes::PaletteSampleOptions<lw::Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount),
-              seamPosition_(EffectsHelper::computeTickTravelBlendState(timingContext, settings.travelRate,
+              seamPosition_(effects_helper::computeTickTravelBlendState(timingContext, settings.travelRate,
                                                                        settings.travelMode == TravelMode::BounceRefill)
                                 .seamPosition),
               halfSoftness_(static_cast<uint16_t>(settings.edgeSoftness >> 1U))
@@ -165,7 +165,7 @@ class WipeTravelEffect : public BaseEffect
                 return 0U;
             }
 
-            return EffectsHelper::scaleClosedRatioToU16(static_cast<uint32_t>(paletteIndex),
+            return effects_helper::scaleClosedRatioToU16(static_cast<uint32_t>(paletteIndex),
                                                         static_cast<uint32_t>(pixelCount_ - 1U));
         }
 
@@ -201,25 +201,25 @@ class WipeTravelEffect : public BaseEffect
                 return pixelPosition >= seamPosition_ ? 65535U : 0U;
             }
 
-            const uint16_t normalized = EffectsHelper::scaleRatioToU16(
+            const uint16_t normalized = effects_helper::scaleRatioToU16(
                 static_cast<uint32_t>(pixelPosition - lowerBound), static_cast<uint32_t>(upperBound - lowerBound));
-            return EffectsHelper::smoothstepUnitU16(normalized);
+            return effects_helper::smoothstepUnitU16(normalized);
         }
 
         [[nodiscard]] static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background,
                                                   const uint16_t progress)
         {
             return lw::Color{
-                EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
-                EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
-                EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
-                EffectsHelper::interpolateUnitU16(foreground['C'], background['C'], progress),
-                EffectsHelper::interpolateUnitU16(foreground['W'], background['W'], progress),
+                effects_helper::interpolateUnitU16(foreground['R'], background['R'], progress),
+                effects_helper::interpolateUnitU16(foreground['G'], background['G'], progress),
+                effects_helper::interpolateUnitU16(foreground['B'], background['B'], progress),
+                effects_helper::interpolateUnitU16(foreground['C'], background['C'], progress),
+                effects_helper::interpolateUnitU16(foreground['W'], background['W'], progress),
             };
         }
 
         const lw::colors::palettes::SinglePaletteSampler<lw::Color> foreground_;
-        const EffectsHelper::BackgroundColorSampler background_;
+        const effects_helper::BackgroundColorSampler background_;
         size_t pixelCount_ = 0U;
         // Closed unit interval in 0..65535 for seam position along the segment.
         uint16_t seamPosition_ = 65535U;
@@ -231,4 +231,4 @@ class WipeTravelEffect : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

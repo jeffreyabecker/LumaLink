@@ -7,7 +7,7 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -104,6 +104,6 @@ void FreeRTOSTaskRuntime::join()
 {
 }
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

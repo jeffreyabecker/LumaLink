@@ -1,9 +1,9 @@
 #include "kernel/EffectManager.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
-bool EffectManager::registerEffect(Render::EffectRegistration registration)
+bool EffectManager::registerEffect(render::EffectRegistration registration)
 {
     if (!registration.isValid() || find(registration.id) != nullptr)
     {
@@ -14,9 +14,9 @@ bool EffectManager::registerEffect(Render::EffectRegistration registration)
     return true;
 }
 
-const Render::EffectRegistration* EffectManager::find(std::string_view effectId) const
+const render::EffectRegistration* EffectManager::find(std::string_view effectId) const
 {
-    for (const Render::EffectRegistration& registration : registrations_)
+    for (const render::EffectRegistration& registration : registrations_)
     {
         if (registration.id == effectId)
         {
@@ -27,9 +27,9 @@ const Render::EffectRegistration* EffectManager::find(std::string_view effectId)
     return nullptr;
 }
 
-std::span<const Render::EffectRegistration> EffectManager::registrations() const
+std::span<const render::EffectRegistration> EffectManager::registrations() const
 {
-    return std::span<const Render::EffectRegistration>(registrations_.data(), registrations_.size());
+    return std::span<const render::EffectRegistration>(registrations_.data(), registrations_.size());
 }
 
-} // namespace LumaLink
+} // namespace lumalink

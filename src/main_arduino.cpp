@@ -6,9 +6,9 @@
 
 static void setUp()
 {
-    LumaLink::Platform::installTimeProvider();
-    LumaLink::Platform::prepareAppStartup(LumaLink::app.logger());
-    LumaLink::app.setUp();
+    lumalink::platform_bootstrap::installTimeProvider();
+    lumalink::platform_bootstrap::prepareAppStartup(lumalink::app.logger());
+    lumalink::app.setUp();
 }
 
 // Provide Arduino-compatible `setup()` symbol expected by the core/linker.
@@ -21,7 +21,7 @@ void loop()
 {
     while (true)
     {
-        LumaLink::app.loop();
+        lumalink::app.loop();
         delay(1);
     }
 }

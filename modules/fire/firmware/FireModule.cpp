@@ -8,21 +8,21 @@
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace LumaLink::Fire
+namespace lumalink::fire
 {
 
 namespace
 {
 
-Render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view id, std::string_view displayName,
+render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view id, std::string_view displayName,
                                                               int32_t initialValue, int32_t minValue, int32_t maxValue,
                                                               std::string_view unit = {})
 {
-    Render::EffectParameterDescriptor descriptor;
+    render::EffectParameterDescriptor descriptor;
     descriptor.id = std::string(id);
     descriptor.displayName = std::string(displayName);
-    descriptor.valueType = Render::EffectParameterValueType::Integer;
-    descriptor.controlType = Render::EffectParameterControlType::Numeric;
+    descriptor.valueType = render::EffectParameterValueType::Integer;
+    descriptor.controlType = render::EffectParameterControlType::Numeric;
     descriptor.initialValue = initialValue;
     descriptor.minValue = minValue;
     descriptor.maxValue = maxValue;
@@ -30,56 +30,56 @@ Render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view i
     return descriptor;
 }
 
-Render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, std::string_view displayName,
+render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, std::string_view displayName,
                                                            float initialValue, float minValue, float maxValue)
 {
-    Render::EffectParameterDescriptor descriptor;
+    render::EffectParameterDescriptor descriptor;
     descriptor.id = std::string(id);
     descriptor.displayName = std::string(displayName);
-    descriptor.valueType = Render::EffectParameterValueType::Float;
-    descriptor.controlType = Render::EffectParameterControlType::Slider;
+    descriptor.valueType = render::EffectParameterValueType::Float;
+    descriptor.controlType = render::EffectParameterControlType::Slider;
     descriptor.initialValue = initialValue;
     descriptor.minValue = minValue;
     descriptor.maxValue = maxValue;
     return descriptor;
 }
 
-Render::EffectParameterDescriptor makeHotspotSourceParameter()
+render::EffectParameterDescriptor makeHotspotSourceParameter()
 {
-    Render::EffectParameterDescriptor descriptor;
+    render::EffectParameterDescriptor descriptor;
     descriptor.id = std::string(HotspotSourceParameterId);
     descriptor.displayName = "Hotspot Source";
-    descriptor.valueType = Render::EffectParameterValueType::Enum;
-    descriptor.controlType = Render::EffectParameterControlType::Radio;
+    descriptor.valueType = render::EffectParameterValueType::Enum;
+    descriptor.controlType = render::EffectParameterControlType::Radio;
     descriptor.initialValue = std::string(HotspotSourceAuto);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(HotspotSourceAuto), "Auto"},
-        Render::EffectParameterOption{std::string(HotspotSourceEncodedOnly), "Encoded Only"},
-        Render::EffectParameterOption{std::string(HotspotSourceDerivedOnly), "Derived Only"},
+        render::EffectParameterOption{std::string(HotspotSourceAuto), "Auto"},
+        render::EffectParameterOption{std::string(HotspotSourceEncodedOnly), "Encoded Only"},
+        render::EffectParameterOption{std::string(HotspotSourceDerivedOnly), "Derived Only"},
     };
     return descriptor;
 }
 
-Render::EffectRegistration makeFireBrightnessOverlayRegistration()
+render::EffectRegistration makeFireBrightnessOverlayRegistration()
 {
-    Render::EffectRegistration registration;
+    render::EffectRegistration registration;
     registration.id = std::string(FireModule::FireBrightnessOverlayEffectId);
     registration.displayName = std::string(FireModule::FireBrightnessOverlayEffectDisplayName);
     registration.description = "Fire-aware brightness overlay that consumes encoded hotspot metadata and falls back "
                                "to derived warm-brightness estimates when requested";
     registration.tags = std::string(FireModule::FireBrightnessOverlayEffectTags);
-    registration.stageKind = Render::EffectStageKind::Filter;
+    registration.stageKind = render::EffectStageKind::Filter;
     registration.parameters = {
-        makeFloatSliderParameter(Render::EffectsHelper::MinimumLevelParameterId, "Minimum Level", 0.125f, 0.0f, 1.0f),
-        makeFloatSliderParameter(Render::EffectsHelper::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f),
+        makeFloatSliderParameter(render::effects_helper::MinimumLevelParameterId, "Minimum Level", 0.125f, 0.0f, 1.0f),
+        makeFloatSliderParameter(render::effects_helper::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f),
         makeHotspotSourceParameter(),
     };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FireBrightnessOverlay>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FireBrightnessOverlay>(); };
     return registration;
 }
 
 [[nodiscard]] bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
-                                        Render::EffectRegistration registration)
+                                        render::EffectRegistration registration)
 {
     registration.sourceModule = std::string(sourceModule);
     return effectManager.registerEffect(std::move(registration));
@@ -102,10 +102,10 @@ bool FireModule::configure(ServiceRegistry& services)
         return true;
     }
 
-    const std::vector<Render::EffectParameterDescriptor> paletteParameters = {
+    const std::vector<render::EffectParameterDescriptor> paletteParameters = {
         makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
                                     static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
-                                    static_cast<int32_t>(LumaLink::PaletteDomainMaxIndex)),
+                                    static_cast<int32_t>(lumalink::PaletteDomainMaxIndex)),
         makeIntegerNumericParameter(CoolingBiasParameterId, "Cooling Bias", DefaultCoolingBias, 0, 255),
         makeIntegerNumericParameter(FlareIntensityParameterId, "Flare Intensity", DefaultFlareIntensity, 0, 255),
         makeIntegerNumericParameter(PhaseRateParameterId, "Phase Rate", DefaultPhaseRate, 0, 255),
@@ -118,4 +118,4 @@ bool FireModule::configure(ServiceRegistry& services)
                []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); });
 }
 
-} // namespace LumaLink::Fire
+} // namespace lumalink::fire

@@ -28,7 +28,7 @@
 #include "platform/native/LockedRenderCommandQueue.h"
 #endif
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct AppDependencies
@@ -108,4 +108,4 @@ class App
 
 extern App app;
 
-} // namespace LumaLink
+} // namespace lumalink

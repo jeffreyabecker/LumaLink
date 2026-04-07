@@ -13,7 +13,7 @@
 #include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace LumaLink::Test
+namespace lumalink::test
 {
 
 inline RuntimePaletteHandle makeStopPalette(std::string_view stops)
@@ -25,13 +25,13 @@ inline RuntimePalette makeSolidPalette(const lw::Color& color)
 {
     return RuntimePalette({
         {0U, color},
-        {LumaLink::PaletteDomainMaxIndex, color},
+        {lumalink::PaletteDomainMaxIndex, color},
     });
 }
 
 inline std::string makeFullRangeStopPaletteSource(std::string_view startColorHex, std::string_view endColorHex)
 {
-    return LumaLink::makeFullRangeStopPaletteSource(startColorHex, endColorHex);
+    return lumalink::makeFullRangeStopPaletteSource(startColorHex, endColorHex);
 }
 
 inline RuntimePaletteFactory makeStopPaletteFactory(std::string_view stops)
@@ -114,4 +114,4 @@ inline RuntimePaletteFactory makeRandomCyclePaletteFactory(uint32_t stopCount = 
     };
 }
 
-} // namespace LumaLink::Test
+} // namespace lumalink::test

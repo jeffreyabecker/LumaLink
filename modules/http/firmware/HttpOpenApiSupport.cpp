@@ -3,7 +3,7 @@
 
 #include <string>
 
-namespace LumaLink::HttpOpenApiSupport
+namespace lumalink::http_openapi_support
 {
 
 namespace
@@ -185,4 +185,4 @@ bool registerCommonSchemas(IHttpOpenApiAccessor& accessor)
 
 #endif
 
-} // namespace LumaLink::HttpOpenApiSupport
+} // namespace lumalink::http_openapi_support

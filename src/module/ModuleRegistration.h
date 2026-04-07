@@ -7,7 +7,7 @@
 #include "module/Module.h"
 #include "module/ServiceRegistry.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class ModuleManager;
@@ -145,4 +145,4 @@ struct ModuleRegistration
     }
 };
 
-} // namespace LumaLink
+} // namespace lumalink

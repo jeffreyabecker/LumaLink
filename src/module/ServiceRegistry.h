@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace LumaLink
+namespace lumalink
 {
 
 class EffectManager;
@@ -91,4 +91,4 @@ struct ServiceRegistry
     }
 };
 
-} // namespace LumaLink
+} // namespace lumalink

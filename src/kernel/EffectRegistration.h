@@ -11,7 +11,7 @@
 #include "render/BaseEffect.h"
 #include "util/Json.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 using EffectId = std::string;
@@ -417,4 +417,4 @@ struct EffectRegistration
     }
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

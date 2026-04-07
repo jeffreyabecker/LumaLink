@@ -9,7 +9,7 @@
 #include "render/BaseEffect.h"
 #include "render/effects/FixedQ.h"
 
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 // Shared timing helpers store signed Q10 rates in a wrapped fixed-point type.
 using rendering_rate_t = FixedQ<21U, 10U, int32_t>;
@@ -59,7 +59,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
                                                          const rendering_rate_t rate,
                                                          const uint16_t phaseOffsetFraction)
 {
-    static constexpr size_t PaletteDomainSize = static_cast<size_t>(LumaLink::PaletteDomainMaxIndex) + 1U;
+    static constexpr size_t PaletteDomainSize = static_cast<size_t>(lumalink::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
         (static_cast<uint64_t>(phaseOffsetFraction) * static_cast<uint64_t>(PaletteDomainSize - 1U) + 32767ULL) /
         65535ULL;
@@ -169,4 +169,4 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

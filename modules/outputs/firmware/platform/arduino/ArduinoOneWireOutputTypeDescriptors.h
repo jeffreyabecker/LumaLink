@@ -10,7 +10,7 @@
 
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace ArduinoOutputTypeDescriptors
@@ -225,4 +225,4 @@ class Tm1814OutputTypeDescriptor final : public BuiltinOneWireStripOutputTypeDes
 
 } // namespace ArduinoOutputTypeDescriptors
 
-} // namespace LumaLink
+} // namespace lumalink

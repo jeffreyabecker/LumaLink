@@ -10,7 +10,7 @@
 #include "kernel/EffectRegistration.h"
 #include "render/RenderCommandQueue.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class RenderingManager;
@@ -101,9 +101,9 @@ class RenderingManager
                                             ConfiguredRenderEffectStage& normalizedStage) const;
     [[nodiscard]] bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
                                              std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
-    [[nodiscard]] bool canonicalizeParameterValue(const Render::EffectParameterDescriptor& descriptor,
-                                                  const Render::EffectParameterValue& value,
-                                                  Render::EffectParameterValue& normalizedValue) const;
+    [[nodiscard]] bool canonicalizeParameterValue(const render::EffectParameterDescriptor& descriptor,
+                                                  const render::EffectParameterValue& value,
+                                                  render::EffectParameterValue& normalizedValue) const;
     [[nodiscard]] std::vector<std::string> resolveSegmentMutationTargets(std::string_view segmentKey) const;
     [[nodiscard]] ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
     [[nodiscard]] SegmentRenderStateConfig
@@ -123,4 +123,4 @@ class RenderingManager
     bool initialized_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

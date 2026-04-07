@@ -5,7 +5,7 @@
 
 #include <ArduinoJson.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -198,4 +198,4 @@ bool HttpOpenApiAccessorImpl::registerComponent(const std::string& name, const J
     return registerPathContribution(contributionKey, out);
 }
 
-} // namespace LumaLink
+} // namespace lumalink

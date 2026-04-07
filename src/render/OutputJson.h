@@ -5,7 +5,7 @@
 #include "config/RenderingConfigs.h"
 #include "render/RenderingJsonSupport.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 [[nodiscard]] inline JsonDocument cloneJsonObject(const JsonObjectConst source)
@@ -47,4 +47,4 @@ namespace LumaLink
     return outputTitle(outputJson(output));
 }
 
-} // namespace LumaLink
+} // namespace lumalink

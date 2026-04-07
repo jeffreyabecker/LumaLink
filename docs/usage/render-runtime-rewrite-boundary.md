@@ -57,7 +57,7 @@ Its expected long-lived fields are:
 - `renderMode`,
 - `PixelView<Color>` or equivalent topology-derived binding,
 - `RuntimePaletteHandle`,
-- `Render::BaseEffectPtr`,
+- `render::BaseEffectPtr`,
 - `renderedFrames`,
 - `nextFrameDueAtMs`.
 

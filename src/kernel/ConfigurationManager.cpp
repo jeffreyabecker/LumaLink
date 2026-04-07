@@ -6,7 +6,7 @@
 
 #include <LumaLinkPlatform.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -285,4 +285,4 @@ std::string ConfigurationManager::documentPath(std::string_view documentKey) con
     path.append(documentKey.begin(), documentKey.end());
     return path;
 }
-} // namespace LumaLink
+} // namespace lumalink

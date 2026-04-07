@@ -5,7 +5,7 @@
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class HttpSystemController
@@ -29,4 +29,4 @@ class HttpSystemController
     const SystemControlService& service_;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -12,7 +12,7 @@
 
 #include "kernel/ConfigurationManager.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class SceneAbstractParameterType : uint8_t
@@ -142,4 +142,4 @@ class SceneManager
     bool initialized_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

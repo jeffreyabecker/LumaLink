@@ -1,6 +1,6 @@
 #include "kernel/SystemControlService.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace
@@ -105,4 +105,4 @@ SystemControlMutationResult SystemControlService::requestReboot() const
                           runtimeControl_->getRuntimeControlSnapshot().stateVersion);
 }
 
-} // namespace LumaLink
+} // namespace lumalink

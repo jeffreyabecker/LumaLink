@@ -2,7 +2,7 @@
 
 #include <LumaLinkHttp.h>
 
-namespace LumaLink
+namespace lumalink
 {
 
 class HttpRenderingMutationController;
@@ -12,4 +12,4 @@ class HttpRenderingReadController;
 											   HttpRenderingMutationController& mutationController,
 							   lumalink::http::server::WebServerConfig& httpConfig);
 
-} // namespace LumaLink
+} // namespace lumalink

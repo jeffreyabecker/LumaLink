@@ -19,25 +19,25 @@
 #include "platform/native/NativeTaskRuntime.h"
 #include "test/support/include/OutputTestBuilders.h"
 
-using LumaLink::App;
-using LumaLink::AppDependencies;
-using LumaLink::HttpOpenApiAccessorImpl;
-using LumaLink::HttpRenderingMutationController;
-using LumaLink::HttpRenderingReadController;
-using LumaLink::HttpSceneController;
-using LumaLink::Logger;
-using LumaLink::NativeTaskRuntime;
-using LumaLink::SceneAbstractParameterDescriptor;
-using LumaLink::SceneDefinitionRecord;
-using LumaLink::SceneExpressionValue;
-using LumaLink::SceneReferenceValue;
-using LumaLink::SceneScalarValue;
-using LumaLink::SceneStageParameter;
-using LumaLink::SceneStageRecord;
-using LumaLink::SegmentDefinitionConfig;
-using LumaLink::SegmentRunConfig;
-using LumaLink::Test::HostFsFixture;
-using LumaLink::Test::StripOutputOptions;
+using lumalink::App;
+using lumalink::AppDependencies;
+using lumalink::HttpOpenApiAccessorImpl;
+using lumalink::HttpRenderingMutationController;
+using lumalink::HttpRenderingReadController;
+using lumalink::HttpSceneController;
+using lumalink::Logger;
+using lumalink::NativeTaskRuntime;
+using lumalink::SceneAbstractParameterDescriptor;
+using lumalink::SceneDefinitionRecord;
+using lumalink::SceneExpressionValue;
+using lumalink::SceneReferenceValue;
+using lumalink::SceneScalarValue;
+using lumalink::SceneStageParameter;
+using lumalink::SceneStageRecord;
+using lumalink::SegmentDefinitionConfig;
+using lumalink::SegmentRunConfig;
+using lumalink::test::HostFsFixture;
+using lumalink::test::StripOutputOptions;
 
 namespace
 {
@@ -57,7 +57,7 @@ class HttpRenderingTestFixture
           readService_(nullptr), mutationService_(nullptr), readController_(nullptr), mutationController_(nullptr),
           sceneController_(nullptr)
     {
-        logger_.setSink(LumaLink::nilLogSink);
+        logger_.setSink(lumalink::nilLogSink);
     }
 
     void setUp()
@@ -66,8 +66,8 @@ class HttpRenderingTestFixture
         app_.setUp();
         seedRenderingTopology();
         readService_ =
-            std::make_unique<LumaLink::HttpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
-        mutationService_ = std::make_unique<LumaLink::HttpRenderingMutationService>(app_.renderingManager());
+            std::make_unique<lumalink::httpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
+        mutationService_ = std::make_unique<lumalink::httpRenderingMutationService>(app_.renderingManager());
         readController_ = std::make_unique<HttpRenderingReadController>(*readService_);
         mutationController_ = std::make_unique<HttpRenderingMutationController>(*mutationService_);
         sceneController_ = std::make_unique<HttpSceneController>(app_.scenes(), app_.sceneApplicationService());
@@ -114,7 +114,7 @@ class HttpRenderingTestFixture
         SceneAbstractParameterDescriptor speed;
         speed.id = "speed";
         speed.displayName = "Speed";
-        speed.type = LumaLink::SceneAbstractParameterType::Slider;
+        speed.type = lumalink::SceneAbstractParameterType::Slider;
         speed.minValue = 1;
         speed.maxValue = 10;
         speed.defaultValue = 5;
@@ -123,7 +123,7 @@ class HttpRenderingTestFixture
         SceneAbstractParameterDescriptor waveform;
         waveform.id = "waveform";
         waveform.displayName = "Waveform";
-        waveform.type = LumaLink::SceneAbstractParameterType::Lookup;
+        waveform.type = lumalink::SceneAbstractParameterType::Lookup;
         waveform.builtInType = std::string("waveform");
         waveform.defaultChoice = 0U;
         record.abstractParameters.push_back(std::move(waveform));
@@ -148,7 +148,7 @@ class HttpRenderingTestFixture
   private:
     void seedRenderingTopology()
     {
-        TEST_ASSERT_TRUE(app_.renderingManager().addOutput(LumaLink::Test::makeStripOutputDefinition(StripOutputOptions{
+        TEST_ASSERT_TRUE(app_.renderingManager().addOutput(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
             .key = "main",
             .type = "debug-only",
             .length = 8,
@@ -174,8 +174,8 @@ class HttpRenderingTestFixture
     HostFsFixture hostFs_;
     NativeTaskRuntime taskRuntime_{};
     App app_;
-    std::unique_ptr<LumaLink::HttpRenderingReadService> readService_;
-    std::unique_ptr<LumaLink::HttpRenderingMutationService> mutationService_;
+    std::unique_ptr<lumalink::httpRenderingReadService> readService_;
+    std::unique_ptr<lumalink::httpRenderingMutationService> mutationService_;
     std::unique_ptr<HttpRenderingReadController> readController_;
     std::unique_ptr<HttpRenderingMutationController> mutationController_;
     std::unique_ptr<HttpSceneController> sceneController_;
@@ -676,7 +676,7 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
 void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
 {
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(
-        LumaLink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
+        lumalink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().applyStagedSegments());
     TEST_ASSERT_TRUE(ActiveFixture->app().scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
@@ -793,7 +793,7 @@ void test_http_segment_definition_route_rejects_out_of_bounds_runs_without_confl
 void test_http_segment_definition_route_discards_stale_draft_and_applies_topology_write()
 {
     TEST_ASSERT_TRUE(
-        ActiveFixture->app().renderingManager().stageSegmentRenderMode("main", LumaLink::SegmentRenderMode::Off));
+        ActiveFixture->app().renderingManager().stageSegmentRenderMode("main", lumalink::SegmentRenderMode::Off));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().hasStagedSegments());
 
     JsonDocument segmentBody;
@@ -835,7 +835,7 @@ void test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_mat
                  .statusCode);
 
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(
-        LumaLink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
+        lumalink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().applyStagedSegments());
     TEST_ASSERT_TRUE(ActiveFixture->app().scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
@@ -978,5 +978,5 @@ static int runUnitySuite()
 
 int run_test_a9_http_rendering()
 {
-    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return lumalink::test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

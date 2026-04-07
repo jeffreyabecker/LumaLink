@@ -4,7 +4,7 @@
 
 #include "render/RenderPipeline.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 struct RenderPipelineTestAccess
@@ -37,4 +37,4 @@ struct RenderPipelineTestAccess
     static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex_; }
 };
 
-} // namespace LumaLink
+} // namespace lumalink

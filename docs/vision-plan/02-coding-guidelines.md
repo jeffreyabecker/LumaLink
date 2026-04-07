@@ -40,7 +40,7 @@ Platform abstraction placement policy:
 LumaWave symbol usage policy:
 
 - Use LumaWave symbols directly when the LumaWave type is the real dependency contract.
-- Do not keep or add project-owned aliases for LumaWave symbols such as `lw::Color` or a future `LumaLink::Color` replacement.
+- Do not keep or add project-owned aliases for LumaWave symbols such as `lw::Color` or a future `lumalink::Color` replacement.
 - Do not introduce subsystem-specific aliases that merely restate a LumaWave type under a project-owned namespace.
 - Domain-owned wrappers are still acceptable when they add real behavior, ownership semantics, or validation beyond a type rename.
 
@@ -317,7 +317,7 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 1. **One class per file** — `OutputManager.h` declares `OutputManager`, `OutputManager.cpp` implements it.
 2. **Headers are self-contained** — Every `.h` includes everything it needs. Never rely on transitive includes.
 3. **Forward-declare when possible** — In headers, prefer forward declarations over `#include` to reduce compile times.
-4. **Namespace everything** — Rename-target project code lives under `namespace LumaLink`. Use `LumaLink::Render`, `LumaLink::Arduino`, `LumaLink::Native`, `LumaLink::Test`, and module-owned namespaces such as `LumaLink::Fire` for owned domains; keep `Detail` only under a real owning namespace.
+4. **Namespace everything** — Rename-target project code lives under `namespace lumalink`. Use `lumalink::render`, `lumalink::arduino`, `lumalink::native`, `lumalink::test`, and module-owned namespaces such as `lumalink::fire` for owned domains; keep `Detail` only under a real owning namespace.
 5. **No implementation in headers** — Unless `constexpr`, `inline`, or template. Keep headers lightweight.
 6. **Project headers live in `src/`** — Place firmware-owned `.h/.hpp` files alongside their `.cpp` in `src/**`.
 7. **`include/` is for imported/backport headers** — Use `include/` for external/imported headers or C++23 backport headers (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
@@ -331,11 +331,11 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 ### Canonical Rename Namespace Strategy
 
 - Use `LumaLink` as the single root namespace for project-owned code after the rename cutover.
-- Use `LumaLink::Render` for render-owned helpers and types rather than creating parallel effect-only namespace families.
-- Use `LumaLink::Arduino` for Arduino-only adapters and bootstrap code under `src/platform/arduino/`.
-- Use `LumaLink::Native` for host-native adapters and bootstrap code under `src/platform/native/`.
-- Use `LumaLink::Test` for shared test fixtures and support code.
-- Use `LumaLink::<ModuleDomain>` for module-owned firmware namespaces, matching `modules/*/module.json` namespace metadata.
+- Use `lumalink::render` for render-owned helpers and types rather than creating parallel effect-only namespace families.
+- Use `lumalink::arduino` for Arduino-only adapters and bootstrap code under `src/platform/arduino/`.
+- Use `lumalink::native` for host-native adapters and bootstrap code under `src/platform/native/`.
+- Use `lumalink::test` for shared test fixtures and support code.
+- Use `lumalink::<ModuleDomain>` for module-owned firmware namespaces, matching `modules/*/module.json` namespace metadata.
 - Keep `Detail` only as a nested implementation namespace under an owning domain; do not create root-level or ad hoc helper taxonomies.
 - Do not mirror `lumalink::http` or `lumalink::platform` namespace trees inside project-owned wrappers just for naming symmetry.
 

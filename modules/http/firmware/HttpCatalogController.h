@@ -6,7 +6,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class HttpCatalogController
@@ -31,4 +31,4 @@ class HttpCatalogController
     PaletteCatalogStore& paletteCatalogStore_;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

@@ -7,7 +7,7 @@
 #include <chrono>
 #include <cstdint>
 
-namespace LumaLink
+namespace lumalink
 {
 
 bool NativeTaskRuntime::start(KernelTaskRegistration& task)
@@ -78,6 +78,6 @@ void NativeTaskRuntime::join()
     }
 }
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif

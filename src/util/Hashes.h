@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace LumaLink
+namespace lumalink
 {
 
 namespace Hashes
@@ -49,4 +49,4 @@ constexpr uint16_t fnv1_16(std::string_view sv)
 }
 } // namespace Hashes
 
-} // namespace LumaLink
+} // namespace lumalink

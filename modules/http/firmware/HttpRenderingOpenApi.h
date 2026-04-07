@@ -2,9 +2,9 @@
 
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 [[nodiscard]] bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor);
 
-} // namespace LumaLink
+} // namespace lumalink

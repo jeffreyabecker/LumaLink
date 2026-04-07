@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace LumaLink
+namespace lumalink
 {
 
 RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t tickIndex)
@@ -46,11 +46,11 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     const uint32_t frameNumber = renderedFrames;
     const uint32_t tickDelta =
         renderedFrames == 0U || tickIndex <= lastRenderedTickIndex ? 0U : tickIndex - lastRenderedTickIndex;
-    const Render::EffectRenderingContext timingContext{
+    const render::EffectRenderingContext timingContext{
         .renderSequence = frameNumber,
         .tickIndex = tickIndex,
         .tickDelta = tickDelta,
-        .millisecondsPerTick = Render::RenderTickPeriodMs,
+        .millisecondsPerTick = render::RenderTickPeriodMs,
     };
 
     uint32_t nextScheduleHintTicks = UINT32_MAX;
@@ -89,4 +89,4 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     return FrameRenderResult{.rendered = true, .outputShowNeeded = true};
 }
 
-} // namespace LumaLink
+} // namespace lumalink

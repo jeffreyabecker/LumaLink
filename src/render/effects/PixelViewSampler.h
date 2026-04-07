@@ -3,7 +3,7 @@
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/RuntimePaletteTypes.h"
-namespace LumaLink::Render::EffectsHelper
+namespace lumalink::render::effects_helper
 {
 class PixelViewSampler
 {
@@ -15,4 +15,4 @@ class PixelViewSampler
   private:
     lw::PixelView<lw::Color>& pixels_;
 };
-} // namespace LumaLink::Render::EffectsHelper
+} // namespace lumalink::render::effects_helper

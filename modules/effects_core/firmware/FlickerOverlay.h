@@ -12,7 +12,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace LumaLink::Render
+namespace lumalink::render
 {
 
 class FlickerOverlay : public BaseEffect
@@ -76,7 +76,7 @@ class FlickerOverlay : public BaseEffect
         }
 
         const auto options = makeSamplingOptions();
-        const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
+        const effects_helper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
         ensureEnvelopeState(envelopeCount, maxBlend, timingContext);
         advanceEnvelopeState(timingContext, maxBlend);
 
@@ -95,14 +95,14 @@ class FlickerOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t cycleRate =
-            EffectsHelper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
+        effects_helper::rendering_rate_t cycleRate =
+            effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
         // Closed unit interval in 0..65535 for maximum blend toward background.
         uint16_t flickerDepth = DefaultFlickerDepth;
         // Closed unit interval in 0..65535 for envelope density across pixels.
         uint16_t density = DefaultDensity;
-        EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
-        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+        effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
+        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
     struct EnvelopeState
@@ -113,34 +113,34 @@ class FlickerOverlay : public BaseEffect
         uint32_t targetSequenceIndex = 1U;
     };
 
-    class FlickerOverlayParameterSettingsApplicator : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    class FlickerOverlayParameterSettingsApplicator : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
     {
       public:
         FlickerOverlayParameterSettingsApplicator()
-            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(EffectsHelper::CycleRateParameterId,
-                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(effects_helper::CycleRateParameterId,
+                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.cycleRate = value; })
-                .addUnitIntervalValue(EffectsHelper::FlickerDepthParameterId,
+                .addUnitIntervalValue(effects_helper::FlickerDepthParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.flickerDepth = value; })
-                .addUnitIntervalValue(EffectsHelper::DensityParameterId,
+                .addUnitIntervalValue(effects_helper::DensityParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.density = value; })
-                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
-                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
-                                  EffectsHelper::BackgroundModeMapping),
-                              EffectsHelper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                .addEnumValue(effects_helper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
+                                  effects_helper::BackgroundModeMapping),
+                              effects_helper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
@@ -149,7 +149,7 @@ class FlickerOverlay : public BaseEffect
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
-        return EffectsHelper::makeDefaultSampleOptions();
+        return effects_helper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] static std::size_t computeEnvelopeCount(const std::size_t pixelCount, const uint16_t density)
@@ -184,8 +184,8 @@ class FlickerOverlay : public BaseEffect
             hash32(static_cast<uint32_t>(envelopeIndex) * 0x27D4EB2Du ^ (segmentIndex * 0x165667B1u) ^ SyncTypeCode);
         const uint16_t first = static_cast<uint16_t>(seed >> 16U);
         const uint16_t second = static_cast<uint16_t>(hash32(seed ^ 0xA5A5A5A5u) >> 16U);
-        const uint16_t biased = EffectsHelper::scaleUnitU16(first, second);
-        return EffectsHelper::scaleUnitU16(maxBlend, biased);
+        const uint16_t biased = effects_helper::scaleUnitU16(first, second);
+        return effects_helper::scaleUnitU16(maxBlend, biased);
     }
 
     [[nodiscard]] static uint16_t computeChaseStep(const uint16_t currentLevel, const uint16_t targetLevel,
@@ -280,7 +280,7 @@ class FlickerOverlay : public BaseEffect
         const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
         const uint16_t activeTargetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
 
-        envelope.currentLevel = EffectsHelper::interpolateUnitU16(startLevel, activeTargetLevel, elapsedU16);
+        envelope.currentLevel = effects_helper::interpolateUnitU16(startLevel, activeTargetLevel, elapsedU16);
         envelope.targetLevel = activeTargetLevel;
         envelope.targetSequenceIndex = segmentIndex + 2U;
         // Remaining ticks in current cycle: (65536 - elapsedU16) / wholeRate
@@ -386,21 +386,21 @@ class FlickerOverlay : public BaseEffect
         }
 
         const uint32_t remainder = numerator % denominator;
-        const uint16_t fraction = EffectsHelper::scaleRatioToU16(remainder, denominator);
+        const uint16_t fraction = effects_helper::scaleRatioToU16(remainder, denominator);
         const uint16_t leftLevel = envelopes_[leftIndex].currentLevel;
         const uint16_t rightLevel = envelopes_[leftIndex + 1U].currentLevel;
-        return EffectsHelper::interpolateUnitU16(leftLevel, rightLevel, fraction);
+        return effects_helper::interpolateUnitU16(leftLevel, rightLevel, fraction);
     }
 
     [[nodiscard]] static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background,
                                               const uint16_t progress)
     {
         return lw::Color{
-            EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
-            EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
-            EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
-            EffectsHelper::interpolateUnitU16(foreground['C'], background['C'], progress),
-            EffectsHelper::interpolateUnitU16(foreground['W'], background['W'], progress),
+            effects_helper::interpolateUnitU16(foreground['R'], background['R'], progress),
+            effects_helper::interpolateUnitU16(foreground['G'], background['G'], progress),
+            effects_helper::interpolateUnitU16(foreground['B'], background['B'], progress),
+            effects_helper::interpolateUnitU16(foreground['C'], background['C'], progress),
+            effects_helper::interpolateUnitU16(foreground['W'], background['W'], progress),
         };
     }
 
@@ -410,4 +410,4 @@ class FlickerOverlay : public BaseEffect
     bool stateDirty_ = true;
 };
 
-} // namespace LumaLink::Render
+} // namespace lumalink::render

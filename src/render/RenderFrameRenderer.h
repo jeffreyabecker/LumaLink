@@ -7,7 +7,7 @@
 
 #include "render/RenderSegmentState.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 class RenderFrameRenderer
@@ -30,4 +30,4 @@ class RenderFrameRenderer
     bool lastOutputShowed_ = false;
 };
 
-} // namespace LumaLink
+} // namespace lumalink

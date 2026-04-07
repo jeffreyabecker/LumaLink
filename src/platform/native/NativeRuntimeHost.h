@@ -25,7 +25,7 @@
 #include "platform/IRuntimeControlSurface.h"
 #include "platform/native/NativeTaskRuntime.h"
 
-namespace LumaLink
+namespace lumalink
 {
 
 enum class NativeRunMode : uint8_t
@@ -141,6 +141,6 @@ class NativeRuntimeHost : public IRuntimeControlSurface
     std::vector<std::string> latestDiagnostics_{};
 };
 
-} // namespace LumaLink
+} // namespace lumalink
 
 #endif
