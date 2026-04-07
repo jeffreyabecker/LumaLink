@@ -436,7 +436,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     if (stagedState_.has_value())
     {
-        return false;
+        stagedState_.reset();
     }
 
     if (outputFactory_ == nullptr)
@@ -559,7 +559,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
 
     if (stagedState_.has_value())
     {
-        return false;
+        stagedState_.reset();
     }
 
     OutputsConfig nextOutputs = outputsConfig_;
@@ -614,7 +614,7 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
 
     if (stagedState_.has_value())
     {
-        return false;
+        stagedState_.reset();
     }
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
@@ -670,7 +670,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
 
     if (stagedState_.has_value())
     {
-        return false;
+        stagedState_.reset();
     }
 
     SegmentConfig nextSegmentConfig = segmentConfig_;

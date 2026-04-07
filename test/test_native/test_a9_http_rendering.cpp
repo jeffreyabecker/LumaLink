@@ -394,6 +394,45 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
     TEST_ASSERT_EQUAL_STRING("Accent Strip", segmentRoot["segment"]["title"] | "");
 }
 
+void test_http_rendering_segment_definition_mutation_discards_stale_render_draft()
+{
+    JsonDocument renderModeBody;
+    renderModeBody["renderMode"] = "off";
+
+    const HttpResponse stagedResponse =
+        captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode("main", std::move(renderModeBody)));
+    TEST_ASSERT_EQUAL_INT(200, stagedResponse.statusCode);
+
+    JsonDocument body;
+    JsonObject segment = body["segment"].to<JsonObject>();
+    segment["segmentKey"] = "accent";
+    segment["title"] = "Accent";
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "main";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 4;
+
+    const HttpResponse addResponse =
+        captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(body)));
+    TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
+
+    JsonDocument addJson;
+    JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
+    TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
+
+    const HttpResponse getMainResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, getMainResponse.statusCode);
+
+    JsonDocument getMainJson;
+    JsonObjectConst getMainRoot = parseResponseRoot(getMainResponse, getMainJson);
+    TEST_ASSERT_EQUAL_STRING("effect", getMainRoot["segment"]["renderMode"] | "");
+
+    const HttpResponse getAccentResponse =
+        captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
+    TEST_ASSERT_EQUAL_INT(200, getAccentResponse.statusCode);
+}
+
 void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
 {
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(
@@ -513,6 +552,7 @@ static int runUnitySuite()
     RUN_TEST(test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys);
     RUN_TEST(test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state);
     RUN_TEST(test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title);
+    RUN_TEST(test_http_rendering_segment_definition_mutation_discards_stale_render_draft);
     RUN_TEST(test_http_scene_apply_route_updates_render_state_and_preserves_palette);
     RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();

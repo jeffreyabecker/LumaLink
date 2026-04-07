@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: not started.
+Current status: Phase 1 complete. Phases 2 through 4 not started.
 
 ## Scope
 
@@ -48,16 +48,47 @@ This backlog covers:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FACADE-01 | todo | Confirm the facade target contract against `docs/backlog/plan/pipeline-simplification-options.md` and `docs/usage/app-state-ownership.md` | none | The backlog and ownership notes agree that Scene apply is the primary frontend creative-control contract while configured render state remains manager-owned backend truth |
-| FACADE-02 | todo | Define the frontend-supported render API surface as `segments/overview`, `segment-state enabled`, `Scene apply`, and read-only segment-state queries | FACADE-01 | A stable list of public endpoints is documented and all displaced granular endpoints are identified as internal-only |
-| FACADE-03 | todo | Define the internal-only status of granular segment-state mutation endpoints for palette, effect stages, render mode, and display | FACADE-02 | Firmware-only endpoints have a documented routing or visibility rule and no frontend page depends on them |
+| FACADE-01 | done | Confirm the facade target contract against `docs/backlog/plan/pipeline-simplification-options.md` and `docs/usage/app-state-ownership.md` | none | The backlog and ownership notes agree that Scene apply is the primary frontend creative-control contract while configured render state remains manager-owned backend truth |
+| FACADE-02 | done | Define the frontend-supported render API surface as `segments/overview`, `segment-state enabled`, `Scene apply`, and read-only segment-state queries | FACADE-01 | A stable list of public endpoints is documented and all displaced granular endpoints are identified as internal-only |
+| FACADE-03 | done | Define the internal-only status of granular segment-state mutation endpoints for palette, effect stages, render mode, and display | FACADE-02 | Firmware-only endpoints have a documented routing or visibility rule and no frontend page depends on them |
+
+### Phase 1 Outcome
+
+Agreed public browser-facing contract for this phase:
+
+- `getRenderingOutputs` and `getRenderingOutput` remain public for topology reads.
+- `getRenderingOutputCapabilities` remains public for output-definition authoring.
+- `addRenderingOutput` and `removeRenderingOutput` remain public as topology CRUD endpoints.
+- `getRenderingSegmentDefinition`, `addRenderingSegmentDefinition`, and `removeRenderingSegmentDefinition` remain public as topology CRUD endpoints.
+- `getRenderingSegmentsOverview` remains the primary browser segment overview read.
+- `getRenderingSegmentStates` and `getRenderingSegmentState` remain public as read-only diagnostics or advanced inspection surfaces.
+- `setRenderingSegmentEnabled` remains public as the lightweight activation toggle.
+- `applySceneDefinition` remains the primary public creative-control mutation path.
+
+Agreed methods removed from the browser-facing contract and retained only as firmware-internal endpoints:
+
+- `setRenderingSegmentRenderMode`
+- `setRenderingSegmentPalette`
+- `replaceRenderingSegmentEffectStages`
+- `setRenderingSegmentEffectStage`
+- `removeRenderingSegmentEffectStage`
+- `setRenderingSegmentDisplay`
+- `applyRenderingDraft`
+- `discardRenderingDraft`
+
+Internal-only routing expectation for displaced granular mutation handlers:
+
+- keep these handlers available only for firmware-owned diagnostics or tightly controlled internal flows under an internal prefix such as `/api/internal/rendering/...`
+- do not preserve or add browser-facing compatibility paths for deleted legacy modules or pages
+- remove the displaced granular mutation operations from the normal generated browser client surface
+- keep topology CRUD public and treat it as descriptor mutation rather than render-draft authoring
 
 ## Phase 2 - Firmware HTTP Facade
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FACADE-04 | todo | Add or finalize the primary Scene-apply HTTP endpoint for multi-segment apply with abstract parameter inputs | FACADE-03 | Browser clients can apply one Scene to one or more target segments without calling per-property render-state endpoints |
-| FACADE-05 | todo | Gate granular render-state mutation handlers behind an internal-only route prefix or equivalent non-public contract boundary | FACADE-03 | Existing advanced handlers remain available for diagnostics and tooling but are no longer part of the supported browser contract |
+| FACADE-05 | todo | Gate granular render-state mutation handlers behind an internal-only route prefix or equivalent non-public contract boundary | FACADE-03 | Existing advanced handlers remain available only for firmware-owned diagnostics or controlled internal flows and are no longer part of the supported browser contract |
 | FACADE-06 | todo | Preserve read-only configured render-state queries for diagnostics and advanced inspection | FACADE-05 | Current state remains observable without implying that the frontend should mutate it directly |
 | FACADE-07 | todo | Add controller and contract tests proving Scene apply is sufficient for browser-side creative assignment workflows | FACADE-04, FACADE-06 | Tests cover successful Scene apply, validation failures, and read-after-write visibility |
 

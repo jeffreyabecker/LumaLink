@@ -90,16 +90,9 @@ function removeRun(index: number)
         <span>Key</span>
         <input :value="draft.segmentKey" type="text" :readonly="mode === 'edit'" @input="emit('patch', { segmentKey: ($event.target as HTMLInputElement).value })">
       </label>
-
-      <label class="segment-field segment-field-toggle">
-        <span>Show on home</span>
-        <input :checked="draft.showOnHome" type="checkbox" @change="emit('patch', { showOnHome: ($event.target as HTMLInputElement).checked })">
-      </label>
     </div>
 
     <p v-if="overlapError" class="segment-editor-error">{{ overlapError }}</p>
-
-    <p class="segment-editor-note">Show on home means a segment-state record exists for this segment. This page does not expose any other runtime fields on that record.</p>
 
     <section class="segment-runs">
       <header class="segment-runs-header">
@@ -215,8 +208,7 @@ function removeRun(index: number)
 .segment-editor-heading h2,
 .segment-editor-summary,
 .segment-runs h3,
-.segment-field span,
-.segment-editor-note {
+.segment-field span {
   margin: 0;
 }
 
@@ -228,8 +220,7 @@ function removeRun(index: number)
   text-transform: uppercase;
 }
 
-.segment-editor-summary,
-.segment-editor-note {
+.segment-editor-summary {
   color: var(--muted);
   line-height: 1.5;
 }
@@ -248,10 +239,6 @@ function removeRun(index: number)
 .segment-field {
   display: grid;
   gap: 8px;
-}
-
-.segment-field-toggle {
-  align-content: start;
 }
 
 .segment-field input,

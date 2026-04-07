@@ -12,9 +12,6 @@ const apiMock = {
     getRenderingOutputs: vi.fn<() => Promise<OutputsResponse>>(),
     addRenderingSegmentDefinition: vi.fn(),
     removeRenderingSegmentDefinition: vi.fn(),
-    upsertRenderingSegmentState: vi.fn(),
-    removeRenderingSegmentState: vi.fn(),
-    applyRenderingDraft: vi.fn(),
 };
 
 vi.mock('@src/composables/useApiClient', () => ({
@@ -94,7 +91,7 @@ describe('useSegments', () => {
 
         store.select('seg0');
 
-        expect(store.draft.value?.showOnHome).toBe(true);
+        expect(store.draft.value?.segmentKey).toBe('seg0');
     });
 
     it('starts and discards a create draft', async () => {
@@ -115,7 +112,7 @@ describe('useSegments', () => {
 
         expect(store.draftMode.value).toBe('create');
         expect(store.draft.value?.runs[0]?.outputKey).toBe('out0');
-        expect(store.draft.value?.showOnHome).toBe(false);
+        expect(store.draft.value?.title).toBe('');
 
         store.discard();
 
@@ -123,7 +120,7 @@ describe('useSegments', () => {
         expect(store.draft.value).toBeNull();
     });
 
-    it('saves a segment definition draft and creates segment state when show-on-home is enabled', async () => {
+    it('saves a segment definition draft without mutating runtime render state', async () => {
         apiMock.getRenderingSegmentsOverview
             .mockResolvedValueOnce(createSegmentsResponse())
             .mockResolvedValueOnce(createSegmentsResponse([
@@ -159,7 +156,6 @@ describe('useSegments', () => {
             segmentKey: 'seg1',
             title: 'Desk segment',
             runs: [{ outputKey: 'out0', pixelStart: 10, pixelLength: 40 }],
-            showOnHome: true,
         });
 
         await store.save();
@@ -171,53 +167,7 @@ describe('useSegments', () => {
                 runs: [{ outputKey: 'out0', pixelStart: 10, pixelLength: 40 }],
             },
         });
-        expect(apiMock.upsertRenderingSegmentState).toHaveBeenCalledWith({ segmentKey: 'seg1' });
-        expect(apiMock.removeRenderingSegmentState).not.toHaveBeenCalled();
-        expect(apiMock.applyRenderingDraft).toHaveBeenCalledTimes(1);
         expect(store.draftMode.value).toBe('edit');
-    });
-
-    it('removes segment state when show-on-home is disabled', async () => {
-        apiMock.getRenderingSegmentsOverview
-            .mockResolvedValueOnce(createSegmentsResponse([
-                {
-                    segment: {
-                        segmentKey: 'seg0',
-                        title: 'Main segment',
-                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
-                    },
-                    active: true,
-                },
-            ]))
-            .mockResolvedValueOnce(createSegmentsResponse([
-                {
-                    segment: {
-                        segmentKey: 'seg0',
-                        title: 'Main segment',
-                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
-                    },
-                    active: false,
-                },
-            ]));
-        apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
-            {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
-            },
-        ]));
-
-        const store = useSegments();
-        await store.load();
-        store.select('seg0');
-        store.patchDraft({ showOnHome: false });
-
-        await store.save();
-
-        expect(apiMock.removeRenderingSegmentState).toHaveBeenCalledWith({ segmentKey: 'seg0' });
-        expect(apiMock.applyRenderingDraft).toHaveBeenCalledTimes(1);
     });
 
     it('removes the selected segment and clears the editor state', async () => {
@@ -276,7 +226,6 @@ describe('useSegments', () => {
                 { outputKey: 'out0', pixelStart: 0, pixelLength: 8 },
                 { outputKey: 'out0', pixelStart: 4, pixelLength: 8 },
             ],
-            showOnHome: false,
         });
 
         await expect(store.save()).rejects.toThrow('Runs on out0 cannot overlap within the same segment.');

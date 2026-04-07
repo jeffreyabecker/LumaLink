@@ -48,12 +48,13 @@ With scenes owning the creative intent (effect selection, parameter resolution, 
 
 4. **Keep `RenderingManager` internals unchanged.**  
    - `SceneApplicationService` continues to call the granular staging methods internally.
-   - Internal-only HTTP handlers can remain for diagnostics / future advanced UX, gated behind a path prefix like `/api/internal/rendering/...`.
+   - Internal-only HTTP handlers can remain for firmware-owned diagnostics or tightly controlled internal flows, gated behind a path prefix like `/api/internal/rendering/...`.
+   - This is not a compatibility commitment for deleted legacy browser modules or pages.
 
 ### Pros
 
 - Minimal backend code change; mostly endpoint reorganization and frontend simplification.
-- Fully backward-compatible at the firmware level; internal endpoints remain for tooling.
+- Fully backward-compatible at the firmware level for firmware-owned diagnostics and controlled internal flows; this does not imply support for deleted legacy browser modules.
 - Front end sees a dramatically smaller, intent-driven contract.
 - Low risk; can be done incrementally.
 

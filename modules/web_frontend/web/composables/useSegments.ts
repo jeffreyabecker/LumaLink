@@ -9,7 +9,6 @@ export interface SegmentDraft
     segmentKey: string;
     title: string;
     runs: Array<SegmentRun>;
-    showOnHome: boolean;
 }
 
 export type SegmentDraftMode = 'create' | 'edit' | null;
@@ -57,7 +56,6 @@ export function createSegmentDraft(outputs: ReadonlyArray<OutputDefinition>, sou
             segmentKey: '',
             title: '',
             runs: [createEmptyRun(outputs)],
-            showOnHome: false,
         };
     }
 
@@ -65,7 +63,6 @@ export function createSegmentDraft(outputs: ReadonlyArray<OutputDefinition>, sou
         segmentKey: source.segment.segmentKey,
         title: source.segment.title,
         runs: source.segment.runs.map(cloneRun),
-        showOnHome: source.active,
     };
 }
 
@@ -196,17 +193,6 @@ export function useSegments()
         const api = await useApiClient();
         await api.addRenderingSegmentDefinition({ segment: nextSegment });
 
-        if (nextDraft.showOnHome)
-        {
-            await api.upsertRenderingSegmentState({ segmentKey: nextSegment.segmentKey });
-        }
-        else
-        {
-            await api.removeRenderingSegmentState({ segmentKey: nextSegment.segmentKey });
-        }
-
-        await api.applyRenderingDraft();
-
         selectedKey.value = nextSegment.segmentKey;
         draft.value = null;
         draftMode.value = null;
@@ -270,7 +256,6 @@ export function useSegments()
             segmentKey: patch.segmentKey ?? draft.value.segmentKey,
             title: patch.title ?? draft.value.title,
             runs: patch.runs ? patch.runs.map(cloneRun) : draft.value.runs.map(cloneRun),
-            showOnHome: patch.showOnHome ?? draft.value.showOnHome,
         };
     }
 

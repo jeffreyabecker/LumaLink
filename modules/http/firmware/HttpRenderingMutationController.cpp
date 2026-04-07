@@ -410,8 +410,8 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
         return false;
     }
 
-    const bool schemasOk = HttpOpenApiSupport::registerCommonSchemas(*accessor) &&
-                           registerRenderingOpenApiSchemas(*accessor);
+    const bool schemasOk =
+        HttpOpenApiSupport::registerCommonSchemas(*accessor) && registerRenderingOpenApiSchemas(*accessor);
 
     JsonDocument addOutputDoc;
     JsonObject addOutputRoot = addOutputDoc.to<JsonObject>();

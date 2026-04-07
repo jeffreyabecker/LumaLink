@@ -128,7 +128,6 @@ describe('SegmentEditor', () => {
                         { outputKey: 'out0', pixelStart: 0, pixelLength: 12 },
                         { outputKey: 'out0', pixelStart: 8, pixelLength: 12 },
                     ],
-                    showOnHome: false,
                 },
                 mode: 'edit',
                 outputs: segmentsStateMock.outputs.value,
