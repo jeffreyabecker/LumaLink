@@ -29,24 +29,6 @@
         }
       }
     },
-    "/api/system/hardware": {
-      "get": {
-        "operationId": "getSystemHardware",
-        "summary": "Get hardware resource availability.",
-        "responses": {
-          "200": {
-            "description": "Hardware resource snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HardwareSnapshotResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/system/global-light/brightness": {
       "put": {
         "operationId": "setSystemGlobalBrightness",
@@ -88,24 +70,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/system/global-light": {
-      "get": {
-        "operationId": "getSystemGlobalLight",
-        "summary": "Get global light state.",
-        "responses": {
-          "200": {
-            "description": "Global light snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GlobalLightSnapshot"
                 }
               }
             }
@@ -162,6 +126,88 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenes/curation/homepage": {
+      "get": {
+        "operationId": "getHomepageSceneIds",
+        "summary": "Get homepage scene curation ids.",
+        "responses": {
+          "200": {
+            "description": "Homepage scene curation response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomepageSceneCurationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setHomepageSceneIds",
+        "summary": "Replace homepage scene curation ids.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomepageSceneCurationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Homepage scene curation response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomepageSceneCurationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid homepage scene curation request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Homepage scene curation conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/global-light": {
+      "get": {
+        "operationId": "getSystemGlobalLight",
+        "summary": "Get global light state.",
+        "responses": {
+          "200": {
+            "description": "Global light snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalLightSnapshot"
                 }
               }
             }
@@ -227,46 +273,17 @@
         }
       }
     },
-    "/api/rendering/segment-definitions": {
-      "post": {
-        "operationId": "addRenderingSegmentDefinition",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentDefinitionRequest"
-              }
-            }
-          }
-        },
+    "/api/scenes/lookups": {
+      "get": {
+        "operationId": "listSceneBuiltInLookups",
+        "summary": "List built-in Scene lookup definitions and choices.",
         "responses": {
           "200": {
-            "description": "Rendering segment definition mutation response.",
+            "description": "Built-in Scene lookup response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment definition request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment definition conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/SceneBuiltInLookupListResponse"
                 }
               }
             }
@@ -274,16 +291,17 @@
         }
       }
     },
-    "/api/rendering/segments/overview": {
+    "/api/system/hardware": {
       "get": {
-        "operationId": "getRenderingSegmentsOverview",
+        "operationId": "getSystemHardware",
+        "summary": "Get hardware resource availability.",
         "responses": {
           "200": {
-            "description": "Rendering segments overview response.",
+            "description": "Hardware resource snapshot.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SegmentsOverviewResponse"
+                  "$ref": "#/components/schemas/HardwareSnapshotResponse"
                 }
               }
             }
@@ -291,16 +309,17 @@
         }
       }
     },
-    "/api/rendering/segment-states": {
+    "/api/scenes/library": {
       "get": {
-        "operationId": "getRenderingSegmentStates",
+        "operationId": "listScenes",
+        "summary": "List persisted scene definitions.",
         "responses": {
           "200": {
-            "description": "Rendering segment states response.",
+            "description": "Scene library response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SegmentStatesResponse"
+                  "$ref": "#/components/schemas/SceneLibraryListResponse"
                 }
               }
             }
@@ -448,131 +467,27 @@
         }
       }
     },
-    "/api/rendering/output-capabilities": {
+    "/api/presets/keys": {
       "get": {
-        "operationId": "getRenderingOutputCapabilities",
-        "responses": {
-          "200": {
-            "description": "Output capability catalog.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutputCapabilitiesResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}/render-mode": {
-      "put": {
-        "operationId": "setRenderingSegmentRenderMode",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentRenderModeRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment render-mode mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment render-mode request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment render-mode conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
+        "operationId": "getPresetKeys",
+        "summary": "List preset keys.",
         "parameters": [
           {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
+            "name": "startsWith",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
           }
-        ]
-      }
-    },
-    "/api/system/global-light/power": {
-      "put": {
-        "operationId": "setSystemGlobalLightPower",
-        "summary": "Set global light power state.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GlobalLightPowerRequest"
-              }
-            }
-          }
-        },
+        ],
         "responses": {
           "200": {
-            "description": "Updated global light snapshot.",
+            "description": "Preset key list.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GlobalLightSnapshot"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid global light power request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Global light power conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/PresetKeysResponse"
                 }
               }
             }
@@ -580,31 +495,14 @@
         }
       }
     },
-    "/api/effects": {
+    "/api/palettes/library/item": {
       "get": {
-        "operationId": "getEffectCatalog",
-        "summary": "Get effect catalog.",
-        "responses": {
-          "200": {
-            "description": "Effect catalog response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EffectCatalogResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-definitions/{segmentKey}": {
-      "get": {
-        "operationId": "getRenderingSegmentDefinition",
+        "operationId": "getStoppedPalette",
+        "summary": "Get a stopped palette by id.",
         "parameters": [
           {
-            "name": "segmentKey",
-            "in": "path",
+            "name": "paletteId",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -613,17 +511,73 @@
         ],
         "responses": {
           "200": {
-            "description": "Rendering segment definition response.",
+            "description": "Stopped palette response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SegmentDefinitionResponse"
+                  "$ref": "#/components/schemas/StoppedPaletteItemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid stopped palette lookup request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Rendering segment definition not found.",
+            "description": "Stopped palette not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "upsertStoppedPalette",
+        "summary": "Create or update a stopped palette.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoppedPaletteMutationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stopped palette mutation response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppedPaletteMutationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid stopped palette mutation request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stopped palette mutation conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -635,11 +589,12 @@
         }
       },
       "delete": {
-        "operationId": "removeRenderingSegmentDefinition",
+        "operationId": "removeStoppedPalette",
+        "summary": "Remove a stopped palette.",
         "parameters": [
           {
-            "name": "segmentKey",
-            "in": "path",
+            "name": "paletteId",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string"
@@ -648,81 +603,27 @@
         ],
         "responses": {
           "200": {
-            "description": "Rendering segment definition removal response.",
+            "description": "Stopped palette removal response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment definition not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment definition removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/palettes/curation/homepage": {
-      "get": {
-        "operationId": "getHomepagePaletteCuration",
-        "summary": "Get homepage palette curation.",
-        "responses": {
-          "200": {
-            "description": "Homepage palette curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepagePaletteCurationResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "setHomepagePaletteCuration",
-        "summary": "Set homepage palette curation.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HomepagePaletteCurationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Homepage palette curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepagePaletteCurationResponse"
+                  "$ref": "#/components/schemas/StoppedPaletteMutationResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid homepage palette curation request.",
+            "description": "Invalid stopped palette removal request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Stopped palette not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -732,278 +633,7 @@
             }
           },
           "409": {
-            "description": "Homepage palette curation conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}": {
-      "get": {
-        "operationId": "getRenderingSegmentState",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment state response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SegmentStateResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "upsertRenderingSegmentState",
-        "responses": {
-          "200": {
-            "description": "Rendering segment state mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state key not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment state conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      },
-      "delete": {
-        "operationId": "removeRenderingSegmentState",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment state removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment state removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/outputs/{outputKey}": {
-      "get": {
-        "operationId": "getRenderingOutput",
-        "parameters": [
-          {
-            "name": "outputKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering output response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutputResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering output not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeRenderingOutput",
-        "parameters": [
-          {
-            "name": "outputKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering output removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering output not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering output removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/outputs": {
-      "get": {
-        "operationId": "getRenderingOutputs",
-        "responses": {
-          "200": {
-            "description": "Rendering outputs response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutputsResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "addRenderingOutput",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OutputDefinitionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering output mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering output request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering output mutation conflict.",
+            "description": "Stopped palette removal conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1165,470 +795,37 @@
         }
       }
     },
-    "/api/scenes/lookups": {
+    "/api/rendering/outputs": {
       "get": {
-        "operationId": "listSceneBuiltInLookups",
-        "summary": "List built-in Scene lookup definitions and choices.",
+        "operationId": "getRenderingOutputs",
         "responses": {
           "200": {
-            "description": "Built-in Scene lookup response.",
+            "description": "Rendering outputs response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneBuiltInLookupListResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/palettes/library": {
-      "get": {
-        "operationId": "listStoppedPalettes",
-        "summary": "List persisted stopped palettes.",
-        "responses": {
-          "200": {
-            "description": "Stopped palette library response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteListResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}/effect-stages": {
-      "put": {
-        "operationId": "replaceRenderingSegmentEffectStages",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentEffectStagesRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment effect-stage mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment effect-stage request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment effect-stage conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}/palette": {
-      "put": {
-        "operationId": "setRenderingSegmentPalette",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentPaletteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment palette mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment palette request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment palette conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}": {
-      "put": {
-        "operationId": "setRenderingSegmentEffectStage",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentEffectStageRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment effect-stage item mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment effect-stage item request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment effect-stage item conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "stageIndex",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ]
-      },
-      "delete": {
-        "operationId": "removeRenderingSegmentEffectStage",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "stageIndex",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment effect-stage item removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment effect-stage item removal request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment effect-stage item removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/palettes/library/item": {
-      "get": {
-        "operationId": "getStoppedPalette",
-        "summary": "Get a stopped palette by id.",
-        "parameters": [
-          {
-            "name": "paletteId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Stopped palette response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteItemResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid stopped palette lookup request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Stopped palette not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/OutputsResponse"
                 }
               }
             }
           }
         }
       },
-      "put": {
-        "operationId": "upsertStoppedPalette",
-        "summary": "Create or update a stopped palette.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StoppedPaletteMutationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Stopped palette mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteMutationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid stopped palette mutation request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Stopped palette mutation conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeStoppedPalette",
-        "summary": "Remove a stopped palette.",
-        "parameters": [
-          {
-            "name": "paletteId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Stopped palette removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteMutationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid stopped palette removal request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Stopped palette not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Stopped palette removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/draft/apply": {
       "post": {
-        "operationId": "applyRenderingDraft",
+        "operationId": "addRenderingOutput",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutputDefinitionRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Rendering draft apply response.",
+            "description": "Rendering output mutation response.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1637,8 +834,455 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid rendering output request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "Rendering draft apply conflict.",
+            "description": "Rendering output mutation conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/outputs/{outputKey}": {
+      "get": {
+        "operationId": "getRenderingOutput",
+        "parameters": [
+          {
+            "name": "outputKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendering output response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering output not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeRenderingOutput",
+        "parameters": [
+          {
+            "name": "outputKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendering output removal response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering output not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rendering output removal conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}": {
+      "get": {
+        "operationId": "getRenderingSegmentState",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendering segment state response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentStateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering segment state not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "upsertRenderingSegmentState",
+        "responses": {
+          "200": {
+            "description": "Rendering segment state mutation response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering segment state key not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rendering segment state conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "removeRenderingSegmentState",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendering segment state removal response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering segment state not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rendering segment state removal conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/output-capabilities": {
+      "get": {
+        "operationId": "getRenderingOutputCapabilities",
+        "responses": {
+          "200": {
+            "description": "Output capability catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputCapabilitiesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/segment-definitions/{segmentKey}": {
+      "get": {
+        "operationId": "getRenderingSegmentDefinition",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendering segment definition response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentDefinitionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering segment definition not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeRenderingSegmentDefinition",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rendering segment definition removal response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rendering segment definition not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rendering segment definition removal conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/segment-states": {
+      "get": {
+        "operationId": "getRenderingSegmentStates",
+        "responses": {
+          "200": {
+            "description": "Rendering segment states response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentStatesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/segments/overview": {
+      "get": {
+        "operationId": "getRenderingSegmentsOverview",
+        "responses": {
+          "200": {
+            "description": "Rendering segments overview response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SegmentsOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/global-light/power": {
+      "put": {
+        "operationId": "setSystemGlobalLightPower",
+        "summary": "Set global light power state.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlobalLightPowerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated global light snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalLightSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid global light power request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Global light power conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendering/segment-definitions": {
+      "post": {
+        "operationId": "addRenderingSegmentDefinition",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentDefinitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rendering segment definition mutation response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid rendering segment definition request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rendering segment definition conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1685,7 +1329,7 @@
             }
           },
           "404": {
-            "description": "Rendering segment state not found.",
+            "description": "Rendering segment key not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1717,22 +1361,59 @@
         ]
       }
     },
-    "/api/rendering/draft/discard": {
-      "post": {
-        "operationId": "discardRenderingDraft",
+    "/api/palettes/curation/homepage": {
+      "get": {
+        "operationId": "getHomepagePaletteCuration",
+        "summary": "Get homepage palette curation.",
         "responses": {
           "200": {
-            "description": "Rendering draft discard response.",
+            "description": "Homepage palette curation response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
+                  "$ref": "#/components/schemas/HomepagePaletteCurationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setHomepagePaletteCuration",
+        "summary": "Set homepage palette curation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomepagePaletteCurationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Homepage palette curation response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomepagePaletteCurationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid homepage palette curation request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
                 }
               }
             }
           },
           "409": {
-            "description": "Rendering draft discard conflict.",
+            "description": "Homepage palette curation conflict.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1744,94 +1425,17 @@
         }
       }
     },
-    "/api/rendering/segment-states/{segmentKey}/display": {
-      "put": {
-        "operationId": "setRenderingSegmentDisplay",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentDisplayRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment display mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment display request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment display conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/api/presets/keys": {
+    "/api/effects": {
       "get": {
-        "operationId": "getPresetKeys",
-        "summary": "List preset keys.",
-        "parameters": [
-          {
-            "name": "startsWith",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "getEffectCatalog",
+        "summary": "Get effect catalog.",
         "responses": {
           "200": {
-            "description": "Preset key list.",
+            "description": "Effect catalog response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PresetKeysResponse"
+                  "$ref": "#/components/schemas/EffectCatalogResponse"
                 }
               }
             }
@@ -1857,81 +1461,17 @@
         }
       }
     },
-    "/api/scenes/library": {
+    "/api/palettes/library": {
       "get": {
-        "operationId": "listScenes",
-        "summary": "List persisted scene definitions.",
+        "operationId": "listStoppedPalettes",
+        "summary": "List persisted stopped palettes.",
         "responses": {
           "200": {
-            "description": "Scene library response.",
+            "description": "Stopped palette library response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneLibraryListResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/scenes/curation/homepage": {
-      "get": {
-        "operationId": "getHomepageSceneIds",
-        "summary": "Get homepage scene curation ids.",
-        "responses": {
-          "200": {
-            "description": "Homepage scene curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepageSceneCurationResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "setHomepageSceneIds",
-        "summary": "Replace homepage scene curation ids.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HomepageSceneCurationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Homepage scene curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepageSceneCurationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid homepage scene curation request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Homepage scene curation conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/StoppedPaletteListResponse"
                 }
               }
             }
@@ -2179,6 +1719,9 @@
           },
           "title": {
             "type": "string"
+          },
+          "curated": {
+            "type": "boolean"
           },
           "runs": {
             "type": "array",
