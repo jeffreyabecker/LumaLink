@@ -2,7 +2,14 @@
 
 ## Overview
 
-PicoLED replaces WLED's ESPAsyncWebServer with [HttpServerAdvanced](https://github.com/jeffreyabecker/adv-http) (`adv-http`), a pipeline-based HTTP server designed for the Pico Arduino platform. The web UI is rebuilt from scratch using modern frontend tooling (Vite + vanilla JavaScript), producing optimized bundles served from LittleFS.
+PicoLED replaces WLED's ESPAsyncWebServer with `lumalink::http`, a pipeline-based HTTP server library for the Pico Arduino platform. Platform-owned transport and filesystem contracts come from `lumalink::platform`. The web UI is rebuilt from scratch using modern frontend tooling (Vite + vanilla JavaScript), producing optimized bundles served from LittleFS.
+
+Dependency import rules:
+
+- Use `LumaLinkHttp.h` for HTTP-library imports.
+- Use `LumaLinkPlatform.h` for platform-library imports.
+- Do not include dependency-internal headers from either library.
+- Do not keep compatibility layers, aliases, or shims for the old dependency names.
 
 Architecture rule:
 
@@ -25,9 +32,9 @@ Backend OpenAPI rule:
 
 ## HTTP Server Architecture
 
-### HttpServerAdvanced Integration
+### LumaLink HTTP Integration
 
-The `adv-http` library provides:
+The `lumalink::http` library provides:
 - **Pipeline-based request handling** — inspired by ASP.NET/Express middleware patterns
 - **Typed handler types** — `GetRequest`, `Json`, `Form`, `Multipart`, `BufferedString`, `RawBody`
 - **Fluent route registration** — `server.cfg().on<GetRequest>("/path", handler)`
@@ -606,7 +613,7 @@ function renderEffectParams(container, effect, segment, onChange) {
 - Requires full firmware rebuild for any UI change
 
 ### PicoLED Approach
-- Web files served from **LittleFS** via `adv-http`'s `StaticFiles` handler
+- Web files served from **LittleFS** via `lumalink::http`'s `StaticFiles` handler
 - UI updates only require uploading new files to the filesystem
 - No firmware rebuild needed for UI changes
 - Development mode: Vite dev server proxies API calls to the device
@@ -632,7 +639,7 @@ Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cach
 
 | Aspect | WLED | PicoLED |
 |--------|------|---------|
-| **HTTP server** | ESPAsyncWebServer | HttpServerAdvanced (pipeline-based) |
+| **HTTP server** | ESPAsyncWebServer | `lumalink::http` (pipeline-based) |
 | **Web framework** | None (raw HTML/JS) | Vanilla JS + Web Components + Vite |
 | **Content serving** | PROGMEM gzip arrays + FS override | LittleFS via StaticFiles handler |
 | **UI rebuild** | Full firmware rebuild (`npm run build` + `pio run`) | `npm run build` only (or upload files) |

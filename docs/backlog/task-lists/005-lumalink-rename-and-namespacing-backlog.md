@@ -1,6 +1,6 @@
 # LumaLink Rename And Namespacing Backlog
 
-Purpose: sequence the product rename from PicoLED to LumaLink while establishing one coherent naming strategy across C++ namespaces, build macros, public strings, browser metadata, native storage paths, package names, and documentation.
+Purpose: sequence the product rename from PicoLED to LumaLink while establishing one coherent naming strategy across C++ namespaces, build macros, public strings, browser metadata, native storage paths, package names, dependency names, and documentation.
 
 Status legend:
 - `todo`: not started
@@ -35,23 +35,29 @@ The repo currently uses `PicoLED` in several different roles at once:
 - browser metadata prefixes such as `picoled:*`
 - web package names, dev tooling labels, and local-dev host targets
 
-That coupling makes a simple rename risky. An opportunistic string replacement would likely leave the repo in a mixed state where brand, code namespace, public contracts, and compatibility shims drift apart.
+That coupling makes a simple rename risky. An opportunistic string replacement would likely leave the repo in a mixed state where brand, code namespace, public contracts, and dependency names drift apart.
 
 The current namespace tree is also only partially systematic. Some namespaces align well to ownership boundaries, while others reflect helper-local or historical naming such as `PicoLED::Detail`, `PicoLED::RenderingJson::Detail`, and other mixed-depth patterns that are not clearly tied to directory ownership.
 
 This backlog exists to make the rename deliberate rather than cosmetic.
+
+This backlog also treats the dependency rename and extraction as a hard cutover. The HTTP server dependency is being renamed to `lumalink::http` and the platform layer is moving to the separate `lumalink::platform` library at `C:\ode\lumalink-platform`. PicoLED must cut over directly to those canonical names and packages. Do not keep compatibility layers, namespace aliases, forwarding headers, macro bridges, dual include roots, or staged shims for this rename.
+
+Dependency import rule: use `LumaLinkHttp.h` for HTTP-library imports and `LumaLinkPlatform.h` for platform-library imports. Do not use dependency-internal include paths or specific internal headers from those libraries inside PicoLED.
 
 ## Scope
 
 This backlog covers:
 
 - selecting `LumaLink` as the canonical user-facing product name
-- defining the canonical root C++ namespace and the migration path from `PicoLED`
+- defining the canonical root C++ namespace and the direct cutover from `PicoLED`
 - defining a folder-aligned subnamespace strategy for firmware, modules, platform code, render code, and tests
 - renaming build/config identifiers, compile-time macro prefixes, and header names where appropriate
 - renaming browser titles, package names, schema titles, metadata prefixes, and local-dev targets where appropriate
 - defining storage and hostname migration rules for native host paths and device-facing defaults
-- documenting which old names remain as temporary compatibility shims and how long they are allowed to survive
+- updating dependencies, include roots, and build references from the current HTTP/platform packages to `lumalink::http` and `lumalink::platform`
+- standardizing dependency imports on `LumaLinkHttp.h` and `LumaLinkPlatform.h` rather than dependency-internal header paths
+- removing old names outright rather than preserving temporary compatibility shims, aliases, or bridges
 
 ## Non-Goals
 
@@ -60,14 +66,17 @@ This backlog covers:
 - rewriting route structure, persisted document shapes, or CQRS contracts unless a rename forces an explicit compatibility decision
 - doing a broad file-layout refactor unrelated to naming coherence
 - renaming every internal helper namespace in isolation without a documented target strategy
+- preserving backward-compatible rename bridges such as alias namespaces, forwarding headers, compatibility macros, or dual dependency wiring
 
 ## Naming Strategy Goals
 
-- Separate brand identity, code identity, and compatibility identity instead of assuming one spelling must drive every surface forever.
+- Separate brand identity and code identity where useful without inventing a permanent compatibility identity.
 - Prefer one canonical root namespace and a small set of predictable child namespaces that map to owned domains or directories.
-- Keep compatibility shims explicit, time-boxed, and documented rather than allowing dual naming to become permanent.
+- Use one canonical name per surface and remove old spellings instead of keeping compatibility shims, aliases, or bridges.
 - Avoid partial rename states where browser, firmware, docs, and native tooling each present a different product identity.
+- Avoid partial rename states where browser, firmware, docs, native tooling, and external dependencies each present a different product identity.
 - Preserve build and runtime stability while the rename is in flight.
+- Cut over dependency namespaces, package references, and include roots directly to `lumalink::http` and `lumalink::platform` without dual wiring.
 
 ## Observed Rename-Sensitive Surfaces
 
@@ -78,57 +87,75 @@ This backlog covers:
 - Web metadata keys under the `picoled:` prefix
 - Web package naming and dev server identifiers such as `picoled-ui` and `picoled.local`
 - Module template defaults that still generate `PicoLED` namespace metadata
+- Build dependencies and package references that still point at the current HTTP server library instead of `lumalink::http`
+- Platform abstractions, transport interfaces, filesystem interfaces, and factory includes that now belong in `lumalink::platform`
+- Direct includes of dependency-internal headers that should be replaced by `LumaLinkHttp.h` or `LumaLinkPlatform.h`
+- Compatibility-oriented wrapper seams or alias headers that would delay a direct dependency cutover
 
 ## Phase 1 - Naming Policy Lock
 
+Phase exit gate: do not leave this phase until the naming policy explicitly forbids compatibility layers, aliases, shims, forwarding headers, dual include roots, and dependency-internal include usage.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-01 | todo | Lock the canonical naming matrix for brand, root namespace, macro prefix, device slug, metadata prefix, and package prefix | none | One documented table states the target spelling for each naming surface and makes explicit where compatibility names are temporarily allowed |
-| NAME-02 | todo | Decide whether the canonical root code namespace becomes `LumaLink` directly or whether a staged alias-backed migration is required | NAME-01 | The repo has a clear stance for source code: direct rename, alias bridge, or another documented migration shape |
+| NAME-01 | todo | Lock the canonical naming matrix for brand, root namespace, macro prefix, device slug, metadata prefix, package prefix, dependency package names, and dependency namespaces | none | One documented table states the target spelling for each naming surface and names `LumaLink`, `lumalink::http`, and `lumalink::platform` as the canonical cutover targets with no compatibility spellings retained |
+| NAME-02 | todo | Lock the hard-cutover policy for the root code namespace and dependency namespaces with no alias-backed migration | NAME-01 | The repo has a clear no-shim stance for source and dependencies: direct rename only, with no alias namespace, compatibility bridge, forwarding header, dual include root, or dependency-internal include usage |
 | NAME-03 | todo | Define the target subnamespace strategy by ownership boundary and directory mapping | NAME-01 | The docs describe expected namespace shapes such as root, render, platform, native, arduino, test, and module-owned subnamespaces without ad hoc drift |
-| NAME-04 | todo | Define the compatibility policy for existing public names such as `PICOLED_*`, `picoled.local`, browser metadata prefixes, and generated schema titles | NAME-01 | Every externally visible rename-sensitive surface is classified as immediate rename, staged compatibility shim, or intentionally retained legacy spelling |
+| NAME-04 | todo | Classify existing public names and dependency surfaces for direct replacement with no retained legacy spellings | NAME-01 | Every externally visible rename-sensitive surface, including `PICOLED_*`, `picoled.local`, metadata prefixes, package names, dependency references, and dependency import surfaces, is classified as immediate rename with no compatibility layer, alias, shim, or library-internal include path |
 
 ## Phase 2 - Inventory And Migration Design
 
+Phase exit gate: do not leave this phase until the migration design shows a direct cutover path for every rename-sensitive surface and explicitly rejects any compatibility layer, alias, shim, wrapper seam, forwarding header, or internal dependency include path.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-05 | todo | Produce a concrete inventory of rename-sensitive source, docs, tooling, web, and runtime surfaces | NAME-01, NAME-03 | The backlog or a companion note lists the main rename surfaces with enough detail to execute the work in batches rather than by blind search-and-replace |
-| NAME-06 | todo | Define the rollout order so build macros, source namespaces, browser metadata, and storage paths do not break simultaneously | NAME-05 | The migration sequence is documented with a safe order of operations and explicit rollback boundaries |
-| NAME-07 | todo | Define compatibility shims for code and build surfaces | NAME-02, NAME-04, NAME-06 | The plan states whether old headers, namespace aliases, macro forwarding defines, or transitional constants will exist and when they must be removed |
-| NAME-08 | todo | Define storage and hostname migration rules for native app data roots, service paths, and device identity defaults | NAME-04, NAME-06 | The rename plan covers how existing native data directories and device-facing defaults move from `PicoLED` or `picoled` to `LumaLink` or `lumalink` without silent data loss |
+| NAME-05 | todo | Produce a concrete inventory of rename-sensitive source, docs, tooling, web, runtime, and dependency surfaces | NAME-01, NAME-03 | The backlog or a companion note lists the main rename and dependency-cutover surfaces, including `lumalink::http`, `lumalink::platform`, `LumaLinkHttp.h`, and `LumaLinkPlatform.h` references, with enough detail to execute the work in batches rather than by blind search-and-replace |
+| NAME-06 | todo | Define the rollout order so dependency updates, build macros, source namespaces, browser metadata, and storage paths cut over cleanly in one direction | NAME-05 | The migration sequence is documented with a safe order of operations that performs direct replacements without compatibility layers, dual wiring, or rollback-only shims left in the tree |
+| NAME-07 | todo | Define the dependency cutover from the current HTTP/platform packages to `lumalink::http` and `lumalink::platform` | NAME-02, NAME-04, NAME-06 | The plan names every dependency, include-root, namespace, build-reference, and umbrella-header change required for direct adoption of `lumalink::http` and `lumalink::platform`, requires `LumaLinkHttp.h` and `LumaLinkPlatform.h` as the import surfaces, and explicitly forbids alias wrappers, compatibility headers, and internal library includes |
+| NAME-08 | todo | Define storage and hostname migration rules for native app data roots, service paths, and device identity defaults | NAME-04, NAME-06 | The rename plan covers how existing native data directories and device-facing defaults move from `PicoLED` or `picoled` to `LumaLink` or `lumalink` without silent data loss and without retaining legacy fallback names |
 
 ## Phase 3 - Core Firmware And Test Namespace Cleanup
 
+Phase exit gate: do not leave this phase until code and tests compile against the canonical namespaces and dependency umbrellas only, with no remaining compatibility layers, aliases, shims, wrapper seams, forwarding headers, or direct internal dependency includes.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-09 | todo | Rename or alias the root C++ namespace according to the policy from Phase 1 | NAME-02, NAME-07 | Core firmware code builds cleanly against the chosen canonical root namespace and any temporary alias surface is narrow and documented |
-| NAME-10 | todo | Normalize folder-owned child namespaces and reduce ad hoc helper namespace drift | NAME-03, NAME-09 | Namespace shapes across `src/`, `modules/`, and `test/` follow one documented ownership model rather than a mix of historical local patterns |
-| NAME-11 | todo | Migrate test and support code to the canonical namespace family | NAME-09, NAME-10 | Test fixtures, helpers, and suites compile against the new namespace strategy without inventing a separate parallel naming model |
-| NAME-12 | todo | Rename or bridge core build and config headers and constants such as `PicoLedBuild.h`, `PicoLedConfig.h`, and `PICOLED_*` | NAME-01, NAME-07, NAME-09 | The build surface reflects the chosen naming strategy and any compatibility bridge is centralized rather than scattered across call sites |
+| NAME-09 | todo | Rename the root C++ namespace directly to the canonical target from Phase 1 | NAME-02, NAME-07 | Core firmware code builds cleanly against the chosen canonical root namespace with no temporary alias namespace, bridge header, or shimmed symbol surface |
+| NAME-10 | todo | Normalize folder-owned child namespaces and reduce ad hoc helper namespace drift | NAME-03, NAME-09 | Namespace shapes across `src/`, `modules/`, and `test/` follow one documented ownership model rather than a mix of historical local patterns, and no legacy namespace aliases remain |
+| NAME-11 | todo | Migrate test and support code to the canonical namespace family | NAME-09, NAME-10 | Test fixtures, helpers, and suites compile against the new namespace strategy without inventing a separate parallel naming model or keeping compatibility aliases |
+| NAME-12 | todo | Rename core build and config headers, constants, dependency includes, and references such as `PicoLedBuild.h`, `PicoLedConfig.h`, `PICOLED_*`, `lumalink::http`, and `lumalink::platform` usages | NAME-01, NAME-07, NAME-09 | The build surface reflects the chosen naming strategy and dependency cutover directly, uses `LumaLinkHttp.h` and `LumaLinkPlatform.h` instead of dependency-internal headers, and leaves no forwarding defines, compatibility include wrappers, alias headers, or bridge constants |
 
 ## Phase 4 - Public Identity, Web, And Tooling Surfaces
+
+Phase exit gate: do not leave this phase until all public, tooling, and generation surfaces use the canonical names directly and no compatibility labels, fallback names, legacy prefixes, or dependency wrapper seams remain.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAME-13 | todo | Update canonical project and device identity strings to `LumaLink` and the chosen slug forms | NAME-01, NAME-08, NAME-12 | The runtime defaults, browser identity, and docs no longer present `PicoLED` as the primary product name |
-| NAME-14 | todo | Rename or explicitly retain web metadata prefixes and frontend package identifiers | NAME-01, NAME-04, NAME-06 | The repo has a consistent policy for `picoled:*`, `picoled-ui`, Vite plugin labels, and related frontend naming surfaces |
-| NAME-15 | todo | Update local-dev host targets, URLs, and native runtime path labels to the chosen `LumaLink` branding rules | NAME-08, NAME-13, NAME-14 | Local development targets, service defaults, and native runtime paths follow one naming policy with documented compatibility behavior where needed |
-| NAME-16 | todo | Update generators, templates, and schema metadata so newly generated code does not reintroduce `PicoLED` | NAME-12, NAME-14, NAME-15 | Module templates, generated metadata, and schema titles emit the canonical new names by default |
+| NAME-14 | todo | Rename web metadata prefixes and frontend package identifiers to the canonical names with no retained legacy prefixes | NAME-01, NAME-04, NAME-06 | The repo uses one consistent policy for metadata keys, package identifiers, Vite labels, and related frontend naming surfaces, with no `picoled:*` or similar legacy compatibility spelling kept around |
+| NAME-15 | todo | Update local-dev host targets, URLs, and native runtime path labels to the chosen `LumaLink` branding rules | NAME-08, NAME-13, NAME-14 | Local development targets, service defaults, and native runtime paths follow one naming policy with no legacy hostnames, fallback labels, or compatibility path aliases left behind |
+| NAME-16 | todo | Update generators, templates, schema metadata, and generated dependency imports so newly generated code does not reintroduce `PicoLED` or internal dependency include paths | NAME-12, NAME-14, NAME-15 | Module templates, generated metadata, schema titles, and generated dependency imports emit the canonical new names by default and use `LumaLinkHttp.h` and `LumaLinkPlatform.h` instead of dependency-internal headers |
 
-## Phase 5 - Documentation, Validation, And Shim Removal
+## Phase 5 - Documentation And Validation
+
+Phase exit gate: do not leave this phase until documentation and validation prove the hard cutover is complete and the tree contains no compatibility layer, alias, shim, forwarding header, wrapper seam, dual dependency reference, or internal dependency include path.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-17 | todo | Update vision, usage, and backlog docs to describe the new naming strategy and any deliberate legacy exceptions | NAME-03, NAME-13, NAME-16 | Docs consistently present `LumaLink` as the product identity and explain any remaining legacy names that still exist temporarily |
-| NAME-18 | todo | Add or update validation covering firmware builds, native tests, web build, and rename-sensitive path behavior | NAME-11, NAME-12, NAME-15, NAME-16 | The renamed repo passes the relevant build and test flows and proves that storage-path or compatibility behavior works as designed |
-| NAME-19 | todo | Remove transitional compatibility shims once downstream code and tooling are fully migrated | NAME-17, NAME-18 | Temporary alias namespaces, compatibility headers, and forwarding macros are deleted on purpose rather than lingering indefinitely |
+| NAME-17 | todo | Update vision, usage, and backlog docs to describe the new naming strategy and the hard dependency cutover with no legacy exceptions | NAME-03, NAME-13, NAME-16 | Docs consistently present `LumaLink`, `lumalink::http`, and `lumalink::platform` as the canonical identities and explicitly state that compatibility layers, aliases, shims, and forwarding bridges are not allowed |
+| NAME-18 | todo | Add or update validation covering firmware builds, native tests, web build, dependency wiring, import-surface enforcement, and rename-sensitive path behavior | NAME-11, NAME-12, NAME-15, NAME-16 | The renamed repo passes the relevant build and test flows and proves that dependency wiring, namespace usage, include roots, umbrella-header usage, and path behavior all work after the hard cutover without compatibility scaffolding |
+| NAME-19 | todo | Audit the tree to confirm no compatibility layers, aliases, shims, forwarding headers, dual dependency references, or internal dependency includes survived the cutover | NAME-17, NAME-18 | A final audit confirms the tree contains no temporary alias namespaces, compatibility headers, macro forwarding defines, wrapper seams, old dependency references, or direct dependency-internal include paths |
 
 ## Sequencing Notes
 
 - Do not start with a blind global replace. Lock the naming matrix first.
-- Decide the compatibility policy for macros, metadata prefixes, and storage paths before renaming those surfaces in code.
-- Prefer making generation and template outputs correct before removing shims, otherwise new code will keep reintroducing the old name.
+- Do not plan for compatibility layers, aliases, shims, forwarding headers, or macro bridges at any stage. This backlog assumes a hard cutover.
+- Cut the dependency surfaces over directly to `lumalink::http` and `lumalink::platform`; do not keep dual package references, alias namespaces, or wrapper seams.
+- Use `LumaLinkHttp.h` for HTTP-library imports and `LumaLinkPlatform.h` for platform-library imports. Do not include dependency-internal headers from either library.
+- Decide the direct replacement policy for macros, metadata prefixes, storage paths, and dependency references before renaming those surfaces in code.
+- Prefer making generation and template outputs correct before broad source renames so new code does not reintroduce the old name.
 - Keep the root namespace and build-macro migration coordinated so headers, preprocessor guards, and code references do not diverge.
+- Keep dependency renames coordinated with namespace, include-root, and build-file edits so the tree never settles into a mixed old/new naming state.
 - Treat native storage-path migration as a data-compatibility change, not just a branding change.
 
 ## Source References

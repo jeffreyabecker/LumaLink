@@ -84,12 +84,14 @@ Additional selectors provided by `src/PicoLedBuild.h`:
 Guidance:
 
 - New code should include `PicoLedBuild.h` and use `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*`, and `PICOLED_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
-- The legacy raw macros remain in PlatformIO envs as compatibility inputs while the codebase migrates.
+- Treat raw environment macros as environment-owned build inputs only; do not extend new code with compatibility-style macro bridges.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
 - `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
 - Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_HTTP=0` in the owning environment.
 - Backend OpenAPI stays enabled by default for development-oriented builds.
 - Production-oriented firmware environments may override `-DPICOLED_ENABLE_HTTP_OPENAPI=0` to remove `/api/openapi.json` and the in-firmware OpenAPI registration work.
+- The HTTP dependency cutover is direct: use the canonical `lumalink::http` package name and add the separate `lumalink::platform` dependency. Do not keep compatibility packages, alias libraries, or dual dependency wiring.
+- Import those dependencies through `LumaLinkHttp.h` and `LumaLinkPlatform.h` only.
 
 ### `pio/common.ini`
 
@@ -120,7 +122,8 @@ build_unflags =
 lib_deps =
     C:\\ode\\NpbNext
     bblanchon/ArduinoJson @ ^7.0.0
-    https://github.com/jeffreyabecker/adv-http.git
+    ; use the canonical lumalink::http package source for your environment
+    symlink://C:/ode/lumalink-platform
 
 board_build.filesystem = littlefs
 board_build.filesystem_size = 1m
@@ -141,8 +144,9 @@ build_flags_freertos =
 ### Header Search Paths
 
 - Firmware-owned headers (`.h` / `.hpp`) may live under `src/**`.
-- The `include/` directory is reserved for imported/external headers and compatibility shims.
+- The `include/` directory is reserved for imported/external headers and C++23 backport headers.
 - `pio/common.ini` sets `-Isrc` and `-Iinclude` so both locations are available to all environments.
+- Third-party HTTP and platform imports must use `LumaLinkHttp.h` and `LumaLinkPlatform.h`; do not include dependency-internal headers.
 
 ### `pio/env_pico2w.ini`
 

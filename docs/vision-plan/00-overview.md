@@ -112,13 +112,18 @@ No FastLED, no Adafruit NeoPixel. LumaWave is the LED output layer, accessed thr
 
 For RP2040 targets, PIO-backed transports remain the primary path for WS2812-family timing.
 
-### 5. HttpServerAdvanced for HTTP
-The [`adv-http`](https://github.com/jeffreyabecker/adv-http) library provides a pipeline-based HTTP server with:
+### 5. LumaLink HTTP for HTTP
+The `lumalink::http` library provides a pipeline-based HTTP server with:
 - Fluent route registration (`server.cfg().on<GetRequest>("/api/state", handler)`)
 - Typed handler types (GET, JSON POST, Form POST, Multipart, Raw)
 - Middleware/interceptor pattern for auth, CORS, logging
 - Static file serving from LittleFS
 - ArduinoJson integration for JSON request/response
+
+Import rule:
+- Use `LumaLinkHttp.h` for HTTP-library imports and `LumaLinkPlatform.h` for platform-library imports.
+- Do not include dependency-internal headers from either library.
+- Do not keep compatibility layers, aliases, or shims for the old dependency names.
 
 Modules register their own routes through a `configureRoutes()` lifecycle hook.
 

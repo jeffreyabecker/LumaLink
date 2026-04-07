@@ -4,7 +4,7 @@
 
 PicoLED targets **C++23** compiled with `-std=gnu++23` (GNU extensions for Arduino compatibility). Use modern C++ idioms everywhere — this is not a C-with-classes project.
 
-For C++20/23 library features used in APIs, use the project compatibility headers in `include/`:
+For C++20/23 library features used in APIs, use the project backport headers in `include/`:
 - `include/nanorange.hpp` for ranges support (`std::ranges`-style algorithms/views)
 - `include/span.hpp` for `std::span`
 - `include/expected.hpp` for `std::expected`
@@ -32,9 +32,9 @@ Platform abstraction placement policy:
 - Put shared in-tree platform abstraction seams under `src/platform/`.
 - Put concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
 - Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
-- Prefer includes such as `#include "platform/IFileSystem.h"` and `#include "platform/IByteStream.h"` for the project compatibility headers over the shared HttpServerAdvanced seams.
-- Treat `platform/IByteStream.h` as a compatibility include over `HttpServerAdvanced::IByteChannel`; do not introduce a second long-lived PicoLED-specific byte-channel contract for the shared serial path.
-- Treat `platform/IFileSystem.h` as a compatibility include over `HttpServerAdvanced::IFileSystem`; do not reintroduce a second PicoLED-owned filesystem interface when adapter-local helpers are sufficient.
+- Use `LumaLinkPlatform.h` when code needs types from `lumalink::platform`, and use `LumaLinkHttp.h` when code needs types from `lumalink::http`.
+- Do not include dependency-internal headers from `lumalink::http` or `lumalink::platform` inside PicoLED.
+- Do not keep compatibility layers, alias namespaces, forwarding headers, or shims for renamed HTTP or platform dependencies.
 - Keep board-specific GPIO indicators such as the builtin LED behind explicit platform adapters under `src/platform/arduino/` rather than referencing board macros or direct pin APIs from shared runtime code.
 
 Canonical color alias policy:
@@ -114,7 +114,7 @@ private:
 - Use macros primarily as compile-time override hooks for PlatformIO/build flags.
 - For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
 - Use `PICOLED_PLATFORM_ARDUINO` or `PICOLED_PLATFORM_NATIVE` to select platform adapters, `PICOLED_ENTRY_*` macros to guard entrypoints, and `PICOLED_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
-- Treat the raw environment macros as compatibility inputs owned by the PlatformIO environment files rather than as the preferred condition surface for new code.
+- Treat the raw environment macros as environment-owned build inputs rather than as the preferred condition surface for new code.
 - Define every overrideable compiler constant using this pattern:
 
 ```cpp
@@ -162,9 +162,9 @@ Exception: `ConfigurationManager` itself is the root provider and therefore does
 
 ### C++23 Features to Use
 
-#### Standard Library Compatibility Headers
+#### Standard Library Backport Headers
 
-When using these types in project code, include the compatibility headers instead of C++20/23 standard headers:
+When using these types in project code, include the backport headers instead of C++20/23 standard headers:
 
 ```cpp
 #include "nanorange.hpp"  // ranges support on C++23
@@ -319,11 +319,13 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 4. **Namespace everything** — All project code lives under `namespace PicoLED`. Sub-namespaces for domains: `PicoLED::Rendering`, `PicoLED::Effects`, etc.
 5. **No implementation in headers** — Unless `constexpr`, `inline`, or template. Keep headers lightweight.
 6. **Project headers live in `src/`** — Place firmware-owned `.h/.hpp` files alongside their `.cpp` in `src/**`.
-7. **`include/` is for imported/compatibility headers** — Use `include/` for external/imported headers or compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
-8. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
-9. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
-10. **Keep helpers in owning domains** — Put render/config/transport-neutral helpers under the domain that owns them instead of rebuilding a generic control-runtime folder.
-11. **Do not reintroduce deleted runtime seams** — New shared control infrastructure must be justified by explicit replacement architecture work, not by reviving removed Phase E files.
+7. **`include/` is for imported/backport headers** — Use `include/` for external/imported headers or C++23 backport headers (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
+8. **Use dependency umbrella headers only** — Import `lumalink::http` through `LumaLinkHttp.h` and `lumalink::platform` through `LumaLinkPlatform.h`; do not include dependency-internal headers.
+9. **Do not add rename shims** — Do not introduce compatibility layers, aliases, forwarding headers, or bridge macros for renamed dependencies.
+10. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
+11. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
+12. **Keep helpers in owning domains** — Put render/config/transport-neutral helpers under the domain that owns them instead of rebuilding a generic control-runtime folder.
+13. **Do not reintroduce deleted runtime seams** — New shared control infrastructure must be justified by explicit replacement architecture work, not by reviving removed Phase E files.
 
 ---
 

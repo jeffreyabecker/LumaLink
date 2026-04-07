@@ -176,7 +176,7 @@ The RP2350 (Pico 2) improves to 520KB SRAM and runs at 150MHz, providing more he
 | Risk | Mitigation |
 |------|------------|
 | **LumaWave RP2040 support** | LumaWave `IPixelBus` backends use RP2040 PIO support. Test early with physical hardware. |
-| **adv-http stability** | The library is authored by the project owner; issues can be fixed directly. |
+| **`lumalink::http` stability** | The library is authored by the project owner; issues can be fixed directly. |
 | **FreeRTOS complexity** | Start with 2 tasks (render + everything else), add the third only when needed. |
 | **SRAM pressure** | Profile from Phase 1. Use `uxTaskGetStackHighWaterMark()` and `xPortGetFreeHeapSize()`. |
 | **Web UI size** | Vanilla JS + Vite produces small bundles. Budget 50KB gzipped. Treeshake aggressively. |

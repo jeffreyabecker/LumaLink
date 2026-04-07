@@ -64,7 +64,7 @@ picoled/
 │   ├── env_test.ini            # Test/native target
 │   └── common.ini              # Shared flags, lib_deps, build settings
 │
-├── include/                    # Imported/external headers + C++23 compatibility shims
+├── include/                    # Imported/external headers + C++23 backport headers
 │   ├── user_config.h           # User compile-time overrides (optional)
 │   ├── nanorange.hpp           # std::ranges-compatible polyfill for C++23 builds
 │   ├── span.hpp                # std::span polyfill for C++23 builds
@@ -87,9 +87,9 @@ picoled/
 │   │   ├── HardwareManager.cpp
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
-│   ├── platform/               # Project-owned platform abstraction seams
-│   │   ├── IByteStream.h       # Compatibility aliases for the shared HttpServerAdvanced byte-channel seam
-│   │   ├── IFileSystem.h       # Compatibility aliases for the shared HttpServerAdvanced filesystem seam
+│   ├── platform/               # Project-owned platform seams and adapters around canonical lumalink platform imports
+│   │   ├── IByteStream.h       # Project-owned byte-stream seam used by firmware code
+│   │   ├── IFileSystem.h       # Project-owned filesystem seam used by firmware code
 │   │   ├── RuntimeBootstrap.h
 │   │   ├── arduino/            # Firmware-side platform adapters
 │   │   │   ├── ArduinoBoardIndicator.h
@@ -254,7 +254,9 @@ Render/runtime convergence note:
 - Place firmware-owned headers (`.h` / `.hpp`) under `src/**`, typically next to their `.cpp` files.
 - Place shared platform abstraction interfaces under `src/platform/`.
 - Place concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
-- Reserve `include/` for imported/external headers and compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
+- Reserve `include/` for imported/external headers and C++23 backport headers (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
+- Import third-party HTTP and platform dependencies through `LumaLinkHttp.h` and `LumaLinkPlatform.h` only.
+- Do not add compatibility headers, forwarding headers, or dependency-internal include paths for renamed dependencies.
 - Prefer explicit project-relative include paths for firmware code (example: `#include "module/ModuleRegistry.h"`).
 
 ## PlatformIO Configuration Strategy
@@ -296,7 +298,8 @@ build_flags =
 lib_deps =
     C:\\ode\\NpbNext
     bblanchon/ArduinoJson @ ^7.0.0
-    https://github.com/jeffreyabecker/adv-http.git
+    ; use the canonical lumalink::http package source for your environment
+    symlink://C:/ode/lumalink-platform
 
 board_build.filesystem = littlefs
 board_build.f_cpu = 133000000L
