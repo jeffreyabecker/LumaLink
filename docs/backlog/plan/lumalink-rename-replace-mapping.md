@@ -160,7 +160,7 @@ Use this section as the concrete file rename or replace worksheet. The `To` colu
 | `src/platform/HttpServerAdvancedCompat.h` | remove; replace includes with `LumaLinkHttp.h` or `LumaLinkPlatform.h` at call sites | todo | This file must not survive as a forwarding or bridge layer. |
 | `src/platform/IHttpServer.h` | keep file or rename after namespace policy lock; replace internals to use canonical `lumalink::http` types | todo | File may stay if it remains a project-owned seam, but it must stop depending on the old compat header. |
 | `src/platform/ITransportFactory.h` | keep file or rename after namespace policy lock; replace internals to use canonical `lumalink::platform` types | todo | Same seam rule as `IHttpServer.h`. |
-| `src/platform/IByteStream.h` | keep file or rename after namespace policy lock; replace internals to use canonical `lumalink::platform` types | todo | Project-owned seam is acceptable; compatibility alias behavior is not. |
+| `src/platform/IByteStream.h` | removed; use canonical `lumalink::platform::buffers::*` symbols directly if future byte-stream call sites appear | done | Removed because the wrapper had no repo-owned consumers outside the header itself. |
 | `src/platform/IFileSystem.h` | keep file or rename after namespace policy lock; replace internals to use canonical `lumalink::platform` types | todo | Project-owned seam is acceptable; compatibility alias behavior is not. |
 | `test/support/include/HostFsFixture.h` | same file, but replace in-memory filesystem type with `lumalink::platform::memory::MemoryFileSystem` via `LumaLinkPlatform.h` | todo | First required filesystem-test cutover site. |
 | `tools/gen_module_list.py` generated `namespace PicoLED` text | generated `namespace LumaLink` text in `src/module/ModuleRegistry.h` | todo | Generator output change, not just hand edit of generated file. |
@@ -212,6 +212,46 @@ Use these mappings when renaming code symbols, module metadata, and generated so
 | `httpadv::v1::*` | canonical `lumalink::http::*` or `lumalink::platform::*` types | todo | Replace by actual owning dependency namespace; do not keep aliases. |
 | `httpadv::v1::platform::memory::MemoryFileSystem` | `lumalink::platform::memory::MemoryFileSystem` | todo | Required in tests and support fixtures. |
 | `httpadv::v1::platform::*` | canonical `lumalink::platform::*` namespace family | todo | Applies to transport, filesystem, and memory surfaces. |
+
+### Platform Alias To Direct-Usage Mapping
+
+Use this table as the mechanical replacement map for the project-owned alias headers before the broader namespace rename. Each `Direct Usage` entry is the target symbol to use at call sites after alias removal.
+
+| Header | Alias Or Imported Symbol | Direct Usage | Current Fan-Out | Replacement Notes |
+|---|---|---|---|---|
+| `src/platform/IByteStream.h` | `IByteSource` | `lumalink::platform::buffers::IByteSource` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IByteStream.h` | `IByteSink` | `lumalink::platform::buffers::IByteSink` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IByteStream.h` | `IByteChannel` | `lumalink::platform::buffers::IByteChannel` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IByteStream.h` | `AvailableResult` | `lumalink::platform::buffers::AvailableResult` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IByteStream.h` | `AvailableBytes` | `lumalink::platform::buffers::AvailableBytes` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IByteStream.h` | `ExhaustedResult` | `lumalink::platform::buffers::ExhaustedResult` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IByteStream.h` | `LegacyAvailableFromResult` | `lumalink::platform::buffers::LegacyAvailableFromResult` | removed | Wrapper header deleted because there were no repo-owned consumers outside the header itself. |
+| `src/platform/IFileSystem.h` | `FileOpenMode` | `lumalink::platform::filesystem::FileOpenMode` | high fan-out in `src`, `modules`, and `test` | Most common immediate replacement is enum access such as `FileOpenMode::Read` and `FileOpenMode::Write`. |
+| `src/platform/IFileSystem.h` | `IFile` | `lumalink::platform::filesystem::IFile` | currently low or no direct repo usage | Keep in the mapping so new call sites do not reintroduce the alias. |
+| `src/platform/IFileSystem.h` | `FileHandle` | `lumalink::platform::filesystem::FileHandle` | high fan-out in managers and tests | Common replacement at local variables returned from `filesystem.open(...)`. |
+| `src/platform/IFileSystem.h` | `IFileSystem` | `lumalink::platform::filesystem::IFileSystem` | high fan-out in app, kernel, modules, and tests | High-risk replacement because it appears in constructor signatures, members, service lookup, and fixtures. |
+| `src/platform/IFileSystem.h` | `DirectoryEntry` | `lumalink::platform::filesystem::DirectoryEntry` | medium fan-out in storage managers | Mostly used in directory iteration callbacks. |
+| `src/platform/IFileSystem.h` | `DirectoryEntryCallback` | `lumalink::platform::filesystem::DirectoryEntryCallback` | currently low or no direct repo usage | Keep mapped even if current call sites infer lambda types. |
+| `src/platform/IHttpServer.h` | `HttpServer` | `lumalink::http::server::HttpServerBase` | medium fan-out in HTTP and web-frontend modules | Affects service-registry storage and retrieval plus member pointers. |
+| `src/platform/IHttpServer.h` | `FriendlyHttpServer` | `lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>` | medium fan-out in HTTP module and web frontend | Affects `std::unique_ptr`, `make_unique`, and `dynamic_cast` call sites. |
+| `src/platform/IHttpServer.h` | `HttpServerConfig` | `lumalink::http::server::WebServerConfig` | high fan-out in HTTP route registration and render-stream wiring | Commonly appears as `registerRoutes(...)` parameter types and a service-registry pointer payload. |
+| `src/platform/ITransportFactory.h` | `ITransportFactory` | `lumalink::platform::transport::ITransportFactory` | medium fan-out in HTTP and network modules | Affects service-registry lookup, module members, and factory ownership. |
+| `src/platform/ITransportFactory.h` | `IServerTransport` | `lumalink::platform::transport::IServer` | wrapper-only today | No repo-owned call sites found outside the wrapper header. Replace directly if future uses appear. |
+| `src/platform/ITransportFactory.h` | `IClientTransport` | `lumalink::platform::transport::IClient` | wrapper-only today | No repo-owned call sites found outside the wrapper header. Replace directly if future uses appear. |
+| `src/platform/ITransportFactory.h` | `IPeerTransport` | `lumalink::platform::transport::IPeer` | wrapper-only today | No repo-owned call sites found outside the wrapper header. Replace directly if future uses appear. |
+| `src/platform/ITransportFactory.h` | `PlatformTransportFactory` | `lumalink::platform::TransportFactory` | wrapper-local today | Used through `createPlatformTransportFactory()` rather than directly at call sites. |
+| `src/platform/ITransportFactory.h` | `createPlatformTransportFactory()` | `std::make_unique<lumalink::platform::TransportFactory>()` or an equivalent direct construction at the owning composition root | wrapper-local today | This is a helper function rather than a type alias, but it must be removed or inlined during alias cutover. |
+
+### Platform Alias Replacement Hotspots
+
+These files have the highest concentration of alias usage and should be treated as the first-pass edit set when removing the wrappers.
+
+| Alias Family | High-Value Replacement Sites |
+|---|---|
+| `IFileSystem` family | `src/App.h`, `src/App.cpp`, `src/kernel/ConfigurationManager.h`, `src/kernel/ConfigurationManager.cpp`, `src/kernel/PaletteCatalogStore.h`, `src/kernel/PaletteCatalogStore.cpp`, `src/kernel/PresetValueStore.h`, `src/kernel/PresetValueStore.cpp`, `modules/web_frontend/firmware/WebFrontendModule.h`, `modules/web_frontend/firmware/WebFrontendModule.cpp`, `test/support/include/HostFsFixture.h`, `test/test_native/test_a4_render_pipeline.cpp`, `test/test_native/test_a5_palette_manager.cpp`, `test/test_native/test_a5_scene_manager.cpp` |
+| `IHttpServer` family | `modules/http/firmware/HttpModule.h`, `modules/http/firmware/HttpModule.cpp`, `modules/http/firmware/HttpCatalogController.h`, `modules/http/firmware/HttpCatalogController.cpp`, `modules/http/firmware/HttpOpenApiController.h`, `modules/http/firmware/HttpOpenApiController.cpp`, `modules/http/firmware/HttpPresetController.h`, `modules/http/firmware/HttpPresetController.cpp`, `modules/http/firmware/HttpRenderingMutationController.h`, `modules/http/firmware/HttpRenderingMutationController.cpp`, `modules/http/firmware/HttpRenderingReadController.h`, `modules/http/firmware/HttpRenderingReadController.cpp`, `modules/http/firmware/HttpRenderingRoutes.h`, `modules/http/firmware/HttpRenderingRoutes.cpp`, `modules/http/firmware/HttpSceneController.h`, `modules/http/firmware/HttpSceneController.cpp`, `modules/http/firmware/HttpSystemController.h`, `modules/http/firmware/HttpSystemController.cpp`, `modules/render_stream/firmware/RenderStreamModule.h`, `modules/render_stream/firmware/RenderStreamModule.cpp`, `modules/web_frontend/firmware/WebFrontendModule.h`, `modules/web_frontend/firmware/WebFrontendModule.cpp` |
+| `ITransportFactory` family | `modules/http/firmware/HttpModule.h`, `modules/http/firmware/HttpModule.cpp`, `modules/network/firmware/NetworkModule.h`, `src/module/ServiceRegistry.h`, `src/platform/ITransportFactory.h` |
+| `IByteStream` family | removed; no repo-owned consumers existed outside the deleted wrapper header | Future byte-stream code should use canonical `lumalink::platform::buffers::*` symbols directly. |
 
 ### LumaWave Symbol Alias Mappings
 
