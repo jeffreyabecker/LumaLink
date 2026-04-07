@@ -7,7 +7,7 @@
 #include "module/ModuleRegistration.h"
 #include "module/ServiceRegistry.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class ModuleManager
@@ -38,4 +38,4 @@ class ModuleManager
     bool modulesSorted_ = true;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

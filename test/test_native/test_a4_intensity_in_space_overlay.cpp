@@ -37,19 +37,19 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
+    return LumaLink::Render::EffectParameterValue{std::string(value)};
 }
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
@@ -65,11 +65,11 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
 lw::Color scaledColor(const lw::Color& color, const uint16_t intensity)
 {
     return lw::Color{
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['R'], intensity),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['G'], intensity),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['B'], intensity),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['C'], intensity),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['W'], intensity),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['R'], intensity),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['G'], intensity),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['B'], intensity),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['C'], intensity),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['W'], intensity),
     };
 }
 
@@ -91,70 +91,70 @@ lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, c
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
-PicoLED::Render::EffectRenderingContext
+LumaLink::Render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return PicoLED::Render::EffectRenderingContext{
+    return LumaLink::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
 }
 
 uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
-                                  const PicoLED::Render::EffectRenderingContext& timingContext,
-                                  const uint32_t phaseRate, const PicoLED::Render::WaveformEngine::Waveform waveform,
+                                  const LumaLink::Render::EffectRenderingContext& timingContext,
+                                  const uint32_t phaseRate, const LumaLink::Render::WaveformEngine::Waveform waveform,
                                   const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
                                   const float maximumLevel = 1.0f)
 {
     const uint16_t spatialPhase =
         pixelCount <= 1U ? 0U
-                         : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
+                         : LumaLink::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
         phaseRate == 0U
             ? 0U
-            : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(
-                  timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
+            : LumaLink::Render::EffectsHelper::computeTickCyclePhaseU16(
+                  timingContext, LumaLink::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
-    const PicoLED::Render::WaveformEngine::Settings settings{
-        .cycleRate = PicoLED::Render::EffectsHelper::rateFromRawValue(65536),
+    const LumaLink::Render::WaveformEngine::Settings settings{
+        .cycleRate = LumaLink::Render::EffectsHelper::rateFromRawValue(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
-            0U - PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
-        .phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewValue,
-        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
-        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
+            0U - LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
+        .phaseSkew = LumaLink::Render::WaveformEngine::SymmetricPhaseSkewValue,
+        .minimumLevel = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
+        .maximumLevel = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
     };
 
-    return PicoLED::Render::WaveformEngine::computeLevelForPhase(
-        static_cast<PicoLED::Render::WaveformEngine::waveform_value_t>(spatialPhase + animatedPhase), settings);
+    return LumaLink::Render::WaveformEngine::computeLevelForPhase(
+        static_cast<LumaLink::Render::WaveformEngine::waveform_value_t>(spatialPhase + animatedPhase), settings);
 }
 
 } // namespace
 
 void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
+    LumaLink::Render::IntensityInSpaceOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(4);
     fillSurface(surface, lw::Color{4000, 1000, 0, 0, 0});
 
-    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
+    const LumaLink::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
 
     const lw::Color expected =
-        scaledColor(lw::Color{4000, 1000, 0, 0, 0}, PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
+        scaledColor(lw::Color{4000, 1000, 0, 0, 0}, LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     for (const lw::Color& pixel : surface.pixels())
     {
         TEST_ASSERT_TRUE(pixel == expected);
@@ -163,19 +163,19 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 
 void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::WaveformParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    LumaLink::Render::IntensityInSpaceOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::WaveformTriangle.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{5000, 0, 0, 0, 0});
 
@@ -186,29 +186,29 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
     const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+                                            LumaLink::Render::WaveformEngine::Waveform::Triangle, 0.5f));
     const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+                                            LumaLink::Render::WaveformEngine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected0);
     TEST_ASSERT_TRUE(surface.pixels()[1] == expected1);
 }
 
 void test_space_overlay_phase_rate_animates_spatial_pattern()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {PicoLED::Render::EffectsHelper::WaveformParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
-        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+    LumaLink::Render::IntensityInSpaceOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::DriftRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {LumaLink::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::WaveformPulse.data())},
+        {LumaLink::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface earlySurface(4);
     PixelSurface lateSurface(4);
     fillSurface(earlySurface, lw::Color{3000, 0, 0, 0, 0});
@@ -222,32 +222,32 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
     const lw::Color expectedEarly =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 4U, makeTimingContext(0U, 0U), 1000U,
-                                            PicoLED::Render::WaveformEngine::Waveform::Pulse));
+                                            LumaLink::Render::WaveformEngine::Waveform::Pulse));
     const lw::Color expectedLate =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 4U, makeTimingContext(500U, 500U), 1000U,
-                                            PicoLED::Render::WaveformEngine::Waveform::Pulse));
+                                            LumaLink::Render::WaveformEngine::Waveform::Pulse));
     TEST_ASSERT_TRUE(earlySurface.pixels()[1] == expectedEarly);
     TEST_ASSERT_TRUE(lateSurface.pixels()[1] == expectedLate);
 }
 
 void test_space_overlay_uses_background_mode_for_high_points()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
-        {PicoLED::Render::EffectsHelper::WaveformParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    LumaLink::Render::IntensityInSpaceOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeWhite.data())},
+        {LumaLink::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::WaveformTriangle.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{5000, 0, 0, 0, 0});
 
@@ -258,30 +258,30 @@ void test_space_overlay_uses_background_mode_for_high_points()
     const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+                                            LumaLink::Render::WaveformEngine::Waveform::Triangle, 0.5f));
     const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+                                            LumaLink::Render::WaveformEngine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected0);
     TEST_ASSERT_TRUE(surface.pixels()[1] == expected1);
 }
 
 void test_space_overlay_interpolates_against_fill_background()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
+    LumaLink::Render::IntensityInSpaceOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette =
-        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+    LumaLink::RuntimePalette palette =
+        LumaLink::RuntimePalette::parse(LumaLink::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(1);
     fillSurface(surface, lw::Color{4000, 0, 0, 0, 0});
 
@@ -289,7 +289,7 @@ void test_space_overlay_interpolates_against_fill_background()
 
     const lw::Color background = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), 0U, {});
     const lw::Color expected = blendColor(lw::Color{4000, 0, 0, 0, 0}, background,
-                                          PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
+                                          LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 
@@ -306,5 +306,5 @@ static int runUnitySuite()
 
 int run_test_a4_intensity_in_space_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

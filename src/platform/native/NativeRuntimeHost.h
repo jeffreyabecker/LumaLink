@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -25,7 +25,7 @@
 #include "platform/IRuntimeControlSurface.h"
 #include "platform/native/NativeTaskRuntime.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 enum class NativeRunMode : uint8_t
@@ -141,6 +141,6 @@ class NativeRuntimeHost : public IRuntimeControlSurface
     std::vector<std::string> latestDiagnostics_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

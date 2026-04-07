@@ -10,7 +10,7 @@
 
 #include "render/EffectsHelper.h"
 
-namespace PicoLED::Render::WaveformEngine
+namespace LumaLink::Render::WaveformEngine
 {
 
 using Waveform = EffectsHelper::Waveform;
@@ -169,4 +169,4 @@ class WaveFormSampler
     WaveformEngine::Settings _settings;
 };
 
-} // namespace PicoLED::Render::WaveformEngine
+} // namespace LumaLink::Render::WaveformEngine

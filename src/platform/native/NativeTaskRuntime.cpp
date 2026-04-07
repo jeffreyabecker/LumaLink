@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -7,7 +7,7 @@
 #include <chrono>
 #include <cstdint>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 bool NativeTaskRuntime::start(KernelTaskRegistration& task)
@@ -78,6 +78,6 @@ void NativeTaskRuntime::join()
     }
 }
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

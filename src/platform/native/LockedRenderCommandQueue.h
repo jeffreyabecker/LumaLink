@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -8,7 +8,7 @@
 
 #include "platform/native/InMemoryRenderCommandQueue.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 // Thread-safe render-command queue for native host builds.
@@ -35,6 +35,6 @@ class LockedRenderCommandQueue final : public IRenderCommandQueue
     InMemoryRenderCommandQueue queue_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif // LUMALINK_PLATFORM_NATIVE

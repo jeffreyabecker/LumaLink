@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 #ifndef LUMALINK_RENDER_TICK_PERIOD_MS
@@ -10,4 +10,4 @@ namespace PicoLED::Render
 #endif
 static constexpr uint32_t RenderTickPeriodMs = LUMALINK_RENDER_TICK_PERIOD_MS;
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

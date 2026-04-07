@@ -8,7 +8,7 @@
 
 #include "kernel/EffectRegistration.h"
 
-namespace PicoLED::HttpCommonSerialization
+namespace LumaLink::HttpCommonSerialization
 {
 
 static constexpr uint32_t HttpApiSchemaVersion = 1;
@@ -23,4 +23,4 @@ acceptedResponse(std::optional<uint32_t> stateVersion = std::nullopt,
 
 void writeEffectParameterDescriptor(JsonObject json, const Render::EffectParameterDescriptor& parameter);
 
-} // namespace PicoLED::HttpCommonSerialization
+} // namespace LumaLink::HttpCommonSerialization

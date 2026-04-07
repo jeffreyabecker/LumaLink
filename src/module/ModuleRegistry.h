@@ -13,42 +13,42 @@
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 [[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
 {
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::NetworkModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::NetworkModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::EffectsCoreModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::EffectsCoreModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::Fire::FireModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::Fire::FireModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::HttpModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::HttpModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::WebFrontendModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::WebFrontendModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::RenderStreamModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::RenderStreamModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::OutputsModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<LumaLink::OutputsModule>()))
     {
         return false;
     }
@@ -56,4 +56,4 @@ namespace PicoLED
     return true;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

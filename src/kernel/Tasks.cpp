@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 Tasks::Tasks(ITaskRuntime* runtime) : runtime_(runtime)
@@ -196,4 +196,4 @@ const KernelTaskRegistration* Tasks::findTask(const std::string_view name) const
     return nullptr;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

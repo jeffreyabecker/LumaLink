@@ -5,7 +5,7 @@
 
 #include <lumalink/http/routing/HandlerMatcher.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -379,4 +379,4 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
            globalBrightnessOk && hardwareOk;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

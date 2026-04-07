@@ -12,7 +12,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 class FlickerOverlay : public BaseEffect
@@ -410,4 +410,4 @@ class FlickerOverlay : public BaseEffect
     bool stateDirty_ = true;
 };
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

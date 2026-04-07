@@ -1,6 +1,6 @@
 #include "util/Time.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -30,4 +30,4 @@ uint32_t currentTimeMs()
     return timeProvider();
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

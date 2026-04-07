@@ -3,7 +3,7 @@
 #include "modules/outputs/firmware/registration/OutputsRegistration.h"
 #include "render/OutputFactory.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 OutputsModule::OutputsModule() : Module(ModuleName, StartupRequiredRank, true)
@@ -41,4 +41,4 @@ bool OutputsModule::configure(ServiceRegistry& services)
     return registered_;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

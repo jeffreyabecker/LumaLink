@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 
@@ -23,7 +23,7 @@ uint32_t arduinoTimeProvider()
     return static_cast<uint32_t>(millis());
 }
 
-void serialBootLogSink(const PicoLED::LogEvent& event)
+void serialBootLogSink(const LumaLink::LogEvent& event)
 {
     JsonDocument logDocument;
     logDocument["v"] = 1;
@@ -42,13 +42,13 @@ void serialBootLogSink(const PicoLED::LogEvent& event)
 }
 
 lumalink::platform::arduino::ArduinoFS DefaultFileSystem(LittleFS);
-PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
-PicoLED::ArduinoBoardIndicator DefaultBoardIndicator;
-PicoLED::FreeRTOSTaskRuntime DefaultTaskRuntime;
+LumaLink::Logger DefaultLogger(LumaLink::currentTimeMs);
+LumaLink::ArduinoBoardIndicator DefaultBoardIndicator;
+LumaLink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 
 } // namespace
 
-namespace PicoLED
+namespace LumaLink
 {
 
 App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTaskRuntime, nullptr, 80});
@@ -74,6 +74,6 @@ void prepareAppStartup(Logger& logger)
 
 } // namespace Platform
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

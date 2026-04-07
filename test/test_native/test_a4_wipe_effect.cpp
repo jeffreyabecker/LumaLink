@@ -35,19 +35,19 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
+    return LumaLink::Render::EffectParameterValue{std::string(value)};
 }
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
@@ -60,11 +60,11 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
     return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
 }
 
-PicoLED::Render::EffectRenderingContext
+LumaLink::Render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return PicoLED::Render::EffectRenderingContext{
+    return LumaLink::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -74,19 +74,19 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 {
-    PicoLED::Render::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
-        {PicoLED::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeOneWayReset.data())},
+    LumaLink::Render::WipeTravelEffect effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {LumaLink::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {LumaLink::Render::EffectsHelper::TravelModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::TravelModeOneWayReset.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, makeTimingContext(500U, 500U));
@@ -100,21 +100,21 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 
 void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
-    PicoLED::Render::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
-        {PicoLED::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeOneWayReset.data())},
+    LumaLink::Render::WipeTravelEffect effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {LumaLink::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
+        {LumaLink::Render::EffectsHelper::TravelModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::TravelModeOneWayReset.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,00FF00|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(4);
 
@@ -133,19 +133,19 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 
 void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::WipeTravelEffect fineTickEffect{};
-    PicoLED::Render::WipeTravelEffect coarseTickEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+    LumaLink::Render::WipeTravelEffect fineTickEffect{};
+    LumaLink::Render::WipeTravelEffect coarseTickEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {LumaLink::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
     coarseTickEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{65535, 65535, 65535, 0, 0});
     PixelSurface fastSurface(4);
     PixelSurface coarseSurface(4);
 
@@ -169,5 +169,5 @@ static int runUnitySuite()
 
 int run_test_a4_wipe_effect()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

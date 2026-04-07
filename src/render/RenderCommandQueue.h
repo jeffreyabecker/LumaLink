@@ -6,7 +6,7 @@
 
 #include "render/RenderCommand.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 #ifndef LUMALINK_RENDER_COMMAND_QUEUE_DEPTH
@@ -31,4 +31,4 @@ class IRenderCommandQueue
     virtual void clear() = 0;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

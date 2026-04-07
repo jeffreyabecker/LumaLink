@@ -1,6 +1,6 @@
 #pragma once
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class Logger;
@@ -13,4 +13,4 @@ void prepareAppStartup(Logger& logger);
 
 } // namespace Platform
 
-} // namespace PicoLED
+} // namespace LumaLink

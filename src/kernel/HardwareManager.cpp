@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -278,4 +278,4 @@ void HardwareManager::copyLabel(std::array<char, 32>& destination, std::string_v
     }
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

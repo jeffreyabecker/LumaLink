@@ -12,7 +12,7 @@
 #include "render/RenderStateTypes.h"
 #include "util/Json.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 enum class RenderCommandType : uint8_t
@@ -226,4 +226,4 @@ class SetSegmentDisplayRenderCommand final : public RenderCommand
     std::vector<lw::Color> colors{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

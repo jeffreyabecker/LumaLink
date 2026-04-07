@@ -8,7 +8,7 @@
 
 #include "render/effects/ApplySettings.h"
 
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 
 template <typename TSettings>
@@ -159,4 +159,4 @@ template <typename TSettings> class DynamicSettingsApplicator
     }
 };
 
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

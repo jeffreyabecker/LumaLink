@@ -1,7 +1,7 @@
 #pragma once
 #include "render/effects/EnumParserHelper.h"
 #include <cstdint>
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 inline constexpr std::string_view WaveformSine = "sine";
 inline constexpr std::string_view WaveformTriangle = "triangle";
@@ -23,4 +23,4 @@ inline constexpr std::pair<std::string_view, Waveform> WaveformMapping[] = {
     {WaveformPulse, Waveform::Pulse}, {WaveformEasedBreathe, Waveform::EasedBreathe},
 };
 
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

@@ -13,7 +13,7 @@
 #include "render/EffectsHelper.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace PicoLED::Fire
+namespace LumaLink::Fire
 {
 
 class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
@@ -129,9 +129,9 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
     [[nodiscard]] uint32_t computePhaseAdvance(const uint32_t updateStep) const
     {
         const uint32_t updateTicks = updateStep == 0U ? 1U : updateStep;
-        return 1U + PicoLED::Render::EffectsHelper::computeRateIncrement(
+        return 1U + LumaLink::Render::EffectsHelper::computeRateIncrement(
                         updateTicks,
-                        PicoLED::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(settings_.phaseRate))) /
+                        LumaLink::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(settings_.phaseRate))) /
                         255U;
     }
 
@@ -398,9 +398,9 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         {
             const RuntimePaletteIndex stopIndex =
                 stops_.size() <= 1U
-                    ? PicoLED::PaletteDomainMaxIndex
+                    ? LumaLink::PaletteDomainMaxIndex
                     : static_cast<RuntimePaletteIndex>(
-                          (static_cast<uint64_t>(index) * static_cast<uint64_t>(PicoLED::PaletteDomainMaxIndex)) /
+                          (static_cast<uint64_t>(index) * static_cast<uint64_t>(LumaLink::PaletteDomainMaxIndex)) /
                           static_cast<uint64_t>(stops_.size() - 1U));
             const uint8_t heat = heatProfile[index];
             stops_[index] = ::lw::colors::palettes::PaletteStop<lw::Color>{
@@ -415,4 +415,4 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
     std::vector<::lw::colors::palettes::PaletteStop<lw::Color>> stops_{};
 };
 
-} // namespace PicoLED::Fire
+} // namespace LumaLink::Fire

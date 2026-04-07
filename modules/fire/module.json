@@ -8,6 +8,6 @@
   "firmware": {
     "header": "FireModule.h",
     "className": "FireModule",
-    "namespace": "PicoLED::Fire"
+    "namespace": "LumaLink::Fire"
   }
 }

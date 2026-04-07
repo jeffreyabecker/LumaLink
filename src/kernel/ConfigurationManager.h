@@ -8,7 +8,7 @@
 
 #include <LumaLinkPlatform.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct ConfigDocument
@@ -38,4 +38,4 @@ class ConfigurationManager
     bool initialized_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

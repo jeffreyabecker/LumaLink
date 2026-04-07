@@ -14,7 +14,7 @@
 #include "render/RuntimePaletteTypes.h"
 #include "render/WaveformEngine.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace EffectParameters = Render::EffectsHelper;
@@ -271,7 +271,7 @@ makeChurnRateParameter(float initialValue = Render::SparkleOverlay::DefaultChurn
 Render::EffectParameterDescriptor makePaletteStepParameter(int32_t initialValue = 1)
 {
     return makeIntegerNumericParameter(EffectParameters::PaletteStepParameterId, "Palette Step", initialValue, 0,
-                                       static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
+                                       static_cast<int32_t>(LumaLink::PaletteDomainMaxIndex));
 }
 
 Render::EffectRegistration makeFillRegistration()
@@ -499,4 +499,4 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
     return registerModuleEffect(*effectManager, name(), makeSparkleOverlayRegistration());
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

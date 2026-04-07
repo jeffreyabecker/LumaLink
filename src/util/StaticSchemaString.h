@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace PicoLED::Detail
+namespace LumaLink::Detail
 {
 
 template <size_t N> struct StaticSchemaString
@@ -45,4 +45,4 @@ template <size_t NLeft, size_t NRight>
     return combined;
 }
 
-} // namespace PicoLED::Detail
+} // namespace LumaLink::Detail

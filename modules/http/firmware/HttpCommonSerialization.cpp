@@ -1,6 +1,6 @@
 #include "modules/http/firmware/HttpCommonSerialization.h"
 
-namespace PicoLED::HttpCommonSerialization
+namespace LumaLink::HttpCommonSerialization
 {
 
 lumalink::http::handlers::HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body)
@@ -62,4 +62,4 @@ void writeEffectParameterDescriptor(JsonObject json, const Render::EffectParamet
     }
 }
 
-} // namespace PicoLED::HttpCommonSerialization
+} // namespace LumaLink::HttpCommonSerialization

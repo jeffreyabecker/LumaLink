@@ -11,7 +11,7 @@
 #include "kernel/SceneManager.h"
 #include "platform/IRuntimeControlSurface.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 using SceneAbstractParameterInputValue = std::variant<int32_t, bool, std::string>;
@@ -63,4 +63,4 @@ class SceneApplicationService
     SceneExpressionEvaluator expressionEvaluator_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

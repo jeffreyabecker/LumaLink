@@ -10,7 +10,7 @@
 #include "render/RuntimePaletteTypes.h"
 #include "render/RenderStateTypes.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct RenderSegmentState
@@ -36,4 +36,4 @@ struct RenderSegmentState
     [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t tickIndex);
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 RenderCommandQueueDrainer::RenderCommandQueueDrainer(IRenderCommandQueue& renderCommandQueue,
@@ -32,4 +32,4 @@ bool RenderCommandQueueDrainer::drain()
     return true;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

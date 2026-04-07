@@ -11,10 +11,10 @@
 #include "kernel/ConfigurationManager.h"
 #include "HostFsFixture.h"
 
-using PicoLED::ConfigDocument;
-using PicoLED::ConfigurationManager;
-using PicoLED::StaticDeviceConfig;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::ConfigDocument;
+using LumaLink::ConfigurationManager;
+using LumaLink::StaticDeviceConfig;
+using LumaLink::Test::HostFsFixture;
 
 namespace
 {
@@ -249,5 +249,5 @@ static int runUnitySuite()
 
 int run_test_a2_configuration_manager_roundtrip()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

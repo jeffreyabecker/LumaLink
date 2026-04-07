@@ -2,7 +2,7 @@
 
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -212,4 +212,4 @@ bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor)
     return HttpOpenApiSupport::registerSchemaComponents(accessor, RenderingSchemasJson);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

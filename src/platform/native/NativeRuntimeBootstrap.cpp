@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -35,11 +35,11 @@ lumalink::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic
 #else
 lumalink::platform::posix::PosixFS DefaultFileSystem(DefaultDataRoot.generic_string());
 #endif
-PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
+LumaLink::Logger DefaultLogger(LumaLink::currentTimeMs);
 
 } // namespace
 
-namespace PicoLED
+namespace LumaLink
 {
 
 App app(DefaultLogger, DefaultFileSystem, DefaultConfigRoot);
@@ -61,6 +61,6 @@ void prepareAppStartup(Logger& logger)
 
 } // namespace Platform
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

@@ -5,7 +5,7 @@
 #include "config/RenderingConfigs.h"
 #include "render/RenderingJsonSupport.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 [[nodiscard]] inline JsonDocument cloneJsonObject(const JsonObjectConst source)
@@ -47,4 +47,4 @@ namespace PicoLED
     return outputTitle(outputJson(output));
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

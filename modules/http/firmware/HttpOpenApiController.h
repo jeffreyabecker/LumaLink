@@ -4,7 +4,7 @@
 
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class HttpOpenApiController
@@ -21,4 +21,4 @@ class HttpOpenApiController
     IHttpOpenApiAccessor* accessor_ = nullptr;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

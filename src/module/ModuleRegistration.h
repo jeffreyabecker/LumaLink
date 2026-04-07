@@ -7,7 +7,7 @@
 #include "module/Module.h"
 #include "module/ServiceRegistry.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class ModuleManager;
@@ -145,4 +145,4 @@ struct ModuleRegistration
     }
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -10,7 +10,7 @@
 #include "kernel/EffectRegistration.h"
 #include "render/RenderCommandQueue.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class RenderingManager;
@@ -123,4 +123,4 @@ class RenderingManager
     bool initialized_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

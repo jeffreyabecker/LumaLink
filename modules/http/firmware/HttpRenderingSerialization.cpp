@@ -8,7 +8,7 @@
 #include "render/RenderingJsonSupport.h"
 #include "util/Json.h"
 
-namespace PicoLED::HttpRenderingSerialization
+namespace LumaLink::HttpRenderingSerialization
 {
 
 namespace
@@ -21,7 +21,7 @@ namespace
 
 [[nodiscard]] std::string_view outputTitle(const JsonObjectConst outputConfig)
 {
-    return PicoLED::outputTitle(outputConfig);
+    return LumaLink::outputTitle(outputConfig);
 }
 
 [[nodiscard]] uint32_t outputLength(const JsonObjectConst outputConfig)
@@ -451,4 +451,4 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
     return response;
 }
 
-} // namespace PicoLED::HttpRenderingSerialization
+} // namespace LumaLink::HttpRenderingSerialization

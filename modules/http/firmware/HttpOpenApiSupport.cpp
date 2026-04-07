@@ -1,9 +1,9 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
 #include <string>
 
-namespace PicoLED::HttpOpenApiSupport
+namespace LumaLink::HttpOpenApiSupport
 {
 
 namespace
@@ -185,4 +185,4 @@ bool registerCommonSchemas(IHttpOpenApiAccessor& accessor)
 
 #endif
 
-} // namespace PicoLED::HttpOpenApiSupport
+} // namespace LumaLink::HttpOpenApiSupport

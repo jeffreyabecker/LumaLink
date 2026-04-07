@@ -1,8 +1,8 @@
 #include "observability/BootLog.h"
 
-#include "PicoLedConfig.h"
+#include "LumaLinkConfig.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink)
@@ -20,4 +20,4 @@ void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink)
     logger.setSink(adapterSink ? std::move(adapterSink) : Logger::SinkCallback(nilLogSink));
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

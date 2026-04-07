@@ -31,14 +31,14 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
+LumaLink::Render::EffectParameterValue makeBoolValue(const bool value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
 void fillSurface(PixelSurface& surface, const lw::Color& color)
@@ -62,14 +62,14 @@ lw::Color complementColor(const lw::Color& color, const bool rgbOnly = true)
 
 lw::Color blendTowardComplement(const lw::Color& color, const float blendAmount, const bool rgbOnly = true)
 {
-    const uint16_t blend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(blendAmount);
+    const uint16_t blend = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(blendAmount);
     const lw::Color complement = complementColor(color, rgbOnly);
     lw::Color result{};
-    result['R'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['R'], complement['R'], blend);
-    result['G'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['G'], complement['G'], blend);
-    result['B'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['B'], complement['B'], blend);
-    result['C'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['C'], complement['C'], blend);
-    result['W'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['W'], complement['W'], blend);
+    result['R'] = LumaLink::Render::EffectsHelper::interpolateUnitU16(color['R'], complement['R'], blend);
+    result['G'] = LumaLink::Render::EffectsHelper::interpolateUnitU16(color['G'], complement['G'], blend);
+    result['B'] = LumaLink::Render::EffectsHelper::interpolateUnitU16(color['B'], complement['B'], blend);
+    result['C'] = LumaLink::Render::EffectsHelper::interpolateUnitU16(color['C'], complement['C'], blend);
+    result['W'] = LumaLink::Render::EffectsHelper::interpolateUnitU16(color['W'], complement['W'], blend);
     return result;
 }
 
@@ -77,18 +77,18 @@ lw::Color blendTowardComplement(const lw::Color& color, const float blendAmount,
 
 void test_complement_overlay_with_zero_blend_preserves_foreground()
 {
-    PicoLED::Render::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.0f)},
+    LumaLink::Render::ComplementOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
+    auto palette = LumaLink::Test::makeStopPalette(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{5000, 1500, 250, 0, 3000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), *palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 0});
 
     const lw::Color expected{5000, 1500, 250, 0, 3000};
     for (const lw::Color& pixel : surface.pixels())
@@ -99,18 +99,18 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
 
 void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 {
-    PicoLED::Render::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+    LumaLink::Render::ComplementOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
+    auto palette = LumaLink::Test::makeStopPalette(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{1000, 2000, 3000, 4000, 5000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 10});
+    (void)effect.render(surface.view(), *palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 10});
 
     const lw::Color expected = complementColor(lw::Color{1000, 2000, 3000, 4000, 5000});
     for (const lw::Color& pixel : surface.pixels())
@@ -125,19 +125,19 @@ void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 
 void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false()
 {
-    PicoLED::Render::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::RgbOnlyParameterId, makeBoolValue(false)},
+    LumaLink::Render::ComplementOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::RgbOnlyParameterId, makeBoolValue(false)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
+    auto palette = LumaLink::Test::makeStopPalette(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(1);
     fillSurface(surface, lw::Color{1000, 2000, 3000, 4000, 5000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 10});
+    (void)effect.render(surface.view(), *palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 10});
 
     const lw::Color expected = complementColor(lw::Color{1000, 2000, 3000, 4000, 5000}, false);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
@@ -145,18 +145,18 @@ void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false(
 
 void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
 {
-    PicoLED::Render::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.25f)},
+    LumaLink::Render::ComplementOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.25f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
+    auto palette = LumaLink::Test::makeStopPalette(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(1);
     fillSurface(surface, lw::Color{8000, 12000, 16000, 20000, 24000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 123});
+    (void)effect.render(surface.view(), *palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 123});
 
     const lw::Color expected = blendTowardComplement(lw::Color{8000, 12000, 16000, 20000, 24000}, 0.25f);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
@@ -174,5 +174,5 @@ static int runUnitySuite()
 
 int run_test_a4_complement_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

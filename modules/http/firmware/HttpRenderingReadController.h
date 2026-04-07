@@ -5,7 +5,7 @@
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class HttpRenderingReadController
@@ -28,4 +28,4 @@ class HttpRenderingReadController
     const HttpRenderingReadService& service_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

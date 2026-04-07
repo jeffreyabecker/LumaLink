@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpRenderingSerialization.h"
 #include "render/OutputJson.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -41,7 +41,7 @@ using namespace HttpRenderingSerialization;
 {
     const auto iterator =
         std::find_if(renderingManager.outputsConfig().outputs.begin(), renderingManager.outputsConfig().outputs.end(),
-                     [outputKey](const OutputDefinition& output) { return PicoLED::outputKey(output) == outputKey; });
+                     [outputKey](const OutputDefinition& output) { return LumaLink::outputKey(output) == outputKey; });
     if (iterator == renderingManager.outputsConfig().outputs.end())
     {
         return nullptr;
@@ -64,7 +64,7 @@ using namespace HttpRenderingSerialization;
                                   std::any_of(renderingManager.outputsConfig().outputs.begin(),
                                               renderingManager.outputsConfig().outputs.end(),
                                               [&run](const OutputDefinition& output)
-                                              { return PicoLED::outputKey(output) == run.outputKey; });
+                                              { return LumaLink::outputKey(output) == run.outputKey; });
                        });
 }
 
@@ -516,4 +516,4 @@ HttpRenderingMutationResult HttpRenderingMutationService::discardDraft() const
                           previousStateVersion);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

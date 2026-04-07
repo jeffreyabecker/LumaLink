@@ -36,12 +36,12 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-class TrackingPalette final : public PicoLED::RuntimePaletteInterface
+class TrackingPalette final : public LumaLink::RuntimePaletteInterface
 {
   public:
     TrackingPalette()
-        : PicoLED::RuntimePaletteInterface(0x54524143u),
-          palette_(PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
+        : LumaLink::RuntimePaletteInterface(0x54524143u),
+          palette_(LumaLink::RuntimePalette::parse(LumaLink::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
     {
     }
 
@@ -57,27 +57,27 @@ class TrackingPalette final : public PicoLED::RuntimePaletteInterface
     uint32_t lastStep = 0;
 
   private:
-    PicoLED::RuntimePalette palette_;
+    LumaLink::RuntimePalette palette_;
 };
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
+    return LumaLink::Render::EffectParameterValue{std::string(value)};
 }
 
-PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
+LumaLink::Render::EffectParameterValue makeBoolValue(const bool value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
@@ -90,11 +90,11 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
     return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
 }
 
-PicoLED::Render::EffectRenderingContext
+LumaLink::Render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return PicoLED::Render::EffectRenderingContext{
+    return LumaLink::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -113,12 +113,12 @@ void assertPixelsEqual(const std::vector<lw::Color>& actual, const std::vector<l
 
 void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 {
-    PicoLED::Render::FillEffect effect{};
-    PicoLED::RuntimePalette palette =
-        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
+    LumaLink::Render::FillEffect effect{};
+    LumaLink::RuntimePalette palette =
+        LumaLink::RuntimePalette::parse(LumaLink::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
-    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
+    const LumaLink::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(6U, scheduleHintTicks);
@@ -131,24 +131,24 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 
 void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
-    PicoLED::Render::FillEffect effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    LumaLink::Render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t positionUnits = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    const uint32_t positionUnits = static_cast<uint32_t>(LumaLink::PaletteDomainMaxIndex);
+    const LumaLink::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
+        timingContext, LumaLink::Render::EffectsHelper::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -160,21 +160,21 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 
 void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans()
 {
-    PicoLED::Render::FillEffect fastEffect{};
-    PicoLED::Render::FillEffect slowEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    LumaLink::Render::FillEffect fastEffect{};
+    LumaLink::Render::FillEffect slowEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> fastParameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(128.0f))},
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> slowParameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(128.0f))},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);
     slowEffect.setParameters(slowParameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface fastSurface(4);
     PixelSurface slowSurface(4);
@@ -189,18 +189,18 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
 
 void test_fill_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::FillEffect fineTickEffect{};
-    PicoLED::Render::FillEffect coarseTickEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    LumaLink::Render::FillEffect fineTickEffect{};
+    LumaLink::Render::FillEffect coarseTickEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
     coarseTickEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface fastSurface(4);
     PixelSurface coarseSurface(4);
@@ -213,31 +213,31 @@ void test_fill_effect_matches_equal_tick_position_across_different_tick_quanta()
 
 void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
-    PicoLED::Render::FillEffect effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-        {PicoLED::Render::EffectsHelper::WrapModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeClamp.data())},
+    LumaLink::Render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+        {LumaLink::Render::EffectsHelper::WrapModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::WrapModeClamp.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
     parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(4);
 
     const uint32_t positionUnits = 128U;
-    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    const LumaLink::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
+        timingContext, LumaLink::Render::EffectsHelper::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -249,25 +249,25 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 
 void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling()
 {
-    PicoLED::Render::FillEffect effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
+    LumaLink::Render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+        {LumaLink::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette palette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t positionUnits = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    const uint32_t positionUnits = static_cast<uint32_t>(LumaLink::PaletteDomainMaxIndex);
+    const LumaLink::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset = LumaLink::Render::EffectsHelper::computeTickPalettePhaseIndex(
+        timingContext, LumaLink::Render::EffectsHelper::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -281,11 +281,11 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 
 void test_fill_effect_palette_step_controls_palette_advancement()
 {
-    PicoLED::Render::FillEffect effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(7)},
+    LumaLink::Render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(7)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
     TrackingPalette palette;
@@ -299,27 +299,27 @@ void test_fill_effect_palette_step_controls_palette_advancement()
 
 void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
 {
-    PicoLED::Render::FillEffect continuousEffect{};
-    PicoLED::Render::FillEffect skippedEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    LumaLink::Render::FillEffect continuousEffect{};
+    LumaLink::Render::FillEffect skippedEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     continuousEffect.setParameters(parameters, parameterContext);
     skippedEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette continuousPalette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette continuousPalette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
-    PicoLED::RuntimePalette skippedPalette = PicoLED::RuntimePalette::parse(
+    LumaLink::RuntimePalette skippedPalette = LumaLink::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
-         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+         std::to_string(static_cast<unsigned long long>(LumaLink::PaletteDomainMaxIndex)) + ",FFFFFF")
             .c_str());
     PixelSurface continuousSurface(4);
     PixelSurface skippedSurface(4);
 
-    const PicoLED::Render::EffectRenderingContext firstTimingContext = makeTimingContext(0U, 0U);
+    const LumaLink::Render::EffectRenderingContext firstTimingContext = makeTimingContext(0U, 0U);
     const uint32_t hintStride = continuousEffect.computeScheduleHint(firstTimingContext);
     TEST_ASSERT_EQUAL_UINT32(5U, hintStride);
 
@@ -339,56 +339,56 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
     {
         lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions{};
         bool scalePalette = false;
-        uint32_t paletteStep = PicoLED::Render::EffectsHelper::DefaultPaletteStep;
+        uint32_t paletteStep = LumaLink::Render::EffectsHelper::DefaultPaletteStep;
     };
 
     class SamplingSettingsApplicator
-        : public PicoLED::Render::EffectsHelper::DynamicSettingsApplicator<SamplingSettings>
+        : public LumaLink::Render::EffectsHelper::DynamicSettingsApplicator<SamplingSettings>
     {
       public:
         SamplingSettingsApplicator()
-            : PicoLED::Render::EffectsHelper::DynamicSettingsApplicator<SamplingSettings>(makeApplicators())
+            : LumaLink::Render::EffectsHelper::DynamicSettingsApplicator<SamplingSettings>(makeApplicators())
         {
         }
 
       private:
-        [[nodiscard]] static PicoLED::Render::EffectsHelper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
+        [[nodiscard]] static LumaLink::Render::EffectsHelper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
         {
-            return PicoLED::Render::EffectsHelper::ParameterApplicatorBuilder<SamplingSettings>()
-                .addEnumValue(PicoLED::Render::EffectsHelper::WrapModeParameterId,
+            return LumaLink::Render::EffectsHelper::ParameterApplicatorBuilder<SamplingSettings>()
+                .addEnumValue(LumaLink::Render::EffectsHelper::WrapModeParameterId,
                               std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
-                                  PicoLED::Render::EffectsHelper::WrapModeMapping),
+                                  LumaLink::Render::EffectsHelper::WrapModeMapping),
                               lw::colors::palettes::WrapMode::Circular,
                               [](SamplingSettings& settings, const lw::colors::palettes::WrapMode value)
                               { settings.samplingOptions.wrapMode = value; })
-                .addEnumValue(PicoLED::Render::EffectsHelper::BlendModeParameterId,
+                .addEnumValue(LumaLink::Render::EffectsHelper::BlendModeParameterId,
                               std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
-                                  PicoLED::Render::EffectsHelper::BlendModeMapping),
+                                  LumaLink::Render::EffectsHelper::BlendModeMapping),
                               lw::colors::palettes::BlendMode::Linear,
                               [](SamplingSettings& settings, const lw::colors::palettes::BlendMode value)
                               { settings.samplingOptions.blendMode = value; })
-                .addBoolValue(PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
+                .addBoolValue(LumaLink::Render::EffectsHelper::ScalePaletteParameterId,
                               [](SamplingSettings& settings, const bool value) { settings.scalePalette = value; })
-                .addParsedValue<uint32_t>(PicoLED::Render::EffectsHelper::PaletteStepParameterId,
-                                          &PicoLED::Render::EffectsHelper::readPaletteStepValue,
+                .addParsedValue<uint32_t>(LumaLink::Render::EffectsHelper::PaletteStepParameterId,
+                                          &LumaLink::Render::EffectsHelper::readPaletteStepValue,
                                           [](SamplingSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
         }
     };
 
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::WrapModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeMirror.data())},
-        {PicoLED::Render::EffectsHelper::BlendModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BlendModeCosine.data())},
-        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
-        {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(5)},
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::WrapModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::WrapModeMirror.data())},
+        {LumaLink::Render::EffectsHelper::BlendModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BlendModeCosine.data())},
+        {LumaLink::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
+        {LumaLink::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(5)},
     };
 
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     const SamplingSettings settings = SamplingSettingsApplicator().apply(
-        std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters), parameterContext);
+        std::span<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>>(parameters), parameterContext);
 
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::WrapMode::Mirror),
                             static_cast<uint8_t>(settings.samplingOptions.wrapMode));
@@ -415,5 +415,5 @@ static int runUnitySuite()
 
 int run_test_a4_fill_effect()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -198,4 +198,4 @@ uint32_t Logger::timestampNow() const
     return timestampProvider_();
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

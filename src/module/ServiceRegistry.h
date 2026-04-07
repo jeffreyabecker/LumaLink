@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class EffectManager;
@@ -91,4 +91,4 @@ struct ServiceRegistry
     }
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -8,7 +8,7 @@
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace PicoLED::Fire
+namespace LumaLink::Fire
 {
 
 namespace
@@ -105,7 +105,7 @@ bool FireModule::configure(ServiceRegistry& services)
     const std::vector<Render::EffectParameterDescriptor> paletteParameters = {
         makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
                                     static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
-                                    static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex)),
+                                    static_cast<int32_t>(LumaLink::PaletteDomainMaxIndex)),
         makeIntegerNumericParameter(CoolingBiasParameterId, "Cooling Bias", DefaultCoolingBias, 0, 255),
         makeIntegerNumericParameter(FlareIntensityParameterId, "Flare Intensity", DefaultFlareIntensity, 0, 255),
         makeIntegerNumericParameter(PhaseRateParameterId, "Phase Rate", DefaultPhaseRate, 0, 255),
@@ -118,4 +118,4 @@ bool FireModule::configure(ServiceRegistry& services)
                []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); });
 }
 
-} // namespace PicoLED::Fire
+} // namespace LumaLink::Fire

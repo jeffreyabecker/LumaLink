@@ -4,7 +4,7 @@
 
 #include "render/RenderCommandQueue.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class RenderCommandQueueDrainer
@@ -21,4 +21,4 @@ class RenderCommandQueueDrainer
     ApplyCommandFn applyCommand_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

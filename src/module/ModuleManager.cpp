@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -112,4 +112,4 @@ void ModuleManager::ensureModulesSorted()
     modulesSorted_ = true;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

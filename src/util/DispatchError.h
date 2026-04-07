@@ -4,7 +4,7 @@
 #include <string>
 #include <utility>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct MessageDispatchError
@@ -32,4 +32,4 @@ struct MessageDispatchError
     }
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -7,7 +7,7 @@
 #include "kernel/EffectRegistration.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 [[nodiscard]] inline bool paletteSourceLooksLikeStops(const std::string_view source)
@@ -31,4 +31,4 @@ struct PaletteCatalogEntry
     [[nodiscard]] bool operator==(const PaletteCatalogEntry& other) const = default;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

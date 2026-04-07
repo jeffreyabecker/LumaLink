@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t tickIndex)
@@ -89,4 +89,4 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     return FrameRenderResult{.rendered = true, .outputShowNeeded = true};
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

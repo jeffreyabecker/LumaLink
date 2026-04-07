@@ -9,12 +9,12 @@
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "platform/native/LockedRenderCommandQueue.h"
 
-using PicoLED::InMemoryRenderCommandQueue;
-using PicoLED::IRenderCommandQueue;
-using PicoLED::LockedRenderCommandQueue;
-using PicoLED::RenderCommandBatch;
-using PicoLED::RenderCommandPtr;
-using PicoLED::RenderCommandQueueDepth;
+using LumaLink::InMemoryRenderCommandQueue;
+using LumaLink::IRenderCommandQueue;
+using LumaLink::LockedRenderCommandQueue;
+using LumaLink::RenderCommandBatch;
+using LumaLink::RenderCommandPtr;
+using LumaLink::RenderCommandQueueDepth;
 
 namespace
 {

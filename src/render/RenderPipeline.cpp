@@ -12,7 +12,7 @@
 #include "render/OutputFactory.h"
 #include "render/PaletteDefinitions.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -781,4 +781,4 @@ void RenderPipeline::notifyPostRenderCallbacks() const
     }
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

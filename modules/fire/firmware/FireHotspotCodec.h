@@ -7,7 +7,7 @@
 #include "ColorTypes.h"
 #include "render/EffectsHelper.h"
 
-namespace PicoLED::Fire
+namespace LumaLink::Fire
 {
 
 inline constexpr std::string_view HotspotSourceParameterId = "hotspot_source";
@@ -140,4 +140,4 @@ inline void clearHotspotMetadata(lw::Color& color)
     color['C'] = 0U;
 }
 
-} // namespace PicoLED::Fire
+} // namespace LumaLink::Fire

@@ -38,14 +38,14 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
+    return LumaLink::Render::EffectParameterValue{std::string(value)};
 }
 
 void fillSurface(PixelSurface& surface, const lw::Color& color)
@@ -60,29 +60,29 @@ void fillSurface(PixelSurface& surface, const lw::Color& color)
 
 void test_fire_heat_field_palette_exposes_encoded_hotspot_in_runtime_stops()
 {
-    PicoLED::Fire::FireHeatFieldPalette palette;
-    const PicoLED::Fire::FireHeatFieldPalette::SettingsEntry settings[] = {
-        {PicoLED::Fire::PaletteResolutionParameterId.data(), "8"},
-        {PicoLED::Fire::CoolingBiasParameterId.data(), "0"},
-        {PicoLED::Fire::FlareIntensityParameterId.data(), "255"},
-        {PicoLED::Fire::HotspotThresholdParameterId.data(), "1"},
+    LumaLink::Fire::FireHeatFieldPalette palette;
+    const LumaLink::Fire::FireHeatFieldPalette::SettingsEntry settings[] = {
+        {LumaLink::Fire::PaletteResolutionParameterId.data(), "8"},
+        {LumaLink::Fire::CoolingBiasParameterId.data(), "0"},
+        {LumaLink::Fire::FlareIntensityParameterId.data(), "255"},
+        {LumaLink::Fire::HotspotThresholdParameterId.data(), "1"},
     };
     palette.updateSettings(settings);
 
     const auto stops = palette.stops();
     TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(stops.size()));
     TEST_ASSERT_TRUE(stops.back().color['C'] != 0U);
-    TEST_ASSERT_TRUE(PicoLED::Fire::hasEncodedHotspot(stops.back().color));
-    TEST_ASSERT_EQUAL_UINT16(65535U, PicoLED::Fire::readEncodedHotspotLevel(stops.back().color));
+    TEST_ASSERT_TRUE(LumaLink::Fire::hasEncodedHotspot(stops.back().color));
+    TEST_ASSERT_EQUAL_UINT16(65535U, LumaLink::Fire::readEncodedHotspotLevel(stops.back().color));
 
     bool foundEncodedHotspot = false;
     bool foundNonZeroHotspot = false;
     for (const auto& stop : stops)
     {
-        if (PicoLED::Fire::hasEncodedHotspot(stop.color))
+        if (LumaLink::Fire::hasEncodedHotspot(stop.color))
         {
             foundEncodedHotspot = true;
-            foundNonZeroHotspot = foundNonZeroHotspot || (PicoLED::Fire::readEncodedHotspotLevel(stop.color) > 0U);
+            foundNonZeroHotspot = foundNonZeroHotspot || (LumaLink::Fire::readEncodedHotspotLevel(stop.color) > 0U);
         }
     }
 
@@ -92,12 +92,12 @@ void test_fire_heat_field_palette_exposes_encoded_hotspot_in_runtime_stops()
 
 void test_fire_heat_field_palette_update_produces_time_variant_samples()
 {
-    PicoLED::Fire::FireHeatFieldPalette palette;
-    const PicoLED::Fire::FireHeatFieldPalette::SettingsEntry settings[] = {
-        {PicoLED::Fire::PaletteResolutionParameterId.data(), "8"},
-        {PicoLED::Fire::CoolingBiasParameterId.data(), "0"},
-        {PicoLED::Fire::FlareIntensityParameterId.data(), "255"},
-        {PicoLED::Fire::PhaseRateParameterId.data(), "255"},
+    LumaLink::Fire::FireHeatFieldPalette palette;
+    const LumaLink::Fire::FireHeatFieldPalette::SettingsEntry settings[] = {
+        {LumaLink::Fire::PaletteResolutionParameterId.data(), "8"},
+        {LumaLink::Fire::CoolingBiasParameterId.data(), "0"},
+        {LumaLink::Fire::FlareIntensityParameterId.data(), "255"},
+        {LumaLink::Fire::PhaseRateParameterId.data(), "255"},
     };
     palette.updateSettings(settings);
 
@@ -113,12 +113,12 @@ void test_fire_heat_field_palette_update_produces_time_variant_samples()
 
 void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 {
-    PicoLED::Render::FireBrightnessOverlay effect{};
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::Render::FireBrightnessOverlay effect{};
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(1);
-    surface.view()[0] = PicoLED::Fire::writeEncodedHotspot(lw::Color{10000, 5000, 1000, 0, 0}, 65535U);
+    surface.view()[0] = LumaLink::Fire::writeEncodedHotspot(lw::Color{10000, 5000, 1000, 0, 0}, 65535U);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 0});
 
     TEST_ASSERT_EQUAL_UINT16(10000U, surface.pixels()[0]['R']);
     TEST_ASSERT_EQUAL_UINT16(5000U, surface.pixels()[0]['G']);
@@ -128,22 +128,22 @@ void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 
 void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata_is_missing()
 {
-    PicoLED::Render::FireBrightnessOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Fire::HotspotSourceParameterId, makeEnumValue(PicoLED::Fire::HotspotSourceAuto.data())},
+    LumaLink::Render::FireBrightnessOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Fire::HotspotSourceParameterId, makeEnumValue(LumaLink::Fire::HotspotSourceAuto.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{0, 0, 0, 0, 0});
     surface.view()[0] = lw::Color{40000, 18000, 1000, 0, 0};
     surface.view()[1] = lw::Color{1000, 1000, 40000, 0, 0};
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, LumaLink::Render::EffectRenderingContext{.renderSequence = 0});
 
     TEST_ASSERT_TRUE(surface.pixels()[0]['R'] > surface.pixels()[1]['R']);
     TEST_ASSERT_TRUE(surface.pixels()[0]['G'] > surface.pixels()[1]['G']);
@@ -163,5 +163,5 @@ static int runUnitySuite()
 
 int run_test_a4_fire_chroma_palette()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

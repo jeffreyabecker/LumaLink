@@ -6,7 +6,7 @@
 
 #include <LumaLinkPlatform.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -285,4 +285,4 @@ std::string ConfigurationManager::documentPath(std::string_view documentKey) con
     path.append(documentKey.begin(), documentKey.end());
     return path;
 }
-} // namespace PicoLED
+} // namespace LumaLink

@@ -9,25 +9,25 @@
 namespace
 {
 
-using namespace PicoLED::Render::EffectsHelper;
+using namespace LumaLink::Render::EffectsHelper;
 
-PicoLED::Render::EffectRenderingContext makeCtx(const uint32_t tickIndex)
+LumaLink::Render::EffectRenderingContext makeCtx(const uint32_t tickIndex)
 {
-    return PicoLED::Render::EffectRenderingContext{.renderSequence = tickIndex, .tickIndex = tickIndex};
+    return LumaLink::Render::EffectRenderingContext{.renderSequence = tickIndex, .tickIndex = tickIndex};
 }
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t v)
+LumaLink::Render::EffectParameterValue makeIntValue(const int32_t v)
 {
-    return PicoLED::Render::EffectParameterValue{v};
+    return LumaLink::Render::EffectParameterValue{v};
 }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float v)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float v)
 {
-    return PicoLED::Render::EffectParameterValue{v};
+    return LumaLink::Render::EffectParameterValue{v};
 }
 
-rendering_rate_t requireParsedDurationRate(const PicoLED::Render::EffectParameterValue& value,
-                                          PicoLED::Render::EffectRenderingContext context = {})
+rendering_rate_t requireParsedDurationRate(const LumaLink::Render::EffectParameterValue& value,
+                                          LumaLink::Render::EffectRenderingContext context = {})
 {
     const auto [parsed, rate] = readCycleDurationValue(value, context);
     TEST_ASSERT_TRUE(parsed);
@@ -64,7 +64,7 @@ void test_rateFromFloatUnits_preserves_negative_rates()
 
 void test_readCycleDurationValue_maps_seconds_to_internal_rate()
 {
-    const PicoLED::Render::EffectRenderingContext context{};
+    const LumaLink::Render::EffectRenderingContext context{};
     const rendering_rate_t fromInt = requireParsedDurationRate(makeIntValue(10), context);
     const rendering_rate_t fromFloat = requireParsedDurationRate(makeFloatValue(10.0f), context);
     const rendering_rate_t direct = rateFromCycleDurationSeconds(10.0f, context);
@@ -138,7 +138,7 @@ void test_computeRateBasedScheduleHint_frozen_rate_returns_1()
 
 void test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_defaults()
 {
-    const PicoLED::Render::EffectRenderingContext context{};
+    const LumaLink::Render::EffectRenderingContext context{};
 
     TEST_ASSERT_EQUAL_UINT32(6U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(10.0f, context)));
     TEST_ASSERT_EQUAL_UINT32(3U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(6.0f, context)));
@@ -151,11 +151,11 @@ void test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_def
 
 void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 {
-    PicoLED::Render::FillEffect effect;
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
+    LumaLink::Render::FillEffect effect;
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeIntValue(10)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
     // int values on FillEffect now mean seconds-per-cycle, not raw rate units.
@@ -164,15 +164,15 @@ void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 
 void test_fill_effect_integer_and_float_duration_parameters_match()
 {
-    PicoLED::Render::FillEffect integerEffect;
-    PicoLED::Render::FillEffect floatEffect;
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> integerParams = {
+    LumaLink::Render::FillEffect integerEffect;
+    LumaLink::Render::FillEffect floatEffect;
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> integerParams = {
         {ScrollRateParameterId, makeIntValue(10)},
     };
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> floatParams = {
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> floatParams = {
         {ScrollRateParameterId, makeFloatValue(10.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     integerEffect.setParameters(integerParams, parameterContext);
     floatEffect.setParameters(floatParams, parameterContext);
 
@@ -184,11 +184,11 @@ void test_fill_effect_integer_and_float_duration_parameters_match()
 
 void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_rendering()
 {
-    PicoLED::Render::FillEffect effect;
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
+    LumaLink::Render::FillEffect effect;
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeFloatValue(1.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
     TEST_ASSERT_EQUAL_UINT32(1U, effect.computeScheduleHint(makeCtx(0U)));
@@ -196,11 +196,11 @@ void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_renderi
 
 void test_fill_effect_non_positive_duration_freezes_but_keeps_schedule_hint_safe()
 {
-    PicoLED::Render::FillEffect effect;
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
+    LumaLink::Render::FillEffect effect;
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeFloatValue(0.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
     TEST_ASSERT_EQUAL_UINT32(1U, effect.computeScheduleHint(makeCtx(0U)));
@@ -232,5 +232,5 @@ static int runUnitySuite()
 
 int run_test_a4_rate_fixed_point()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

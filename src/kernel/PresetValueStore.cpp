@@ -7,7 +7,7 @@
 
 #include <LumaLinkPlatform.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -429,4 +429,4 @@ bool PresetValueStore::ensureParentDirectory(std::string_view filePath) const
     return true;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

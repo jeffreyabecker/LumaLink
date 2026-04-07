@@ -1,6 +1,6 @@
 #include "kernel/EffectManager.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 bool EffectManager::registerEffect(Render::EffectRegistration registration)
@@ -32,4 +32,4 @@ std::span<const Render::EffectRegistration> EffectManager::registrations() const
     return std::span<const Render::EffectRegistration>(registrations_.data(), registrations_.size());
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

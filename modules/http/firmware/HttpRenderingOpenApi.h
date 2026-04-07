@@ -2,9 +2,9 @@
 
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 [[nodiscard]] bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor);
 
-} // namespace PicoLED
+} // namespace LumaLink

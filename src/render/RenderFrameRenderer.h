@@ -7,7 +7,7 @@
 
 #include "render/RenderSegmentState.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class RenderFrameRenderer
@@ -30,4 +30,4 @@ class RenderFrameRenderer
     bool lastOutputShowed_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

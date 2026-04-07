@@ -4,7 +4,7 @@
 #include <queue.h>
 #include <semphr.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class Mutex
@@ -215,4 +215,4 @@ template <typename T> class Queue
     QueueHandle_t handle_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

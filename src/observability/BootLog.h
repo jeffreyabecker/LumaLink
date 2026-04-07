@@ -2,9 +2,9 @@
 
 #include "observability/Logger.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink = {});
 
-} // namespace PicoLED
+} // namespace LumaLink

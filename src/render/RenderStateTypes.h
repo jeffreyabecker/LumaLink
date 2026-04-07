@@ -12,7 +12,7 @@
 #include "render/PaletteDefinitions.h"
 #include "render/BaseEffect.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 enum class RenderStateChange : uint32_t
@@ -123,4 +123,4 @@ makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
     return stage;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

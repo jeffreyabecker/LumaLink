@@ -8,7 +8,7 @@
 #include "modules/outputs/firmware/platform/arduino/ArduinoLightOutputTypeDescriptors.h"
 #include "modules/outputs/firmware/platform/arduino/ArduinoOneWireOutputTypeDescriptors.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace ArduinoOutputTypeDescriptors
@@ -31,4 +31,4 @@ namespace ArduinoOutputTypeDescriptors
 
 } // namespace ArduinoOutputTypeDescriptors
 
-} // namespace PicoLED
+} // namespace LumaLink

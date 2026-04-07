@@ -14,7 +14,7 @@
 #include "render/RenderingJsonSupport.h"
 #include "transports/NilTransport.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace DebugOnlyOutputTypeDescriptorDetail
@@ -131,4 +131,4 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
     }
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class ArduinoBoardIndicator
@@ -10,4 +10,4 @@ class ArduinoBoardIndicator
     void setActive(bool active);
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

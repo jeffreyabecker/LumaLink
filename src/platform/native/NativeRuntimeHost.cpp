@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -35,93 +35,93 @@ void nativeSignalHandler(int)
     }
 }
 
-const char* runModeName(const PicoLED::NativeRunMode mode)
+const char* runModeName(const LumaLink::NativeRunMode mode)
 {
     switch (mode)
     {
-        case PicoLED::NativeRunMode::Foreground:
+        case LumaLink::NativeRunMode::Foreground:
             return "foreground";
-        case PicoLED::NativeRunMode::Service:
+        case LumaLink::NativeRunMode::Service:
             return "service";
     }
 
     return "foreground";
 }
 
-const char* lifecycleStateName(const PicoLED::NativeLifecycleState state)
+const char* lifecycleStateName(const LumaLink::NativeLifecycleState state)
 {
     switch (state)
     {
-        case PicoLED::NativeLifecycleState::Constructed:
+        case LumaLink::NativeLifecycleState::Constructed:
             return "Constructed";
-        case PicoLED::NativeLifecycleState::Configuring:
+        case LumaLink::NativeLifecycleState::Configuring:
             return "Configuring";
-        case PicoLED::NativeLifecycleState::SettingUp:
+        case LumaLink::NativeLifecycleState::SettingUp:
             return "SettingUp";
-        case PicoLED::NativeLifecycleState::Starting:
+        case LumaLink::NativeLifecycleState::Starting:
             return "Starting";
-        case PicoLED::NativeLifecycleState::Running:
+        case LumaLink::NativeLifecycleState::Running:
             return "Running";
-        case PicoLED::NativeLifecycleState::Degraded:
+        case LumaLink::NativeLifecycleState::Degraded:
             return "Degraded";
-        case PicoLED::NativeLifecycleState::Stopping:
+        case LumaLink::NativeLifecycleState::Stopping:
             return "Stopping";
-        case PicoLED::NativeLifecycleState::Stopped:
+        case LumaLink::NativeLifecycleState::Stopped:
             return "Stopped";
-        case PicoLED::NativeLifecycleState::Faulted:
+        case LumaLink::NativeLifecycleState::Faulted:
             return "Faulted";
     }
 
     return "Constructed";
 }
 
-const char* outcomeName(const PicoLED::NativeRuntimeOutcome outcome)
+const char* outcomeName(const LumaLink::NativeRuntimeOutcome outcome)
 {
     switch (outcome)
     {
-        case PicoLED::NativeRuntimeOutcome::InvalidCli:
+        case LumaLink::NativeRuntimeOutcome::InvalidCli:
             return "invalid-cli";
-        case PicoLED::NativeRuntimeOutcome::BootstrapPathFailure:
+        case LumaLink::NativeRuntimeOutcome::BootstrapPathFailure:
             return "bootstrap-path-failure";
-        case PicoLED::NativeRuntimeOutcome::StartupDependencyFailure:
+        case LumaLink::NativeRuntimeOutcome::StartupDependencyFailure:
             return "startup-dependency-failure";
-        case PicoLED::NativeRuntimeOutcome::DegradedButRunning:
+        case LumaLink::NativeRuntimeOutcome::DegradedButRunning:
             return "degraded-but-running";
-        case PicoLED::NativeRuntimeOutcome::Running:
+        case LumaLink::NativeRuntimeOutcome::Running:
             return "running";
-        case PicoLED::NativeRuntimeOutcome::RuntimeFatalFault:
+        case LumaLink::NativeRuntimeOutcome::RuntimeFatalFault:
             return "runtime-fatal-fault";
-        case PicoLED::NativeRuntimeOutcome::CleanStop:
+        case LumaLink::NativeRuntimeOutcome::CleanStop:
             return "clean-stop";
     }
 
     return "startup-dependency-failure";
 }
 
-int exitCodeValue(const PicoLED::NativeRuntimeOutcome outcome)
+int exitCodeValue(const LumaLink::NativeRuntimeOutcome outcome)
 {
     switch (outcome)
     {
-        case PicoLED::NativeRuntimeOutcome::InvalidCli:
-            return static_cast<int>(PicoLED::NativeExitCode::InvalidCli);
-        case PicoLED::NativeRuntimeOutcome::BootstrapPathFailure:
-            return static_cast<int>(PicoLED::NativeExitCode::BootstrapPathFailure);
-        case PicoLED::NativeRuntimeOutcome::StartupDependencyFailure:
-            return static_cast<int>(PicoLED::NativeExitCode::StartupDependencyFailure);
-        case PicoLED::NativeRuntimeOutcome::RuntimeFatalFault:
-            return static_cast<int>(PicoLED::NativeExitCode::RuntimeFatalFault);
-        case PicoLED::NativeRuntimeOutcome::DegradedButRunning:
-        case PicoLED::NativeRuntimeOutcome::Running:
-        case PicoLED::NativeRuntimeOutcome::CleanStop:
-            return static_cast<int>(PicoLED::NativeExitCode::Success);
+        case LumaLink::NativeRuntimeOutcome::InvalidCli:
+            return static_cast<int>(LumaLink::NativeExitCode::InvalidCli);
+        case LumaLink::NativeRuntimeOutcome::BootstrapPathFailure:
+            return static_cast<int>(LumaLink::NativeExitCode::BootstrapPathFailure);
+        case LumaLink::NativeRuntimeOutcome::StartupDependencyFailure:
+            return static_cast<int>(LumaLink::NativeExitCode::StartupDependencyFailure);
+        case LumaLink::NativeRuntimeOutcome::RuntimeFatalFault:
+            return static_cast<int>(LumaLink::NativeExitCode::RuntimeFatalFault);
+        case LumaLink::NativeRuntimeOutcome::DegradedButRunning:
+        case LumaLink::NativeRuntimeOutcome::Running:
+        case LumaLink::NativeRuntimeOutcome::CleanStop:
+            return static_cast<int>(LumaLink::NativeExitCode::Success);
     }
 
-    return static_cast<int>(PicoLED::NativeExitCode::StartupDependencyFailure);
+    return static_cast<int>(LumaLink::NativeExitCode::StartupDependencyFailure);
 }
 
-std::filesystem::path defaultDataRootForMode(const PicoLED::NativeRunMode mode)
+std::filesystem::path defaultDataRootForMode(const LumaLink::NativeRunMode mode)
 {
-    if (mode == PicoLED::NativeRunMode::Service)
+    if (mode == LumaLink::NativeRunMode::Service)
     {
 #if defined(_WIN32)
         const char* progData = std::getenv("PROGRAMDATA");
@@ -206,7 +206,7 @@ std::string jsonEscape(const std::string& value)
 
 } // namespace
 
-namespace PicoLED
+namespace LumaLink
 {
 
 std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int argc, char** argv)
@@ -544,6 +544,6 @@ void NativeRuntimeHost::rememberDiagnostics(const std::vector<std::string>& diag
     latestDiagnostics_ = diagnostics;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

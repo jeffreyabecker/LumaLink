@@ -6,12 +6,12 @@
 #include "kernel/HardwareManager.h"
 #include "HostFsFixture.h"
 
-using PicoLED::ConfigurationManager;
-using PicoLED::HardwareClaimRequest;
-using PicoLED::HardwareManager;
-using PicoLED::HardwareOwner;
-using PicoLED::HardwareResourceType;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::ConfigurationManager;
+using LumaLink::HardwareClaimRequest;
+using LumaLink::HardwareManager;
+using LumaLink::HardwareOwner;
+using LumaLink::HardwareResourceType;
+using LumaLink::Test::HostFsFixture;
 
 static void localSetUp()
 {
@@ -32,10 +32,10 @@ void test_hardware_manager_exposes_platform_resource_inventory()
     TEST_ASSERT_TRUE(hardwareManager.ready());
     TEST_ASSERT_GREATER_THAN_UINT32(0, hardwareManager.resourcePools().size());
     TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, hardwareManager.resourcePools().front().type);
-    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount, hardwareManager.resourcePools().front().totalCount);
-    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount, hardwareManager.totalCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL(LumaLink::GpioPinCount, hardwareManager.resourcePools().front().totalCount);
+    TEST_ASSERT_EQUAL(LumaLink::GpioPinCount, hardwareManager.totalCount(HardwareResourceType::GpioPin));
     TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.allocatedCount(HardwareResourceType::GpioPin));
-    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount, hardwareManager.availableCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL(LumaLink::GpioPinCount, hardwareManager.availableCount(HardwareResourceType::GpioPin));
 }
 
 void test_hardware_manager_prevents_conflicting_claims()
@@ -66,7 +66,7 @@ void test_hardware_manager_prevents_conflicting_claims()
     TEST_ASSERT_TRUE(hardwareManager.isAllocated(HardwareResourceType::GpioPin, 2));
     TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocations().size());
     TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocatedCount(HardwareResourceType::GpioPin));
-    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount - 1, hardwareManager.availableCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL(LumaLink::GpioPinCount - 1, hardwareManager.availableCount(HardwareResourceType::GpioPin));
 }
 
 void test_hardware_manager_releases_by_owner()
@@ -138,9 +138,9 @@ void test_hardware_manager_can_query_allocations_for_specific_owner()
         .purpose = "transport",
     }));
 
-    std::array<PicoLED::HardwareAllocation, 4> ownerAllocations{};
+    std::array<LumaLink::HardwareAllocation, 4> ownerAllocations{};
     const std::size_t copiedCount = hardwareManager.allocationsFor(
-        HardwareOwner::ModuleInstance, "buttons", std::span<PicoLED::HardwareAllocation>(ownerAllocations));
+        HardwareOwner::ModuleInstance, "buttons", std::span<LumaLink::HardwareAllocation>(ownerAllocations));
 
     TEST_ASSERT_EQUAL_UINT32(2, hardwareManager.allocationCountFor(HardwareOwner::ModuleInstance, "buttons"));
     TEST_ASSERT_EQUAL_UINT32(2, copiedCount);
@@ -162,5 +162,5 @@ static int runUnitySuite()
 
 int run_test_a1_hardware_manager_resources()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

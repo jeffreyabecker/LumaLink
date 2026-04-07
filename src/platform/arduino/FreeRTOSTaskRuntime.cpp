@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 
@@ -7,7 +7,7 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -104,6 +104,6 @@ void FreeRTOSTaskRuntime::join()
 {
 }
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

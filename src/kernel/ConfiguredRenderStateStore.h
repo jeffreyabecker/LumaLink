@@ -7,7 +7,7 @@
 
 #include "render/RenderStateTypes.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 [[nodiscard]] inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRenderSegmentState& current,
@@ -241,4 +241,4 @@ class ConfiguredRenderStateStore
     std::vector<ConfiguredRenderSegmentState> segments_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

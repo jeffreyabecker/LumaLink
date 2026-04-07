@@ -9,7 +9,7 @@
 
 #include "module/OutputTypeDescriptor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class Logger;
@@ -34,4 +34,4 @@ class OutputFactory
     std::map<std::string, std::reference_wrapper<OutputTypeDescriptor>> builders_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

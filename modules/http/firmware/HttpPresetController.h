@@ -5,7 +5,7 @@
 #include "kernel/PresetValueStore.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class HttpPresetController
@@ -25,4 +25,4 @@ class HttpPresetController
     PresetValueStore& presetValueStore_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

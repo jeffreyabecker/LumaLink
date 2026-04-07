@@ -1,11 +1,11 @@
 #pragma once
-// Included inside PicoLED::Render::EffectsHelper namespace by EffectsHelper.h
+// Included inside LumaLink::Render::EffectsHelper namespace by EffectsHelper.h
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/RuntimePaletteTypes.h"
 #include "render/effects/EnumParserHelper.h"
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 enum class BackgroundMode : uint8_t
 {
@@ -43,4 +43,4 @@ static constexpr std::pair<std::string_view, BackgroundMode> BackgroundModeMappi
     {BackgroundModeAverageComplimentary, BackgroundMode::AverageComplimentary},
 };
 
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

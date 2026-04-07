@@ -21,70 +21,70 @@ namespace PersistenceDetail
 
 template <typename TConfig> struct DocumentTraits;
 
-template <> struct DocumentTraits<PicoLED::OutputsConfig>
+template <> struct DocumentTraits<LumaLink::OutputsConfig>
 {
-    using Item = PicoLED::OutputDefinition;
+    using Item = LumaLink::OutputDefinition;
 
-    static constexpr const char* DocumentKey = PicoLED::RenderingJson::Detail::OutputsDocumentKey;
-    static constexpr const char* CollectionKey = PicoLED::RenderingJson::Detail::OutputJsonKeys::Outputs;
+    static constexpr const char* DocumentKey = LumaLink::RenderingJson::Detail::OutputsDocumentKey;
+    static constexpr const char* CollectionKey = LumaLink::RenderingJson::Detail::OutputJsonKeys::Outputs;
 
-    [[nodiscard]] static std::vector<Item>& items(PicoLED::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static const std::vector<Item>& items(const PicoLED::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return PicoLED::OutputDefinition(json); }
-    static void writeItem(JsonObject& json, const Item& item) { json.set(PicoLED::outputJson(item)); }
+    [[nodiscard]] static std::vector<Item>& items(LumaLink::OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static const std::vector<Item>& items(const LumaLink::OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return LumaLink::OutputDefinition(json); }
+    static void writeItem(JsonObject& json, const Item& item) { json.set(LumaLink::outputJson(item)); }
 };
 
-template <> struct DocumentTraits<PicoLED::SegmentConfig>
+template <> struct DocumentTraits<LumaLink::SegmentConfig>
 {
-    using Item = PicoLED::SegmentDefinitionConfig;
+    using Item = LumaLink::SegmentDefinitionConfig;
 
-    static constexpr const char* DocumentKey = PicoLED::RenderingJson::Detail::SegmentDocumentKey;
-    static constexpr const char* CollectionKey = PicoLED::RenderingJson::Detail::SegmentJsonKeys::Segments;
+    static constexpr const char* DocumentKey = LumaLink::RenderingJson::Detail::SegmentDocumentKey;
+    static constexpr const char* CollectionKey = LumaLink::RenderingJson::Detail::SegmentJsonKeys::Segments;
 
-    [[nodiscard]] static std::vector<Item>& items(PicoLED::SegmentConfig& config) { return config.segments; }
-    [[nodiscard]] static const std::vector<Item>& items(const PicoLED::SegmentConfig& config)
+    [[nodiscard]] static std::vector<Item>& items(LumaLink::SegmentConfig& config) { return config.segments; }
+    [[nodiscard]] static const std::vector<Item>& items(const LumaLink::SegmentConfig& config)
     {
         return config.segments;
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return PicoLED::RenderingJson::Detail::parseSegmentDefinitionConfig(json);
+        return LumaLink::RenderingJson::Detail::parseSegmentDefinitionConfig(json);
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        PicoLED::RenderingJson::Detail::writeSegmentDefinitionConfig(json, item);
+        LumaLink::RenderingJson::Detail::writeSegmentDefinitionConfig(json, item);
     }
 };
 
-template <> struct DocumentTraits<PicoLED::RenderStateConfig>
+template <> struct DocumentTraits<LumaLink::RenderStateConfig>
 {
-    using Item = PicoLED::SegmentRenderStateConfig;
+    using Item = LumaLink::SegmentRenderStateConfig;
 
-    static constexpr const char* DocumentKey = PicoLED::RenderingJson::Detail::RenderStateDocumentKey;
-    static constexpr const char* CollectionKey = PicoLED::RenderingJson::Detail::RenderStateJsonKeys::Segments;
+    static constexpr const char* DocumentKey = LumaLink::RenderingJson::Detail::RenderStateDocumentKey;
+    static constexpr const char* CollectionKey = LumaLink::RenderingJson::Detail::RenderStateJsonKeys::Segments;
 
-    [[nodiscard]] static std::vector<Item>& items(PicoLED::RenderStateConfig& config) { return config.segments; }
-    [[nodiscard]] static const std::vector<Item>& items(const PicoLED::RenderStateConfig& config)
+    [[nodiscard]] static std::vector<Item>& items(LumaLink::RenderStateConfig& config) { return config.segments; }
+    [[nodiscard]] static const std::vector<Item>& items(const LumaLink::RenderStateConfig& config)
     {
         return config.segments;
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return PicoLED::RenderingJson::Detail::parseSegmentRenderStateConfig(json);
+        return LumaLink::RenderingJson::Detail::parseSegmentRenderStateConfig(json);
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        PicoLED::RenderingJson::Detail::writeSegmentRenderStateConfig(json, item);
+        LumaLink::RenderingJson::Detail::writeSegmentRenderStateConfig(json, item);
     }
 };
 
 template <typename TConfig>
-[[nodiscard]] inline TConfig readConfigDocument(PicoLED::ConfigurationManager& configurationManager,
+[[nodiscard]] inline TConfig readConfigDocument(LumaLink::ConfigurationManager& configurationManager,
                                                 const TConfig& defaultValue = TConfig{})
 {
     using Traits = DocumentTraits<TConfig>;
 
-    const PicoLED::ConfigDocument document = configurationManager.readDocument(Traits::DocumentKey);
+    const LumaLink::ConfigDocument document = configurationManager.readDocument(Traits::DocumentKey);
     if (!document.exists || document.content.empty())
     {
         return defaultValue;
@@ -117,7 +117,7 @@ template <typename TConfig>
 }
 
 template <typename TConfig>
-[[nodiscard]] inline bool writeConfigDocument(PicoLED::ConfigurationManager& configurationManager,
+[[nodiscard]] inline bool writeConfigDocument(LumaLink::ConfigurationManager& configurationManager,
                                               const TConfig& config)
 {
     using Traits = DocumentTraits<TConfig>;
@@ -145,41 +145,41 @@ template <typename TConfig>
 
 } // namespace PersistenceDetail
 
-[[nodiscard]] inline PicoLED::OutputsConfig
-readOutputsConfigDocument(PicoLED::ConfigurationManager& configurationManager,
-                          const PicoLED::OutputsConfig& defaultValue = PicoLED::OutputsConfig{})
+[[nodiscard]] inline LumaLink::OutputsConfig
+readOutputsConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+                          const LumaLink::OutputsConfig& defaultValue = LumaLink::OutputsConfig{})
 {
     return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
-[[nodiscard]] inline bool writeOutputsConfigDocument(PicoLED::ConfigurationManager& configurationManager,
-                                                     const PicoLED::OutputsConfig& config)
+[[nodiscard]] inline bool writeOutputsConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+                                                     const LumaLink::OutputsConfig& config)
 {
     return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
-[[nodiscard]] inline PicoLED::SegmentConfig
-readSegmentConfigDocument(PicoLED::ConfigurationManager& configurationManager,
-                          const PicoLED::SegmentConfig& defaultValue = PicoLED::SegmentConfig{})
+[[nodiscard]] inline LumaLink::SegmentConfig
+readSegmentConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+                          const LumaLink::SegmentConfig& defaultValue = LumaLink::SegmentConfig{})
 {
     return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
-[[nodiscard]] inline bool writeSegmentConfigDocument(PicoLED::ConfigurationManager& configurationManager,
-                                                     const PicoLED::SegmentConfig& config)
+[[nodiscard]] inline bool writeSegmentConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+                                                     const LumaLink::SegmentConfig& config)
 {
     return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
-[[nodiscard]] inline PicoLED::RenderStateConfig
-readRenderStateConfigDocument(PicoLED::ConfigurationManager& configurationManager,
-                              const PicoLED::RenderStateConfig& defaultValue = PicoLED::RenderStateConfig{})
+[[nodiscard]] inline LumaLink::RenderStateConfig
+readRenderStateConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+                              const LumaLink::RenderStateConfig& defaultValue = LumaLink::RenderStateConfig{})
 {
     return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
-[[nodiscard]] inline bool writeRenderStateConfigDocument(PicoLED::ConfigurationManager& configurationManager,
-                                                         const PicoLED::RenderStateConfig& config)
+[[nodiscard]] inline bool writeRenderStateConfigDocument(LumaLink::ConfigurationManager& configurationManager,
+                                                         const LumaLink::RenderStateConfig& config)
 {
     return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
@@ -188,31 +188,31 @@ readRenderStateConfigDocument(PicoLED::ConfigurationManager& configurationManage
 
 constexpr std::string_view AllSegmentsWildcard = "*";
 
-[[nodiscard]] PicoLED::ConfiguredRenderSegmentState
+[[nodiscard]] LumaLink::ConfiguredRenderSegmentState
 makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 {
-    PicoLED::ConfiguredRenderSegmentState segment;
+    LumaLink::ConfiguredRenderSegmentState segment;
     segment.segmentKey = segmentKey;
     return segment;
 }
 
-[[nodiscard]] PicoLED::ConfiguredRenderSegmentState
+[[nodiscard]] LumaLink::ConfiguredRenderSegmentState
 makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
 {
-    PicoLED::ConfiguredRenderSegmentState segment = makeDefaultConfiguredRenderSegment(segmentKey);
+    LumaLink::ConfiguredRenderSegmentState segment = makeDefaultConfiguredRenderSegment(segmentKey);
     segment.enabled = false;
     return segment;
 }
 
-[[nodiscard]] PicoLED::RenderStateConfig buildRenderStateConfig(
-    const std::span<const PicoLED::ConfiguredRenderSegmentState> segments,
-    const std::function<PicoLED::SegmentRenderStateConfig(const PicoLED::ConfiguredRenderSegmentState&)>&
+[[nodiscard]] LumaLink::RenderStateConfig buildRenderStateConfig(
+    const std::span<const LumaLink::ConfiguredRenderSegmentState> segments,
+    const std::function<LumaLink::SegmentRenderStateConfig(const LumaLink::ConfiguredRenderSegmentState&)>&
         convertSegment)
 {
-    PicoLED::RenderStateConfig config;
+    LumaLink::RenderStateConfig config;
     config.segments.reserve(segments.size());
 
-    for (const PicoLED::ConfiguredRenderSegmentState& segment : segments)
+    for (const LumaLink::ConfiguredRenderSegmentState& segment : segments)
     {
         config.segments.push_back(convertSegment(segment));
     }
@@ -220,20 +220,20 @@ makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
     return config;
 }
 
-[[nodiscard]] bool containsConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentState> segments,
+[[nodiscard]] bool containsConfiguredSegment(const std::span<const LumaLink::ConfiguredRenderSegmentState> segments,
                                              const std::string_view segmentKey)
 {
     return std::any_of(segments.begin(), segments.end(),
-                       [segmentKey](const PicoLED::ConfiguredRenderSegmentState& segment)
+                       [segmentKey](const LumaLink::ConfiguredRenderSegmentState& segment)
                        { return segment.segmentKey == segmentKey; });
 }
 
-[[nodiscard]] const PicoLED::ConfiguredRenderSegmentState*
-findConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentState> segments,
+[[nodiscard]] const LumaLink::ConfiguredRenderSegmentState*
+findConfiguredSegment(const std::span<const LumaLink::ConfiguredRenderSegmentState> segments,
                       const std::string_view segmentKey)
 {
     const auto iterator = std::find_if(segments.begin(), segments.end(),
-                                       [segmentKey](const PicoLED::ConfiguredRenderSegmentState& segment)
+                                       [segmentKey](const LumaLink::ConfiguredRenderSegmentState& segment)
                                        { return segment.segmentKey == segmentKey; });
 
     if (iterator == segments.end())
@@ -244,12 +244,12 @@ findConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentStat
     return &(*iterator);
 }
 
-[[nodiscard]] const PicoLED::SegmentDefinitionConfig*
-findSegmentDefinition(const std::span<const PicoLED::SegmentDefinitionConfig> segments,
+[[nodiscard]] const LumaLink::SegmentDefinitionConfig*
+findSegmentDefinition(const std::span<const LumaLink::SegmentDefinitionConfig> segments,
                       const std::string_view segmentKey)
 {
     const auto iterator =
-        std::find_if(segments.begin(), segments.end(), [segmentKey](const PicoLED::SegmentDefinitionConfig& definition)
+        std::find_if(segments.begin(), segments.end(), [segmentKey](const LumaLink::SegmentDefinitionConfig& definition)
                      { return definition.key == segmentKey; });
 
     if (iterator == segments.end())
@@ -260,20 +260,20 @@ findSegmentDefinition(const std::span<const PicoLED::SegmentDefinitionConfig> se
     return &(*iterator);
 }
 
-[[nodiscard]] uint32_t outputPhysicalLength(const PicoLED::OutputDefinition& output)
+[[nodiscard]] uint32_t outputPhysicalLength(const LumaLink::OutputDefinition& output)
 {
-    return PicoLED::outputJson(output)[PicoLED::RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
+    return LumaLink::outputJson(output)[LumaLink::RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
 }
 
-[[nodiscard]] PicoLED::SegmentDefinitionConfig
-makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
+[[nodiscard]] LumaLink::SegmentDefinitionConfig
+makeOutputBackedSegmentDefinition(const LumaLink::OutputDefinition& output)
 {
-    PicoLED::SegmentDefinitionConfig definition;
-    definition.key = std::string(PicoLED::outputKey(output));
-    const std::string_view title = PicoLED::outputTitle(output);
+    LumaLink::SegmentDefinitionConfig definition;
+    definition.key = std::string(LumaLink::outputKey(output));
+    const std::string_view title = LumaLink::outputTitle(output);
     definition.title = title.empty() ? definition.key : std::string(title);
     definition.curated = true;
-    definition.runs.push_back(PicoLED::SegmentRunConfig{
+    definition.runs.push_back(LumaLink::SegmentRunConfig{
         .outputKey = definition.key,
         .physicalStart = 0,
         .physicalLength = outputPhysicalLength(output),
@@ -281,9 +281,9 @@ makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
     return definition;
 }
 
-[[nodiscard]] PicoLED::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
+[[nodiscard]] LumaLink::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
 {
-    return PicoLED::makeConfiguredRenderEffectStage({}, {}, false);
+    return LumaLink::makeConfiguredRenderEffectStage({}, {}, false);
 }
 
 [[nodiscard]] bool isHexColorString(const std::string& value)
@@ -301,7 +301,7 @@ makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
                        });
 }
 
-void publishRenderCommands(PicoLED::IRenderCommandQueue* renderCommandQueue, PicoLED::RenderCommandBatch&& commandBatch)
+void publishRenderCommands(LumaLink::IRenderCommandQueue* renderCommandQueue, LumaLink::RenderCommandBatch&& commandBatch)
 {
     if (renderCommandQueue == nullptr || commandBatch.empty())
     {
@@ -311,9 +311,9 @@ void publishRenderCommands(PicoLED::IRenderCommandQueue* renderCommandQueue, Pic
     (void)renderCommandQueue->enqueue(std::move(commandBatch));
 }
 
-void appendEffectStageMutationCommands(const PicoLED::ConfiguredRenderSegmentState& previousSegment,
-                                       const PicoLED::ConfiguredRenderSegmentState& currentSegment,
-                                       PicoLED::RenderCommandBatch& commands)
+void appendEffectStageMutationCommands(const LumaLink::ConfiguredRenderSegmentState& previousSegment,
+                                       const LumaLink::ConfiguredRenderSegmentState& currentSegment,
+                                       LumaLink::RenderCommandBatch& commands)
 {
     const std::size_t sharedPrefixCount = [&previousSegment, &currentSegment]() -> std::size_t
     {
@@ -333,20 +333,20 @@ void appendEffectStageMutationCommands(const PicoLED::ConfiguredRenderSegmentSta
 
     for (std::size_t index = previousSegment.effectStages.size(); index > sharedPrefixCount; --index)
     {
-        commands.push_back(std::make_unique<PicoLED::DeleteSegmentEffectStageRenderCommand>(
+        commands.push_back(std::make_unique<LumaLink::DeleteSegmentEffectStageRenderCommand>(
             currentSegment.segmentKey, static_cast<uint32_t>(index - 1U)));
     }
 
     for (std::size_t index = sharedPrefixCount; index < currentSegment.effectStages.size(); ++index)
     {
-        commands.push_back(std::make_unique<PicoLED::SetSegmentEffectStageRenderCommand>(
+        commands.push_back(std::make_unique<LumaLink::SetSegmentEffectStageRenderCommand>(
             currentSegment.segmentKey, static_cast<uint32_t>(index), currentSegment.effectStages[index]));
     }
 }
 
 } // namespace
 
-namespace PicoLED
+namespace LumaLink
 {
 
 RenderingManager::RenderingManager(ConfigurationManager& configurationManager)
@@ -467,7 +467,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    const std::string outputKey(PicoLED::outputKey(outputConfigJson));
+    const std::string outputKey(LumaLink::outputKey(outputConfigJson));
     if (outputKey.empty())
     {
         return false;
@@ -479,7 +479,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     bool replaced = false;
     for (OutputDefinition& existingOutput : nextOutputs.outputs)
     {
-        if (PicoLED::outputKey(existingOutput) == outputKey)
+        if (LumaLink::outputKey(existingOutput) == outputKey)
         {
             existingOutput = std::move(outputConfig);
             replaced = true;
@@ -545,7 +545,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         RenderCommandBatch commands;
         const auto outputIterator = std::find_if(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
                                                  [&outputKey](const OutputDefinition& config)
-                                                 { return PicoLED::outputKey(config) == outputKey; });
+                                                 { return LumaLink::outputKey(config) == outputKey; });
         if (outputIterator == outputsConfig_.outputs.end())
         {
             return false;
@@ -581,7 +581,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
 
     OutputsConfig nextOutputs = outputsConfig_;
     std::erase_if(nextOutputs.outputs, [outputKey](const OutputDefinition& outputConfig)
-                  { return PicoLED::outputKey(outputConfig) == outputKey; });
+                  { return LumaLink::outputKey(outputConfig) == outputKey; });
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
     ConfiguredRenderStateStore nextConfiguredState = configuredState_;
@@ -1568,7 +1568,7 @@ bool RenderingManager::hasOutputDefinition(const std::string_view outputKey) con
 {
     return std::any_of(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
                        [outputKey](const OutputDefinition& outputConfig)
-                       { return PicoLED::outputKey(outputConfig) == outputKey; });
+                       { return LumaLink::outputKey(outputConfig) == outputKey; });
 }
 
 bool RenderingManager::segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const
@@ -1615,7 +1615,7 @@ void RenderingManager::publishFullState()
 
     for (const OutputDefinition& outputConfig : outputsConfig_.outputs)
     {
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(PicoLED::outputKey(outputConfig)),
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(LumaLink::outputKey(outputConfig)),
                                                                     makeOutputConfigDocument(outputConfig)));
     }
 
@@ -2050,4 +2050,4 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
     return entry;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

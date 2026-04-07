@@ -11,7 +11,7 @@
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptors.h"
 #endif
 
-namespace PicoLED::OutputsRegistration
+namespace LumaLink::OutputsRegistration
 {
 
 [[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeBuiltInOutputTypeDescriptors()
@@ -27,4 +27,4 @@ namespace PicoLED::OutputsRegistration
     return descriptors;
 }
 
-} // namespace PicoLED::OutputsRegistration
+} // namespace LumaLink::OutputsRegistration

@@ -10,9 +10,9 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PresetValueStore.h"
 
-using PicoLED::ConfigurationManager;
-using PicoLED::PresetValueStore;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::ConfigurationManager;
+using LumaLink::PresetValueStore;
+using LumaLink::Test::HostFsFixture;
 
 static void localSetUp()
 {
@@ -83,5 +83,5 @@ static int runUnitySuite()
 
 int run_test_a2_preset_value_store()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

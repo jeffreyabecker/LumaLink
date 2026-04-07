@@ -12,7 +12,7 @@
 #include "render/effects/Waveform.h"
 #include "colors/palette/Sampling.h"
 
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 inline constexpr std::string_view ScrollRateParameterId = "scroll_rate";
 inline constexpr std::string_view DriftRateParameterId = "drift_rate";
@@ -130,10 +130,10 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
     {
         static constexpr int32_t MaxPaletteStep =
-            static_cast<int32_t>(static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) >
+            static_cast<int32_t>(static_cast<size_t>(LumaLink::PaletteDomainMaxIndex) >
                                          static_cast<size_t>(std::numeric_limits<int32_t>::max())
                                      ? std::numeric_limits<int32_t>::max()
-                                     : static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
+                                     : static_cast<int32_t>(LumaLink::PaletteDomainMaxIndex));
         return {true, static_cast<uint32_t>(std::clamp<int32_t>(*concreteValue, 0, MaxPaletteStep))};
     }
 
@@ -159,4 +159,4 @@ template <typename TSettings>
     return options;
 }
 
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

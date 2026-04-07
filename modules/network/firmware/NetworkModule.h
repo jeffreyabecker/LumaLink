@@ -6,7 +6,7 @@
 
 #include "module/Module.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class NetworkModule : public Module
@@ -25,4 +25,4 @@ class NetworkModule : public Module
     std::unique_ptr<lumalink::platform::transport::ITransportFactory> transportFactory_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

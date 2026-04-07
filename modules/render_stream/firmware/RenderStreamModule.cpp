@@ -12,7 +12,7 @@
 
 #include <lumalink/http/websocket/WebSocketContext.h>
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #include "observability/Logger.h"
 #include "render/RenderPipeline.h"
@@ -22,7 +22,7 @@
 #include <task.h>
 #endif
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -338,4 +338,4 @@ std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
     return payload;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

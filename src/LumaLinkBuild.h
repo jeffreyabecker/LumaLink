@@ -21,7 +21,7 @@
 #endif
 
 #if (LUMALINK_PLATFORM_ARDUINO + LUMALINK_PLATFORM_NATIVE) != 1
-#error "Exactly one PicoLED platform macro must be enabled."
+#error "Exactly one LumaLink platform macro must be enabled."
 #endif
 
 #ifndef LUMALINK_ENTRY_ARDUINO
@@ -49,7 +49,7 @@
 #endif
 
 #if (LUMALINK_ENTRY_ARDUINO + LUMALINK_ENTRY_NATIVE_APP + LUMALINK_ENTRY_NATIVE_TESTS) != 1
-#error "Exactly one PicoLED entry macro must be enabled."
+#error "Exactly one LumaLink entry macro must be enabled."
 #endif
 
 #ifndef LUMALINK_ENABLE_HTTP_OPENAPI

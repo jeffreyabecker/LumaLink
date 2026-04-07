@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "PicoLedConfig.h"
+#include "LumaLinkConfig.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct DeviceConfig
@@ -18,4 +18,4 @@ inline const DeviceConfig StaticDeviceConfig{
     DeviceVersion,
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -5,7 +5,7 @@
 
 #include "kernel/EffectRegistration.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class EffectManager
@@ -21,4 +21,4 @@ class EffectManager
     std::vector<Render::EffectRegistration> registrations_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

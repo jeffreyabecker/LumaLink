@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -411,4 +411,4 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     return schemasOk && effectsOk && palettesOk && paletteLibraryOk && paletteLibraryItemOk && homepageOk;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

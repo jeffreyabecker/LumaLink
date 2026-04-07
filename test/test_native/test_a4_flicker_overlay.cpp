@@ -36,19 +36,19 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
+    return LumaLink::Render::EffectParameterValue{std::string(value)};
 }
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
@@ -84,7 +84,7 @@ std::size_t computeEnvelopeCount(const std::size_t pixelCount, const float densi
         return 0U;
     }
 
-    const uint16_t densityThreshold = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(density);
+    const uint16_t densityThreshold = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(density);
     if (densityThreshold == 0U)
     {
         return 0U;
@@ -99,11 +99,11 @@ uint16_t computeEnvelopeTargetLevel(const std::size_t envelopeIndex, const uint3
                                     const uint16_t maxBlend)
 {
     const uint32_t seed = hash32(static_cast<uint32_t>(envelopeIndex) * 0x27D4EB2Du ^ (segmentIndex * 0x165667B1u) ^
-                                 PicoLED::Render::FlickerOverlay::SyncTypeCode);
+                                 LumaLink::Render::FlickerOverlay::SyncTypeCode);
     const uint16_t first = static_cast<uint16_t>(seed >> 16U);
     const uint16_t second = static_cast<uint16_t>(hash32(seed ^ 0xA5A5A5A5u) >> 16U);
-    const uint16_t biased = PicoLED::Render::EffectsHelper::scaleUnitU16(first, second);
-    return PicoLED::Render::EffectsHelper::scaleUnitU16(maxBlend, biased);
+    const uint16_t biased = LumaLink::Render::EffectsHelper::scaleUnitU16(first, second);
+    return LumaLink::Render::EffectsHelper::scaleUnitU16(maxBlend, biased);
 }
 
 uint16_t computeChaseStep(const uint16_t currentLevel, const uint16_t targetLevel, const uint32_t durationTicks)
@@ -159,13 +159,13 @@ void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, 
         computeChaseStep(envelope.currentLevel, envelope.targetLevel, std::max<uint32_t>(1U, cycleDuration));
 }
 
-PicoLED::Render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
+LumaLink::Render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
                                                           const uint32_t renderSequence = 0U,
                                                           const uint32_t tickQuantum = 1U,
                                                           const uint32_t tickDelta = 0U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return PicoLED::Render::EffectRenderingContext{
+    return LumaLink::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
         .tickDelta = tickDelta,
@@ -185,7 +185,7 @@ EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t 
 
     // Desynchronise envelopes by adding a per-envelope U16 phase shift.
     const uint32_t phaseShift =
-        hash32(static_cast<uint32_t>(envelopeIndex) ^ PicoLED::Render::FlickerOverlay::SyncTypeCode) & 0xFFFFu;
+        hash32(static_cast<uint32_t>(envelopeIndex) ^ LumaLink::Render::FlickerOverlay::SyncTypeCode) & 0xFFFFu;
     const uint32_t rawPhase = tickPosition * cycleRate + phaseShift;
     const uint32_t segmentIndex = rawPhase >> 16u;
     const uint16_t elapsedU16 = static_cast<uint16_t>(rawPhase);
@@ -193,7 +193,7 @@ EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t 
     const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
     const uint16_t targetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
 
-    envelope.currentLevel = PicoLED::Render::EffectsHelper::interpolateUnitU16(startLevel, targetLevel, elapsedU16);
+    envelope.currentLevel = LumaLink::Render::EffectsHelper::interpolateUnitU16(startLevel, targetLevel, elapsedU16);
     envelope.targetLevel = targetLevel;
     envelope.targetSequenceIndex = segmentIndex + 2U;
     const uint32_t remainingU16 = 65536U - static_cast<uint32_t>(elapsedU16);
@@ -266,19 +266,19 @@ uint16_t computePixelBlendLevel(const std::size_t pixelIndex, const std::size_t 
     }
 
     const uint32_t remainder = numerator % denominator;
-    const uint16_t fraction = PicoLED::Render::EffectsHelper::scaleRatioToU16(remainder, denominator);
-    return PicoLED::Render::EffectsHelper::interpolateUnitU16(envelopes[leftIndex].currentLevel,
+    const uint16_t fraction = LumaLink::Render::EffectsHelper::scaleRatioToU16(remainder, denominator);
+    return LumaLink::Render::EffectsHelper::interpolateUnitU16(envelopes[leftIndex].currentLevel,
                                                               envelopes[leftIndex + 1U].currentLevel, fraction);
 }
 
 lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, const uint16_t progress)
 {
     return lw::Color{
-        PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
-        PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
-        PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
-        PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['C'], background['C'], progress),
-        PicoLED::Render::EffectsHelper::interpolateUnitU16(foreground['W'], background['W'], progress),
+        LumaLink::Render::EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
+        LumaLink::Render::EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
+        LumaLink::Render::EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
+        LumaLink::Render::EffectsHelper::interpolateUnitU16(foreground['C'], background['C'], progress),
+        LumaLink::Render::EffectsHelper::interpolateUnitU16(foreground['W'], background['W'], progress),
     };
 }
 
@@ -286,18 +286,18 @@ lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, c
 
 void test_flicker_overlay_with_zero_density_preserves_foreground()
 {
-    PicoLED::Render::FlickerOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
+    LumaLink::Render::FlickerOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeWhite.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(3);
     fillSurface(surface, lw::Color{6000, 1000, 500, 0, 0});
 
@@ -313,25 +313,25 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
 
 void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_state()
 {
-    PicoLED::Render::FlickerOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.75f)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+    LumaLink::Render::FlickerOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.75f)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(4);
     fillSurface(surface, lw::Color{8000, 2000, 1000, 0, 0});
 
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 0.5f);
-    const uint16_t maxBlend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
+    const uint16_t maxBlend = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
     std::vector<EnvelopeState> envelopes(envelopeCount);
 
     for (size_t index = 0; index < envelopeCount; ++index)
@@ -349,19 +349,19 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
 
 void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 {
-    PicoLED::Render::FlickerOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
-        {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
+    LumaLink::Render::FlickerOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
+        {LumaLink::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette =
-        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+    LumaLink::RuntimePalette palette =
+        LumaLink::RuntimePalette::parse(LumaLink::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{6000, 0, 0, 0, 0});
 
@@ -372,7 +372,7 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     (void)effect.render(surface.view(), palette, makeTimingContext(elapsedTicks, 1U, elapsedTicks, elapsedTicks));
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 1.0f);
-    const uint16_t maxBlend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f);
+    const uint16_t maxBlend = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f);
     std::vector<EnvelopeState> envelopes(envelopeCount);
 
     for (size_t index = 0; index < envelopeCount; ++index)
@@ -392,21 +392,21 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 
 void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quanta()
 {
-    PicoLED::Render::FlickerOverlay fineTickEffect{};
-    PicoLED::Render::FlickerOverlay coarseTickEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
-        {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
+    LumaLink::Render::FlickerOverlay fineTickEffect{};
+    LumaLink::Render::FlickerOverlay coarseTickEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
+        {LumaLink::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
     coarseTickEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette =
-        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+    LumaLink::RuntimePalette palette =
+        LumaLink::RuntimePalette::parse(LumaLink::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface fastSurface(2);
     PixelSurface coarseSurface(2);
     fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
@@ -428,21 +428,21 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quan
 
 void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
 {
-    PicoLED::Render::FlickerOverlay fastStepEffect{};
-    PicoLED::Render::FlickerOverlay slowStepEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
-        {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
+    LumaLink::Render::FlickerOverlay fastStepEffect{};
+    LumaLink::Render::FlickerOverlay slowStepEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
+        {LumaLink::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     fastStepEffect.setParameters(parameters, parameterContext);
     slowStepEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette =
-        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+    LumaLink::RuntimePalette palette =
+        LumaLink::RuntimePalette::parse(LumaLink::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface fastSurface(2);
     PixelSurface slowSurface(2);
     fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
@@ -475,5 +475,5 @@ static int runUnitySuite()
 
 int run_test_a4_flicker_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

@@ -10,8 +10,8 @@
 #include "kernel/ConfigurationManager.h"
 #include "HostFsFixture.h"
 
-using PicoLED::ConfigurationManager;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::ConfigurationManager;
+using LumaLink::Test::HostFsFixture;
 
 namespace
 {
@@ -45,7 +45,7 @@ struct DeviceConfig
 [[nodiscard]] JsonDocument readJsonDocument(ConfigurationManager& manager, const std::string_view documentKey)
 {
     JsonDocument document;
-    const PicoLED::ConfigDocument stored = manager.readDocument(documentKey);
+    const LumaLink::ConfigDocument stored = manager.readDocument(documentKey);
     if (!stored.exists || stored.content.empty())
     {
         return document;
@@ -127,5 +127,5 @@ static int runUnitySuite()
 
 int run_test_a2_configuration_manager_defaults()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

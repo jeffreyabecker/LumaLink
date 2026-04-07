@@ -12,17 +12,17 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/SceneManager.h"
 
-using PicoLED::ConfigurationManager;
-using PicoLED::SceneAbstractParameterDescriptor;
-using PicoLED::SceneDefinitionRecord;
-using PicoLED::SceneExpressionValue;
-using PicoLED::SceneLookupChoice;
-using PicoLED::SceneManager;
-using PicoLED::SceneReferenceValue;
-using PicoLED::SceneScalarValue;
-using PicoLED::SceneStageParameter;
-using PicoLED::SceneStageRecord;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::ConfigurationManager;
+using LumaLink::SceneAbstractParameterDescriptor;
+using LumaLink::SceneDefinitionRecord;
+using LumaLink::SceneExpressionValue;
+using LumaLink::SceneLookupChoice;
+using LumaLink::SceneManager;
+using LumaLink::SceneReferenceValue;
+using LumaLink::SceneScalarValue;
+using LumaLink::SceneStageParameter;
+using LumaLink::SceneStageRecord;
+using LumaLink::Test::HostFsFixture;
 
 namespace
 {
@@ -112,7 +112,7 @@ SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::stri
     SceneAbstractParameterDescriptor speed;
     speed.id = "speed";
     speed.displayName = "Speed";
-    speed.type = PicoLED::SceneAbstractParameterType::Slider;
+    speed.type = LumaLink::SceneAbstractParameterType::Slider;
     speed.minValue = 1;
     speed.maxValue = 10;
     speed.defaultValue = 5;
@@ -139,7 +139,7 @@ SceneDefinitionRecord makeComprehensiveSceneRecord()
     SceneAbstractParameterDescriptor intensity;
     intensity.id = "intensity";
     intensity.displayName = "Intensity";
-    intensity.type = PicoLED::SceneAbstractParameterType::Slider;
+    intensity.type = LumaLink::SceneAbstractParameterType::Slider;
     intensity.minValue = 1;
     intensity.maxValue = 10;
     intensity.defaultValue = 6;
@@ -150,7 +150,7 @@ SceneDefinitionRecord makeComprehensiveSceneRecord()
     SceneAbstractParameterDescriptor mirror;
     mirror.id = "mirror";
     mirror.displayName = "Mirror";
-    mirror.type = PicoLED::SceneAbstractParameterType::Toggle;
+    mirror.type = LumaLink::SceneAbstractParameterType::Toggle;
     mirror.defaultValue = 1;
     mirror.icon = "flip";
     record.abstractParameters.push_back(std::move(mirror));
@@ -158,7 +158,7 @@ SceneDefinitionRecord makeComprehensiveSceneRecord()
     SceneAbstractParameterDescriptor blendMode;
     blendMode.id = "blend_mode";
     blendMode.displayName = "Blend Mode";
-    blendMode.type = PicoLED::SceneAbstractParameterType::Lookup;
+    blendMode.type = LumaLink::SceneAbstractParameterType::Lookup;
     blendMode.choices = {
         SceneLookupChoice{"Soft", std::string("soft")},
         SceneLookupChoice{"Add", int32_t(2)},
@@ -171,7 +171,7 @@ SceneDefinitionRecord makeComprehensiveSceneRecord()
     SceneAbstractParameterDescriptor waveform;
     waveform.id = "waveform";
     waveform.displayName = "Waveform";
-    waveform.type = PicoLED::SceneAbstractParameterType::Lookup;
+    waveform.type = LumaLink::SceneAbstractParameterType::Lookup;
     waveform.builtInType = "waveform";
     waveform.defaultChoice = 4;
     waveform.icon = "wave";
@@ -217,7 +217,7 @@ void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
     TEST_ASSERT_EQUAL_UINT32(4, record.abstractParameters.size());
     const SceneAbstractParameterDescriptor& intensity = record.abstractParameters[0];
     TEST_ASSERT_EQUAL_STRING("intensity", intensity.id.c_str());
-    TEST_ASSERT_TRUE(intensity.type == PicoLED::SceneAbstractParameterType::Slider);
+    TEST_ASSERT_TRUE(intensity.type == LumaLink::SceneAbstractParameterType::Slider);
     TEST_ASSERT_TRUE(intensity.minValue.has_value());
     TEST_ASSERT_EQUAL_INT32(1, *intensity.minValue);
     TEST_ASSERT_TRUE(intensity.maxValue.has_value());
@@ -231,7 +231,7 @@ void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
 
     const SceneAbstractParameterDescriptor& mirror = record.abstractParameters[1];
     TEST_ASSERT_EQUAL_STRING("mirror", mirror.id.c_str());
-    TEST_ASSERT_TRUE(mirror.type == PicoLED::SceneAbstractParameterType::Toggle);
+    TEST_ASSERT_TRUE(mirror.type == LumaLink::SceneAbstractParameterType::Toggle);
     TEST_ASSERT_TRUE(mirror.defaultValue.has_value());
     TEST_ASSERT_EQUAL_INT32(1, *mirror.defaultValue);
     TEST_ASSERT_TRUE(mirror.icon.has_value());
@@ -239,7 +239,7 @@ void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
 
     const SceneAbstractParameterDescriptor& blendMode = record.abstractParameters[2];
     TEST_ASSERT_EQUAL_STRING("blend_mode", blendMode.id.c_str());
-    TEST_ASSERT_TRUE(blendMode.type == PicoLED::SceneAbstractParameterType::Lookup);
+    TEST_ASSERT_TRUE(blendMode.type == LumaLink::SceneAbstractParameterType::Lookup);
     TEST_ASSERT_EQUAL_UINT32(3, blendMode.choices.size());
     TEST_ASSERT_TRUE(blendMode.defaultChoice.has_value());
     TEST_ASSERT_EQUAL_UINT32(2, *blendMode.defaultChoice);
@@ -252,7 +252,7 @@ void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
 
     const SceneAbstractParameterDescriptor& waveform = record.abstractParameters[3];
     TEST_ASSERT_EQUAL_STRING("waveform", waveform.id.c_str());
-    TEST_ASSERT_TRUE(waveform.type == PicoLED::SceneAbstractParameterType::Lookup);
+    TEST_ASSERT_TRUE(waveform.type == LumaLink::SceneAbstractParameterType::Lookup);
     TEST_ASSERT_TRUE(waveform.builtInType.has_value());
     TEST_ASSERT_EQUAL_STRING("waveform", waveform.builtInType->c_str());
     TEST_ASSERT_TRUE(waveform.defaultChoice.has_value());
@@ -449,14 +449,14 @@ void test_scene_manager_rejects_invalid_scene_document_mutations()
 
 void test_scene_manager_exposes_builtin_lookup_definitions()
 {
-    const std::span<const PicoLED::SceneBuiltInLookupDefinition> builtIns = SceneManager::builtInLookups();
+    const std::span<const LumaLink::SceneBuiltInLookupDefinition> builtIns = SceneManager::builtInLookups();
     TEST_ASSERT_EQUAL_UINT32(1, builtIns.size());
     TEST_ASSERT_EQUAL_STRING("waveform", std::string(builtIns[0].builtInType).c_str());
     TEST_ASSERT_EQUAL_UINT32(5, builtIns[0].choices.size());
     TEST_ASSERT_EQUAL_STRING("Sine", builtIns[0].choices[0].displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("sine", std::get<std::string>(builtIns[0].choices[0].value).c_str());
 
-    const std::span<const PicoLED::SceneLookupChoice> waveformChoices = SceneManager::builtInLookupChoices("waveform");
+    const std::span<const LumaLink::SceneLookupChoice> waveformChoices = SceneManager::builtInLookupChoices("waveform");
     TEST_ASSERT_EQUAL_UINT32(5, waveformChoices.size());
     TEST_ASSERT_TRUE(SceneManager::builtInLookupChoices("missing").empty());
 }
@@ -652,5 +652,5 @@ static int runUnitySuite()
 
 int run_test_a5_scene_manager()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

@@ -10,7 +10,7 @@
 #include "module/Module.h"
 #include <LumaLinkHttp.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class Logger;
@@ -75,4 +75,4 @@ class RenderStreamModule : public Module
     bool taskRegistered_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

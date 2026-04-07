@@ -2,17 +2,17 @@
 
 #include "module/Module.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class EffectManager;
 class PaletteCatalogStore;
-} // namespace PicoLED
+} // namespace LumaLink
 
-namespace PicoLED::Fire
+namespace LumaLink::Fire
 {
 
-class FireModule : public PicoLED::Module
+class FireModule : public LumaLink::Module
 {
   public:
     static constexpr std::string_view ModuleName = "effects.fire";
@@ -27,4 +27,4 @@ class FireModule : public PicoLED::Module
     bool configure(ServiceRegistry& services);
 };
 
-} // namespace PicoLED::Fire
+} // namespace LumaLink::Fire

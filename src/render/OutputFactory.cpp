@@ -8,7 +8,7 @@
 #include "render/OutputJson.h"
 #include "observability/Logger.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -364,4 +364,4 @@ std::vector<const OutputTypeDescriptor*> OutputFactory::descriptors() const
     return descriptors;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

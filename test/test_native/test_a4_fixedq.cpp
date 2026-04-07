@@ -6,7 +6,7 @@
 
 namespace
 {
-using namespace PicoLED::Render::EffectsHelper;
+using namespace LumaLink::Render::EffectsHelper;
 
 void test_fixedq_from_integer_and_parts()
 {
@@ -67,5 +67,5 @@ static int runUnitySuite()
 
 int run_test_a4_fixedq()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

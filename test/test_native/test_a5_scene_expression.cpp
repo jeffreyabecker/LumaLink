@@ -10,9 +10,9 @@
 namespace
 {
 
-using PicoLED::SceneExpressionEvaluator;
-using PicoLED::SceneExpressionParser;
-using PicoLED::SceneExpressionProgram;
+using LumaLink::SceneExpressionEvaluator;
+using LumaLink::SceneExpressionParser;
+using LumaLink::SceneExpressionProgram;
 
 void test_scene_expression_parser_accepts_valid_expression()
 {
@@ -91,5 +91,5 @@ static int runUnitySuite()
 
 int run_test_a5_scene_expression()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

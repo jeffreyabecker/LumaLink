@@ -15,7 +15,7 @@
 #include "colors/palette/Sampling.h"
 #include "render/PaletteDefinitions.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -1155,4 +1155,4 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
     return true;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

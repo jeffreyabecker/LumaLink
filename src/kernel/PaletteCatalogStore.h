@@ -12,7 +12,7 @@
 #include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct StoppedPaletteRecord
@@ -87,4 +87,4 @@ class PaletteCatalogStore
     bool initialized_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

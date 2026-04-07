@@ -6,7 +6,7 @@
 
 #include "kernel/SceneExpressionParser.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class SceneExpressionEvaluator
@@ -24,4 +24,4 @@ class SceneExpressionEvaluator
     SceneExpressionParser parser_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

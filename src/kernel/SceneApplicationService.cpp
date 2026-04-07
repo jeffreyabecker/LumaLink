@@ -6,7 +6,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -556,4 +556,4 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     return mutationResult(SceneApplyMutationOutcome::Applied, renderingManager_.stateVersion(), previousStateVersion);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

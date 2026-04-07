@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 class SparkleOverlay : public BaseEffect
@@ -160,4 +160,4 @@ class SparkleOverlay : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

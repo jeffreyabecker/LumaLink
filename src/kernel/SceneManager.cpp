@@ -13,7 +13,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "render/effects/Waveform.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -1077,4 +1077,4 @@ bool SceneManager::sceneIdExists(const std::string_view sceneId) const
     return false;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

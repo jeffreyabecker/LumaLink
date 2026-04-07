@@ -3,7 +3,7 @@
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/RuntimePaletteTypes.h"
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 class PixelViewSampler
 {
@@ -15,4 +15,4 @@ class PixelViewSampler
   private:
     lw::PixelView<lw::Color>& pixels_;
 };
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

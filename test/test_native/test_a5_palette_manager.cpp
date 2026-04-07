@@ -14,9 +14,9 @@
 #include "render/PaletteDefinitions.h"
 #include "TestPaletteFactories.h"
 
-using PicoLED::PaletteCatalogStore;
-using PicoLED::RuntimePaletteHandle;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::PaletteCatalogStore;
+using LumaLink::RuntimePaletteHandle;
+using LumaLink::Test::HostFsFixture;
 
 namespace
 {
@@ -221,7 +221,7 @@ void test_palette_manager_registers_palette_and_keeps_sorted_result_in_memory()
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.registerPalette(
         "twilight", "Twilight", {},
-        PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("220044", "FF66AA"))));
+        LumaLink::Test::makeStopPaletteFactory(LumaLink::Test::makeFullRangeStopPaletteSource("220044", "FF66AA"))));
 
     TEST_ASSERT_EQUAL_UINT32(5, paletteManager.palettes().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.palettes()[0].id.c_str());
@@ -236,7 +236,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     TEST_ASSERT_TRUE(paletteManager.begin());
 
     RuntimePaletteHandle fallback = paletteManager.createPalette(
-        makeStopsSource(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF")));
+        makeStopsSource(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF")));
     RuntimePaletteHandle resolved = paletteManager.createPalette(makeCatalogSource("missing-palette"));
     TEST_ASSERT_NOT_NULL(fallback.get());
     TEST_ASSERT_NOT_NULL(resolved.get());
@@ -286,7 +286,7 @@ void test_palette_manager_handles_registered_static_and_animated_palettes()
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.registerPalette(
         "static-base", "Static Base", {},
-        PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
+        LumaLink::Test::makeStopPaletteFactory(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
 
     RuntimePaletteHandle staticPalette = paletteManager.createPalette(makeCatalogSource("static-base"));
     RuntimePaletteHandle smoothPalette = paletteManager.createPalette(makeCatalogSource("lw.random-smooth"));
@@ -331,14 +331,14 @@ void test_palette_manager_rejects_invalid_palette_registration()
 
     TEST_ASSERT_FALSE(paletteManager.registerPalette(
         "", "Missing Id", {},
-        PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
+        LumaLink::Test::makeStopPaletteFactory(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
     TEST_ASSERT_FALSE(paletteManager.registerPalette(
         "Bad Id", "Bad Id", {},
-        PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
-    TEST_ASSERT_FALSE(paletteManager.registerPalette("valid-id", "", {}, PicoLED::RuntimePaletteFactory{}));
+        LumaLink::Test::makeStopPaletteFactory(LumaLink::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
+    TEST_ASSERT_FALSE(paletteManager.registerPalette("valid-id", "", {}, LumaLink::RuntimePaletteFactory{}));
     TEST_ASSERT_FALSE(paletteManager.registerPalette(
         "lw.rainbow", "Duplicate Rainbow", {},
-        PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("111111", "EEEEEE"))));
+        LumaLink::Test::makeStopPaletteFactory(LumaLink::Test::makeFullRangeStopPaletteSource("111111", "EEEEEE"))));
 
     TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
 }
@@ -350,11 +350,11 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
     TEST_ASSERT_TRUE(paletteManager.begin());
 
     RuntimePaletteHandle rgb = paletteManager.createPalette(
-        makeStopsSource(PicoLED::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
+        makeStopsSource(LumaLink::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
     RuntimePaletteHandle rgbw = paletteManager.createPalette(
-        makeStopsSource(PicoLED::Test::makeFullRangeStopPaletteSource("11223344", "AABBCCDD")));
+        makeStopsSource(LumaLink::Test::makeFullRangeStopPaletteSource("11223344", "AABBCCDD")));
     RuntimePaletteHandle rgbcw = paletteManager.createPalette(
-        makeStopsSource(PicoLED::Test::makeFullRangeStopPaletteSource("1122334455", "AABBCCDDEE")));
+        makeStopsSource(LumaLink::Test::makeFullRangeStopPaletteSource("1122334455", "AABBCCDDEE")));
     TEST_ASSERT_NOT_NULL(rgb.get());
     TEST_ASSERT_NOT_NULL(rgbw.get());
     TEST_ASSERT_NOT_NULL(rgbcw.get());
@@ -553,5 +553,5 @@ static int runUnitySuite()
 
 int run_test_a5_palette_manager()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

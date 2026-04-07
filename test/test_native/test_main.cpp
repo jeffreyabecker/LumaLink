@@ -2,7 +2,7 @@
 #include <cstdio>
 
 #include "../support/include/TimeTestSupport.h"
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 #include "util/Time.h"
 
 #if LUMALINK_ENTRY_NATIVE_TESTS && defined(UNIT_TEST)
@@ -53,23 +53,23 @@ struct SuiteRunner
 
 extern "C" void setUp()
 {
-    if (PicoLED::Test::ActiveSetUpHook != nullptr)
+    if (LumaLink::Test::ActiveSetUpHook != nullptr)
     {
-        PicoLED::Test::ActiveSetUpHook();
+        LumaLink::Test::ActiveSetUpHook();
     }
 }
 
 extern "C" void tearDown()
 {
-    if (PicoLED::Test::ActiveTearDownHook != nullptr)
+    if (LumaLink::Test::ActiveTearDownHook != nullptr)
     {
-        PicoLED::Test::ActiveTearDownHook();
+        LumaLink::Test::ActiveTearDownHook();
     }
 }
 
 int main(int, char**)
 {
-    PicoLED::setTimeProvider(PicoLED::Test::testTimeProvider);
+    LumaLink::setTimeProvider(LumaLink::Test::testTimeProvider);
 
     static constexpr std::array<SuiteRunner, 30> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},

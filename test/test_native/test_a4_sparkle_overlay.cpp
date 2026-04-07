@@ -33,19 +33,19 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+LumaLink::Render::EffectParameterValue makeIntValue(const int32_t value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+LumaLink::Render::EffectParameterValue makeFloatValue(const float value)
 {
-    return PicoLED::Render::EffectParameterValue{value};
+    return LumaLink::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+LumaLink::Render::EffectParameterValue makeEnumValue(const char* value)
 {
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
+    return LumaLink::Render::EffectParameterValue{std::string(value)};
 }
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
@@ -76,7 +76,7 @@ uint32_t hash32(uint32_t value)
 
 bool isSparkActive(const size_t pixelIndex, const uint32_t sparkleBucket, const float density)
 {
-    const uint16_t densityThreshold = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(density);
+    const uint16_t densityThreshold = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(density);
     if (densityThreshold == 0U)
     {
         return false;
@@ -88,15 +88,15 @@ bool isSparkActive(const size_t pixelIndex, const uint32_t sparkleBucket, const 
     }
 
     const uint32_t mixed = hash32(static_cast<uint32_t>(pixelIndex) * 0x27D4EB2Du ^ sparkleBucket ^
-                                  PicoLED::Render::SparkleOverlay::SyncTypeCode);
+                                  LumaLink::Render::SparkleOverlay::SyncTypeCode);
     return static_cast<uint16_t>(mixed >> 16U) < densityThreshold;
 }
 
-PicoLED::Render::EffectRenderingContext
+LumaLink::Render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
-    return PicoLED::Render::EffectRenderingContext{
+    return LumaLink::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -104,13 +104,13 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 
 lw::Color scaleColor(const lw::Color& color, const float level)
 {
-    const uint16_t factor = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(level);
+    const uint16_t factor = LumaLink::Render::EffectsHelper::sanitizeUnitIntervalU16(level);
     return lw::Color{
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['R'], factor),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['G'], factor),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['B'], factor),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['C'], factor),
-        PicoLED::Render::EffectsHelper::scaleUnitU16(color['W'], factor),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['R'], factor),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['G'], factor),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['B'], factor),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['C'], factor),
+        LumaLink::Render::EffectsHelper::scaleUnitU16(color['W'], factor),
     };
 }
 
@@ -118,22 +118,22 @@ lw::Color scaleColor(const lw::Color& color, const float level)
 
 void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 {
-    PicoLED::Render::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
-        {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
+    LumaLink::Render::SparkleOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
+        {LumaLink::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{0, 8000, 0, 0, 0});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{0, 8000, 0, 0, 0});
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{5000, 0, 0, 0, 0});
 
-    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
+    const LumaLink::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
@@ -145,18 +145,18 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 
 void test_sparkle_overlay_with_full_density_preserves_foreground()
 {
-    PicoLED::Render::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
-        {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(1.0f)},
+    LumaLink::Render::SparkleOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeWhite.data())},
+        {LumaLink::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(1.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface surface(3);
     fillSurface(surface, lw::Color{7000, 1000, 0, 0, 0});
 
@@ -172,18 +172,18 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
 
 void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 {
-    PicoLED::Render::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
-        {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
+    LumaLink::Render::SparkleOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(0)},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeFill.data())},
+        {LumaLink::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{0, 8000, 0, 0, 0});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{0, 8000, 0, 0, 0});
     PixelSurface surface(3);
     fillSurface(surface, lw::Color{7000, 1000, 0, 0, 0});
 
@@ -198,18 +198,18 @@ void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 
 void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 {
-    PicoLED::Render::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
-        {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
+    LumaLink::Render::SparkleOverlay effect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {LumaLink::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface earlySurface(6);
     PixelSurface heldSurface(6);
     PixelSurface laterSurface(6);
@@ -234,20 +234,20 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 
 void test_sparkle_overlay_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::SparkleOverlay fineTickEffect{};
-    PicoLED::Render::SparkleOverlay coarseTickEffect{};
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
-        {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
-        {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
+    LumaLink::Render::SparkleOverlay fineTickEffect{};
+    LumaLink::Render::SparkleOverlay coarseTickEffect{};
+    std::vector<std::pair<std::string_view, LumaLink::Render::EffectParameterValue>> parameters = {
+        {LumaLink::Render::EffectsHelper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
+        {LumaLink::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
+        {LumaLink::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(LumaLink::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {LumaLink::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
-    PicoLED::Render::EffectRenderingContext parameterContext{};
+    LumaLink::Render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
     coarseTickEffect.setParameters(parameters, parameterContext);
 
-    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(lw::Color{});
+    LumaLink::RuntimePalette palette = LumaLink::Test::makeSolidPalette(lw::Color{});
     PixelSurface fastSurface(6);
     PixelSurface coarseSurface(6);
     fillSurface(fastSurface, lw::Color{9000, 0, 0, 0, 0});
@@ -275,5 +275,5 @@ static int runUnitySuite()
 
 int run_test_a4_sparkle_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

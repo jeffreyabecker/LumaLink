@@ -11,7 +11,7 @@
 #include "render/BaseEffect.h"
 #include "util/Json.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 using EffectId = std::string;
@@ -417,4 +417,4 @@ struct EffectRegistration
     }
 };
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

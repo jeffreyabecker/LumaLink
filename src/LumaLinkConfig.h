@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #ifndef LUMALINK_PROJECT_NAME
-#define LUMALINK_PROJECT_NAME "PicoLED"
+#define LUMALINK_PROJECT_NAME "LumaLink"
 #endif
 static constexpr const char* ProjectName = LUMALINK_PROJECT_NAME;
 
@@ -13,7 +13,7 @@ static constexpr const char* ProjectName = LUMALINK_PROJECT_NAME;
 static constexpr const char* ProjectVersion = LUMALINK_PROJECT_VERSION;
 
 #ifndef LUMALINK_DEVICE_NAME
-#define LUMALINK_DEVICE_NAME "picoled"
+#define LUMALINK_DEVICE_NAME "lumalink"
 #endif
 static constexpr const char* DeviceName = LUMALINK_DEVICE_NAME;
 

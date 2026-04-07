@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -9,7 +9,7 @@
 
 #include "render/RenderCommandQueue.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class InMemoryRenderCommandQueue final : public IRenderCommandQueue
@@ -67,6 +67,6 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
     std::deque<RenderCommandBatch> commands_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif // LUMALINK_PLATFORM_NATIVE

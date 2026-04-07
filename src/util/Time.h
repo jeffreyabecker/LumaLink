@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 using TimeProvider = uint32_t (*)();
@@ -10,4 +10,4 @@ using TimeProvider = uint32_t (*)();
 void setTimeProvider(TimeProvider timeProvider);
 [[nodiscard]] uint32_t currentTimeMs();
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace PicoLED::Test
+namespace LumaLink::Test
 {
 
 [[nodiscard]] inline uint32_t& testTimeStorage()
@@ -26,4 +26,4 @@ inline uint32_t testTimeProvider()
     return testTimeStorage();
 }
 
-} // namespace PicoLED::Test
+} // namespace LumaLink::Test

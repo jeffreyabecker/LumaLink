@@ -12,7 +12,7 @@
 #include "util/Json.h"
 #include "util/DispatchError.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace OutputErrorCode
@@ -76,4 +76,4 @@ class OutputTypeDescriptor
     [[nodiscard]] virtual std::optional<MessageDispatchError> validate(JsonObjectConst config) const = 0;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

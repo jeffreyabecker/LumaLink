@@ -6,7 +6,7 @@
 
 #include <ArduinoJson.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class HttpOpenApiAccessorImpl : public IHttpOpenApiAccessor
@@ -31,4 +31,4 @@ class HttpOpenApiAccessorImpl : public IHttpOpenApiAccessor
     std::unordered_map<std::string, std::string> contributions_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

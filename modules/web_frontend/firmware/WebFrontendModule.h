@@ -5,7 +5,7 @@
 
 #include "module/Module.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class WebFrontendModule : public Module
@@ -29,4 +29,4 @@ class WebFrontendModule : public Module
     bool configured_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

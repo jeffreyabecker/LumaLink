@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 #include "App.h"
 #include "platform/RuntimeBootstrap.h"
 
@@ -6,9 +6,9 @@
 
 static void setUp()
 {
-    PicoLED::Platform::installTimeProvider();
-    PicoLED::Platform::prepareAppStartup(PicoLED::app.logger());
-    PicoLED::app.setUp();
+    LumaLink::Platform::installTimeProvider();
+    LumaLink::Platform::prepareAppStartup(LumaLink::app.logger());
+    LumaLink::app.setUp();
 }
 
 // Provide Arduino-compatible `setup()` symbol expected by the core/linker.
@@ -21,7 +21,7 @@ void loop()
 {
     while (true)
     {
-        PicoLED::app.loop();
+        LumaLink::app.loop();
         delay(1);
     }
 }

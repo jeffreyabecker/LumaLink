@@ -8,7 +8,7 @@
 #include "kernel/RenderingManager.h"
 #include "render/OutputFactory.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 enum class HttpRenderingLookupOutcome
@@ -115,4 +115,4 @@ class HttpRenderingMutationService
     RenderingManager& renderingManager_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

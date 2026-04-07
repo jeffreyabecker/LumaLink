@@ -20,7 +20,7 @@
 #include "render/RenderSegmentState.h"
 #include "render/RenderStateTypes.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class PaletteCatalogStore;
@@ -110,4 +110,4 @@ class RenderPipeline
     lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

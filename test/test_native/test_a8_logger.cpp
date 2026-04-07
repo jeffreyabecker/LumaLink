@@ -6,9 +6,9 @@
 
 #include "observability/Logger.h"
 
-using PicoLED::LogEvent;
-using PicoLED::Logger;
-using PicoLED::LogLevel;
+using LumaLink::LogEvent;
+using LumaLink::Logger;
+using LumaLink::LogLevel;
 
 namespace
 {
@@ -108,7 +108,7 @@ void test_nil_log_sink_discards_events_without_side_effects()
 {
     Logger logger(fakeNow, 4);
 
-    logger.setSink(PicoLED::nilLogSink);
+    logger.setSink(LumaLink::nilLogSink);
     logger.info("discarded", std::string("test"), 55);
 
     TEST_ASSERT_EQUAL_UINT32(1, logger.size());
@@ -128,5 +128,5 @@ static int runUnitySuite()
 
 int run_test_a8_logger()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

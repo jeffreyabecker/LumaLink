@@ -1,11 +1,11 @@
 #pragma once
-// Included inside PicoLED::Render::EffectsHelper namespace by EffectsHelper.h
+// Included inside LumaLink::Render::EffectsHelper namespace by EffectsHelper.h
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/RuntimePaletteTypes.h"
 #include "render/effects/BackgroundMode.h"
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 
 class BackgroundColorSampler
@@ -162,4 +162,4 @@ class BackgroundColorSampler
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options_{};
     size_t paletteFillOffset_ = 0;
 };
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

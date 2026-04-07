@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 bool registerRenderingHttpRoutes(HttpRenderingReadController& readController,
@@ -13,4 +13,4 @@ bool registerRenderingHttpRoutes(HttpRenderingReadController& readController,
     return readController.registerRoutes(httpConfig) && mutationController.registerRoutes(httpConfig);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

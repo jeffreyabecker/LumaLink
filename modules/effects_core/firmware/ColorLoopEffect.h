@@ -8,7 +8,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 // Full-field palette scroll effect.
@@ -110,4 +110,4 @@ class ColorLoopEffect : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

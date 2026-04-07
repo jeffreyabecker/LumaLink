@@ -6,7 +6,7 @@
 #include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 class BaseEffect
@@ -80,4 +80,4 @@ class NilEffect : public BaseEffect
 };
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

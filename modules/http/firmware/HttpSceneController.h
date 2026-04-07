@@ -6,7 +6,7 @@
 #include "kernel/SceneManager.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class HttpSceneController
@@ -31,4 +31,4 @@ class HttpSceneController
     const SceneApplicationService& sceneApplicationService_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

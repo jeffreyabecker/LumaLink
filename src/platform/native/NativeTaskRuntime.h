@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_NATIVE
 
@@ -11,7 +11,7 @@
 
 #include "kernel/Tasks.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class NativeTaskRuntime : public ITaskRuntime
@@ -33,6 +33,6 @@ class NativeTaskRuntime : public ITaskRuntime
     std::vector<std::thread> threads_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

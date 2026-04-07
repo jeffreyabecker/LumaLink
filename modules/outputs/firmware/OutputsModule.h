@@ -5,7 +5,7 @@
 
 #include "module/Module.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class OutputTypeDescriptor;
@@ -26,4 +26,4 @@ class OutputsModule : public Module
     std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors_{};
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

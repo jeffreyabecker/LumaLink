@@ -3,7 +3,7 @@
 #include "config/RenderingConfigs.h"
 #include "render/OutputJson.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 [[nodiscard]] inline JsonDocument makeOutputConfigDocument(const OutputDefinition& outputConfig)
@@ -11,4 +11,4 @@ namespace PicoLED
     return cloneOutputDocument(outputConfig);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -1,4 +1,4 @@
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 #include "modules/http/firmware/HttpModule.h"
 
 #include <chrono>
@@ -33,7 +33,7 @@
 #include <task.h>
 #endif
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -412,4 +412,4 @@ void HttpModule::serviceServer(TaskContext& taskContext)
     }
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

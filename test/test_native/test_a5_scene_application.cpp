@@ -11,30 +11,30 @@
 #include "platform/native/NativeTaskRuntime.h"
 #include "test/support/include/OutputTestBuilders.h"
 
-using PicoLED::App;
-using PicoLED::AppDependencies;
-using PicoLED::ConfiguredRenderSegmentState;
-using PicoLED::Logger;
-using PicoLED::RuntimeControlSnapshot;
-using PicoLED::SceneAbstractParameterDescriptor;
-using PicoLED::SceneAbstractParameterInput;
-using PicoLED::SceneApplyMutationOutcome;
-using PicoLED::SceneApplyRequest;
-using PicoLED::SceneDefinitionRecord;
-using PicoLED::SceneExpressionValue;
-using PicoLED::SceneReferenceValue;
-using PicoLED::SceneScalarValue;
-using PicoLED::SceneStageParameter;
-using PicoLED::SceneStageRecord;
-using PicoLED::SegmentDefinitionConfig;
-using PicoLED::SegmentRunConfig;
-using PicoLED::Test::HostFsFixture;
-using PicoLED::Test::StripOutputOptions;
+using LumaLink::App;
+using LumaLink::AppDependencies;
+using LumaLink::ConfiguredRenderSegmentState;
+using LumaLink::Logger;
+using LumaLink::RuntimeControlSnapshot;
+using LumaLink::SceneAbstractParameterDescriptor;
+using LumaLink::SceneAbstractParameterInput;
+using LumaLink::SceneApplyMutationOutcome;
+using LumaLink::SceneApplyRequest;
+using LumaLink::SceneDefinitionRecord;
+using LumaLink::SceneExpressionValue;
+using LumaLink::SceneReferenceValue;
+using LumaLink::SceneScalarValue;
+using LumaLink::SceneStageParameter;
+using LumaLink::SceneStageRecord;
+using LumaLink::SegmentDefinitionConfig;
+using LumaLink::SegmentRunConfig;
+using LumaLink::Test::HostFsFixture;
+using LumaLink::Test::StripOutputOptions;
 
 namespace
 {
 
-class RuntimeControlStub : public PicoLED::IRuntimeControlSurface
+class RuntimeControlStub : public LumaLink::IRuntimeControlSurface
 {
   public:
     [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
@@ -54,7 +54,7 @@ class SceneApplicationFixture
                                           .taskRuntime = &taskRuntime_,
                                           .runtimeControl = &runtimeControl_})
     {
-        logger_.setSink(PicoLED::nilLogSink);
+        logger_.setSink(LumaLink::nilLogSink);
         runtimeControl_.snapshot_.millisecondsPerTick = 25;
     }
 
@@ -63,7 +63,7 @@ class SceneApplicationFixture
         TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
         app_.setUp();
 
-        TEST_ASSERT_TRUE(app_.renderingManager().addOutput(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
+        TEST_ASSERT_TRUE(app_.renderingManager().addOutput(LumaLink::Test::makeStripOutputDefinition(StripOutputOptions{
             .key = "main",
             .type = "debug-only",
             .length = 8,
@@ -92,7 +92,7 @@ class SceneApplicationFixture
         SceneAbstractParameterDescriptor speed;
         speed.id = "speed";
         speed.displayName = "Speed";
-        speed.type = PicoLED::SceneAbstractParameterType::Slider;
+        speed.type = LumaLink::SceneAbstractParameterType::Slider;
         speed.minValue = 1;
         speed.maxValue = 10;
         speed.defaultValue = 5;
@@ -101,7 +101,7 @@ class SceneApplicationFixture
         SceneAbstractParameterDescriptor waveform;
         waveform.id = "waveform";
         waveform.displayName = "Waveform";
-        waveform.type = PicoLED::SceneAbstractParameterType::Lookup;
+        waveform.type = LumaLink::SceneAbstractParameterType::Lookup;
         waveform.builtInType = std::string("waveform");
         waveform.defaultChoice = 0U;
         record.abstractParameters.push_back(std::move(waveform));
@@ -125,7 +125,7 @@ class SceneApplicationFixture
 
     Logger logger_;
     HostFsFixture hostFs_;
-    PicoLED::NativeTaskRuntime taskRuntime_{};
+    LumaLink::NativeTaskRuntime taskRuntime_{};
     RuntimeControlStub runtimeControl_{};
     App app_;
 };
@@ -159,7 +159,7 @@ static void localTearDown()
 void test_scene_application_service_applies_scene_to_existing_segment_and_preserves_palette()
 {
     TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().stageSegment(
-        PicoLED::ConfiguredRenderSegmentState{.segmentKey = "main"}));
+        LumaLink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
     TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
     TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().applyStagedSegments());
     TEST_ASSERT_TRUE(ActiveFixture->app_.scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
@@ -174,7 +174,7 @@ void test_scene_application_service_applies_scene_to_existing_segment_and_preser
 
     const ConfiguredRenderSegmentState* segment = findSegment(ActiveFixture->app_, "main");
     TEST_ASSERT_NOT_NULL(segment);
-    TEST_ASSERT_EQUAL_INT(static_cast<int>(PicoLED::SegmentRenderMode::Effect), static_cast<int>(segment->renderMode));
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(LumaLink::SegmentRenderMode::Effect), static_cast<int>(segment->renderMode));
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", segment->paletteSource.c_str());
     TEST_ASSERT_EQUAL_UINT32(2, segment->effectStages.size());
     TEST_ASSERT_EQUAL_STRING("colorloop", segment->effectStages[0].requestedEffectId.c_str());
@@ -241,5 +241,5 @@ static int runUnitySuite()
 
 int run_test_a5_scene_application()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

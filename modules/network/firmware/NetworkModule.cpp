@@ -1,6 +1,6 @@
 #include "modules/network/firmware/NetworkModule.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -49,4 +49,4 @@ void NetworkModule::publishServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::NetworkTransportFactoryServiceTag, transportFactory_.get());
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

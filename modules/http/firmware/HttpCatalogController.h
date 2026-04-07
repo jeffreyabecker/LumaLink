@@ -6,7 +6,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class HttpCatalogController
@@ -31,4 +31,4 @@ class HttpCatalogController
     PaletteCatalogStore& paletteCatalogStore_;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

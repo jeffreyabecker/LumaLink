@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/RenderStateTypes.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct OutputDefinition
@@ -110,4 +110,4 @@ struct RenderStateConfig
     [[nodiscard]] bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

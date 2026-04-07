@@ -1,12 +1,12 @@
 #pragma once
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 
 #include "kernel/Tasks.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class FreeRTOSTaskRuntime final : public ITaskRuntime
@@ -21,6 +21,6 @@ class FreeRTOSTaskRuntime final : public ITaskRuntime
     void join() override;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif

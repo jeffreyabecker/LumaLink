@@ -5,7 +5,7 @@
 #include <type_traits>
 #include <concepts>
 
-namespace PicoLED::Render::EffectsHelper
+namespace LumaLink::Render::EffectsHelper
 {
 template <size_t IntegerBits, size_t FractionalBits, typename TUnderlying = int32_t>
 struct FixedQ
@@ -236,4 +236,4 @@ struct FixedQ
     TUnderlying raw_{};
 };
 
-} // namespace PicoLED::Render::EffectsHelper
+} // namespace LumaLink::Render::EffectsHelper

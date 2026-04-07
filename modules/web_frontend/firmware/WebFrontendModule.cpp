@@ -6,7 +6,7 @@
 
 #include <LumaLinkHttp.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -118,4 +118,4 @@ bool WebFrontendModule::configureStaticServing()
     return true;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

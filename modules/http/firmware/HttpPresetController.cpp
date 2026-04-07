@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -306,4 +306,4 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     return schemasOk && keysOk && valueOk;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

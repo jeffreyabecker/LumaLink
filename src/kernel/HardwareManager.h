@@ -7,7 +7,7 @@
 
 #include "kernel/ConfigurationManager.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 enum class HardwareResourceType : uint8_t
@@ -161,4 +161,4 @@ class HardwareManager
     std::size_t allocationCount_ = 0;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -1,12 +1,12 @@
 #include "App.h"
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #include "config/DeviceConfig.h"
 #include "module/ModuleRegistry.h"
 #include "render/RenderTiming.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -271,4 +271,4 @@ void App::shutdownModules()
     started_ = false;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

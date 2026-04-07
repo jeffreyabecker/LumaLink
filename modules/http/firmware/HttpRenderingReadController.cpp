@@ -6,7 +6,7 @@
 
 #include <lumalink/http/routing/HandlerMatcher.h>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -302,4 +302,4 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
            segmentsOverviewOk && segmentStateItemOk;
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

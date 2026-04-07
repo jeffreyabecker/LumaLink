@@ -1,6 +1,6 @@
 #include "kernel/SystemControlService.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -105,4 +105,4 @@ SystemControlMutationResult SystemControlService::requestReboot() const
                           runtimeControl_->getRuntimeControlSnapshot().stateVersion);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

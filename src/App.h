@@ -3,7 +3,7 @@
 #include <ranges>
 #include <string_view>
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
@@ -28,7 +28,7 @@
 #include "platform/native/LockedRenderCommandQueue.h"
 #endif
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct AppDependencies
@@ -108,4 +108,4 @@ class App
 
 extern App app;
 
-} // namespace PicoLED
+} // namespace LumaLink

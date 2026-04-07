@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 
@@ -9,7 +9,7 @@
 
 #include "render/RenderCommandQueue.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
@@ -105,6 +105,6 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
     QueueHandle_t queueHandle_ = nullptr;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink
 
 #endif // LUMALINK_PLATFORM_ARDUINO

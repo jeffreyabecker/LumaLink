@@ -2,7 +2,7 @@
 
 #include "module/Module.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 class EffectsCoreModule : public Module
 {
@@ -40,4 +40,4 @@ class EffectsCoreModule : public Module
     bool configure(ServiceRegistry& services);
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

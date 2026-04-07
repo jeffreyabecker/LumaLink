@@ -10,7 +10,7 @@
 #include "render/EffectsHelper.h"
 #include "render/WaveformEngine.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 class IntensityInTimeOverlay : public BaseEffect
@@ -130,4 +130,4 @@ class IntensityInTimeOverlay : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

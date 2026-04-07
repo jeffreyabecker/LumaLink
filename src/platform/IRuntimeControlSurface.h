@@ -6,7 +6,7 @@
 
 #include "render/RenderTiming.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 struct RuntimeControlSnapshot
@@ -30,4 +30,4 @@ class IRuntimeControlSurface
     virtual bool requestReboot() = 0;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

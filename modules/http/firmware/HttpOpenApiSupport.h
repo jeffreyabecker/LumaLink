@@ -6,7 +6,7 @@
 
 #include <ArduinoJson.h>
 
-namespace PicoLED::HttpOpenApiSupport
+namespace LumaLink::HttpOpenApiSupport
 {
 
 void addJsonRequestBody(JsonObject operation, std::string_view schemaName, bool required = true);
@@ -17,4 +17,4 @@ void addProblemResponse(JsonObject operation, std::string_view statusCode, std::
 [[nodiscard]] bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schemasJson);
 [[nodiscard]] bool registerCommonSchemas(IHttpOpenApiAccessor& accessor);
 
-} // namespace PicoLED::HttpOpenApiSupport
+} // namespace LumaLink::HttpOpenApiSupport

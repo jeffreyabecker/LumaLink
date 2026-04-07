@@ -10,7 +10,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 
-namespace PicoLED::Render
+namespace LumaLink::Render
 {
 
 class FireBrightnessOverlay : public BaseEffect
@@ -106,4 +106,4 @@ class FireBrightnessOverlay : public BaseEffect
     ParameterSettings settings_{};
 };
 
-} // namespace PicoLED::Render
+} // namespace LumaLink::Render

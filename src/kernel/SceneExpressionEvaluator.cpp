@@ -4,7 +4,7 @@
 #include <cmath>
 #include <vector>
 
-namespace PicoLED
+namespace LumaLink
 {
 
 namespace
@@ -230,4 +230,4 @@ bool SceneExpressionEvaluator::evaluate(const std::string_view expression,
     return evaluate(expression, resolver, value);
 }
 
-} // namespace PicoLED
+} // namespace LumaLink

@@ -9,7 +9,7 @@
 #include "module/Module.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class Logger;
@@ -88,4 +88,4 @@ class HttpModule : public Module
     bool nonRenderingRoutesRegistered_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

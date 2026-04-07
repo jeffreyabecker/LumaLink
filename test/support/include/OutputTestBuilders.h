@@ -12,7 +12,7 @@
 #include "config/RenderingConfigs.h"
 #include "render/RenderingJsonSupport.h"
 
-namespace PicoLED::Test
+namespace LumaLink::Test
 {
 
 struct StripOutputOptions
@@ -118,4 +118,4 @@ struct LightOutputOptions
     return OutputDefinition(std::move(document));
 }
 
-} // namespace PicoLED::Test
+} // namespace LumaLink::Test

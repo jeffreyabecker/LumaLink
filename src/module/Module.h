@@ -5,7 +5,7 @@
 
 #include "module/ServiceRegistry.h"
 
-namespace PicoLED
+namespace LumaLink
 {
 
 class Module
@@ -55,4 +55,4 @@ class Module
     bool critical_ = false;
 };
 
-} // namespace PicoLED
+} // namespace LumaLink

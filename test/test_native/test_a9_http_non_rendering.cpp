@@ -7,7 +7,7 @@
 #include <memory>
 #include <string>
 
-#include "PicoLedBuild.h"
+#include "LumaLinkBuild.h"
 #include "App.h"
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
@@ -18,22 +18,22 @@
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
 
-using PicoLED::App;
-using PicoLED::AppDependencies;
-using PicoLED::HttpCatalogController;
-using PicoLED::HttpOpenApiAccessorImpl;
-using PicoLED::HttpOpenApiController;
-using PicoLED::HttpPresetController;
-using PicoLED::HttpSceneController;
-using PicoLED::HttpSystemController;
-using PicoLED::Logger;
-using PicoLED::SceneAbstractParameterDescriptor;
-using PicoLED::SceneDefinitionRecord;
-using PicoLED::SceneManager;
-using PicoLED::SceneScalarValue;
-using PicoLED::SceneStageParameter;
-using PicoLED::SceneStageRecord;
-using PicoLED::Test::HostFsFixture;
+using LumaLink::App;
+using LumaLink::AppDependencies;
+using LumaLink::HttpCatalogController;
+using LumaLink::HttpOpenApiAccessorImpl;
+using LumaLink::HttpOpenApiController;
+using LumaLink::HttpPresetController;
+using LumaLink::HttpSceneController;
+using LumaLink::HttpSystemController;
+using LumaLink::Logger;
+using LumaLink::SceneAbstractParameterDescriptor;
+using LumaLink::SceneDefinitionRecord;
+using LumaLink::SceneManager;
+using LumaLink::SceneScalarValue;
+using LumaLink::SceneStageParameter;
+using LumaLink::SceneStageRecord;
+using LumaLink::Test::HostFsFixture;
 
 namespace
 {
@@ -47,10 +47,10 @@ struct HttpResponse
 class HttpNonRenderingTestFixture
 {
   public:
-    class RuntimeControlStub : public PicoLED::IRuntimeControlSurface
+    class RuntimeControlStub : public LumaLink::IRuntimeControlSurface
     {
       public:
-        [[nodiscard]] PicoLED::RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
+        [[nodiscard]] LumaLink::RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
 
         bool requestOrderlyShutdown() override
         {
@@ -67,7 +67,7 @@ class HttpNonRenderingTestFixture
         }
 
       private:
-        PicoLED::RuntimeControlSnapshot snapshot_{};
+        LumaLink::RuntimeControlSnapshot snapshot_{};
     };
 
     HttpNonRenderingTestFixture()
@@ -76,7 +76,7 @@ class HttpNonRenderingTestFixture
                                           .configPath = hostFs_.configRoot().c_str(),
                                           .runtimeControl = &runtimeControl_})
     {
-        logger_.setSink(PicoLED::nilLogSink);
+        logger_.setSink(LumaLink::nilLogSink);
     }
 
     void setUp()
@@ -151,7 +151,7 @@ SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::stri
     SceneAbstractParameterDescriptor speed;
     speed.id = "speed";
     speed.displayName = "Speed";
-    speed.type = PicoLED::SceneAbstractParameterType::Slider;
+    speed.type = LumaLink::SceneAbstractParameterType::Slider;
     speed.minValue = 1;
     speed.maxValue = 10;
     speed.defaultValue = 5;
@@ -426,7 +426,7 @@ void test_http_palette_library_routes_reload_persisted_state_across_app_restart(
 {
     HostFsFixture hostFs;
     Logger logger;
-    logger.setSink(PicoLED::nilLogSink);
+    logger.setSink(LumaLink::nilLogSink);
     HttpNonRenderingTestFixture::RuntimeControlStub runtimeControl;
 
     TEST_ASSERT_TRUE(hostFs.filesystem().mkdir(hostFs.configRoot()));
@@ -491,7 +491,7 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
 {
     HostFsFixture hostFs;
     Logger logger;
-    logger.setSink(PicoLED::nilLogSink);
+    logger.setSink(LumaLink::nilLogSink);
     HttpNonRenderingTestFixture::RuntimeControlStub runtimeControl;
 
     TEST_ASSERT_TRUE(hostFs.filesystem().mkdir(hostFs.configRoot()));
@@ -715,5 +715,5 @@ static int runUnitySuite()
 
 int run_test_a9_http_non_rendering()
 {
-    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+    return LumaLink::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }
