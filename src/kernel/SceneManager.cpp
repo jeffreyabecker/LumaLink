@@ -162,36 +162,36 @@ void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
         return true;
     }
 
-    if (valueJson.is<float>() || valueJson.is<double>())
-    {
-        value = valueJson | 0.0;
-        return true;
-    }
-
     if (valueJson.is<int>() || valueJson.is<long>() || valueJson.is<int32_t>())
     {
         value = static_cast<int32_t>(valueJson | 0);
         return true;
     }
 
+    if (valueJson.is<float>() || valueJson.is<double>())
+    {
+        value = valueJson | 0.0;
+        return true;
+    }
+
     return false;
 }
 
-void writeLookupChoiceValue(JsonVariant valueJson, const SceneLookupChoiceValue& value)
+void writeLookupChoiceValue(JsonObject choiceJson, const SceneLookupChoiceValue& value)
 {
     if (std::holds_alternative<int32_t>(value))
     {
-        valueJson.set(std::get<int32_t>(value));
+        choiceJson["value"] = std::get<int32_t>(value);
         return;
     }
 
     if (std::holds_alternative<double>(value))
     {
-        valueJson.set(std::get<double>(value));
+        choiceJson["value"] = std::get<double>(value);
         return;
     }
 
-    valueJson.set(std::get<std::string>(value).c_str());
+    choiceJson["value"] = std::get<std::string>(value);
 }
 
 [[nodiscard]] bool parseStageParameterValue(const JsonVariantConst valueJson, SceneStageParameterValue& value)
@@ -243,55 +243,57 @@ void writeLookupChoiceValue(JsonVariant valueJson, const SceneLookupChoiceValue&
         return true;
     }
 
-    if (valueJson.is<float>() || valueJson.is<double>())
-    {
-        value = SceneScalarValue{valueJson | 0.0};
-        return true;
-    }
-
     if (valueJson.is<int>() || valueJson.is<long>() || valueJson.is<int32_t>())
     {
         value = SceneScalarValue{static_cast<int32_t>(valueJson | 0)};
         return true;
     }
 
+    if (valueJson.is<float>() || valueJson.is<double>())
+    {
+        value = SceneScalarValue{valueJson | 0.0};
+        return true;
+    }
+
     return false;
 }
 
-void writeStageParameterValue(JsonVariant valueJson, const SceneStageParameterValue& value)
+void writeStageParameterValue(JsonObject parametersJson, const std::string& parameterId, const SceneStageParameterValue& value)
 {
     if (std::holds_alternative<SceneScalarValue>(value))
     {
         const SceneScalarValue& scalar = std::get<SceneScalarValue>(value);
         if (std::holds_alternative<int32_t>(scalar))
         {
-            valueJson.set(std::get<int32_t>(scalar));
+            parametersJson[parameterId] = std::get<int32_t>(scalar);
             return;
         }
 
         if (std::holds_alternative<double>(scalar))
         {
-            valueJson.set(std::get<double>(scalar));
+            parametersJson[parameterId] = std::get<double>(scalar);
             return;
         }
 
         if (std::holds_alternative<bool>(scalar))
         {
-            valueJson.set(std::get<bool>(scalar));
+            parametersJson[parameterId] = std::get<bool>(scalar);
             return;
         }
 
-        valueJson.set(std::get<std::string>(scalar).c_str());
+        parametersJson[parameterId] = std::get<std::string>(scalar);
         return;
     }
 
     if (std::holds_alternative<SceneExpressionValue>(value))
     {
-        valueJson["expr"] = std::get<SceneExpressionValue>(value).expression;
+        JsonObject expressionJson = parametersJson[parameterId].to<JsonObject>();
+        expressionJson["expr"] = std::get<SceneExpressionValue>(value).expression;
         return;
     }
 
-    valueJson["ref"] = std::get<SceneReferenceValue>(value).parameterId;
+    JsonObject referenceJson = parametersJson[parameterId].to<JsonObject>();
+    referenceJson["ref"] = std::get<SceneReferenceValue>(value).parameterId;
 }
 
 [[nodiscard]] bool parseAbstractParameterDescriptor(const JsonObjectConst parameter,
@@ -515,7 +517,7 @@ void writeAbstractParameterDescriptor(JsonObject json, const SceneAbstractParame
         {
             JsonObject choiceJson = choices.add<JsonObject>();
             choiceJson["displayName"] = choice.displayName;
-            writeLookupChoiceValue(choiceJson["value"], choice.value);
+            writeLookupChoiceValue(choiceJson, choice.value);
         }
     }
 }
@@ -561,7 +563,7 @@ void writeStageRecord(JsonObject json, const SceneStageRecord& stage)
     JsonObject parameters = json["parameters"].to<JsonObject>();
     for (const SceneStageParameter& binding : stage.parameters)
     {
-        writeStageParameterValue(parameters[binding.parameterId], binding.value);
+        writeStageParameterValue(parameters, binding.parameterId, binding.value);
     }
 }
 

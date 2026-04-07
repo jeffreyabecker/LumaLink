@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 
+#include <cmath>
 #include <string>
 
 #include <unity.h>
@@ -14,7 +15,10 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::SceneAbstractParameterDescriptor;
 using PicoLED::SceneDefinitionRecord;
+using PicoLED::SceneExpressionValue;
+using PicoLED::SceneLookupChoice;
 using PicoLED::SceneManager;
+using PicoLED::SceneReferenceValue;
 using PicoLED::SceneScalarValue;
 using PicoLED::SceneStageParameter;
 using PicoLED::SceneStageRecord;
@@ -119,6 +123,259 @@ SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::stri
     record.stages.push_back(std::move(stage));
 
     return record;
+}
+
+SceneDefinitionRecord makeComprehensiveSceneRecord()
+{
+    SceneDefinitionRecord record;
+    record.id = "kinetic-sunrise";
+    record.displayName = "Kinetic Sunrise";
+    record.description = "Exercises the full scene document contract.";
+    record.tags = {"ambient", "layered", "demo"};
+    record.version = 7;
+
+    SceneAbstractParameterDescriptor intensity;
+    intensity.id = "intensity";
+    intensity.displayName = "Intensity";
+    intensity.type = PicoLED::SceneAbstractParameterType::Slider;
+    intensity.minValue = 1;
+    intensity.maxValue = 10;
+    intensity.defaultValue = 6;
+    intensity.unit = "%";
+    intensity.icon = "gauge";
+    record.abstractParameters.push_back(std::move(intensity));
+
+    SceneAbstractParameterDescriptor mirror;
+    mirror.id = "mirror";
+    mirror.displayName = "Mirror";
+    mirror.type = PicoLED::SceneAbstractParameterType::Toggle;
+    mirror.defaultValue = 1;
+    mirror.icon = "flip";
+    record.abstractParameters.push_back(std::move(mirror));
+
+    SceneAbstractParameterDescriptor blendMode;
+    blendMode.id = "blend_mode";
+    blendMode.displayName = "Blend Mode";
+    blendMode.type = PicoLED::SceneAbstractParameterType::Lookup;
+    blendMode.choices = {
+        SceneLookupChoice{"Soft", std::string("soft")},
+        SceneLookupChoice{"Add", int32_t(2)},
+        SceneLookupChoice{"Bias", 1.5},
+    };
+    blendMode.defaultChoice = 2;
+    blendMode.icon = "palette";
+    record.abstractParameters.push_back(std::move(blendMode));
+
+    SceneAbstractParameterDescriptor waveform;
+    waveform.id = "waveform";
+    waveform.displayName = "Waveform";
+    waveform.type = PicoLED::SceneAbstractParameterType::Lookup;
+    waveform.builtInType = "waveform";
+    waveform.defaultChoice = 4;
+    waveform.icon = "wave";
+    record.abstractParameters.push_back(std::move(waveform));
+
+    SceneStageRecord baseStage;
+    baseStage.stageIndex = 0;
+    baseStage.effectId = "effects.core.default";
+    baseStage.parameters = {
+        SceneStageParameter{"speed", SceneScalarValue{5}},
+        SceneStageParameter{"gain", SceneScalarValue{1.5}},
+        SceneStageParameter{"enabled", SceneScalarValue{true}},
+        SceneStageParameter{"mode", SceneScalarValue{std::string("soft")}},
+        SceneStageParameter{"phase", SceneExpressionValue{"tick * 2"}},
+        SceneStageParameter{"waveform", SceneReferenceValue{"waveform"}},
+    };
+    record.stages.push_back(std::move(baseStage));
+
+    SceneStageRecord overlayStage;
+    overlayStage.stageIndex = 1;
+    overlayStage.effectId = "effects.overlay.sparkle";
+    overlayStage.parameters = {
+        SceneStageParameter{"density", SceneScalarValue{3}},
+        SceneStageParameter{"mirror", SceneReferenceValue{"mirror"}},
+        SceneStageParameter{"threshold", SceneExpressionValue{"intensity + 1"}},
+    };
+    record.stages.push_back(std::move(overlayStage));
+
+    return record;
+}
+
+void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
+{
+    TEST_ASSERT_EQUAL_STRING("kinetic-sunrise", record.id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Kinetic Sunrise", record.displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("Exercises the full scene document contract.", record.description.c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, record.tags.size());
+    TEST_ASSERT_EQUAL_STRING("ambient", record.tags[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("layered", record.tags[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("demo", record.tags[2].c_str());
+    TEST_ASSERT_EQUAL_UINT32(7, record.version);
+
+    TEST_ASSERT_EQUAL_UINT32(4, record.abstractParameters.size());
+    const SceneAbstractParameterDescriptor& intensity = record.abstractParameters[0];
+    TEST_ASSERT_EQUAL_STRING("intensity", intensity.id.c_str());
+    TEST_ASSERT_TRUE(intensity.type == PicoLED::SceneAbstractParameterType::Slider);
+    TEST_ASSERT_TRUE(intensity.minValue.has_value());
+    TEST_ASSERT_EQUAL_INT32(1, *intensity.minValue);
+    TEST_ASSERT_TRUE(intensity.maxValue.has_value());
+    TEST_ASSERT_EQUAL_INT32(10, *intensity.maxValue);
+    TEST_ASSERT_TRUE(intensity.defaultValue.has_value());
+    TEST_ASSERT_EQUAL_INT32(6, *intensity.defaultValue);
+    TEST_ASSERT_TRUE(intensity.unit.has_value());
+    TEST_ASSERT_EQUAL_STRING("%", intensity.unit->c_str());
+    TEST_ASSERT_TRUE(intensity.icon.has_value());
+    TEST_ASSERT_EQUAL_STRING("gauge", intensity.icon->c_str());
+
+    const SceneAbstractParameterDescriptor& mirror = record.abstractParameters[1];
+    TEST_ASSERT_EQUAL_STRING("mirror", mirror.id.c_str());
+    TEST_ASSERT_TRUE(mirror.type == PicoLED::SceneAbstractParameterType::Toggle);
+    TEST_ASSERT_TRUE(mirror.defaultValue.has_value());
+    TEST_ASSERT_EQUAL_INT32(1, *mirror.defaultValue);
+    TEST_ASSERT_TRUE(mirror.icon.has_value());
+    TEST_ASSERT_EQUAL_STRING("flip", mirror.icon->c_str());
+
+    const SceneAbstractParameterDescriptor& blendMode = record.abstractParameters[2];
+    TEST_ASSERT_EQUAL_STRING("blend_mode", blendMode.id.c_str());
+    TEST_ASSERT_TRUE(blendMode.type == PicoLED::SceneAbstractParameterType::Lookup);
+    TEST_ASSERT_EQUAL_UINT32(3, blendMode.choices.size());
+    TEST_ASSERT_TRUE(blendMode.defaultChoice.has_value());
+    TEST_ASSERT_EQUAL_UINT32(2, *blendMode.defaultChoice);
+    TEST_ASSERT_TRUE(std::holds_alternative<std::string>(blendMode.choices[0].value));
+    TEST_ASSERT_EQUAL_STRING("soft", std::get<std::string>(blendMode.choices[0].value).c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<int32_t>(blendMode.choices[1].value));
+    TEST_ASSERT_EQUAL_INT32(2, std::get<int32_t>(blendMode.choices[1].value));
+    TEST_ASSERT_TRUE(std::holds_alternative<double>(blendMode.choices[2].value));
+    TEST_ASSERT_TRUE(std::abs(std::get<double>(blendMode.choices[2].value) - 1.5) < 0.0001);
+
+    const SceneAbstractParameterDescriptor& waveform = record.abstractParameters[3];
+    TEST_ASSERT_EQUAL_STRING("waveform", waveform.id.c_str());
+    TEST_ASSERT_TRUE(waveform.type == PicoLED::SceneAbstractParameterType::Lookup);
+    TEST_ASSERT_TRUE(waveform.builtInType.has_value());
+    TEST_ASSERT_EQUAL_STRING("waveform", waveform.builtInType->c_str());
+    TEST_ASSERT_TRUE(waveform.defaultChoice.has_value());
+    TEST_ASSERT_EQUAL_UINT32(4, *waveform.defaultChoice);
+    TEST_ASSERT_TRUE(waveform.choices.empty());
+
+    TEST_ASSERT_EQUAL_UINT32(2, record.stages.size());
+    const SceneStageRecord& baseStage = record.stages[0];
+    TEST_ASSERT_EQUAL_UINT32(0, baseStage.stageIndex);
+    TEST_ASSERT_EQUAL_STRING("effects.core.default", baseStage.effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(6, baseStage.parameters.size());
+    TEST_ASSERT_EQUAL_STRING("speed", baseStage.parameters[0].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneScalarValue>(baseStage.parameters[0].value));
+    TEST_ASSERT_EQUAL_INT32(5, std::get<int32_t>(std::get<SceneScalarValue>(baseStage.parameters[0].value)));
+    TEST_ASSERT_EQUAL_STRING("gain", baseStage.parameters[1].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneScalarValue>(baseStage.parameters[1].value));
+    TEST_ASSERT_TRUE(std::abs(std::get<double>(std::get<SceneScalarValue>(baseStage.parameters[1].value)) - 1.5) <
+                     0.0001);
+    TEST_ASSERT_EQUAL_STRING("enabled", baseStage.parameters[2].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneScalarValue>(baseStage.parameters[2].value));
+    TEST_ASSERT_TRUE(std::get<bool>(std::get<SceneScalarValue>(baseStage.parameters[2].value)));
+    TEST_ASSERT_EQUAL_STRING("mode", baseStage.parameters[3].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneScalarValue>(baseStage.parameters[3].value));
+    TEST_ASSERT_EQUAL_STRING("soft",
+                             std::get<std::string>(std::get<SceneScalarValue>(baseStage.parameters[3].value)).c_str());
+    TEST_ASSERT_EQUAL_STRING("phase", baseStage.parameters[4].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneExpressionValue>(baseStage.parameters[4].value));
+    TEST_ASSERT_EQUAL_STRING("tick * 2",
+                             std::get<SceneExpressionValue>(baseStage.parameters[4].value).expression.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", baseStage.parameters[5].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneReferenceValue>(baseStage.parameters[5].value));
+    TEST_ASSERT_EQUAL_STRING("waveform",
+                             std::get<SceneReferenceValue>(baseStage.parameters[5].value).parameterId.c_str());
+
+    const SceneStageRecord& overlayStage = record.stages[1];
+    TEST_ASSERT_EQUAL_UINT32(1, overlayStage.stageIndex);
+    TEST_ASSERT_EQUAL_STRING("effects.overlay.sparkle", overlayStage.effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, overlayStage.parameters.size());
+    TEST_ASSERT_EQUAL_STRING("density", overlayStage.parameters[0].parameterId.c_str());
+    TEST_ASSERT_EQUAL_INT32(3, std::get<int32_t>(std::get<SceneScalarValue>(overlayStage.parameters[0].value)));
+    TEST_ASSERT_EQUAL_STRING("mirror", overlayStage.parameters[1].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneReferenceValue>(overlayStage.parameters[1].value));
+    TEST_ASSERT_EQUAL_STRING("mirror",
+                             std::get<SceneReferenceValue>(overlayStage.parameters[1].value).parameterId.c_str());
+    TEST_ASSERT_EQUAL_STRING("threshold", overlayStage.parameters[2].parameterId.c_str());
+    TEST_ASSERT_TRUE(std::holds_alternative<SceneExpressionValue>(overlayStage.parameters[2].value));
+    TEST_ASSERT_EQUAL_STRING("intensity + 1",
+                             std::get<SceneExpressionValue>(overlayStage.parameters[2].value).expression.c_str());
+}
+
+void assertComprehensiveSceneDocument(const JsonDocument& document)
+{
+    JsonObjectConst root = document.as<JsonObjectConst>();
+    TEST_ASSERT_FALSE(root.isNull());
+    TEST_ASSERT_EQUAL_UINT32(1, root["schemaVersion"] | 0U);
+    TEST_ASSERT_EQUAL_STRING("scene-definition", root["kind"] | "");
+    TEST_ASSERT_EQUAL_STRING("kinetic-sunrise", root["id"] | "");
+    TEST_ASSERT_EQUAL_STRING("Kinetic Sunrise", root["displayName"] | "");
+    TEST_ASSERT_EQUAL_STRING("Exercises the full scene document contract.", root["description"] | "");
+    TEST_ASSERT_EQUAL_UINT32(7, root["version"] | 0U);
+
+    JsonArrayConst tags = root["tags"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(3, tags.size());
+    TEST_ASSERT_EQUAL_STRING("ambient", tags[0] | "");
+    TEST_ASSERT_EQUAL_STRING("layered", tags[1] | "");
+    TEST_ASSERT_EQUAL_STRING("demo", tags[2] | "");
+
+    JsonArrayConst abstractParameters = root["abstractParameters"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(4, abstractParameters.size());
+    JsonObjectConst intensity = abstractParameters[0].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_STRING("Slider", intensity["type"] | "");
+    TEST_ASSERT_EQUAL_INT32(1, intensity["minValue"] | 0);
+    TEST_ASSERT_EQUAL_INT32(10, intensity["maxValue"] | 0);
+    TEST_ASSERT_EQUAL_INT32(6, intensity["defaultValue"] | 0);
+    TEST_ASSERT_EQUAL_STRING("%", intensity["unit"] | "");
+    TEST_ASSERT_EQUAL_STRING("gauge", intensity["icon"] | "");
+
+    JsonObjectConst mirror = abstractParameters[1].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_STRING("Toggle", mirror["type"] | "");
+    TEST_ASSERT_EQUAL_INT32(1, mirror["defaultValue"] | 0);
+    TEST_ASSERT_EQUAL_STRING("flip", mirror["icon"] | "");
+
+    JsonObjectConst blendMode = abstractParameters[2].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_STRING("Lookup", blendMode["type"] | "");
+    TEST_ASSERT_EQUAL_UINT32(2, blendMode["defaultChoice"] | 0U);
+    JsonArrayConst blendChoices = blendMode["choices"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(3, blendChoices.size());
+    TEST_ASSERT_EQUAL_STRING("Soft", blendChoices[0]["displayName"] | "");
+    TEST_ASSERT_EQUAL_STRING("Add", blendChoices[1]["displayName"] | "");
+    TEST_ASSERT_EQUAL_STRING("Bias", blendChoices[2]["displayName"] | "");
+
+    JsonObjectConst waveform = abstractParameters[3].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_STRING("Lookup", waveform["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("waveform", waveform["builtInType"] | "");
+    TEST_ASSERT_EQUAL_UINT32(4, waveform["defaultChoice"] | 0U);
+    TEST_ASSERT_TRUE(waveform["choices"].isNull());
+
+    JsonArrayConst stages = root["stages"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(2, stages.size());
+    JsonObjectConst baseStage = stages[0].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_UINT32(0, baseStage["stageIndex"] | 0U);
+    TEST_ASSERT_EQUAL_STRING("effects.core.default", baseStage["effectId"] | "");
+    JsonObjectConst baseParameters = baseStage["parameters"].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_INT32(5, baseParameters["speed"] | 0);
+    TEST_ASSERT_TRUE(std::abs((baseParameters["gain"] | 0.0) - 1.5) < 0.0001);
+    TEST_ASSERT_TRUE(baseParameters["enabled"] | false);
+    TEST_ASSERT_EQUAL_STRING("soft", baseParameters["mode"] | "");
+    TEST_ASSERT_EQUAL_STRING("tick * 2", baseParameters["phase"]["expr"] | "");
+    TEST_ASSERT_EQUAL_STRING("waveform", baseParameters["waveform"]["ref"] | "");
+
+    JsonObjectConst overlayStage = stages[1].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_UINT32(1, overlayStage["stageIndex"] | 0U);
+    TEST_ASSERT_EQUAL_STRING("effects.overlay.sparkle", overlayStage["effectId"] | "");
+    JsonObjectConst overlayParameters = overlayStage["parameters"].as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_INT32(3, overlayParameters["density"] | 0);
+    TEST_ASSERT_EQUAL_STRING("mirror", overlayParameters["mirror"]["ref"] | "");
+    TEST_ASSERT_EQUAL_STRING("intensity + 1", overlayParameters["threshold"]["expr"] | "");
+
+    std::string payload;
+    serializeJson(document, payload);
+    TEST_ASSERT_TRUE(payload.find("\"value\":\"soft\"") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"value\":2") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"value\":1.5") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"phase\":{\"expr\":\"tick * 2\"}") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"waveform\":{\"ref\":\"waveform\"}") != std::string::npos);
 }
 
 } // namespace
@@ -273,6 +530,110 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
     TEST_ASSERT_EQUAL_UINT32(4, record.stages[0].parameters.size());
 }
 
+void test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_schema()
+{
+    constexpr auto json = R"json({
+        "schemaVersion":1,
+        "kind":"scene-definition",
+        "id":"kinetic-sunrise",
+        "displayName":"Kinetic Sunrise",
+        "description":"Exercises the full scene document contract.",
+        "tags":["ambient","layered","demo"],
+        "version":7,
+        "abstractParameters":[
+            {
+                "id":"intensity",
+                "displayName":"Intensity",
+                "type":"Slider",
+                "minValue":1,
+                "maxValue":10,
+                "defaultValue":6,
+                "unit":"%",
+                "icon":"gauge"
+            },
+            {
+                "id":"mirror",
+                "displayName":"Mirror",
+                "type":"Toggle",
+                "defaultValue":1,
+                "icon":"flip"
+            },
+            {
+                "id":"blend_mode",
+                "displayName":"Blend Mode",
+                "type":"Lookup",
+                "defaultChoice":2,
+                "icon":"palette",
+                "choices":[
+                    {"displayName":"Soft","value":"soft"},
+                    {"displayName":"Add","value":2},
+                    {"displayName":"Bias","value":1.5}
+                ]
+            },
+            {
+                "id":"waveform",
+                "displayName":"Waveform",
+                "type":"Lookup",
+                "builtInType":"waveform",
+                "defaultChoice":4,
+                "icon":"wave"
+            }
+        ],
+        "stages":[
+            {
+                "stageIndex":0,
+                "effectId":"effects.core.default",
+                "parameters":{
+                    "speed":5,
+                    "gain":1.5,
+                    "enabled":true,
+                    "mode":"soft",
+                    "phase":{"expr":"tick * 2"},
+                    "waveform":{"ref":"waveform"}
+                }
+            },
+            {
+                "stageIndex":1,
+                "effectId":"effects.overlay.sparkle",
+                "parameters":{
+                    "density":3,
+                    "mirror":{"ref":"mirror"},
+                    "threshold":{"expr":"intensity + 1"}
+                }
+            }
+        ]
+    })json";
+
+    JsonDocument input;
+    TEST_ASSERT_TRUE(deserializeJson(input, json) == DeserializationError::Ok);
+
+    SceneDefinitionRecord parsed;
+    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(input, parsed));
+    assertComprehensiveSceneRecord(parsed);
+
+    JsonDocument serialized;
+    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(parsed, serialized));
+    assertComprehensiveSceneDocument(serialized);
+
+    SceneDefinitionRecord reparsed;
+    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(serialized, reparsed));
+    TEST_ASSERT_TRUE(parsed == reparsed);
+}
+
+void test_scene_manager_serialize_and_parse_round_trips_complete_scene_record_schema()
+{
+    const SceneDefinitionRecord record = makeComprehensiveSceneRecord();
+
+    JsonDocument serialized;
+    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(record, serialized));
+    assertComprehensiveSceneDocument(serialized);
+
+    SceneDefinitionRecord reparsed;
+    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(serialized, reparsed));
+    assertComprehensiveSceneRecord(reparsed);
+    TEST_ASSERT_TRUE(record == reparsed);
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
@@ -282,6 +643,8 @@ static int runUnitySuite()
     RUN_TEST(test_scene_manager_persists_scene_upserts_and_reloads_library_state);
     RUN_TEST(test_scene_manager_remove_prunes_homepage_curation_and_persists_result);
     RUN_TEST(test_scene_manager_parses_stage_parameters_without_abstract_parameters);
+    RUN_TEST(test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_schema);
+    RUN_TEST(test_scene_manager_serialize_and_parse_round_trips_complete_scene_record_schema);
     return UNITY_END();
 }
 
