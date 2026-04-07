@@ -5,8 +5,6 @@
 #include <LumaLinkPlatform.h>
 #include <lumalink/platform/memory/MemoryFileAdapter.h>
 
-#include "platform/IFileSystem.h"
-
 namespace PicoLED::Test
 {
 
@@ -20,7 +18,7 @@ class HostFsFixture
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
 
-    [[nodiscard]] IFileSystem& filesystem() { return fileSystem_; }
+    [[nodiscard]] lumalink::platform::filesystem::IFileSystem& filesystem() { return fileSystem_; }
     [[nodiscard]] const std::string& configRoot() const { return configRoot_; }
 
     [[nodiscard]] const std::filesystem::path& rootPath() const { return rootPath_; }

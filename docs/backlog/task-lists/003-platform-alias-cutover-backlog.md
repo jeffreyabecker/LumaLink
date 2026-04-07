@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: `IByteStream` alias layer removed. Remaining execution work is transport, HTTP, and filesystem alias cutover.
+Current status: `IByteStream` and `IFileSystem` alias layers removed. Remaining execution work is transport and HTTP alias cutover.
 
 ## Source Documents
 
@@ -68,7 +68,7 @@ This backlog is complete only when:
 | Family | Wrapper Header | Current Shape | Current Risk |
 |---|---|---|---|
 | byte-stream | `src/platform/IByteStream.h` | removed | completed; wrapper had no repo-owned consumers |
-| filesystem | `src/platform/IFileSystem.h` | high-fan-out alias wrapper | high; used across app, kernel, modules, tests |
+| filesystem | `src/platform/IFileSystem.h` | removed | completed; former high-fan-out call sites now use direct filesystem types |
 | HTTP server | `src/platform/IHttpServer.h` | medium/high-fan-out alias wrapper | medium/high; used across HTTP, render-stream, web frontend |
 | transport factory | `src/platform/ITransportFactory.h` | alias wrapper plus helper function | medium; includes `createPlatformTransportFactory()` cutover work |
 
@@ -100,10 +100,10 @@ This backlog is complete only when:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALIAS-10 | todo | Replace `IFileSystem`, `FileHandle`, and `FileOpenMode` aliases in core app and kernel code with direct `lumalink::platform::filesystem::*` symbols | PALIAS-02 | `src/App.*`, `ConfigurationManager`, `PaletteCatalogStore`, and `PresetValueStore` no longer depend on filesystem aliases |
-| PALIAS-11 | todo | Replace `DirectoryEntry` and any `DirectoryEntryCallback` alias usage in storage and directory-iteration code with direct canonical symbols | PALIAS-10 | Directory iteration logic compiles with canonical filesystem symbols only |
-| PALIAS-12 | todo | Replace filesystem aliases in module code, support fixtures, and native tests, including `HostFsFixture` and scene or palette tests | PALIAS-10, PALIAS-11 | Modules, test support, and native tests no longer depend on `src/platform/IFileSystem.h` aliases |
-| PALIAS-13 | todo | Re-evaluate whether `src/platform/IFileSystem.h` remains a valid project-owned seam after direct replacement | PALIAS-12 | The header is either removed or rewritten to express a real boundary rather than a compatibility alias surface |
+| PALIAS-10 | done | Replace `IFileSystem`, `FileHandle`, and `FileOpenMode` aliases in core app and kernel code with direct `lumalink::platform::filesystem::*` symbols | PALIAS-02 | `src/App.*`, `ConfigurationManager`, `PaletteCatalogStore`, and `PresetValueStore` now use direct filesystem types |
+| PALIAS-11 | done | Replace `DirectoryEntry` and any `DirectoryEntryCallback` alias usage in storage and directory-iteration code with direct canonical symbols | PALIAS-10 | Directory iteration logic now uses canonical filesystem symbols only |
+| PALIAS-12 | done | Replace filesystem aliases in module code, support fixtures, and native tests, including `HostFsFixture` and scene or palette tests | PALIAS-10, PALIAS-11 | Module, support, and native-test call sites no longer depend on `src/platform/IFileSystem.h` aliases |
+| PALIAS-13 | done | Re-evaluate whether `src/platform/IFileSystem.h` remains a valid project-owned seam after direct replacement | PALIAS-12 | The header was removed because it no longer expressed a repo-owned abstraction beyond dependency renaming |
 
 ## Phase 4 - Validation And Cleanup
 
@@ -117,8 +117,7 @@ This backlog is complete only when:
 
 1. Remove wrapper-only transport aliases and inline `createPlatformTransportFactory()` before touching broader transport wiring.
 2. Cut over transport and HTTP module wiring next because the fan-out is concentrated.
-3. Leave `IFileSystem` for the last major pass because it has the largest surface area and test impact.
-4. Finish with mapping updates, build or test validation, and a final alias audit.
+3. Finish with mapping updates, build or test validation, and a final alias audit.
 
 ## Initial Hotspots
 
@@ -129,19 +128,7 @@ This backlog is complete only when:
 - `modules/render_stream/firmware/RenderStreamModule.cpp`
 - `modules/web_frontend/firmware/WebFrontendModule.h`
 - `modules/web_frontend/firmware/WebFrontendModule.cpp`
-- `src/App.h`
-- `src/App.cpp`
-- `src/kernel/ConfigurationManager.h`
-- `src/kernel/ConfigurationManager.cpp`
-- `src/kernel/PaletteCatalogStore.h`
-- `src/kernel/PaletteCatalogStore.cpp`
-- `src/kernel/PresetValueStore.h`
-- `src/kernel/PresetValueStore.cpp`
 - `src/module/ServiceRegistry.h`
-- `test/support/include/HostFsFixture.h`
-- `test/test_native/test_a4_render_pipeline.cpp`
-- `test/test_native/test_a5_palette_manager.cpp`
-- `test/test_native/test_a5_scene_manager.cpp`
 
 ## Source References
 

@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 
 namespace PicoLED
 {
@@ -45,9 +45,11 @@ namespace
     return normalizedEntry;
 }
 
-[[nodiscard]] bool writePayload(IFileSystem& filesystem, const std::string& path, std::span<const uint8_t> content)
+[[nodiscard]] bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string& path,
+                                std::span<const uint8_t> content)
 {
-    FileHandle file = filesystem.open(path, FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(path, lumalink::platform::filesystem::FileOpenMode::Write);
     if (!file || file->isDirectory())
     {
         return false;
@@ -64,7 +66,8 @@ namespace
 
 } // namespace
 
-ConfigurationManager::ConfigurationManager(IFileSystem& filesystem, const char* configPath)
+ConfigurationManager::ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem,
+                                           const char* configPath)
     : filesystem_(filesystem), configPath_(configPath)
 {
 }
@@ -99,7 +102,8 @@ ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
         return ConfigDocument{};
     }
 
-    FileHandle file = filesystem_.open(path, FileOpenMode::Read);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem_.open(path, lumalink::platform::filesystem::FileOpenMode::Read);
     if (!file || file->isDirectory())
     {
         return ConfigDocument{};
@@ -177,7 +181,7 @@ std::vector<std::string> ConfigurationManager::listDocuments(std::string_view di
 
     const bool listed = filesystem_.list(
         path,
-        [&documentKeys, &path](const DirectoryEntry& entry)
+        [&documentKeys, &path](const lumalink::platform::filesystem::DirectoryEntry& entry)
         {
             const std::string relativePath = relativeListedPath(path, entry.path);
             if (!entry.isDirectory && !relativePath.empty())

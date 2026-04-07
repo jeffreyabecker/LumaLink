@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 
 #ifndef LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH
 #define LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH 200
@@ -30,7 +30,7 @@ class PresetValueStore
     static constexpr std::size_t MaxKeyLength = LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH;
     static constexpr std::size_t MaxValueBytes = LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES;
 
-    explicit PresetValueStore(IFileSystem& filesystem);
+    explicit PresetValueStore(lumalink::platform::filesystem::IFileSystem& filesystem);
 
     bool begin();
     [[nodiscard]] bool ready() const;
@@ -53,7 +53,7 @@ class PresetValueStore
     [[nodiscard]] bool ensureStoreDirectory() const;
     [[nodiscard]] bool ensureParentDirectory(std::string_view filePath) const;
 
-    IFileSystem& filesystem_;
+    lumalink::platform::filesystem::IFileSystem& filesystem_;
     bool initialized_ = false;
     uint32_t stateVersion_ = 0;
 };

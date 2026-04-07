@@ -11,7 +11,6 @@
 #include <unordered_set>
 
 #include "kernel/ConfigurationManager.h"
-#include "platform/IFileSystem.h"
 #include "render/effects/Waveform.h"
 
 namespace PicoLED

@@ -101,7 +101,8 @@ void test_invalid_json_returns_empty_document_from_owner_codec()
     HostFsFixture fixture;
     TEST_ASSERT_TRUE(fixture.filesystem().mkdir(fixture.configRoot()));
     const std::string path = fixture.configRoot() + "/" + std::string(DeviceDocumentKey);
-    PicoLED::FileHandle invalidFile = fixture.filesystem().open(path, PicoLED::FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle invalidFile =
+        fixture.filesystem().open(path, lumalink::platform::filesystem::FileOpenMode::Write);
     TEST_ASSERT_NOT_NULL(invalidFile.get());
     static constexpr std::string_view InvalidJson = "{invalid-json";
     TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(InvalidJson.size()),

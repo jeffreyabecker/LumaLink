@@ -9,7 +9,7 @@
 #include <string>
 #include <unordered_set>
 
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
@@ -237,7 +237,8 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
 
 PaletteCatalogStore::PaletteCatalogStore() = default;
 
-PaletteCatalogStore::PaletteCatalogStore(IFileSystem& filesystem) : filesystem_(&filesystem)
+PaletteCatalogStore::PaletteCatalogStore(lumalink::platform::filesystem::IFileSystem& filesystem)
+    : filesystem_(&filesystem)
 {
 }
 
@@ -746,7 +747,7 @@ std::vector<std::string> PaletteCatalogStore::listDocumentKeys(std::string_view 
 
     const bool listed = filesystem_->list(
         root,
-        [&keys, &root](const DirectoryEntry& entry)
+        [&keys, &root](const lumalink::platform::filesystem::DirectoryEntry& entry)
         {
             const std::string relativePath = relativeListedPath(root, entry.path);
             if (!entry.isDirectory && !relativePath.empty())
@@ -780,7 +781,8 @@ std::optional<std::vector<uint8_t>> PaletteCatalogStore::readDocument(std::strin
         return std::nullopt;
     }
 
-    FileHandle file = filesystem_->open(normalizedPath, FileOpenMode::Read);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem_->open(normalizedPath, lumalink::platform::filesystem::FileOpenMode::Read);
     if (!file || file->isDirectory())
     {
         return std::nullopt;
@@ -816,7 +818,8 @@ bool PaletteCatalogStore::writeDocument(std::string_view documentPath, std::span
     }
 
     const std::string tempPath = finalPath + ".tmp";
-    FileHandle tempFile = filesystem_->open(tempPath, FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle tempFile =
+        filesystem_->open(tempPath, lumalink::platform::filesystem::FileOpenMode::Write);
     if (!tempFile || tempFile->isDirectory())
     {
         return false;

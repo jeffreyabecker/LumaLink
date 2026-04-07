@@ -47,7 +47,7 @@ WebFrontendModule::~WebFrontendModule() = default;
 
 bool WebFrontendModule::initialize(ServiceRegistry& services)
 {
-    filesystem_ = services.find<IFileSystem>(ServiceRegistry::FileSystemServiceTag);
+    filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     server_ = services.find<HttpServer>(ServiceRegistry::HttpServerServiceTag);
     return true;
 }
@@ -61,7 +61,8 @@ bool WebFrontendModule::configure(ServiceRegistry& services)
 
     if (filesystem_ == nullptr)
     {
-        filesystem_ = services.find<IFileSystem>(ServiceRegistry::FileSystemServiceTag);
+        filesystem_ =
+            services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     }
 
     if (server_ == nullptr)

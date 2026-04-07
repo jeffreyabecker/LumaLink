@@ -16,7 +16,7 @@
 #include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 #include "platform/IRuntimeControlSurface.h"
 #include "render/OutputFactory.h"
 #include "render/RenderCommandQueue.h"
@@ -34,7 +34,7 @@ namespace PicoLED
 struct AppDependencies
 {
     Logger& logger;
-    IFileSystem& filesystem;
+    lumalink::platform::filesystem::IFileSystem& filesystem;
     const char* configPath = "/config";
     ITaskRuntime* taskRuntime = nullptr;
     IRuntimeControlSurface* runtimeControl = nullptr;
@@ -45,7 +45,8 @@ class App
 {
   public:
     explicit App(const AppDependencies& dependencies);
-    explicit App(Logger& logger, IFileSystem& filesystem, const char* configPath = "/config");
+        explicit App(Logger& logger, lumalink::platform::filesystem::IFileSystem& filesystem,
+                                 const char* configPath = "/config");
 
     [[nodiscard]] bool add(ModuleRegistration registration);
     [[nodiscard]] ModuleManager::ModuleRange modules() const;
@@ -78,7 +79,7 @@ class App
     void shutdownModules();
 
     Logger* logger_ = nullptr;
-    IFileSystem* filesystem_ = nullptr;
+    lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
     uint16_t httpListenPort_ = 80;
     ConfigurationManager configurationManager_;

@@ -6,11 +6,11 @@
 #include <string>
 #include <vector>
 
+#include <LumaLinkPlatform.h>
 #include <unity.h>
 
 #include "HostFsFixture.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "platform/IFileSystem.h"
 #include "render/PaletteDefinitions.h"
 #include "TestPaletteFactories.h"
 
@@ -31,7 +31,8 @@ std::string makeStopsSource(std::string_view stops)
     return std::string(stops);
 }
 
-void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, const std::string_view content)
+void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
+               const std::string_view content)
 {
     const std::string fullPath(path);
     const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
@@ -73,7 +74,8 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
         }
     }
 
-    PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
     TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(lumalink::span<const uint8_t>(bytes, content.size())));
@@ -81,7 +83,8 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     file->close();
 }
 
-void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, const std::span<const uint8_t> content)
+void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
+               const std::span<const uint8_t> content)
 {
     const std::string fullPath(path);
     const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
@@ -123,7 +126,8 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
         }
     }
 
-    PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     TEST_ASSERT_EQUAL_UINT32(content.size(),
                              file->write(lumalink::span<const uint8_t>(content.data(), content.size())));
@@ -131,10 +135,12 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     file->close();
 }
 
-[[nodiscard]] std::vector<uint8_t> readFile(PicoLED::IFileSystem& filesystem, const std::string_view path)
+[[nodiscard]] std::vector<uint8_t> readFile(lumalink::platform::filesystem::IFileSystem& filesystem,
+                                            const std::string_view path)
 {
     const std::string fullPath(path);
-    PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Read);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Read);
     TEST_ASSERT_TRUE(file != nullptr);
     const std::optional<std::size_t> fileSize = file->size();
     TEST_ASSERT_TRUE(fileSize.has_value());

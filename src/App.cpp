@@ -43,7 +43,7 @@ App::App(const AppDependencies& dependencies)
     renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
 }
 
-App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
+App::App(Logger& logger, lumalink::platform::filesystem::IFileSystem& filesystem, const char* configPath)
     : App(AppDependencies{logger, filesystem, configPath, nullptr, nullptr, 80})
 {
 }

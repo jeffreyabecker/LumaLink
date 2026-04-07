@@ -347,10 +347,12 @@ bool loopAfterQueueDrain(RenderPipeline& pipeline)
     return firstLoopRendered || pipeline.loop();
 }
 
-void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, const std::string_view content)
+void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
+               const std::string_view content)
 {
     TEST_ASSERT_TRUE(filesystem.mkdir("/config"));
-    PicoLED::FileHandle file = filesystem.open(path, PicoLED::FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(path, lumalink::platform::filesystem::FileOpenMode::Write);
     TEST_ASSERT_NOT_NULL(file.get());
     TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(content.size()), static_cast<uint32_t>(file->write(content)));
     file->close();

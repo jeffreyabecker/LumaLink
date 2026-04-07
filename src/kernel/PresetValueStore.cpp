@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 
 namespace PicoLED
 {
@@ -20,7 +20,7 @@ namespace
 
 } // namespace
 
-PresetValueStore::PresetValueStore(IFileSystem& filesystem) : filesystem_(filesystem)
+PresetValueStore::PresetValueStore(lumalink::platform::filesystem::IFileSystem& filesystem) : filesystem_(filesystem)
 {
 }
 
@@ -66,7 +66,7 @@ std::vector<std::string> PresetValueStore::keys(const std::string_view startsWit
 
     const bool listed = filesystem_.list(
         storePath,
-        [&storedKeys, &storePath, startsWith](const DirectoryEntry& entry)
+        [&storedKeys, &storePath, startsWith](const lumalink::platform::filesystem::DirectoryEntry& entry)
         {
             const std::string relativePath = relativeListedPath(storePath, entry.path);
             if (entry.isDirectory || relativePath.empty())
@@ -117,7 +117,8 @@ std::optional<std::string> PresetValueStore::getValue(std::string_view key) cons
         return std::nullopt;
     }
 
-    FileHandle file = filesystem_.open(documentPath, FileOpenMode::Read);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem_.open(documentPath, lumalink::platform::filesystem::FileOpenMode::Read);
     if (!file || file->isDirectory())
     {
         return std::nullopt;
@@ -155,7 +156,8 @@ bool PresetValueStore::setValue(std::string_view key, std::string_view value)
     }
 
     const std::string tempPath = finalPath + ".tmp";
-    FileHandle tempFile = filesystem_.open(tempPath, FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle tempFile =
+        filesystem_.open(tempPath, lumalink::platform::filesystem::FileOpenMode::Write);
     if (!tempFile || tempFile->isDirectory())
     {
         return false;

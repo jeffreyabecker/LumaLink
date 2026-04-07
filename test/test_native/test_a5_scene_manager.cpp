@@ -5,12 +5,12 @@
 #include <cmath>
 #include <string>
 
+#include <LumaLinkPlatform.h>
 #include <unity.h>
 
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/SceneManager.h"
-#include "platform/IFileSystem.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::SceneAbstractParameterDescriptor;
@@ -34,7 +34,8 @@ ConfigurationManager makeConfigManager(HostFsFixture& fixture)
     return configManager;
 }
 
-void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, const std::string_view content)
+void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
+               const std::string_view content)
 {
     const std::string fullPath(path);
     const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
@@ -76,7 +77,8 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
         }
     }
 
-    PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
     TEST_ASSERT_EQUAL_UINT32(content.size(),

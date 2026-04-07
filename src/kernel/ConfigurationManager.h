@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 
 namespace PicoLED
 {
@@ -20,7 +20,7 @@ struct ConfigDocument
 class ConfigurationManager
 {
   public:
-    explicit ConfigurationManager(IFileSystem& filesystem, const char* configPath);
+    explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem, const char* configPath);
 
     bool begin();
     [[nodiscard]] bool ready() const;
@@ -33,7 +33,7 @@ class ConfigurationManager
     [[nodiscard]] bool ensureParentDirectory(std::string_view documentKey);
     [[nodiscard]] std::string documentPath(std::string_view documentKey) const;
 
-    IFileSystem& filesystem_;
+    lumalink::platform::filesystem::IFileSystem& filesystem_;
     std::string configPath_;
     bool initialized_ = false;
 };

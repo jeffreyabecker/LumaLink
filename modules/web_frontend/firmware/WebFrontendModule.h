@@ -1,7 +1,8 @@
 #pragma once
 
+#include <LumaLinkPlatform.h>
+
 #include "module/Module.h"
-#include "platform/IFileSystem.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED
@@ -23,7 +24,7 @@ class WebFrontendModule : public Module
   private:
     [[nodiscard]] bool configureStaticServing();
 
-    IFileSystem* filesystem_ = nullptr;
+    lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
     HttpServer* server_ = nullptr;
     bool configured_ = false;
 };

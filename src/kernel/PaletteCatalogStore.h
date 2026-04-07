@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include "platform/IFileSystem.h"
+#include <LumaLinkPlatform.h>
 #include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -28,7 +28,7 @@ class PaletteCatalogStore
 {
   public:
     PaletteCatalogStore();
-    explicit PaletteCatalogStore(IFileSystem& filesystem);
+    explicit PaletteCatalogStore(lumalink::platform::filesystem::IFileSystem& filesystem);
     ~PaletteCatalogStore();
 
     bool begin();
@@ -78,7 +78,7 @@ class PaletteCatalogStore
       RuntimePaletteFactory factory;
     };
 
-    IFileSystem* filesystem_ = nullptr;
+    lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
     std::vector<RegisteredPaletteRecord> registeredPalettes_{};
     std::vector<PaletteCatalogEntry> stoppedPaletteEntries_{};
     std::vector<std::string> homepagePaletteIds_{};
