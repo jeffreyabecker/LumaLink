@@ -78,7 +78,7 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
+        return (config[lumalink::rendering_json::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
     [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override

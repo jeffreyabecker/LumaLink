@@ -35,40 +35,40 @@ void nativeSignalHandler(int)
     }
 }
 
-const char* runModeName(const lumalink::nativeRunMode mode)
+const char* runModeName(const lumalink::NativeRunMode mode)
 {
     switch (mode)
     {
-        case lumalink::nativeRunMode::Foreground:
+        case lumalink::NativeRunMode::Foreground:
             return "foreground";
-        case lumalink::nativeRunMode::Service:
+        case lumalink::NativeRunMode::Service:
             return "service";
     }
 
     return "foreground";
 }
 
-const char* lifecycleStateName(const lumalink::nativeLifecycleState state)
+const char* lifecycleStateName(const lumalink::NativeLifecycleState state)
 {
     switch (state)
     {
-        case lumalink::nativeLifecycleState::Constructed:
+        case lumalink::NativeLifecycleState::Constructed:
             return "Constructed";
-        case lumalink::nativeLifecycleState::Configuring:
+        case lumalink::NativeLifecycleState::Configuring:
             return "Configuring";
-        case lumalink::nativeLifecycleState::SettingUp:
+        case lumalink::NativeLifecycleState::SettingUp:
             return "SettingUp";
-        case lumalink::nativeLifecycleState::Starting:
+        case lumalink::NativeLifecycleState::Starting:
             return "Starting";
-        case lumalink::nativeLifecycleState::Running:
+        case lumalink::NativeLifecycleState::Running:
             return "Running";
-        case lumalink::nativeLifecycleState::Degraded:
+        case lumalink::NativeLifecycleState::Degraded:
             return "Degraded";
-        case lumalink::nativeLifecycleState::Stopping:
+        case lumalink::NativeLifecycleState::Stopping:
             return "Stopping";
-        case lumalink::nativeLifecycleState::Stopped:
+        case lumalink::NativeLifecycleState::Stopped:
             return "Stopped";
-        case lumalink::nativeLifecycleState::Faulted:
+        case lumalink::NativeLifecycleState::Faulted:
             return "Faulted";
     }
 
@@ -119,9 +119,9 @@ int exitCodeValue(const lumalink::NativeRuntimeOutcome outcome)
     return static_cast<int>(lumalink::NativeExitCode::StartupDependencyFailure);
 }
 
-std::filesystem::path defaultDataRootForMode(const lumalink::nativeRunMode mode)
+std::filesystem::path defaultDataRootForMode(const lumalink::NativeRunMode mode)
 {
-    if (mode == lumalink::nativeRunMode::Service)
+    if (mode == lumalink::NativeRunMode::Service)
     {
 #if defined(_WIN32)
         const char* progData = std::getenv("PROGRAMDATA");

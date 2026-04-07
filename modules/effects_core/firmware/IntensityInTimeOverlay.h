@@ -45,8 +45,8 @@ class IntensityInTimeOverlay : public BaseEffect
         palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
-        const WaveformEngine::waveform_value_t progress =
-            WaveformEngine::computeLevel(timingContext, makeWaveformSettings());
+        const waveform_engine::waveform_value_t progress =
+            waveform_engine::computeLevel(timingContext, makeWaveformSettings());
         const auto sampler =
             lw::colors::palettes::TransitionSampler<lw::Color, effects_helper::PixelViewSampler,
                                                     effects_helper::BackgroundColorSampler,
@@ -63,15 +63,15 @@ class IntensityInTimeOverlay : public BaseEffect
     {
         effects_helper::rendering_rate_t cycleRate =
             effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
-        WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
+        waveform_engine::Waveform waveform = waveform_engine::Waveform::Sine;
         // Closed unit interval in 0..65535 where 65535 is one full cycle.
-        WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
+        waveform_engine::waveform_value_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
-        WaveformEngine::waveform_value_t phaseSkew = WaveformEngine::SymmetricPhaseSkewValue;
+        waveform_engine::waveform_value_t phaseSkew = waveform_engine::SymmetricPhaseSkewValue;
         // Closed unit interval in 0..65535 for the waveform output floor.
-        WaveformEngine::waveform_value_t minimumLevel = 0U;
+        waveform_engine::waveform_value_t minimumLevel = 0U;
         // Closed unit interval in 0..65535 for the waveform output ceiling.
-        WaveformEngine::waveform_value_t maximumLevel = WaveformEngine::UnitIntervalMax;
+        waveform_engine::waveform_value_t maximumLevel = waveform_engine::UnitIntervalMax;
         effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
         uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
@@ -114,9 +114,9 @@ class IntensityInTimeOverlay : public BaseEffect
         return effects_helper::makeDefaultSampleOptions();
     }
 
-    [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
+    [[nodiscard]] waveform_engine::Settings makeWaveformSettings() const
     {
-        return WaveformEngine::Settings{
+        return waveform_engine::Settings{
             .cycleRate = settings_.cycleRate,
             .waveform = settings_.waveform,
             .phaseOffsetFraction = static_cast<uint16_t>(0U - settings_.phaseOffsetFraction),

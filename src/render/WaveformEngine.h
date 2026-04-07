@@ -72,7 +72,7 @@ struct Settings
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
             const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
             values[index] = effects_helper::sanitizeUnitIntervalU16(triangle * triangle * triangle *
-                                                                   (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
+                                                                    (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
         }
 
         return values;
@@ -158,15 +158,15 @@ struct Settings
 class WaveFormSampler
 {
   public:
-    explicit constexpr WaveFormSampler(WaveformEngine::Settings settings) : _settings(settings) {}
+    explicit constexpr WaveFormSampler(Settings settings) : _settings(settings) {}
 
     constexpr waveform_value_t operator()(size_t spatialPhase) const
     {
-        return WaveformEngine::computeLevelForPhase(static_cast<waveform_value_t>(spatialPhase), _settings);
+        return computeLevelForPhase(static_cast<waveform_value_t>(spatialPhase), _settings);
     }
 
   private:
-    WaveformEngine::Settings _settings;
+    Settings _settings;
 };
 
 } // namespace lumalink::render::waveform_engine

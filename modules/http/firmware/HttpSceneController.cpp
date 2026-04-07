@@ -15,7 +15,7 @@ using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithout
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
-using namespace HttpCommonSerialization;
+using namespace http_common_serialization;
 
 constexpr const char* SceneSchemasJson = R"json({
     "SceneLookupChoiceValue": {"oneOf": [{"type": "string"}, {"type": "integer"}, {"type": "number"}]},
@@ -39,8 +39,8 @@ constexpr const char* SceneSchemasJson = R"json({
 
 [[nodiscard]] bool registerSceneOpenApiSchemas(IHttpOpenApiAccessor& accessor)
 {
-    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
-           HttpOpenApiSupport::registerSchemaComponents(accessor, SceneSchemasJson);
+    return http_openapi_support::registerCommonSchemas(accessor) &&
+           http_openapi_support::registerSchemaComponents(accessor, SceneSchemasJson);
 }
 
 [[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
@@ -479,7 +479,8 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     JsonObject sceneLibraryGet = sceneLibraryRoot["get"].to<JsonObject>();
     sceneLibraryGet["operationId"] = "listScenes";
     sceneLibraryGet["summary"] = "List persisted scene definitions.";
-    HttpOpenApiSupport::addJsonResponse(sceneLibraryGet, "200", "Scene library response.", "SceneLibraryListResponse");
+    http_openapi_support::addJsonResponse(sceneLibraryGet, "200", "Scene library response.",
+                                          "SceneLibraryListResponse");
 
     JsonDocument sceneItemDoc;
     JsonObject sceneItemRoot = sceneItemDoc.to<JsonObject>();
@@ -492,17 +493,18 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     sceneIdParam["in"] = "query";
     sceneIdParam["required"] = true;
     sceneIdParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(sceneItemGet, "200", "Scene definition response.", "SceneLibraryItemResponse");
-    HttpOpenApiSupport::addProblemResponse(sceneItemGet, "400", "Invalid scene lookup request.");
-    HttpOpenApiSupport::addProblemResponse(sceneItemGet, "404", "Scene definition not found.");
+    http_openapi_support::addJsonResponse(sceneItemGet, "200", "Scene definition response.",
+                                          "SceneLibraryItemResponse");
+    http_openapi_support::addProblemResponse(sceneItemGet, "400", "Invalid scene lookup request.");
+    http_openapi_support::addProblemResponse(sceneItemGet, "404", "Scene definition not found.");
 
     JsonObject sceneItemPut = sceneItemRoot["put"].to<JsonObject>();
     sceneItemPut["operationId"] = "upsertSceneDefinition";
     sceneItemPut["summary"] = "Create or update a scene definition.";
-    HttpOpenApiSupport::addJsonRequestBody(sceneItemPut, "SceneDefinitionRecord");
-    HttpOpenApiSupport::addJsonResponse(sceneItemPut, "200", "Scene mutation response.", "SceneMutationResponse");
-    HttpOpenApiSupport::addProblemResponse(sceneItemPut, "400", "Invalid scene mutation request.");
-    HttpOpenApiSupport::addProblemResponse(sceneItemPut, "409", "Scene mutation conflict.");
+    http_openapi_support::addJsonRequestBody(sceneItemPut, "SceneDefinitionRecord");
+    http_openapi_support::addJsonResponse(sceneItemPut, "200", "Scene mutation response.", "SceneMutationResponse");
+    http_openapi_support::addProblemResponse(sceneItemPut, "400", "Invalid scene mutation request.");
+    http_openapi_support::addProblemResponse(sceneItemPut, "409", "Scene mutation conflict.");
 
     JsonObject sceneItemDelete = sceneItemRoot["delete"].to<JsonObject>();
     sceneItemDelete["operationId"] = "removeSceneDefinition";
@@ -513,46 +515,46 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     deleteSceneIdParam["in"] = "query";
     deleteSceneIdParam["required"] = true;
     deleteSceneIdParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(sceneItemDelete, "200", "Scene removal response.", "SceneMutationResponse");
-    HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "400", "Invalid scene removal request.");
-    HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "404", "Scene definition not found.");
-    HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "409", "Scene removal conflict.");
+    http_openapi_support::addJsonResponse(sceneItemDelete, "200", "Scene removal response.", "SceneMutationResponse");
+    http_openapi_support::addProblemResponse(sceneItemDelete, "400", "Invalid scene removal request.");
+    http_openapi_support::addProblemResponse(sceneItemDelete, "404", "Scene definition not found.");
+    http_openapi_support::addProblemResponse(sceneItemDelete, "409", "Scene removal conflict.");
 
     JsonDocument sceneLookupDoc;
     JsonObject sceneLookupRoot = sceneLookupDoc.to<JsonObject>();
     JsonObject sceneLookupGet = sceneLookupRoot["get"].to<JsonObject>();
     sceneLookupGet["operationId"] = "listSceneBuiltInLookups";
     sceneLookupGet["summary"] = "List built-in Scene lookup definitions and choices.";
-    HttpOpenApiSupport::addJsonResponse(sceneLookupGet, "200", "Built-in Scene lookup response.",
-                                        "SceneBuiltInLookupListResponse");
+    http_openapi_support::addJsonResponse(sceneLookupGet, "200", "Built-in Scene lookup response.",
+                                          "SceneBuiltInLookupListResponse");
 
     JsonDocument sceneApplyDoc;
     JsonObject sceneApplyRoot = sceneApplyDoc.to<JsonObject>();
     JsonObject sceneApplyPost = sceneApplyRoot["post"].to<JsonObject>();
     sceneApplyPost["operationId"] = "applySceneDefinition";
     sceneApplyPost["summary"] = "Apply a Scene definition to one or more render segments.";
-    HttpOpenApiSupport::addJsonRequestBody(sceneApplyPost, "SceneApplyRequest");
-    HttpOpenApiSupport::addJsonResponse(sceneApplyPost, "200", "Scene apply mutation response.", "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(sceneApplyPost, "400", "Invalid scene apply request.");
-    HttpOpenApiSupport::addProblemResponse(sceneApplyPost, "404", "Scene definition or target segment not found.");
-    HttpOpenApiSupport::addProblemResponse(sceneApplyPost, "409", "Scene apply conflict.");
+    http_openapi_support::addJsonRequestBody(sceneApplyPost, "SceneApplyRequest");
+    http_openapi_support::addJsonResponse(sceneApplyPost, "200", "Scene apply mutation response.", "MutationEnvelope");
+    http_openapi_support::addProblemResponse(sceneApplyPost, "400", "Invalid scene apply request.");
+    http_openapi_support::addProblemResponse(sceneApplyPost, "404", "Scene definition or target segment not found.");
+    http_openapi_support::addProblemResponse(sceneApplyPost, "409", "Scene apply conflict.");
 
     JsonDocument homepageDoc;
     JsonObject homepageRoot = homepageDoc.to<JsonObject>();
     JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
     homepageGet["operationId"] = "getHomepageSceneIds";
     homepageGet["summary"] = "Get homepage scene curation ids.";
-    HttpOpenApiSupport::addJsonResponse(homepageGet, "200", "Homepage scene curation response.",
-                                        "HomepageSceneCurationResponse");
+    http_openapi_support::addJsonResponse(homepageGet, "200", "Homepage scene curation response.",
+                                          "HomepageSceneCurationResponse");
 
     JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
     homepagePut["operationId"] = "setHomepageSceneIds";
     homepagePut["summary"] = "Replace homepage scene curation ids.";
-    HttpOpenApiSupport::addJsonRequestBody(homepagePut, "HomepageSceneCurationRequest");
-    HttpOpenApiSupport::addJsonResponse(homepagePut, "200", "Homepage scene curation response.",
-                                        "HomepageSceneCurationResponse");
-    HttpOpenApiSupport::addProblemResponse(homepagePut, "400", "Invalid homepage scene curation request.");
-    HttpOpenApiSupport::addProblemResponse(homepagePut, "409", "Homepage scene curation conflict.");
+    http_openapi_support::addJsonRequestBody(homepagePut, "HomepageSceneCurationRequest");
+    http_openapi_support::addJsonResponse(homepagePut, "200", "Homepage scene curation response.",
+                                          "HomepageSceneCurationResponse");
+    http_openapi_support::addProblemResponse(homepagePut, "400", "Invalid homepage scene curation request.");
+    http_openapi_support::addProblemResponse(homepagePut, "409", "Homepage scene curation conflict.");
 
     const bool libraryOk = accessor->registerRoute("/api/scenes/library", sceneLibraryDoc);
     const bool itemOk = accessor->registerRoute("/api/scenes/library/item", sceneItemDoc);

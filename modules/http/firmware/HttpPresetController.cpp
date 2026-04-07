@@ -14,7 +14,7 @@ using RouteParameters = lumalink::http::handlers::RouteParameters;
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
-using namespace HttpCommonSerialization;
+using namespace http_common_serialization;
 
 constexpr const char* PresetSchemasJson = R"json({
     "PresetKeysResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "keys"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "keys": {"type": "array", "items": {"type": "string"}}}},
@@ -25,8 +25,8 @@ constexpr const char* PresetSchemasJson = R"json({
 
 [[nodiscard]] bool registerPresetOpenApiSchemas(IHttpOpenApiAccessor& accessor)
 {
-    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
-           HttpOpenApiSupport::registerSchemaComponents(accessor, PresetSchemasJson);
+    return http_openapi_support::registerCommonSchemas(accessor) &&
+           http_openapi_support::registerSchemaComponents(accessor, PresetSchemasJson);
 }
 
 enum class HttpPresetMutationOutcome
@@ -210,34 +210,31 @@ bool HttpPresetController::registerRoutes(lumalink::http::server::WebServerConfi
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/presets/keys",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&&)
-                          -> lumalink::http::handlers::HandlerResult
-                          { return this->listKeys(queryValue(context, "startsWith")); }})
+            "/api/presets/keys", GetWithParams{[this](HttpRequestContext& context,
+                                                      RouteParameters&&) -> lumalink::http::handlers::HandlerResult
+                                               { return this->listKeys(queryValue(context, "startsWith")); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/presets/value",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&&)
-                          -> lumalink::http::handlers::HandlerResult
-                          { return this->getValue(queryValue(context, "presetKey")); }})
+            "/api/presets/value", GetWithParams{[this](HttpRequestContext& context,
+                                                       RouteParameters&&) -> lumalink::http::handlers::HandlerResult
+                                                { return this->getValue(queryValue(context, "presetKey")); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/presets/value",
-            JsonWithoutParams{[this](HttpRequestContext&, JsonDocument&& body)
-                              -> lumalink::http::handlers::HandlerResult
-                              { return this->setValue(std::move(body)); }})
+            JsonWithoutParams{
+                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
+                { return this->setValue(std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/presets/value",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&&)
-                          -> lumalink::http::handlers::HandlerResult
-                          { return this->removeValue(queryValue(context, "key")); }})
+            "/api/presets/value", GetWithParams{[this](HttpRequestContext& context,
+                                                       RouteParameters&&) -> lumalink::http::handlers::HandlerResult
+                                                { return this->removeValue(queryValue(context, "key")); }})
         .allowMethods("DELETE");
 
     return true;
@@ -263,7 +260,7 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     startsWithParam["in"] = "query";
     startsWithParam["required"] = false;
     startsWithParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(keysGet, "200", "Preset key list.", "PresetKeysResponse");
+    http_openapi_support::addJsonResponse(keysGet, "200", "Preset key list.", "PresetKeysResponse");
 
     JsonDocument valueDoc;
     JsonObject valueRoot = valueDoc.to<JsonObject>();
@@ -276,16 +273,16 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     presetKeyParam["in"] = "query";
     presetKeyParam["required"] = true;
     presetKeyParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(valueGet, "200", "Preset lookup response.", "PresetValueResponse");
-    HttpOpenApiSupport::addProblemResponse(valueGet, "400", "Invalid preset lookup request.");
+    http_openapi_support::addJsonResponse(valueGet, "200", "Preset lookup response.", "PresetValueResponse");
+    http_openapi_support::addProblemResponse(valueGet, "400", "Invalid preset lookup request.");
 
     JsonObject valuePut = valueRoot["put"].to<JsonObject>();
     valuePut["operationId"] = "setPresetValue";
     valuePut["summary"] = "Set a preset value by key.";
-    HttpOpenApiSupport::addJsonRequestBody(valuePut, "PresetMutationRequest");
-    HttpOpenApiSupport::addJsonResponse(valuePut, "200", "Preset mutation response.", "PresetMutationResponse");
-    HttpOpenApiSupport::addProblemResponse(valuePut, "400", "Invalid preset mutation request.");
-    HttpOpenApiSupport::addProblemResponse(valuePut, "409", "Preset mutation conflict.");
+    http_openapi_support::addJsonRequestBody(valuePut, "PresetMutationRequest");
+    http_openapi_support::addJsonResponse(valuePut, "200", "Preset mutation response.", "PresetMutationResponse");
+    http_openapi_support::addProblemResponse(valuePut, "400", "Invalid preset mutation request.");
+    http_openapi_support::addProblemResponse(valuePut, "409", "Preset mutation conflict.");
 
     JsonObject valueDelete = valueRoot["delete"].to<JsonObject>();
     valueDelete["operationId"] = "removePresetValue";
@@ -296,10 +293,10 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     deleteKeyParam["in"] = "query";
     deleteKeyParam["required"] = true;
     deleteKeyParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(valueDelete, "200", "Preset removal response.", "PresetMutationResponse");
-    HttpOpenApiSupport::addProblemResponse(valueDelete, "400", "Invalid preset removal request.");
-    HttpOpenApiSupport::addProblemResponse(valueDelete, "404", "Preset value not found.");
-    HttpOpenApiSupport::addProblemResponse(valueDelete, "409", "Preset removal conflict.");
+    http_openapi_support::addJsonResponse(valueDelete, "200", "Preset removal response.", "PresetMutationResponse");
+    http_openapi_support::addProblemResponse(valueDelete, "400", "Invalid preset removal request.");
+    http_openapi_support::addProblemResponse(valueDelete, "404", "Preset value not found.");
+    http_openapi_support::addProblemResponse(valueDelete, "409", "Preset removal conflict.");
 
     const bool keysOk = accessor->registerRoute("/api/presets/keys", keysDoc);
     const bool valueOk = accessor->registerRoute("/api/presets/value", valueDoc);

@@ -8,6 +8,6 @@
   "firmware": {
     "header": "NetworkModule.h",
     "className": "NetworkModule",
-    "namespace": "LumaLink"
+    "namespace": "lumalink"
   }
 }

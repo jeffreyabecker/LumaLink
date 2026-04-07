@@ -51,7 +51,7 @@ parseOneWireStripConfig(JsonObjectConst config, const std::string_view expectedT
 
     parsed->timing = defaultTimingForType(expectedType);
 
-    using namespace RenderingJson::Detail;
+    using namespace lumalink::rendering_json::Detail;
     const JsonObjectConst timing = config[OutputJsonKeys::Timing].as<JsonObjectConst>();
     if (!timing.isNull())
     {
@@ -116,7 +116,7 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
+        return (config[lumalink::rendering_json::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
     [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override

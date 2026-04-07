@@ -17,12 +17,12 @@ namespace lumalink
 
 [[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
 {
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::NetworkModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::NetworkModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::EffectsCoreModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>()))
     {
         return false;
     }
@@ -32,17 +32,17 @@ namespace lumalink
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::HttpModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::HttpModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::RenderStreamModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>()))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<LumaLink::OutputsModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::OutputsModule>()))
     {
         return false;
     }

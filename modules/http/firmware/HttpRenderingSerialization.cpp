@@ -16,7 +16,7 @@ namespace
 
 [[nodiscard]] std::string_view outputType(const JsonObjectConst outputConfig)
 {
-    return outputConfig[RenderingJson::Detail::OutputJsonKeys::Type] | "";
+    return outputConfig[rendering_json::Detail::OutputJsonKeys::Type] | "";
 }
 
 [[nodiscard]] std::string_view outputTitle(const JsonObjectConst outputConfig)
@@ -26,7 +26,7 @@ namespace
 
 [[nodiscard]] uint32_t outputLength(const JsonObjectConst outputConfig)
 {
-    return outputConfig[RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
+    return outputConfig[rendering_json::Detail::OutputJsonKeys::Length] | 0U;
 }
 
 void copyJsonObjectExcludingKeys(JsonObject target, const JsonObjectConst source,
@@ -47,7 +47,7 @@ void copyJsonObjectExcludingKeys(JsonObject target, const JsonObjectConst source
 void writeNamedValue(JsonObject json, const RenderEffectParameterDto& value)
 {
     json["id"] = value.id;
-    RenderingJson::Detail::writeRenderStateParameterValue(json, "value", value.value);
+    rendering_json::Detail::writeRenderStateParameterValue(json, "value", value.value);
 }
 
 void writeEffectStage(JsonObject json, const ConfiguredRenderEffectStage& stage)
@@ -67,11 +67,12 @@ void writeEffectStage(JsonObject json, const ConfiguredRenderEffectStage& stage)
 
 lumalink::http::handlers::HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body)
 {
-    return lumalink::http::handlers::HandlerResult::responseResult(lumalink::http::response::JsonResponse::create(status, body));
+    return lumalink::http::handlers::HandlerResult::responseResult(
+        lumalink::http::response::JsonResponse::create(status, body));
 }
 
 lumalink::http::handlers::HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,
-                                                  std::string message)
+                                                        std::string message)
 {
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
@@ -166,7 +167,7 @@ bool parseNamedValue(const JsonObjectConst& json, RenderEffectParameterDto& valu
         return false;
     }
 
-    value.value = RenderingJson::Detail::renderStateParameterValueFromJson(json["value"].as<JsonVariantConst>());
+    value.value = rendering_json::Detail::renderStateParameterValueFromJson(json["value"].as<JsonVariantConst>());
     return true;
 }
 
@@ -224,13 +225,13 @@ bool parseOutputDefinitionRequest(const JsonDocument& body, OutputDefinition& ou
         copyJsonObjectExcludingKeys(internal, config, {});
     }
 
-    internal[RenderingJson::Detail::OutputJsonKeys::Key] = outputKeyValue;
+    internal[rendering_json::Detail::OutputJsonKeys::Key] = outputKeyValue;
     if (!titleValue.empty())
     {
-        internal[RenderingJson::Detail::OutputJsonKeys::Title] = titleValue;
+        internal[rendering_json::Detail::OutputJsonKeys::Title] = titleValue;
     }
-    internal[RenderingJson::Detail::OutputJsonKeys::Type] = typeValue;
-    internal[RenderingJson::Detail::OutputJsonKeys::Length] = lengthValue;
+    internal[rendering_json::Detail::OutputJsonKeys::Type] = typeValue;
+    internal[rendering_json::Detail::OutputJsonKeys::Length] = lengthValue;
     output = OutputDefinition(std::move(document));
     return true;
 }
@@ -283,7 +284,7 @@ bool parseDisplayColorsRequest(const JsonDocument& body, std::vector<lw::Color>&
         return false;
     }
 
-    return RenderingJson::Detail::decodeDisplayColors(encodedColors, colors, error);
+    return rendering_json::Detail::decodeDisplayColors(encodedColors, colors, error);
 }
 
 void writeOutputDefinition(JsonObject json, const OutputDefinition& output)
@@ -298,8 +299,8 @@ void writeOutputDefinition(JsonObject json, const OutputDefinition& output)
     JsonObject config = json["config"].to<JsonObject>();
     copyJsonObjectExcludingKeys(
         config, outputConfig,
-        {RenderingJson::Detail::OutputJsonKeys::Key, RenderingJson::Detail::OutputJsonKeys::Title,
-         RenderingJson::Detail::OutputJsonKeys::Type, RenderingJson::Detail::OutputJsonKeys::Length});
+        {rendering_json::Detail::OutputJsonKeys::Key, rendering_json::Detail::OutputJsonKeys::Title,
+         rendering_json::Detail::OutputJsonKeys::Type, rendering_json::Detail::OutputJsonKeys::Length});
 }
 
 void writeSegmentDefinition(JsonObject json, const SegmentDefinitionConfig& segment)

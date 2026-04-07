@@ -17,7 +17,7 @@
 namespace lumalink
 {
 
-namespace EffectParameters = render::EffectsHelper;
+namespace EffectParameters = render::effects_helper;
 
 namespace
 {
@@ -182,9 +182,9 @@ render::EffectParameterDescriptor makeWaveformParameter(std::string_view initial
 }
 
 render::EffectParameterDescriptor
-makePhaseSkewParameter(float initialValue = render::WaveformEngine::SymmetricPhaseSkew)
+makePhaseSkewParameter(float initialValue = render::waveform_engine::SymmetricPhaseSkew)
 {
-    return makeFloatSliderParameter(render::WaveformEngine::PhaseSkewParameterId, "Phase Skew", initialValue, 0.0f,
+    return makeFloatSliderParameter(render::effects_helper::PhaseSkewParameterId, "Phase Skew", initialValue, 0.0f,
                                     1.0f);
 }
 
@@ -236,9 +236,9 @@ render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
     return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
 }
 
-[[nodiscard]] float unitIntervalDefault(const render::WaveformEngine::waveform_value_t value)
+[[nodiscard]] float unitIntervalDefault(const render::waveform_engine::waveform_value_t value)
 {
-    return render::WaveformEngine::unitIntervalToFloat(value);
+    return render::waveform_engine::unitIntervalToFloat(value);
 }
 
 render::EffectParameterDescriptor makeScrollRateParameter(float initialValue, float minValue, float maxValue)

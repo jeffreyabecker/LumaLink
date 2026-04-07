@@ -104,7 +104,7 @@ bool FireModule::configure(ServiceRegistry& services)
 
     const std::vector<render::EffectParameterDescriptor> paletteParameters = {
         makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
-                                    static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
+                                    static_cast<int32_t>(fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
                                     static_cast<int32_t>(lumalink::PaletteDomainMaxIndex)),
         makeIntegerNumericParameter(CoolingBiasParameterId, "Cooling Bias", DefaultCoolingBias, 0, 255),
         makeIntegerNumericParameter(FlareIntensityParameterId, "Flare Intensity", DefaultFlareIntensity, 0, 255),
@@ -115,7 +115,7 @@ bool FireModule::configure(ServiceRegistry& services)
     return registerModuleEffect(*effectManager, name(), makeFireBrightnessOverlayRegistration()) &&
            paletteCatalogStore->registerPalette(
                std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName), paletteParameters,
-               []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); });
+               []() -> RuntimePaletteHandle { return std::make_unique<fire::FireHeatFieldPalette>(); });
 }
 
 } // namespace lumalink::fire

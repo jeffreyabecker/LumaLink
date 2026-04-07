@@ -125,7 +125,7 @@ class SceneApplicationFixture
 
     Logger logger_;
     HostFsFixture hostFs_;
-    lumalink::nativeTaskRuntime taskRuntime_{};
+    lumalink::NativeTaskRuntime taskRuntime_{};
     RuntimeControlStub runtimeControl_{};
     App app_;
 };

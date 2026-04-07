@@ -35,11 +35,11 @@ class FireBrightnessOverlay : public BaseEffect
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
-            const Fire::HotspotDecodeResult hotspot = Fire::resolveHotspot(pixels[index], settings_.hotspotSource);
+            const fire::HotspotDecodeResult hotspot = fire::resolveHotspot(pixels[index], settings_.hotspotSource);
             lw::Color pixel = pixels[index];
-            Fire::clearHotspotMetadata(pixel);
+            fire::clearHotspotMetadata(pixel);
 
-            if (settings_.hotspotSource == Fire::HotspotSourceMode::EncodedOnly && !hotspot.foundEncoded)
+            if (settings_.hotspotSource == fire::HotspotSourceMode::EncodedOnly && !hotspot.foundEncoded)
             {
                 pixels[index] = pixel;
                 continue;
@@ -56,7 +56,7 @@ class FireBrightnessOverlay : public BaseEffect
     {
         uint16_t minimumLevel = DefaultMinimumLevel;
         uint16_t maximumLevel = DefaultMaximumLevel;
-        Fire::HotspotSourceMode hotspotSource = Fire::HotspotSourceMode::Auto;
+        fire::HotspotSourceMode hotspotSource = fire::HotspotSourceMode::Auto;
     };
 
     class FireBrightnessOverlayParameterSettingsApplicator
@@ -79,7 +79,7 @@ class FireBrightnessOverlay : public BaseEffect
                                                              [](ParameterSettings& settings, const uint16_t value)
                                                              { settings.maximumLevel = value; })
                                    .build();
-            applicators.emplace(Fire::HotspotSourceParameterId, &applyHotspotSource);
+            applicators.emplace(fire::HotspotSourceParameterId, &applyHotspotSource);
             return applicators;
         }
 
@@ -88,7 +88,7 @@ class FireBrightnessOverlay : public BaseEffect
         {
             if (const std::string* concreteValue = std::get_if<std::string>(&value))
             {
-                settings.hotspotSource = Fire::parseHotspotSourceMode(*concreteValue);
+                settings.hotspotSource = fire::parseHotspotSourceMode(*concreteValue);
             }
         }
     };

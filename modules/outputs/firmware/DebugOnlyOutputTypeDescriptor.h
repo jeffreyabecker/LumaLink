@@ -43,7 +43,7 @@ struct DebugOnlyStripConfig
 [[nodiscard]] inline std::expected<DebugOnlyStripConfig, MessageDispatchError>
 parseDebugOnlyStripConfig(JsonObjectConst config, const std::string_view expectedType)
 {
-    using namespace RenderingJson::Detail;
+    using namespace lumalink::rendering_json::Detail;
 
     const std::string_view type = config[OutputJsonKeys::Type] | "";
     if (type != expectedType)
@@ -105,7 +105,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
+        return (config[lumalink::rendering_json::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
     std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override

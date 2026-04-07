@@ -13,8 +13,6 @@ using lumalink::InMemoryRenderCommandQueue;
 using lumalink::IRenderCommandQueue;
 using lumalink::LockedRenderCommandQueue;
 using lumalink::RenderCommandBatch;
-using lumalink::renderCommandPtr;
-using lumalink::renderCommandQueueDepth;
 
 namespace
 {

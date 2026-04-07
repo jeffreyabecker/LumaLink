@@ -8,6 +8,6 @@
   "firmware": {
     "header": "HttpModule.h",
     "className": "HttpModule",
-    "namespace": "LumaLink"
+    "namespace": "lumalink"
   }
 }

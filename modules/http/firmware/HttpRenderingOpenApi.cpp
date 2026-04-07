@@ -209,7 +209,7 @@ constexpr const char* RenderingSchemasJson = R"json({
 
 bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor)
 {
-    return HttpOpenApiSupport::registerSchemaComponents(accessor, RenderingSchemasJson);
+    return http_openapi_support::registerSchemaComponents(accessor, RenderingSchemasJson);
 }
 
 } // namespace lumalink

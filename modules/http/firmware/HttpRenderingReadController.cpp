@@ -18,7 +18,7 @@ using RouteParameters = lumalink::http::handlers::RouteParameters;
 using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 
-using namespace HttpRenderingSerialization;
+using namespace http_rendering_serialization;
 
 } // namespace
 
@@ -219,20 +219,20 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
     }
 
     const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && registerRenderingOpenApiSchemas(*accessor);
+        http_openapi_support::registerCommonSchemas(*accessor) && registerRenderingOpenApiSchemas(*accessor);
 
     JsonDocument capabilitiesDoc;
     JsonObject capabilitiesRoot = capabilitiesDoc.to<JsonObject>();
     JsonObject capabilitiesGet = capabilitiesRoot["get"].to<JsonObject>();
     capabilitiesGet["operationId"] = "getRenderingOutputCapabilities";
-    HttpOpenApiSupport::addJsonResponse(capabilitiesGet, "200", "Output capability catalog.",
-                                        "OutputCapabilitiesResponse");
+    http_openapi_support::addJsonResponse(capabilitiesGet, "200", "Output capability catalog.",
+                                          "OutputCapabilitiesResponse");
 
     JsonDocument outputsDoc;
     JsonObject outputsRoot = outputsDoc.to<JsonObject>();
     JsonObject outputsGet = outputsRoot["get"].to<JsonObject>();
     outputsGet["operationId"] = "getRenderingOutputs";
-    HttpOpenApiSupport::addJsonResponse(outputsGet, "200", "Rendering outputs response.", "OutputsResponse");
+    http_openapi_support::addJsonResponse(outputsGet, "200", "Rendering outputs response.", "OutputsResponse");
 
     JsonDocument outputItemDoc;
     JsonObject outputItemRoot = outputItemDoc.to<JsonObject>();
@@ -244,8 +244,8 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
     outputKeyParameter["in"] = "path";
     outputKeyParameter["required"] = true;
     outputKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(outputItemGet, "200", "Rendering output response.", "OutputResponse");
-    HttpOpenApiSupport::addProblemResponse(outputItemGet, "404", "Rendering output not found.");
+    http_openapi_support::addJsonResponse(outputItemGet, "200", "Rendering output response.", "OutputResponse");
+    http_openapi_support::addProblemResponse(outputItemGet, "404", "Rendering output not found.");
 
     JsonDocument segmentDefinitionsItemDoc;
     JsonObject segmentDefinitionsItemRoot = segmentDefinitionsItemDoc.to<JsonObject>();
@@ -257,23 +257,24 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
     segmentDefinitionKeyParameter["in"] = "path";
     segmentDefinitionKeyParameter["required"] = true;
     segmentDefinitionKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(segmentDefinitionsItemGet, "200", "Rendering segment definition response.",
-                                        "SegmentDefinitionResponse");
-    HttpOpenApiSupport::addProblemResponse(segmentDefinitionsItemGet, "404", "Rendering segment definition not found.");
+    http_openapi_support::addJsonResponse(segmentDefinitionsItemGet, "200", "Rendering segment definition response.",
+                                          "SegmentDefinitionResponse");
+    http_openapi_support::addProblemResponse(segmentDefinitionsItemGet, "404",
+                                             "Rendering segment definition not found.");
 
     JsonDocument segmentStatesDoc;
     JsonObject segmentStatesRoot = segmentStatesDoc.to<JsonObject>();
     JsonObject segmentStatesGet = segmentStatesRoot["get"].to<JsonObject>();
     segmentStatesGet["operationId"] = "getRenderingSegmentStates";
-    HttpOpenApiSupport::addJsonResponse(segmentStatesGet, "200", "Rendering segment states response.",
-                                        "SegmentStatesResponse");
+    http_openapi_support::addJsonResponse(segmentStatesGet, "200", "Rendering segment states response.",
+                                          "SegmentStatesResponse");
 
     JsonDocument segmentsOverviewDoc;
     JsonObject segmentsOverviewRoot = segmentsOverviewDoc.to<JsonObject>();
     JsonObject segmentsOverviewGet = segmentsOverviewRoot["get"].to<JsonObject>();
     segmentsOverviewGet["operationId"] = "getRenderingSegmentsOverview";
-    HttpOpenApiSupport::addJsonResponse(segmentsOverviewGet, "200", "Rendering segments overview response.",
-                                        "SegmentsOverviewResponse");
+    http_openapi_support::addJsonResponse(segmentsOverviewGet, "200", "Rendering segments overview response.",
+                                          "SegmentsOverviewResponse");
 
     JsonDocument segmentStateItemDoc;
     JsonObject segmentStateItemRoot = segmentStateItemDoc.to<JsonObject>();
@@ -285,9 +286,9 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
     segmentStateKeyParameter["in"] = "path";
     segmentStateKeyParameter["required"] = true;
     segmentStateKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(segmentStateItemGet, "200", "Rendering segment state response.",
-                                        "SegmentStateResponse");
-    HttpOpenApiSupport::addProblemResponse(segmentStateItemGet, "404", "Rendering segment state not found.");
+    http_openapi_support::addJsonResponse(segmentStateItemGet, "200", "Rendering segment state response.",
+                                          "SegmentStateResponse");
+    http_openapi_support::addProblemResponse(segmentStateItemGet, "404", "Rendering segment state not found.");
 
     const bool capabilitiesOk = accessor->registerRoute("/api/rendering/output-capabilities", capabilitiesDoc);
     const bool outputsOk = accessor->registerRoute("/api/rendering/outputs", outputsDoc);

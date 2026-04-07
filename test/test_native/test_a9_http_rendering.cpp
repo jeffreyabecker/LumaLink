@@ -66,8 +66,8 @@ class HttpRenderingTestFixture
         app_.setUp();
         seedRenderingTopology();
         readService_ =
-            std::make_unique<lumalink::httpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
-        mutationService_ = std::make_unique<lumalink::httpRenderingMutationService>(app_.renderingManager());
+            std::make_unique<lumalink::HttpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
+        mutationService_ = std::make_unique<lumalink::HttpRenderingMutationService>(app_.renderingManager());
         readController_ = std::make_unique<HttpRenderingReadController>(*readService_);
         mutationController_ = std::make_unique<HttpRenderingMutationController>(*mutationService_);
         sceneController_ = std::make_unique<HttpSceneController>(app_.scenes(), app_.sceneApplicationService());
@@ -174,8 +174,8 @@ class HttpRenderingTestFixture
     HostFsFixture hostFs_;
     NativeTaskRuntime taskRuntime_{};
     App app_;
-    std::unique_ptr<lumalink::httpRenderingReadService> readService_;
-    std::unique_ptr<lumalink::httpRenderingMutationService> mutationService_;
+    std::unique_ptr<lumalink::HttpRenderingReadService> readService_;
+    std::unique_ptr<lumalink::HttpRenderingMutationService> mutationService_;
     std::unique_ptr<HttpRenderingReadController> readController_;
     std::unique_ptr<HttpRenderingMutationController> mutationController_;
     std::unique_ptr<HttpSceneController> sceneController_;

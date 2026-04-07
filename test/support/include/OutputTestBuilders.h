@@ -47,7 +47,7 @@ struct LightOutputOptions
 
 [[nodiscard]] inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
 {
-    using namespace RenderingJson::Detail;
+    using namespace lumalink::rendering_json::Detail;
 
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
@@ -95,7 +95,7 @@ struct LightOutputOptions
 
 [[nodiscard]] inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
 {
-    using namespace RenderingJson::Detail;
+    using namespace lumalink::rendering_json::Detail;
 
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();

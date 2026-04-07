@@ -8,6 +8,6 @@
   "firmware": {
     "header": "OutputsModule.h",
     "className": "OutputsModule",
-    "namespace": "LumaLink"
+    "namespace": "lumalink"
   }
 }

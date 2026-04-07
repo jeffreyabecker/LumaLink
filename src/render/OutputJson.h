@@ -29,12 +29,12 @@ namespace lumalink
 
 [[nodiscard]] inline std::string_view outputKey(const JsonObjectConst outputConfig)
 {
-    return outputConfig[RenderingJson::Detail::OutputJsonKeys::Key] | "";
+    return outputConfig[rendering_json::Detail::OutputJsonKeys::Key] | "";
 }
 
 [[nodiscard]] inline std::string_view outputTitle(const JsonObjectConst outputConfig)
 {
-    return outputConfig[RenderingJson::Detail::OutputJsonKeys::Title] | "";
+    return outputConfig[rendering_json::Detail::OutputJsonKeys::Title] | "";
 }
 
 [[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)

@@ -192,7 +192,7 @@ makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType setting
 [[nodiscard]] inline std::expected<BuiltinStripConfig, MessageDispatchError>
 parseStripConfig(JsonObjectConst config, const std::string_view expectedType)
 {
-    using namespace RenderingJson::Detail;
+    using namespace lumalink::rendering_json::Detail;
 
     const std::string_view type = config[OutputJsonKeys::Type] | "";
     if (type != expectedType)
@@ -258,7 +258,7 @@ parseStripConfig(JsonObjectConst config, const std::string_view expectedType)
 [[nodiscard]] inline std::expected<PwmLightConfig, MessageDispatchError>
 parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDriver)
 {
-    using namespace RenderingJson::Detail;
+    using namespace lumalink::rendering_json::Detail;
 
     const std::string_view driver = config[OutputJsonKeys::Driver] | "";
     if (driver != expectedDriver)

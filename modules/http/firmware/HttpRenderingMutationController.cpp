@@ -25,7 +25,7 @@ using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithParams = lumalink::http::handlers::Json::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
-using namespace HttpRenderingSerialization;
+using namespace http_rendering_serialization;
 
 [[nodiscard]] lumalink::http::handlers::HandlerResult missingSegmentStateResponse(std::string_view message)
 {
@@ -451,17 +451,17 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     }
 
     const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && registerRenderingOpenApiSchemas(*accessor);
+        http_openapi_support::registerCommonSchemas(*accessor) && registerRenderingOpenApiSchemas(*accessor);
 
     JsonDocument addOutputDoc;
     JsonObject addOutputRoot = addOutputDoc.to<JsonObject>();
     JsonObject addOutputPost = addOutputRoot["post"].to<JsonObject>();
     addOutputPost["operationId"] = "addRenderingOutput";
-    HttpOpenApiSupport::addJsonRequestBody(addOutputPost, "OutputDefinitionRequest");
-    HttpOpenApiSupport::addJsonResponse(addOutputPost, "200", "Rendering output mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(addOutputPost, "400", "Invalid rendering output request.");
-    HttpOpenApiSupport::addProblemResponse(addOutputPost, "409", "Rendering output mutation conflict.");
+    http_openapi_support::addJsonRequestBody(addOutputPost, "OutputDefinitionRequest");
+    http_openapi_support::addJsonResponse(addOutputPost, "200", "Rendering output mutation response.",
+                                          "MutationEnvelope");
+    http_openapi_support::addProblemResponse(addOutputPost, "400", "Invalid rendering output request.");
+    http_openapi_support::addProblemResponse(addOutputPost, "409", "Rendering output mutation conflict.");
 
     JsonDocument removeOutputDoc;
     JsonObject removeOutputRoot = removeOutputDoc.to<JsonObject>();
@@ -473,21 +473,21 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     removeOutputKeyParameter["in"] = "path";
     removeOutputKeyParameter["required"] = true;
     removeOutputKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(removeOutputDelete, "200", "Rendering output removal response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(removeOutputDelete, "404", "Rendering output not found.");
-    HttpOpenApiSupport::addProblemResponse(removeOutputDelete, "409", "Rendering output removal conflict.");
+    http_openapi_support::addJsonResponse(removeOutputDelete, "200", "Rendering output removal response.",
+                                          "MutationEnvelope");
+    http_openapi_support::addProblemResponse(removeOutputDelete, "404", "Rendering output not found.");
+    http_openapi_support::addProblemResponse(removeOutputDelete, "409", "Rendering output removal conflict.");
 
     JsonDocument addSegmentDefinitionDoc;
     JsonObject addSegmentDefinitionRoot = addSegmentDefinitionDoc.to<JsonObject>();
     JsonObject addSegmentDefinitionPost = addSegmentDefinitionRoot["post"].to<JsonObject>();
     addSegmentDefinitionPost["operationId"] = "addRenderingSegmentDefinition";
-    HttpOpenApiSupport::addJsonRequestBody(addSegmentDefinitionPost, "SegmentDefinitionRequest");
-    HttpOpenApiSupport::addJsonResponse(addSegmentDefinitionPost, "200",
-                                        "Rendering segment definition mutation response.", "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(addSegmentDefinitionPost, "400",
-                                           "Invalid rendering segment definition request.");
-    HttpOpenApiSupport::addProblemResponse(addSegmentDefinitionPost, "409", "Rendering segment definition conflict.");
+    http_openapi_support::addJsonRequestBody(addSegmentDefinitionPost, "SegmentDefinitionRequest");
+    http_openapi_support::addJsonResponse(addSegmentDefinitionPost, "200",
+                                          "Rendering segment definition mutation response.", "MutationEnvelope");
+    http_openapi_support::addProblemResponse(addSegmentDefinitionPost, "400",
+                                             "Invalid rendering segment definition request.");
+    http_openapi_support::addProblemResponse(addSegmentDefinitionPost, "409", "Rendering segment definition conflict.");
 
     JsonDocument removeSegmentDefinitionDoc;
     JsonObject removeSegmentDefinitionRoot = removeSegmentDefinitionDoc.to<JsonObject>();
@@ -499,21 +499,21 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     removeSegmentDefinitionKeyParameter["in"] = "path";
     removeSegmentDefinitionKeyParameter["required"] = true;
     removeSegmentDefinitionKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(removeSegmentDefinitionDelete, "200",
-                                        "Rendering segment definition removal response.", "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(removeSegmentDefinitionDelete, "404",
-                                           "Rendering segment definition not found.");
-    HttpOpenApiSupport::addProblemResponse(removeSegmentDefinitionDelete, "409",
-                                           "Rendering segment definition removal conflict.");
+    http_openapi_support::addJsonResponse(removeSegmentDefinitionDelete, "200",
+                                          "Rendering segment definition removal response.", "MutationEnvelope");
+    http_openapi_support::addProblemResponse(removeSegmentDefinitionDelete, "404",
+                                             "Rendering segment definition not found.");
+    http_openapi_support::addProblemResponse(removeSegmentDefinitionDelete, "409",
+                                             "Rendering segment definition removal conflict.");
 
     JsonDocument upsertSegmentStateDoc;
     JsonObject upsertSegmentStateRoot = upsertSegmentStateDoc.to<JsonObject>();
     JsonObject upsertSegmentStatePut = upsertSegmentStateRoot["put"].to<JsonObject>();
     upsertSegmentStatePut["operationId"] = "upsertRenderingSegmentState";
-    HttpOpenApiSupport::addJsonResponse(upsertSegmentStatePut, "200", "Rendering segment state mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(upsertSegmentStatePut, "404", "Rendering segment state key not found.");
-    HttpOpenApiSupport::addProblemResponse(upsertSegmentStatePut, "409", "Rendering segment state conflict.");
+    http_openapi_support::addJsonResponse(upsertSegmentStatePut, "200", "Rendering segment state mutation response.",
+                                          "MutationEnvelope");
+    http_openapi_support::addProblemResponse(upsertSegmentStatePut, "404", "Rendering segment state key not found.");
+    http_openapi_support::addProblemResponse(upsertSegmentStatePut, "409", "Rendering segment state conflict.");
 
     JsonDocument removeSegmentStateDoc;
     JsonObject removeSegmentStateRoot = removeSegmentStateDoc.to<JsonObject>();
@@ -531,22 +531,22 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     upsertSegmentStateKeyParameter["in"] = "path";
     upsertSegmentStateKeyParameter["required"] = true;
     upsertSegmentStateKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(removeSegmentStateDelete, "200", "Rendering segment state removal response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(removeSegmentStateDelete, "404", "Rendering segment state not found.");
-    HttpOpenApiSupport::addProblemResponse(removeSegmentStateDelete, "409",
-                                           "Rendering segment state removal conflict.");
+    http_openapi_support::addJsonResponse(removeSegmentStateDelete, "200", "Rendering segment state removal response.",
+                                          "MutationEnvelope");
+    http_openapi_support::addProblemResponse(removeSegmentStateDelete, "404", "Rendering segment state not found.");
+    http_openapi_support::addProblemResponse(removeSegmentStateDelete, "409",
+                                             "Rendering segment state removal conflict.");
 
     JsonDocument enabledDoc;
     JsonObject enabledRoot = enabledDoc.to<JsonObject>();
     JsonObject enabledPut = enabledRoot["put"].to<JsonObject>();
     enabledPut["operationId"] = "setRenderingSegmentEnabled";
-    HttpOpenApiSupport::addJsonRequestBody(enabledPut, "SegmentEnabledRequest");
-    HttpOpenApiSupport::addJsonResponse(enabledPut, "200", "Rendering segment enabled mutation response.",
-                                        "MutationEnvelope");
-    HttpOpenApiSupport::addProblemResponse(enabledPut, "400", "Invalid rendering segment enabled request.");
-    HttpOpenApiSupport::addProblemResponse(enabledPut, "404", "Rendering segment key not found.");
-    HttpOpenApiSupport::addProblemResponse(enabledPut, "409", "Rendering segment enabled conflict.");
+    http_openapi_support::addJsonRequestBody(enabledPut, "SegmentEnabledRequest");
+    http_openapi_support::addJsonResponse(enabledPut, "200", "Rendering segment enabled mutation response.",
+                                          "MutationEnvelope");
+    http_openapi_support::addProblemResponse(enabledPut, "400", "Invalid rendering segment enabled request.");
+    http_openapi_support::addProblemResponse(enabledPut, "404", "Rendering segment key not found.");
+    http_openapi_support::addProblemResponse(enabledPut, "409", "Rendering segment enabled conflict.");
     JsonArray enabledParameters = enabledPut["parameters"].to<JsonArray>();
     JsonObject enabledSegmentKeyParameter = enabledParameters.add<JsonObject>();
     enabledSegmentKeyParameter["name"] = "segmentKey";

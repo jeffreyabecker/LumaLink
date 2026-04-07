@@ -19,9 +19,9 @@ namespace lumalink::fire
 class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
 {
   public:
-        using SettingsEntry = typename ::lw::colors::palettes::IPalette<lw::Color>::SettingsEntry;
-        using SettingsView = typename ::lw::colors::palettes::IPalette<lw::Color>::SettingsView;
-        using StopsView = typename ::lw::colors::palettes::IPalette<lw::Color>::StopsView;
+    using SettingsEntry = typename ::lw::colors::palettes::IPalette<lw::Color>::SettingsEntry;
+    using SettingsView = typename ::lw::colors::palettes::IPalette<lw::Color>::SettingsView;
+    using StopsView = typename ::lw::colors::palettes::IPalette<lw::Color>::StopsView;
 
     static constexpr uint32_t TypeCode = 0x4643504Cu;
     static constexpr std::size_t DefaultPaletteResolution = 64U;
@@ -119,19 +119,19 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
     struct Settings
     {
         std::size_t paletteResolution = DefaultPaletteResolution;
-        uint8_t coolingBias = Fire::DefaultCoolingBias;
-        uint8_t flareIntensity = Fire::DefaultFlareIntensity;
+        uint8_t coolingBias = fire::DefaultCoolingBias;
+        uint8_t flareIntensity = fire::DefaultFlareIntensity;
         uint8_t phaseRate =
-            Fire::DefaultPhaseRate; // Phase-advance rate for heat-field evolution; 0 freezes the current pattern.
-        uint8_t hotspotThreshold = Fire::DefaultHotspotThreshold;
+            fire::DefaultPhaseRate; // Phase-advance rate for heat-field evolution; 0 freezes the current pattern.
+        uint8_t hotspotThreshold = fire::DefaultHotspotThreshold;
     };
 
     [[nodiscard]] uint32_t computePhaseAdvance(const uint32_t updateStep) const
     {
         const uint32_t updateTicks = updateStep == 0U ? 1U : updateStep;
         return 1U + lumalink::render::effects_helper::computeRateIncrement(
-                        updateTicks,
-                        lumalink::render::effects_helper::rateFromWholeUnits(static_cast<int32_t>(settings_.phaseRate))) /
+                        updateTicks, lumalink::render::effects_helper::rateFromWholeUnits(
+                                         static_cast<int32_t>(settings_.phaseRate))) /
                         255U;
     }
 

@@ -20,12 +20,12 @@
 
 using lumalink::App;
 using lumalink::AppDependencies;
-using lumalink::httpCatalogController;
+using lumalink::HttpCatalogController;
 using lumalink::HttpOpenApiAccessorImpl;
-using lumalink::httpOpenApiController;
-using lumalink::httpPresetController;
+using lumalink::HttpOpenApiController;
+using lumalink::HttpPresetController;
 using lumalink::HttpSceneController;
-using lumalink::httpSystemController;
+using lumalink::HttpSystemController;
 using lumalink::Logger;
 using lumalink::SceneAbstractParameterDescriptor;
 using lumalink::SceneDefinitionRecord;

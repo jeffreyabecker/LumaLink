@@ -15,7 +15,7 @@ using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithout
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
-using namespace HttpCommonSerialization;
+using namespace http_common_serialization;
 
 constexpr const char* CatalogSchemasJson = R"json({
     "EffectParameterOption": {"type": "object", "required": ["id", "displayName"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}}},
@@ -35,8 +35,8 @@ constexpr const char* CatalogSchemasJson = R"json({
 
 [[nodiscard]] bool registerCatalogOpenApiSchemas(IHttpOpenApiAccessor& accessor)
 {
-    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
-           HttpOpenApiSupport::registerSchemaComponents(accessor, CatalogSchemasJson);
+    return http_openapi_support::registerCommonSchemas(accessor) &&
+           http_openapi_support::registerSchemaComponents(accessor, CatalogSchemasJson);
 }
 
 [[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
@@ -54,7 +54,8 @@ void writeStoppedPaletteRecord(JsonObject json, const StoppedPaletteRecord& reco
 
 } // namespace
 
-HttpCatalogController::HttpCatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore)
+HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
+                                             PaletteCatalogStore& paletteCatalogStore)
     : effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
 {
 }
@@ -140,7 +141,8 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getStoppedPalette
     const std::optional<StoppedPaletteRecord> record = paletteCatalogStore_.findStoppedPalette(paletteId);
     if (!record.has_value())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
+        return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found",
+                               "Stopped palette was not found");
     }
 
     JsonDocument response;
@@ -186,7 +188,8 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPale
 
     if (!paletteCatalogStore_.findStoppedPalette(paletteId).has_value())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
+        return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found",
+                               "Stopped palette was not found");
     }
 
     if (!paletteCatalogStore_.removeStoppedPalette(paletteId))
@@ -259,57 +262,61 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::setHomepagePalett
 bool HttpCatalogController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/effects",
-                                            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                                                             { return this->getEffects(); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/effects", GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                                             { return this->getEffects(); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/palettes",
-                                            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                                                             { return this->getPalettes(); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/palettes", GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                                              { return this->getPalettes(); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/palettes/library",
-                                            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                                                             { return this->listStoppedPalettes(); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/palettes/library",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->listStoppedPalettes(); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/palettes/library/item",
-                                            GetWithParams{[this](HttpRequestContext& context, RouteParameters&&)
-                                                          -> lumalink::http::handlers::HandlerResult
-                                                          { return this->getStoppedPalette(queryValue(context, "paletteId")); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/palettes/library/item",
+            GetWithParams{
+                [this](HttpRequestContext& context, RouteParameters&&) -> lumalink::http::handlers::HandlerResult
+                { return this->getStoppedPalette(queryValue(context, "paletteId")); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/palettes/library/item",
-            JsonWithoutParams{[this](HttpRequestContext&, JsonDocument&& body)
-                              -> lumalink::http::handlers::HandlerResult
-                              { return this->upsertStoppedPalette(std::move(body)); }})
+            JsonWithoutParams{
+                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
+                { return this->upsertStoppedPalette(std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/palettes/library/item",
-                                            GetWithParams{[this](HttpRequestContext& context, RouteParameters&&)
-                                                          -> lumalink::http::handlers::HandlerResult
-                                                          { return this->removeStoppedPalette(queryValue(context, "paletteId")); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/palettes/library/item",
+            GetWithParams{
+                [this](HttpRequestContext& context, RouteParameters&&) -> lumalink::http::handlers::HandlerResult
+                { return this->removeStoppedPalette(queryValue(context, "paletteId")); }})
         .allowMethods("DELETE");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/palettes/curation/homepage",
-                                            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                                                             { return this->getHomepagePaletteIds(); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/palettes/curation/homepage",
+            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                             { return this->getHomepagePaletteIds(); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/palettes/curation/homepage",
-            JsonWithoutParams{[this](HttpRequestContext&, JsonDocument&& body)
-                              -> lumalink::http::handlers::HandlerResult
-                              { return this->setHomepagePaletteIds(std::move(body)); }})
+            JsonWithoutParams{
+                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
+                { return this->setHomepagePaletteIds(std::move(body)); }})
         .allowMethods("PUT");
 
     return true;
@@ -329,22 +336,22 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     JsonObject effectsGet = effectsRoot["get"].to<JsonObject>();
     effectsGet["operationId"] = "getEffectCatalog";
     effectsGet["summary"] = "Get effect catalog.";
-    HttpOpenApiSupport::addJsonResponse(effectsGet, "200", "Effect catalog response.", "EffectCatalogResponse");
+    http_openapi_support::addJsonResponse(effectsGet, "200", "Effect catalog response.", "EffectCatalogResponse");
 
     JsonDocument palettesDoc;
     JsonObject palettesRoot = palettesDoc.to<JsonObject>();
     JsonObject palettesGet = palettesRoot["get"].to<JsonObject>();
     palettesGet["operationId"] = "getPaletteCatalog";
     palettesGet["summary"] = "Get palette catalog.";
-    HttpOpenApiSupport::addJsonResponse(palettesGet, "200", "Palette catalog response.", "PaletteCatalogResponse");
+    http_openapi_support::addJsonResponse(palettesGet, "200", "Palette catalog response.", "PaletteCatalogResponse");
 
     JsonDocument paletteLibraryDoc;
     JsonObject paletteLibraryRoot = paletteLibraryDoc.to<JsonObject>();
     JsonObject paletteLibraryGet = paletteLibraryRoot["get"].to<JsonObject>();
     paletteLibraryGet["operationId"] = "listStoppedPalettes";
     paletteLibraryGet["summary"] = "List persisted stopped palettes.";
-    HttpOpenApiSupport::addJsonResponse(paletteLibraryGet, "200", "Stopped palette library response.",
-                                        "StoppedPaletteListResponse");
+    http_openapi_support::addJsonResponse(paletteLibraryGet, "200", "Stopped palette library response.",
+                                          "StoppedPaletteListResponse");
 
     JsonDocument paletteLibraryItemDoc;
     JsonObject paletteLibraryItemRoot = paletteLibraryItemDoc.to<JsonObject>();
@@ -357,19 +364,19 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     paletteIdParam["in"] = "query";
     paletteIdParam["required"] = true;
     paletteIdParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(paletteLibraryItemGet, "200", "Stopped palette response.",
-                                        "StoppedPaletteItemResponse");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemGet, "400", "Invalid stopped palette lookup request.");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemGet, "404", "Stopped palette not found.");
+    http_openapi_support::addJsonResponse(paletteLibraryItemGet, "200", "Stopped palette response.",
+                                          "StoppedPaletteItemResponse");
+    http_openapi_support::addProblemResponse(paletteLibraryItemGet, "400", "Invalid stopped palette lookup request.");
+    http_openapi_support::addProblemResponse(paletteLibraryItemGet, "404", "Stopped palette not found.");
 
     JsonObject paletteLibraryItemPut = paletteLibraryItemRoot["put"].to<JsonObject>();
     paletteLibraryItemPut["operationId"] = "upsertStoppedPalette";
     paletteLibraryItemPut["summary"] = "Create or update a stopped palette.";
-    HttpOpenApiSupport::addJsonRequestBody(paletteLibraryItemPut, "StoppedPaletteMutationRequest");
-    HttpOpenApiSupport::addJsonResponse(paletteLibraryItemPut, "200", "Stopped palette mutation response.",
-                                        "StoppedPaletteMutationResponse");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemPut, "400", "Invalid stopped palette mutation request.");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemPut, "409", "Stopped palette mutation conflict.");
+    http_openapi_support::addJsonRequestBody(paletteLibraryItemPut, "StoppedPaletteMutationRequest");
+    http_openapi_support::addJsonResponse(paletteLibraryItemPut, "200", "Stopped palette mutation response.",
+                                          "StoppedPaletteMutationResponse");
+    http_openapi_support::addProblemResponse(paletteLibraryItemPut, "400", "Invalid stopped palette mutation request.");
+    http_openapi_support::addProblemResponse(paletteLibraryItemPut, "409", "Stopped palette mutation conflict.");
 
     JsonObject paletteLibraryItemDelete = paletteLibraryItemRoot["delete"].to<JsonObject>();
     paletteLibraryItemDelete["operationId"] = "removeStoppedPalette";
@@ -380,28 +387,29 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     deletePaletteIdParam["in"] = "query";
     deletePaletteIdParam["required"] = true;
     deletePaletteIdParam["schema"].to<JsonObject>()["type"] = "string";
-    HttpOpenApiSupport::addJsonResponse(paletteLibraryItemDelete, "200", "Stopped palette removal response.",
-                                        "StoppedPaletteMutationResponse");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemDelete, "400", "Invalid stopped palette removal request.");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemDelete, "404", "Stopped palette not found.");
-    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemDelete, "409", "Stopped palette removal conflict.");
+    http_openapi_support::addJsonResponse(paletteLibraryItemDelete, "200", "Stopped palette removal response.",
+                                          "StoppedPaletteMutationResponse");
+    http_openapi_support::addProblemResponse(paletteLibraryItemDelete, "400",
+                                             "Invalid stopped palette removal request.");
+    http_openapi_support::addProblemResponse(paletteLibraryItemDelete, "404", "Stopped palette not found.");
+    http_openapi_support::addProblemResponse(paletteLibraryItemDelete, "409", "Stopped palette removal conflict.");
 
     JsonDocument homepageDoc;
     JsonObject homepageRoot = homepageDoc.to<JsonObject>();
     JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
     homepageGet["operationId"] = "getHomepagePaletteCuration";
     homepageGet["summary"] = "Get homepage palette curation.";
-    HttpOpenApiSupport::addJsonResponse(homepageGet, "200", "Homepage palette curation response.",
-                                        "HomepagePaletteCurationResponse");
+    http_openapi_support::addJsonResponse(homepageGet, "200", "Homepage palette curation response.",
+                                          "HomepagePaletteCurationResponse");
 
     JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
     homepagePut["operationId"] = "setHomepagePaletteCuration";
     homepagePut["summary"] = "Set homepage palette curation.";
-    HttpOpenApiSupport::addJsonRequestBody(homepagePut, "HomepagePaletteCurationRequest");
-    HttpOpenApiSupport::addJsonResponse(homepagePut, "200", "Homepage palette curation response.",
-                                        "HomepagePaletteCurationResponse");
-    HttpOpenApiSupport::addProblemResponse(homepagePut, "400", "Invalid homepage palette curation request.");
-    HttpOpenApiSupport::addProblemResponse(homepagePut, "409", "Homepage palette curation conflict.");
+    http_openapi_support::addJsonRequestBody(homepagePut, "HomepagePaletteCurationRequest");
+    http_openapi_support::addJsonResponse(homepagePut, "200", "Homepage palette curation response.",
+                                          "HomepagePaletteCurationResponse");
+    http_openapi_support::addProblemResponse(homepagePut, "400", "Invalid homepage palette curation request.");
+    http_openapi_support::addProblemResponse(homepagePut, "409", "Homepage palette curation conflict.");
 
     const bool effectsOk = accessor->registerRoute("/api/effects", effectsDoc);
     const bool palettesOk = accessor->registerRoute("/api/palettes", palettesDoc);
