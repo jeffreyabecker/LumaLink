@@ -12,6 +12,7 @@ const apiMock = {
     getRenderingOutputs: vi.fn<() => Promise<OutputsResponse>>(),
     addRenderingSegmentDefinition: vi.fn(),
     removeRenderingSegmentDefinition: vi.fn(),
+    setRenderingSegmentEnabled: vi.fn(),
 };
 
 vi.mock('@src/composables/useApiClient', () => ({
@@ -60,6 +61,7 @@ describe('useSegments', () => {
                 segment: {
                     segmentKey: 'seg0',
                     title: 'Main segment',
+                    curated: true,
                     runs: [
                         {
                             outputKey: 'out0',
@@ -92,6 +94,7 @@ describe('useSegments', () => {
         store.select('seg0');
 
         expect(store.draft.value?.segmentKey).toBe('seg0');
+        expect(store.draft.value?.curated).toBe(true);
     });
 
     it('starts and discards a create draft', async () => {
@@ -113,6 +116,7 @@ describe('useSegments', () => {
         expect(store.draftMode.value).toBe('create');
         expect(store.draft.value?.runs[0]?.outputKey).toBe('out0');
         expect(store.draft.value?.title).toBe('');
+        expect(store.draft.value?.curated).toBe(false);
 
         store.discard();
 
@@ -128,6 +132,7 @@ describe('useSegments', () => {
                     segment: {
                         segmentKey: 'seg1',
                         title: 'Desk segment',
+                        curated: true,
                         runs: [
                             {
                                 outputKey: 'out0',
@@ -155,6 +160,7 @@ describe('useSegments', () => {
         store.patchDraft({
             segmentKey: 'seg1',
             title: 'Desk segment',
+            curated: true,
             runs: [{ outputKey: 'out0', pixelStart: 10, pixelLength: 40 }],
         });
 
@@ -164,6 +170,7 @@ describe('useSegments', () => {
             segment: {
                 segmentKey: 'seg1',
                 title: 'Desk segment',
+                curated: true,
                 runs: [{ outputKey: 'out0', pixelStart: 10, pixelLength: 40 }],
             },
         });
@@ -177,6 +184,7 @@ describe('useSegments', () => {
                     segment: {
                         segmentKey: 'seg0',
                         title: 'Main segment',
+                        curated: false,
                         runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
                     },
                     active: false,
@@ -230,5 +238,47 @@ describe('useSegments', () => {
 
         await expect(store.save()).rejects.toThrow('Runs on out0 cannot overlap within the same segment.');
         expect(apiMock.addRenderingSegmentDefinition).not.toHaveBeenCalled();
+    });
+
+    it('toggles committed segment activation through the lightweight enabled endpoint', async () => {
+        apiMock.getRenderingSegmentsOverview
+            .mockResolvedValueOnce(createSegmentsResponse([
+                {
+                    segment: {
+                        segmentKey: 'seg0',
+                        title: 'Main segment',
+                        curated: true,
+                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
+                    },
+                    active: false,
+                },
+            ]))
+            .mockResolvedValueOnce(createSegmentsResponse([
+                {
+                    segment: {
+                        segmentKey: 'seg0',
+                        title: 'Main segment',
+                        curated: true,
+                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
+                    },
+                    active: true,
+                },
+            ]));
+        apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
+            {
+                outputKey: 'out0',
+                title: 'Main output',
+                type: 'debug-only',
+                length: 64,
+                config: {},
+            },
+        ]));
+
+        const store = useSegments();
+        await store.load();
+        await store.setActive('seg0', true);
+
+        expect(apiMock.setRenderingSegmentEnabled).toHaveBeenCalledWith({ segmentKey: 'seg0', enabled: true });
+        expect(store.segments.value[0]?.active).toBe(true);
     });
 });

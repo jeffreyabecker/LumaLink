@@ -12,10 +12,12 @@ const props = defineProps<{
     draft: SegmentDraft;
     mode: 'create' | 'edit' | null;
     outputs: ReadonlyArray<OutputDefinition>;
+    active: boolean;
 }>();
 
 const emit = defineEmits<{
     patch: [patch: Partial<SegmentDraft>];
+    toggleActive: [enabled: boolean];
     save: [];
     delete: [];
     discard: [];
@@ -27,8 +29,8 @@ const overlapError = computed(() => getSegmentRunOverlapError(props.draft.runs))
 const isValid = computed(() => {
     return Boolean(props.draft.segmentKey.trim())
         && Boolean(props.draft.title.trim())
-  && props.draft.runs.some((run) => run.outputKey.trim() && Number(run.pixelLength) > 0)
-  && !overlapError.value;
+        && props.draft.runs.some((run) => run.outputKey.trim() && Number(run.pixelLength) > 0)
+        && !overlapError.value;
 });
 
 function patchRun(index: number, patch: Partial<SegmentRun>)
@@ -89,6 +91,16 @@ function removeRun(index: number)
       <label class="segment-field">
         <span>Key</span>
         <input :value="draft.segmentKey" type="text" :readonly="mode === 'edit'" @input="emit('patch', { segmentKey: ($event.target as HTMLInputElement).value })">
+      </label>
+
+      <label class="segment-field segment-field-checkbox">
+        <span>Show on home</span>
+        <input :checked="draft.curated" type="checkbox" @change="emit('patch', { curated: ($event.target as HTMLInputElement).checked })">
+      </label>
+
+      <label v-if="mode === 'edit'" class="segment-field segment-field-checkbox">
+        <span>Enabled</span>
+        <input :checked="active" type="checkbox" @change="emit('toggleActive', ($event.target as HTMLInputElement).checked)">
       </label>
     </div>
 
@@ -241,6 +253,10 @@ function removeRun(index: number)
   gap: 8px;
 }
 
+.segment-field-checkbox {
+  align-content: end;
+}
+
 .segment-field input,
 .segment-field select,
 .segment-run-add,
@@ -276,6 +292,7 @@ function removeRun(index: number)
   min-height: 20px;
   width: 20px;
   padding: 0;
+  margin: 0;
 }
 
 .segment-run-card {

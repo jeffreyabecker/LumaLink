@@ -8,6 +8,7 @@ export interface SegmentDraft
 {
     segmentKey: string;
     title: string;
+    curated: boolean;
     runs: Array<SegmentRun>;
 }
 
@@ -55,6 +56,7 @@ export function createSegmentDraft(outputs: ReadonlyArray<OutputDefinition>, sou
         return {
             segmentKey: '',
             title: '',
+            curated: false,
             runs: [createEmptyRun(outputs)],
         };
     }
@@ -62,6 +64,7 @@ export function createSegmentDraft(outputs: ReadonlyArray<OutputDefinition>, sou
     return {
         segmentKey: source.segment.segmentKey,
         title: source.segment.title,
+        curated: Boolean(source.segment.curated),
         runs: source.segment.runs.map(cloneRun),
     };
 }
@@ -176,6 +179,7 @@ export function useSegments()
         const nextSegment: SegmentDefinition = {
             segmentKey: nextDraft.segmentKey.trim(),
             title: nextDraft.title.trim(),
+            curated: nextDraft.curated,
             runs: nextDraft.runs.map(normalizeRun).filter((run) => run.outputKey.trim()),
         };
 
@@ -217,6 +221,13 @@ export function useSegments()
         await pageData.load();
     }
 
+    async function setActive(key: string, enabled: boolean)
+    {
+        const api = await useApiClient();
+        await api.setRenderingSegmentEnabled({ segmentKey: key, enabled });
+        await pageData.load();
+    }
+
     function select(key: string)
     {
         selectedKey.value = key;
@@ -255,6 +266,7 @@ export function useSegments()
         draft.value = {
             segmentKey: patch.segmentKey ?? draft.value.segmentKey,
             title: patch.title ?? draft.value.title,
+            curated: patch.curated ?? draft.value.curated,
             runs: patch.runs ? patch.runs.map(cloneRun) : draft.value.runs.map(cloneRun),
         };
     }
@@ -271,6 +283,7 @@ export function useSegments()
         load: pageData.load,
         save,
         remove,
+        setActive,
         select,
         startCreate,
         discard,
