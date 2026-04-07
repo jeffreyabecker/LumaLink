@@ -45,6 +45,23 @@ namespace
     return normalizedEntry;
 }
 
+[[nodiscard]] bool writePayload(IFileSystem& filesystem, const std::string& path, std::span<const uint8_t> content)
+{
+    FileHandle file = filesystem.open(path, FileOpenMode::Write);
+    if (!file || file->isDirectory())
+    {
+        return false;
+    }
+
+    const std::size_t bytesWritten =
+        content.empty() ? 0 : file->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
+    const bool writeSucceeded = content.empty() || bytesWritten == content.size();
+
+    file->flush();
+    file->close();
+    return writeSucceeded;
+}
+
 } // namespace
 
 ConfigurationManager::ConfigurationManager(IFileSystem& filesystem, const char* configPath)
@@ -116,35 +133,23 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
     const std::string finalPath = documentPath(documentKey);
     const std::string tempPath = finalPath + ".tmp";
 
-    FileHandle tempFile = filesystem_.open(tempPath, FileOpenMode::Write);
-    if (!tempFile || tempFile->isDirectory())
+    if (!writePayload(filesystem_, tempPath, content))
     {
-        return false;
-    }
-
-    const std::size_t bytesWritten =
-        content.empty() ? 0 : tempFile->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
-    const bool writeSucceeded = content.empty() || bytesWritten == content.size();
-
-    tempFile->flush();
-    tempFile->close();
-
-    if (!writeSucceeded)
-    {
-        (void)filesystem_.remove(tempPath.c_str());
         return false;
     }
 
     if (filesystem_.exists(finalPath.c_str()) && !filesystem_.remove(finalPath.c_str()))
     {
+        const bool fallbackWriteSucceeded = writePayload(filesystem_, finalPath, content);
         (void)filesystem_.remove(tempPath.c_str());
-        return false;
+        return fallbackWriteSucceeded;
     }
 
     if (!filesystem_.rename(tempPath.c_str(), finalPath.c_str()))
     {
+        const bool fallbackWriteSucceeded = writePayload(filesystem_, finalPath, content);
         (void)filesystem_.remove(tempPath.c_str());
-        return false;
+        return fallbackWriteSucceeded;
     }
 
     return true;

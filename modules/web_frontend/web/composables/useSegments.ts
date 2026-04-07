@@ -121,6 +121,36 @@ export function getSegmentRunOverlapError(runs: ReadonlyArray<SegmentRun>)
     return null;
 }
 
+export function getSegmentRunBoundsError(runs: ReadonlyArray<SegmentRun>, outputs: ReadonlyArray<OutputDefinition>)
+{
+    const outputLengths = new Map(outputs.map((output) => [output.outputKey, Math.max(0, Number(output.length || 0))]));
+
+    for (const run of runs)
+    {
+        const outputKey = run.outputKey.trim();
+        if (!outputKey)
+        {
+            continue;
+        }
+
+        const outputLength = outputLengths.get(outputKey);
+        if (outputLength === undefined)
+        {
+            return `Run on ${outputKey} must target an existing output.`;
+        }
+
+        const pixelStart = Math.max(0, Number(run.pixelStart || 0));
+        const pixelLength = Math.max(1, Number(run.pixelLength || 1));
+        const pixelEnd = pixelStart + pixelLength;
+        if (pixelEnd > outputLength)
+        {
+            return `Run on ${outputKey} exceeds output length (${outputLength} px).`;
+        }
+    }
+
+    return null;
+}
+
 export function useSegments()
 {
     const segments = ref<Array<SegmentsOverviewItem>>([]);
@@ -192,6 +222,12 @@ export function useSegments()
         if (overlapError)
         {
             throw new Error(overlapError);
+        }
+
+        const boundsError = getSegmentRunBoundsError(nextSegment.runs, outputs.value);
+        if (boundsError)
+        {
+            throw new Error(boundsError);
         }
 
         const api = await useApiClient();

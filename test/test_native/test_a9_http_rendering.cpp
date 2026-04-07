@@ -748,6 +748,76 @@ void test_http_scene_apply_route_rejects_duplicate_segment_targets()
     TEST_ASSERT_TRUE((errorRoot["message"] | "")[0] != '\0');
 }
 
+void test_http_segment_definition_route_rejects_unknown_output_references_without_conflict()
+{
+    JsonDocument segmentBody;
+    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    segment["segmentKey"] = "seg0";
+    segment["title"] = "Debug Output";
+    segment["curated"] = true;
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "out0";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 600;
+
+    const HttpResponse response =
+        captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(segmentBody)));
+    TEST_ASSERT_EQUAL_INT(400, response.statusCode);
+
+    JsonDocument errorJson;
+    JsonObjectConst errorRoot = parseDocumentRoot(response.body, errorJson);
+    TEST_ASSERT_EQUAL_STRING("invalid_request", errorRoot["code"] | "");
+}
+
+void test_http_segment_definition_route_rejects_out_of_bounds_runs_without_conflict()
+{
+    JsonDocument segmentBody;
+    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    segment["segmentKey"] = "seg0";
+    segment["title"] = "Debug Output";
+    segment["curated"] = true;
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "main";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 600;
+
+    const HttpResponse response =
+        captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(segmentBody)));
+    TEST_ASSERT_EQUAL_INT(400, response.statusCode);
+
+    JsonDocument errorJson;
+    JsonObjectConst errorRoot = parseDocumentRoot(response.body, errorJson);
+    TEST_ASSERT_EQUAL_STRING("invalid_request", errorRoot["code"] | "");
+}
+
+void test_http_segment_definition_route_discards_stale_draft_and_applies_topology_write()
+{
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentRenderMode("main", PicoLED::SegmentRenderMode::Off));
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().hasStagedSegments());
+
+    JsonDocument segmentBody;
+    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    segment["segmentKey"] = "accent";
+    segment["title"] = "Accent";
+    segment["curated"] = true;
+    JsonArray runs = segment["runs"].to<JsonArray>();
+    JsonObject run = runs.add<JsonObject>();
+    run["outputKey"] = "main";
+    run["pixelStart"] = 0;
+    run["pixelLength"] = 4;
+
+    const HttpResponse response =
+        captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(segmentBody)));
+    TEST_ASSERT_EQUAL_INT(200, response.statusCode);
+
+    TEST_ASSERT_FALSE(ActiveFixture->app().renderingManager().hasStagedSegments());
+
+    const HttpResponse getResponse = captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
+    TEST_ASSERT_EQUAL_INT(200, getResponse.statusCode);
+}
+
 void test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_materialized_state()
 {
     JsonDocument segmentBody;
@@ -897,6 +967,9 @@ static int runUnitySuite()
     RUN_TEST(test_http_rendering_segment_definition_topology_mutations_discard_stale_render_draft);
     RUN_TEST(test_http_scene_apply_route_updates_render_state_and_preserves_palette);
     RUN_TEST(test_http_scene_apply_route_rejects_duplicate_segment_targets);
+    RUN_TEST(test_http_segment_definition_route_rejects_unknown_output_references_without_conflict);
+    RUN_TEST(test_http_segment_definition_route_rejects_out_of_bounds_runs_without_conflict);
+    RUN_TEST(test_http_segment_definition_route_discards_stale_draft_and_applies_topology_write);
     RUN_TEST(test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_materialized_state);
     RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();

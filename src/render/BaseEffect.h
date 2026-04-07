@@ -69,7 +69,14 @@ class BaseEffect
     uint32_t lastRenderSequence_ = 0;
     bool initialized_ = false;
 };
+class NilEffect : public BaseEffect
+{
+  public:
+    [[nodiscard]] uint32_t typeCode() const override { return 0; }
 
+  protected:
+    void renderEffect(PixelView&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}
+};
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;
 
 } // namespace PicoLED::Render

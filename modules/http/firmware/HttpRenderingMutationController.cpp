@@ -48,6 +48,9 @@ using namespace HttpRenderingSerialization;
             return mutationResponse("discarded", result.stateVersion, result.previousStateVersion);
         case HttpRenderingMutationOutcome::NoChange:
             return mutationResponse("noChange", result.stateVersion, result.previousStateVersion);
+        case HttpRenderingMutationOutcome::InvalidRequest:
+            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                                   std::string(conflictMessage));
         case HttpRenderingMutationOutcome::NotFound:
             return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
                                    std::string(notFoundMessage));
@@ -105,7 +108,8 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertSegment
 
     return serviceMutationResponse(service_.upsertSegmentDefinition(std::move(segment)),
                                    "Requested segment definition was not found",
-                                   "Segment definition was rejected by the rendering manager");
+                                   "Segment definition must reference existing outputs, stay within output bounds, "
+                                   "avoid overlapping runs, and stay outside the staged render-draft workflow");
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertSegmentState(std::string_view segmentKey) const
@@ -349,8 +353,8 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
     httpConfig
         .on<HttpServerAdvanced::Json>(
             ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/render-mode"),
-                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-                                      { return updateSegmentRenderMode(params.at("segmentKey"), std::move(body)); })
+            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+            { return updateSegmentRenderMode(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
@@ -360,15 +364,13 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/palette"),
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/palette"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentPalette(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/display"),
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/display"),
                                       [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
                                       { return updateSegmentDisplay(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
@@ -376,8 +378,8 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
     httpConfig
         .on<HttpServerAdvanced::Json>(
             ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages"),
-                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-                                      { return replaceSegmentEffectStages(params.at("segmentKey"), std::move(body)); })
+            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+            { return replaceSegmentEffectStages(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig

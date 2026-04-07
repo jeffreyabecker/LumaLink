@@ -25,6 +25,7 @@ enum class HttpRenderingMutationOutcome
     Applied,
     Discarded,
     NoChange,
+    InvalidRequest,
     NotFound,
     Conflict
 };
@@ -69,10 +70,12 @@ class HttpRenderingReadService
     [[nodiscard]] const OutputFactory& outputFactory() const;
     [[nodiscard]] HttpRenderingOutputsView listOutputs() const;
     [[nodiscard]] HttpRenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;
-    [[nodiscard]] HttpRenderingLookupResult<SegmentDefinitionConfig> findSegmentDefinition(std::string_view segmentKey) const;
+    [[nodiscard]] HttpRenderingLookupResult<SegmentDefinitionConfig>
+    findSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] HttpRenderingSegmentDefinitionsView listSegmentDefinitions() const;
     [[nodiscard]] HttpRenderingSegmentStatesView listSegmentStates() const;
-    [[nodiscard]] HttpRenderingLookupResult<ConfiguredRenderSegmentState> findSegmentState(std::string_view segmentKey) const;
+    [[nodiscard]] HttpRenderingLookupResult<ConfiguredRenderSegmentState>
+    findSegmentState(std::string_view segmentKey) const;
 
   private:
     const RenderingManager& renderingManager_;
@@ -91,14 +94,16 @@ class HttpRenderingMutationService
     [[nodiscard]] HttpRenderingMutationResult upsertSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] HttpRenderingMutationResult deleteSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] HttpRenderingMutationResult updateSegmentRenderMode(std::string_view segmentKey,
-                                                                     SegmentRenderMode renderMode) const;
+                                                                      SegmentRenderMode renderMode) const;
     [[nodiscard]] HttpRenderingMutationResult updateSegmentEnabled(std::string_view segmentKey, bool enabled) const;
-    [[nodiscard]] HttpRenderingMutationResult updateSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                                                                   std::vector<RenderPaletteParameterDto> paletteParameters) const;
+    [[nodiscard]] HttpRenderingMutationResult
+    updateSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+                         std::vector<RenderPaletteParameterDto> paletteParameters) const;
     [[nodiscard]] HttpRenderingMutationResult updateSegmentDisplay(std::string_view segmentKey,
                                                                    std::vector<Color> colors) const;
-    [[nodiscard]] HttpRenderingMutationResult replaceSegmentEffectStages(
-        std::string_view segmentKey, std::vector<ConfiguredRenderEffectStage> effectStages) const;
+    [[nodiscard]] HttpRenderingMutationResult
+    replaceSegmentEffectStages(std::string_view segmentKey,
+                               std::vector<ConfiguredRenderEffectStage> effectStages) const;
     [[nodiscard]] HttpRenderingMutationResult deleteSegmentEffectStage(std::string_view segmentKey,
                                                                        uint32_t stageIndex) const;
     [[nodiscard]] HttpRenderingMutationResult updateSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,

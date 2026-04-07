@@ -6,7 +6,12 @@ import ActionGroup from '@src/components/ActionGroup.vue';
 import DraftBadge from '@src/components/DraftBadge.vue';
 
 import type { SegmentDraft } from '../../composables/useSegments';
-import { describeSegmentRuns, getSegmentPixelCoverage, getSegmentRunOverlapError } from '../../composables/useSegments';
+import {
+  describeSegmentRuns,
+  getSegmentPixelCoverage,
+  getSegmentRunBoundsError,
+  getSegmentRunOverlapError,
+} from '../../composables/useSegments';
 
 const props = defineProps<{
     draft: SegmentDraft;
@@ -26,12 +31,19 @@ const emit = defineEmits<{
 const runSummary = computed(() => describeSegmentRuns(props.draft.runs));
 const pixelCoverage = computed(() => getSegmentPixelCoverage(props.draft.runs));
 const overlapError = computed(() => getSegmentRunOverlapError(props.draft.runs));
+const boundsError = computed(() => getSegmentRunBoundsError(props.draft.runs, props.outputs));
 const isValid = computed(() => {
     return Boolean(props.draft.segmentKey.trim())
         && Boolean(props.draft.title.trim())
         && props.draft.runs.some((run) => run.outputKey.trim() && Number(run.pixelLength) > 0)
-        && !overlapError.value;
+    && !overlapError.value
+    && !boundsError.value;
 });
+
+function getOutputLength(outputKey: string)
+{
+  return props.outputs.find((output) => output.outputKey === outputKey)?.length;
+}
 
 function patchRun(index: number, patch: Partial<SegmentRun>)
 {
@@ -104,7 +116,7 @@ function removeRun(index: number)
       </label>
     </div>
 
-    <p v-if="overlapError" class="segment-editor-error">{{ overlapError }}</p>
+    <p v-if="overlapError || boundsError" class="segment-editor-error">{{ overlapError || boundsError }}</p>
 
     <section class="segment-runs">
       <header class="segment-runs-header">
@@ -137,6 +149,10 @@ function removeRun(index: number)
           <span>Pixel length</span>
           <input :value="run.pixelLength" type="number" min="1" step="1" @input="patchRun(index, { pixelLength: Math.max(1, Number(($event.target as HTMLInputElement).value || 1)) })">
         </label>
+
+        <p v-if="getOutputLength(run.outputKey) !== undefined" class="segment-run-hint">
+          Max span on {{ run.outputKey || 'selected output' }}: {{ getOutputLength(run.outputKey) }} px
+        </p>
 
         <button type="button" class="segment-run-remove" :disabled="draft.runs.length <= 1" @click="removeRun(index)">
           <span class="button-icon" aria-hidden="true">
@@ -242,6 +258,14 @@ function removeRun(index: number)
   color: color-mix(in srgb, var(--danger) 78%, white);
   font-weight: 600;
   line-height: 1.5;
+}
+
+.segment-run-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .segment-editor-fields {

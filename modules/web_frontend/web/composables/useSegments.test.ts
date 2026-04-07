@@ -5,7 +5,7 @@ import type {
     SegmentsOverviewResponse,
 } from '@src/api/generated-client';
 
-import { getSegmentRunOverlapError, useSegments } from './useSegments';
+import { getSegmentRunBoundsError, getSegmentRunOverlapError, useSegments } from './useSegments';
 
 const apiMock = {
     getRenderingSegmentsOverview: vi.fn<() => Promise<SegmentsOverviewResponse>>(),
@@ -52,6 +52,32 @@ describe('useSegments', () => {
             { outputKey: 'out0', pixelStart: 0, pixelLength: 10 },
             { outputKey: 'out0', pixelStart: 10, pixelLength: 6 },
             { outputKey: 'out1', pixelStart: 4, pixelLength: 6 },
+        ])).toBeNull();
+    });
+
+    it('detects runs that exceed their output bounds', () => {
+        expect(getSegmentRunBoundsError([
+            { outputKey: 'out0', pixelStart: 0, pixelLength: 10 },
+        ], [
+            {
+                outputKey: 'out0',
+                title: 'Main output',
+                type: 'debug-only',
+                length: 8,
+                config: {},
+            },
+        ])).toBe('Run on out0 exceeds output length (8 px).');
+
+        expect(getSegmentRunBoundsError([
+            { outputKey: 'out0', pixelStart: 2, pixelLength: 6 },
+        ], [
+            {
+                outputKey: 'out0',
+                title: 'Main output',
+                type: 'debug-only',
+                length: 8,
+                config: {},
+            },
         ])).toBeNull();
     });
 
@@ -237,6 +263,33 @@ describe('useSegments', () => {
         });
 
         await expect(store.save()).rejects.toThrow('Runs on out0 cannot overlap within the same segment.');
+        expect(apiMock.addRenderingSegmentDefinition).not.toHaveBeenCalled();
+    });
+
+    it('rejects segment saves that exceed output bounds', async () => {
+        apiMock.getRenderingSegmentsOverview.mockResolvedValue(createSegmentsResponse());
+        apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
+            {
+                outputKey: 'out0',
+                title: 'Main output',
+                type: 'debug-only',
+                length: 5,
+                config: {},
+            },
+        ]));
+
+        const store = useSegments();
+        await store.load();
+        store.startCreate();
+        store.patchDraft({
+            segmentKey: 'seg1',
+            title: 'Desk segment',
+            runs: [
+                { outputKey: 'out0', pixelStart: 0, pixelLength: 600 },
+            ],
+        });
+
+        await expect(store.save()).rejects.toThrow('Run on out0 exceeds output length (5 px).');
         expect(apiMock.addRenderingSegmentDefinition).not.toHaveBeenCalled();
     });
 

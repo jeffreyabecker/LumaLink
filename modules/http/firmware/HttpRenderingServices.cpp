@@ -11,6 +11,90 @@ namespace
 
 using namespace HttpRenderingSerialization;
 
+[[nodiscard]] bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
+{
+    const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
+    const uint64_t secondEnd = static_cast<uint64_t>(secondStart) + secondLength;
+    return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
+}
+
+[[nodiscard]] bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
+{
+    for (const SegmentRunConfig& existing : existingRuns)
+    {
+        if (existing.outputKey != run.outputKey)
+        {
+            continue;
+        }
+
+        if (rangesOverlap(existing.physicalStart, existing.physicalLength, run.physicalStart, run.physicalLength))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+[[nodiscard]] const OutputDefinition* findOutputDefinition(const RenderingManager& renderingManager,
+                                                           std::string_view outputKey)
+{
+    const auto iterator =
+        std::find_if(renderingManager.outputsConfig().outputs.begin(), renderingManager.outputsConfig().outputs.end(),
+                     [outputKey](const OutputDefinition& output) { return PicoLED::outputKey(output) == outputKey; });
+    if (iterator == renderingManager.outputsConfig().outputs.end())
+    {
+        return nullptr;
+    }
+
+    return &(*iterator);
+}
+
+[[nodiscard]] uint32_t outputPhysicalLength(const OutputDefinition& output)
+{
+    return outputJson(output)[RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
+}
+[[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
+                                                           const SegmentDefinitionConfig& definition)
+{
+    return std::all_of(definition.runs.begin(), definition.runs.end(),
+                       [&renderingManager](const SegmentRunConfig& run)
+                       {
+                           return !run.outputKey.empty() &&
+                                  std::any_of(renderingManager.outputsConfig().outputs.begin(),
+                                              renderingManager.outputsConfig().outputs.end(),
+                                              [&run](const OutputDefinition& output)
+                                              { return PicoLED::outputKey(output) == run.outputKey; });
+                       });
+}
+
+[[nodiscard]] bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
+                                                     const SegmentDefinitionConfig& definition)
+{
+    for (std::size_t index = 0; index < definition.runs.size(); ++index)
+    {
+        const SegmentRunConfig& run = definition.runs[index];
+        if (hasOverlappingRun(std::span<const SegmentRunConfig>{definition.runs.data(), index}, run))
+        {
+            return false;
+        }
+
+        const OutputDefinition* output = findOutputDefinition(renderingManager, run.outputKey);
+        if (output == nullptr)
+        {
+            return false;
+        }
+
+        const uint64_t physicalEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
+        if (physicalEnd > outputPhysicalLength(*output))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 [[nodiscard]] HttpRenderingMutationResult mutationResult(HttpRenderingMutationOutcome outcome, uint32_t stateVersion,
                                                          std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
@@ -133,6 +217,13 @@ HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentDefinitio
 
 HttpRenderingMutationResult HttpRenderingMutationService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
 {
+    if (segment.key.empty() || segment.title.empty() ||
+        !segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
+        !segmentDefinitionFitsOutputBounds(renderingManager_, segment))
+    {
+        return mutationResult(HttpRenderingMutationOutcome::InvalidRequest, renderingManager_.stateVersion());
+    }
+
     const uint32_t previousStateVersion = renderingManager_.stateVersion();
     const bool existed = HttpRenderingSerialization::findSegmentDefinition(renderingManager_, segment.key) != nullptr;
     if (!renderingManager_.addSegmentDefinition(std::move(segment)))
