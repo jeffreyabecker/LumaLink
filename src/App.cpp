@@ -2,8 +2,19 @@
 
 #include <stop_token>
 
+#include "PicoLedBuild.h"
+
 #include "config/DeviceConfig.h"
 #include "module/ModuleRegistry.h"
+#include "render/RenderTiming.h"
+
+#if PICOLED_PLATFORM_ARDUINO
+#include <FreeRTOS.h>
+#include <task.h>
+#elif PICOLED_PLATFORM_NATIVE
+#include <chrono>
+#include <thread>
+#endif
 
 namespace PicoLED
 {
@@ -23,6 +34,15 @@ static constexpr uint32_t RenderTaskPriority = PICOLED_RENDER_TASK_PRIORITY;
 
 static constexpr std::string_view RenderTaskName = "render.loop";
 static constexpr std::string_view RenderTaskOwner = "App";
+
+void pauseRenderLoop()
+{
+#if PICOLED_PLATFORM_ARDUINO
+    vTaskDelay(pdMS_TO_TICKS(Render::RenderTickPeriodMs));
+#elif PICOLED_PLATFORM_NATIVE
+    std::this_thread::sleep_for(std::chrono::milliseconds(Render::RenderTickPeriodMs));
+#endif
+}
 
 } // namespace
 
@@ -161,6 +181,7 @@ bool App::ensureRenderTaskRegistered()
             while (!stopToken.stop_requested())
             {
                 runRenderIteration();
+                pauseRenderLoop();
             }
         },
         RenderTaskStackSize, RenderTaskPriority, KernelTaskCore::Core1);

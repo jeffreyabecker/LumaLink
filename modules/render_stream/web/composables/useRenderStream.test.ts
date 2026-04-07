@@ -58,6 +58,9 @@ describe('parseRenderStreamSnapshot', () => {
             segments: [
                 {
                     segmentKey: 'main',
+                    outputKeys: ['out0'],
+                    enabled: false,
+                    renderMode: 'off',
                     nextEligibleFrameIndex: 128,
                     pixels: Uint8Array.from([1, 2, 3, 4, 5, 6]),
                 },
@@ -69,6 +72,9 @@ describe('parseRenderStreamSnapshot', () => {
         expect(snapshot).not.toBeNull();
         expect(snapshot?.sequence).toBe(42);
         expect(snapshot?.segments[0]?.segmentKey).toBe('main');
+        expect(snapshot?.segments[0]?.outputKeys).toEqual(['out0']);
+        expect(snapshot?.segments[0]?.enabled).toBe(false);
+        expect(snapshot?.segments[0]?.renderMode).toBe('off');
         expect(Array.from(snapshot?.segments[0]?.pixels ?? [])).toEqual([1, 2, 3, 4, 5, 6]);
     });
 });
@@ -97,6 +103,9 @@ describe('useRenderStream', () => {
             segments: [
                 {
                     segmentKey: 'left',
+                    outputKeys: ['out0'],
+                    enabled: true,
+                    renderMode: 'effect',
                     nextEligibleFrameIndex: 9,
                     pixels: Uint8Array.from([9, 8, 7]),
                 },
@@ -108,6 +117,9 @@ describe('useRenderStream', () => {
         expect(store.sequence.value).toBe(7);
         expect(store.segments.value).toHaveLength(1);
         expect(store.segments.value[0]?.segmentKey).toBe('left');
+        expect(store.segments.value[0]?.outputKeys).toEqual(['out0']);
+        expect(store.segments.value[0]?.enabled).toBe(true);
+        expect(store.segments.value[0]?.renderMode).toBe('effect');
         expect(store.segments.value[0]?.pixels.length).toBe(3);
 
         store.disconnect();

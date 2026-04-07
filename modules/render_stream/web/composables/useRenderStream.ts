@@ -5,6 +5,9 @@ import { decode } from '@src/vendor/msgpack';
 export interface RenderStreamSegment
 {
     segmentKey: string;
+    outputKeys: string[];
+    enabled: boolean;
+    renderMode: string;
     nextEligibleFrameIndex: number;
     pixels: Uint8Array;
 }
@@ -20,6 +23,7 @@ export interface RenderStreamSocket
 {
     binaryType: BinaryType;
     readyState: number;
+    OPEN?: number;
     onopen: ((event: Event) => void) | null;
     onclose: ((event: CloseEvent) => void) | null;
     onerror: ((event: Event) => void) | null;
@@ -73,6 +77,8 @@ function normalizeSegment(value: unknown): RenderStreamSegment | null
     }
 
     const segmentKey = typeof value.segmentKey === 'string' ? value.segmentKey : null;
+    const enabled = typeof value.enabled === 'boolean' ? value.enabled : true;
+    const renderMode = typeof value.renderMode === 'string' ? value.renderMode : 'effect';
     const nextEligibleFrameIndex = toNumber(value.nextEligibleFrameIndex);
     const pixels = toUint8Array(value.pixels);
     if (!segmentKey || nextEligibleFrameIndex === null || pixels === null)
@@ -80,8 +86,15 @@ function normalizeSegment(value: unknown): RenderStreamSegment | null
         return null;
     }
 
+    const outputKeys = Array.isArray(value.outputKeys)
+        ? value.outputKeys.filter((entry): entry is string => typeof entry === 'string')
+        : [];
+
     return {
         segmentKey,
+        outputKeys,
+        enabled,
+        renderMode,
         nextEligibleFrameIndex,
         pixels,
     };
@@ -158,6 +171,7 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
     const reconnectDelayMs = options.reconnectDelayMs ?? 1000;
     const createSocket = options.createSocket ?? defaultCreateSocket;
     const socketUrl = options.url ?? resolveRenderStreamUrl();
+    const openReadyState = 1;
     const closedReadyState = 3;
 
     let socket: RenderStreamSocket | null = null;
@@ -210,10 +224,11 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
             connected.value = true;
         };
         nextSocket.onmessage = (event) => {
+            connected.value = true;
             void handleMessage(event);
         };
         nextSocket.onerror = () => {
-            connected.value = false;
+            connected.value = nextSocket.readyState === (nextSocket.OPEN ?? openReadyState);
         };
         nextSocket.onclose = () => {
             connected.value = false;
@@ -227,6 +242,12 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
                 scheduleReconnect();
             }
         };
+
+        // Some runtimes can complete the handshake before listeners are attached.
+        if (nextSocket.readyState === (nextSocket.OPEN ?? openReadyState))
+        {
+            connected.value = true;
+        }
     }
 
     function connect()

@@ -65,6 +65,7 @@ class RenderPipeline
     std::vector<PostRenderCallbackRegistration> postRenderCallbacks_{};
 
     bool pendingOutputShow_ = false;
+    bool idleStatePublished_ = false;
     uint32_t pipelineTickIndex_ = 0;
     RenderCommandQueueDrainer commandQueueDrainer_;
     RenderFrameRenderer frameRenderer_;
@@ -106,7 +107,7 @@ class RenderPipeline
     void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
 
     bool globalLightEnabled_ = true;
-  Color::ComponentType globalBrightness_ = Color::MaxComponent;
+    Color::ComponentType globalBrightness_ = Color::MaxComponent;
 };
 
 } // namespace PicoLED

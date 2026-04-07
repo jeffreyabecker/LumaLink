@@ -78,12 +78,24 @@ onUnmounted(() => {
 
           <dl class="segment-metadata">
             <div>
+              <dt>Status</dt>
+              <dd>{{ segment.enabled ? 'enabled' : 'disabled' }}</dd>
+            </div>
+            <div>
+              <dt>Render mode</dt>
+              <dd>{{ segment.renderMode }}</dd>
+            </div>
+            <div>
               <dt>Next frame index</dt>
               <dd>{{ segment.nextEligibleFrameIndex }}</dd>
             </div>
             <div>
               <dt>Pixel payload</dt>
               <dd>{{ segment.pixels.length }} bytes</dd>
+            </div>
+            <div>
+              <dt>Output{{ segment.outputKeys.length === 1 ? '' : 's' }}</dt>
+              <dd>{{ segment.outputKeys.length > 0 ? segment.outputKeys.join(', ') : '—' }}</dd>
             </div>
           </dl>
         </li>

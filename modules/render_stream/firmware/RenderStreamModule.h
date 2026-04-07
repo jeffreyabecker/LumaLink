@@ -38,6 +38,9 @@ class RenderStreamModule : public Module
         }
 
         std::string segmentKey;
+        std::vector<std::string> outputKeys;
+        bool enabled = true;
+        std::string renderMode;
         uint32_t nextEligibleFrameIndex = 0;
         std::vector<uint64_t> pixels;
     };

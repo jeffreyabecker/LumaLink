@@ -748,8 +748,16 @@ bool RenderPipeline::loop()
 
     if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
     {
+        if (!idleStatePublished_)
+        {
+            notifyPostRenderCallbacks();
+            idleStatePublished_ = true;
+        }
+
         return false;
     }
+
+    idleStatePublished_ = false;
 
     const bool rendered = frameRenderer_.renderDueFrame(tick);
     if (frameRenderer_.lastOutputShowed())

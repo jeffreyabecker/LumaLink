@@ -49,6 +49,23 @@ void pauseBroadcastLoop()
            static_cast<uint64_t>(color['B']);
 }
 
+[[nodiscard]] std::string toRenderModeName(const SegmentRenderMode renderMode)
+{
+    switch (renderMode)
+    {
+        case SegmentRenderMode::Effect:
+            return "effect";
+
+        case SegmentRenderMode::External:
+            return "external";
+
+        case SegmentRenderMode::Off:
+            return "off";
+    }
+
+    return "effect";
+}
+
 } // namespace
 
 RenderStreamModule::RenderStreamModule() : Module(ModuleName, RenderStreamModuleRank, false)
@@ -117,7 +134,6 @@ bool RenderStreamModule::registerRoutes()
         return false;
     }
 
-#if 0
     static HttpServerAdvanced::WebSocketUpgradeHandler upgradeHandler;
 
     const HttpServerAdvanced::GetRequest::InvocationWithoutParams websocketHandler =
@@ -153,7 +169,6 @@ bool RenderStreamModule::registerRoutes()
     };
 
     httpConfig_->on<HttpServerAdvanced::GetRequest>(RenderStreamPath.data(), websocketHandler);
-#endif
 
     routesRegistered_ = true;
     return true;
@@ -212,6 +227,15 @@ void RenderStreamModule::captureSnapshot(const RenderPipeline& pipeline)
     for (const auto& [segmentKey, segment] : pipeline.runtimeSegments())
     {
         SegmentSnapshot snapshot(std::string(segmentKey), segment.nextEligibleFrameIndex);
+        snapshot.enabled = segment.enabled;
+        snapshot.renderMode = toRenderModeName(segment.renderMode);
+
+        snapshot.outputKeys.reserve(segment.outputKeys.size());
+        for (const std::string_view outputKey : segment.outputKeys)
+        {
+            snapshot.outputKeys.emplace_back(outputKey);
+        }
+
         snapshot.pixels.reserve(segment.pixels.size());
 
         for (size_t index = 0; index < segment.pixels.size(); ++index)
@@ -279,7 +303,15 @@ std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
         const SegmentSnapshot& segment = segments[segmentIndex];
         JsonObject segmentJson = segmentsJson.add<JsonObject>();
         segmentJson["segmentKey"] = segment.segmentKey;
+        segmentJson["enabled"] = segment.enabled;
+        segmentJson["renderMode"] = segment.renderMode;
         segmentJson["nextEligibleFrameIndex"] = segment.nextEligibleFrameIndex;
+
+        JsonArray outputKeysJson = segmentJson["outputKeys"].to<JsonArray>();
+        for (const std::string& outputKey : segment.outputKeys)
+        {
+            outputKeysJson.add(outputKey);
+        }
 
         const auto* pixelsData = reinterpret_cast<const uint8_t*>(segment.pixels.data());
         const size_t pixelsBytes = segment.pixels.size() * sizeof(uint64_t);
