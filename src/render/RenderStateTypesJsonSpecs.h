@@ -4,8 +4,8 @@
 
 #include <json.h>
 
+#include "config/ConfigJsonSpecs.h"
 #include "kernel/EffectRegistrationJsonSpecs.h"
-#include "modules/http/firmware/HttpFoundationJsonSpecs.h"
 #include "render/RenderStateTypes.h"
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::SegmentRenderMode>
@@ -21,6 +21,6 @@ namespace lumalink
 {
 
 using SegmentRenderModeSpec = lumalink::json::spec::enum_string<SegmentRenderMode>;
-using NamedValueSpec = http_foundation_json::NamedValueSpec<render::EffectParameterValueSpec>;
+using NamedValueSpec = config_json::NamedValueSpec<render::EffectParameterValueSpec>;
 
 } // namespace lumalink

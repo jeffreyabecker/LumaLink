@@ -35,8 +35,10 @@ struct SceneLookupChoice
 
 struct SceneBuiltInLookupDefinition
 {
-    std::string_view builtInType;
-    std::span<const SceneLookupChoice> choices;
+    std::string builtInType;
+    std::vector<SceneLookupChoice> choices;
+
+    [[nodiscard]] bool operator==(const SceneBuiltInLookupDefinition& other) const = default;
 };
 
 struct SceneAbstractParameterDescriptor
@@ -102,6 +104,15 @@ struct SceneDefinitionRecord
     std::vector<SceneStageRecord> stages;
 
     [[nodiscard]] bool operator==(const SceneDefinitionRecord& other) const = default;
+};
+
+struct HomepageSceneCurationDocument
+{
+    uint32_t schemaVersion = 1;
+    std::string kind = "scene-homepage-curation";
+    std::vector<std::string> sceneIds;
+
+    [[nodiscard]] bool operator==(const HomepageSceneCurationDocument& other) const = default;
 };
 
 class SceneManager

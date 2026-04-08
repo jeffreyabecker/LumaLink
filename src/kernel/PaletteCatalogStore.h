@@ -24,6 +24,26 @@ struct StoppedPaletteRecord
     [[nodiscard]] bool operator==(const StoppedPaletteRecord& other) const = default;
 };
 
+struct StoppedPaletteDocument
+{
+    uint32_t schemaVersion = 1;
+    std::string kind = "stopped-palette";
+    std::string id;
+    std::string displayName;
+    std::string stops;
+
+    [[nodiscard]] bool operator==(const StoppedPaletteDocument& other) const = default;
+};
+
+struct HomepagePaletteCurationDocument
+{
+    uint32_t schemaVersion = 1;
+    std::string kind = "palette-homepage-curation";
+    std::vector<std::string> paletteIds;
+
+    [[nodiscard]] bool operator==(const HomepagePaletteCurationDocument& other) const = default;
+};
+
 class PaletteCatalogStore
 {
   public:

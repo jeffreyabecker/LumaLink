@@ -1,49 +1,14 @@
 #pragma once
 
 #include <array>
-#include <optional>
-#include <string>
 
 #include <json.h>
 
+#include "config/ConfigJsonSpecs.h"
+#include "platform/HttpFoundationTypes.h"
+
 namespace lumalink::http_foundation_json
 {
-
-struct ProblemResponse
-{
-    std::string code;
-    std::string message;
-
-    [[nodiscard]] bool operator==(const ProblemResponse& other) const = default;
-};
-
-struct AcceptedEnvelope
-{
-    uint32_t schemaVersion = 1;
-    std::string outcome = "accepted";
-    std::optional<uint32_t> stateVersion = std::nullopt;
-    std::optional<uint32_t> previousStateVersion = std::nullopt;
-
-    [[nodiscard]] bool operator==(const AcceptedEnvelope& other) const = default;
-};
-
-struct MutationEnvelope
-{
-    uint32_t schemaVersion = 1;
-    std::string outcome;
-    uint32_t stateVersion = 0;
-    std::optional<uint32_t> previousStateVersion = std::nullopt;
-
-    [[nodiscard]] bool operator==(const MutationEnvelope& other) const = default;
-};
-
-template <typename TValue> struct NamedValue
-{
-    std::string id;
-    TValue value;
-
-    [[nodiscard]] bool operator==(const NamedValue<TValue>& other) const = default;
-};
 
 using ProblemResponseSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"code", lumalink::json::spec::string<>>,
@@ -65,8 +30,6 @@ using MutationEnvelopeSpec = lumalink::json::spec::object<
 
 using ScalarValueSpec = lumalink::json::spec::any<>;
 
-template <typename ValueSpec>
-using NamedValueSpec = lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-                                                    lumalink::json::spec::field<"value", ValueSpec>>;
+template <typename ValueSpec> using NamedValueSpec = lumalink::config_json::NamedValueSpec<ValueSpec>;
 
 } // namespace lumalink::http_foundation_json

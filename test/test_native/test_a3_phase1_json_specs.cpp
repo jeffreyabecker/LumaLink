@@ -52,11 +52,11 @@ static void localTearDown()
 
 void test_http_foundation_specs_round_trip_problem_and_envelopes()
 {
-    using lumalink::http_foundation_json::AcceptedEnvelope;
+    using lumalink::http_foundation::AcceptedEnvelope;
+    using lumalink::http_foundation::MutationEnvelope;
+    using lumalink::http_foundation::ProblemResponse;
     using lumalink::http_foundation_json::AcceptedEnvelopeSpec;
-    using lumalink::http_foundation_json::MutationEnvelope;
     using lumalink::http_foundation_json::MutationEnvelopeSpec;
-    using lumalink::http_foundation_json::ProblemResponse;
     using lumalink::http_foundation_json::ProblemResponseSpec;
 
     const ProblemResponse problem =
@@ -104,7 +104,7 @@ void test_http_foundation_specs_support_scalar_any_and_named_values()
     TEST_ASSERT_TRUE((*scalar)["nested"] | false);
     TEST_ASSERT_EQUAL_INT(3, (*scalar)["count"] | 0);
 
-    using NamedIntValue = lumalink::http_foundation_json::NamedValue<lumalink::render::EffectParameterValue>;
+    using NamedIntValue = lumalink::NamedValue<lumalink::render::EffectParameterValue>;
     const NamedIntValue named =
         deserializeOrFail<NamedIntValue, lumalink::NamedValueSpec>(R"({"id":"speed","value":42})");
     TEST_ASSERT_EQUAL_STRING("speed", named.id.c_str());

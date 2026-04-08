@@ -21,7 +21,7 @@ namespace
 
 static constexpr std::string_view SceneLibraryRoot = "scenes/library";
 static constexpr std::string_view SceneCurationRoot = "scenes/curation";
-static constexpr std::string_view HomepageSceneCurationDocument = "scenes/curation/homepage";
+static constexpr std::string_view HomepageSceneCurationDocumentKey = "scenes/curation/homepage";
 
 [[nodiscard]] std::string sceneDocumentKey(std::string_view id)
 {
@@ -47,7 +47,8 @@ const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
 const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
 {
     static const std::array<SceneBuiltInLookupDefinition, 1> definitions = {
-        SceneBuiltInLookupDefinition{"waveform", std::span<const SceneLookupChoice>(waveformLookupChoices())},
+        SceneBuiltInLookupDefinition{
+            "waveform", std::vector<SceneLookupChoice>(waveformLookupChoices().begin(), waveformLookupChoices().end())},
     };
 
     return definitions;
@@ -257,7 +258,8 @@ void writeLookupChoiceValue(JsonObject choiceJson, const SceneLookupChoiceValue&
     return false;
 }
 
-void writeStageParameterValue(JsonObject parametersJson, const std::string& parameterId, const SceneStageParameterValue& value)
+void writeStageParameterValue(JsonObject parametersJson, const std::string& parameterId,
+                              const SceneStageParameterValue& value)
 {
     if (std::holds_alternative<SceneScalarValue>(value))
     {
@@ -958,7 +960,7 @@ bool SceneManager::loadHomepageCuration()
         return true;
     }
 
-    const ConfigDocument doc = configManager_->readDocument(HomepageSceneCurationDocument);
+    const ConfigDocument doc = configManager_->readDocument(HomepageSceneCurationDocumentKey);
     if (!doc.exists)
     {
         homepageSceneIds_.clear();
@@ -1044,7 +1046,7 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
     serializeJson(document, payload);
     payload.push_back('\n');
     const auto* bytes = reinterpret_cast<const uint8_t*>(payload.data());
-    return configManager_->writeDocument(HomepageSceneCurationDocument,
+    return configManager_->writeDocument(HomepageSceneCurationDocumentKey,
                                          std::span<const uint8_t>(bytes, payload.size()));
 }
 

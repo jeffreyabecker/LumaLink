@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "config/ConfigJsonTypes.h"
 #include "render/PaletteDefinitions.h"
 #include "render/BaseEffect.h"
 
@@ -83,13 +84,7 @@ inline constexpr std::array<std::string_view, 3> SegmentRenderModeNames = {
 
 using RenderEffectParameterValue = render::EffectParameterValue;
 
-struct RenderEffectParameterDto
-{
-    std::string id{};
-    RenderEffectParameterValue value = int32_t{0};
-
-    [[nodiscard]] bool operator==(const RenderEffectParameterDto& other) const = default;
-};
+using RenderEffectParameterDto = NamedValue<RenderEffectParameterValue>;
 
 using RenderPaletteParameterDto = RenderEffectParameterDto;
 

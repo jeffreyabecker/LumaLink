@@ -15,6 +15,7 @@ int run_test_a2_preset_value_store();
 int run_test_a3_output_factory();
 int run_test_a3_phase1_json_specs();
 int run_test_a3_phase2_json_specs();
+int run_test_a3_phase3_json_specs();
 int run_test_a4_colorloop_effect();
 int run_test_a4_complement_overlay();
 int run_test_a4_effect_manager();
@@ -70,7 +71,7 @@ extern "C" void tearDown()
 
 int main(int, char**)
 {
-    static constexpr std::array<SuiteRunner, 32> Suites = {
+    static constexpr std::array<SuiteRunner, 33> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},
          {"test_a2_configuration_manager_defaults", run_test_a2_configuration_manager_defaults},
          {"test_a2_configuration_manager_roundtrip", run_test_a2_configuration_manager_roundtrip},
@@ -78,6 +79,7 @@ int main(int, char**)
          {"test_a3_output_factory", run_test_a3_output_factory},
          {"test_a3_phase1_json_specs", run_test_a3_phase1_json_specs},
          {"test_a3_phase2_json_specs", run_test_a3_phase2_json_specs},
+         {"test_a3_phase3_json_specs", run_test_a3_phase3_json_specs},
          {"test_a4_colorloop_effect", run_test_a4_colorloop_effect},
          {"test_a4_complement_overlay", run_test_a4_complement_overlay},
          {"test_a4_effect_manager", run_test_a4_effect_manager},
