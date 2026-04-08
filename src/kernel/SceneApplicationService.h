@@ -29,6 +29,7 @@ struct SceneApplyRequest
     std::string sceneId;
     std::vector<std::string> segmentKeys;
     std::vector<SceneAbstractParameterInput> abstractParameters;
+    [[nodiscard]] bool operator==(const SceneApplyRequest& other) const = default;
 };
 
 enum class SceneApplyMutationOutcome

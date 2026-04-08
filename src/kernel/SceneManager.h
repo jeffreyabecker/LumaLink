@@ -95,6 +95,8 @@ struct SceneStageRecord
 
 struct SceneDefinitionRecord
 {
+    uint32_t schemaVersion = 1;
+    std::string kind = "scene-definition";
     std::string id;
     std::string displayName;
     std::string description;

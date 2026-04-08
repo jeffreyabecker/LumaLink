@@ -50,6 +50,8 @@ struct SegmentRunConfig
     std::string outputKey;
     uint32_t physicalStart = 0;
     uint32_t physicalLength = 0;
+
+    [[nodiscard]] bool operator==(const SegmentRunConfig& other) const = default;
 };
 
 struct SegmentDefinitionConfig
@@ -58,11 +60,15 @@ struct SegmentDefinitionConfig
     std::string key;
     bool curated = false;
     std::vector<SegmentRunConfig> runs;
+
+    [[nodiscard]] bool operator==(const SegmentDefinitionConfig& other) const = default;
 };
 
 struct SegmentConfig
 {
     std::vector<SegmentDefinitionConfig> segments;
+
+    [[nodiscard]] bool operator==(const SegmentConfig& other) const = default;
 };
 
 using RenderStateConfigParameterValue = render::EffectParameterValue;

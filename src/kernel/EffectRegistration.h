@@ -238,6 +238,7 @@ struct EffectParameterOption
         writeJsonObject(json);
         return json;
     }
+    [[nodiscard]] bool operator==(const EffectParameterOption& other) const = default;
 
   private:
     mutable JsonDocument jsonDocument_;
@@ -312,6 +313,7 @@ struct EffectParameterDescriptor
         writeJsonObject(json);
         return json;
     }
+    [[nodiscard]] bool operator==(const EffectParameterDescriptor& other) const = default;
 
     [[nodiscard]] bool isValid() const
     {

@@ -61,26 +61,34 @@ struct StripTimingSettings
     uint32_t t1lNs = 450;
     uint32_t resetNs = 50000;
     uint8_t cadence = 3;
+
+    [[nodiscard]] bool operator==(const StripTimingSettings& other) const = default;
 };
 
 struct BuiltinStripConfig
 {
+    std::string type;
     std::string key;
     uint32_t length = 1;
     bool invertedOutput = false;
-    std::string_view colorOrder = "GRB";
-    std::string_view protocolColorModel = "rgb";
+    std::string colorOrder = "GRB";
+    std::string protocolColorModel = "rgb";
     StripTimingSettings timing{};
     bool idleHigh = false;
     std::vector<uint8_t> pins{};
     uint8_t pioUnit = 0;
     std::optional<uint32_t> frequencyKHz = std::nullopt;
+
+    [[nodiscard]] bool operator==(const BuiltinStripConfig& other) const = default;
 };
 
 struct PwmLightConfig
 {
+    std::string driver = "pwm";
     std::string key;
     std::array<int, 5> pins = {-1, -1, -1, -1, -1};
+
+    [[nodiscard]] bool operator==(const PwmLightConfig& other) const = default;
 };
 
 [[nodiscard]] inline const char* stableOrderCString(const std::string_view order,
@@ -202,6 +210,7 @@ parseStripConfig(JsonObjectConst config, const std::string_view expectedType)
     }
 
     BuiltinStripConfig parsed;
+    parsed.type = std::string(type);
     parsed.key = config[OutputJsonKeys::Key] | "";
     parsed.length = config[OutputJsonKeys::Length] | 1U;
     parsed.invertedOutput = config[OutputJsonKeys::InvertedOutput] | false;
@@ -269,6 +278,7 @@ parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDrive
     }
 
     PwmLightConfig parsed;
+    parsed.driver = std::string(driver);
     parsed.key = config[OutputJsonKeys::Key] | "";
     if (parsed.key.empty())
     {

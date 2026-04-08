@@ -55,6 +55,25 @@ using SceneReferenceValueSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"ref", lumalink::json::spec::string<>>>;
 using SceneStageParameterValueSpec =
     lumalink::json::spec::one_of<SceneScalarValueSpec, SceneExpressionValueSpec, SceneReferenceValueSpec>;
+using SceneStageParameterBindingSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"parameterId", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"value", SceneStageParameterValueSpec>>;
+using SceneStageParametersSpec = lumalink::json::spec::array_of<SceneStageParameterBindingSpec>;
+using SceneStageRecordSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"stageIndex", lumalink::json::spec::integer<>>,
+                                 lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"parameters", SceneStageParametersSpec>>;
+using SceneDefinitionDocumentSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"tags", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,
+    lumalink::json::spec::field<"version", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"abstractParameters",
+                                lumalink::json::spec::array_of<SceneAbstractParameterDescriptorSpec>>,
+    lumalink::json::spec::field<"stages", lumalink::json::spec::array_of<SceneStageRecordSpec>>>;
 using SceneAbstractParameterInputValueSpec =
     lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::boolean<>,
                                  lumalink::json::spec::string<>>;

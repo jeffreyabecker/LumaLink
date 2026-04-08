@@ -36,8 +36,11 @@ inline const std::array<OutputTypePropertyMetadata, 3> DebugOnlyStripProperties 
 
 struct DebugOnlyStripConfig
 {
+    std::string type = "debug-only";
     std::string key;
     uint32_t length = 1;
+
+    [[nodiscard]] bool operator==(const DebugOnlyStripConfig& other) const = default;
 };
 
 [[nodiscard]] inline std::expected<DebugOnlyStripConfig, MessageDispatchError>
@@ -54,6 +57,7 @@ parseDebugOnlyStripConfig(JsonObjectConst config, const std::string_view expecte
     }
 
     DebugOnlyStripConfig parsed;
+    parsed.type = std::string(type);
     parsed.key = config[OutputJsonKeys::Key] | "";
     parsed.length = config[OutputJsonKeys::Length] | 1U;
 
