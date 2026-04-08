@@ -11,6 +11,7 @@
 #include <unordered_set>
 
 #include "kernel/ConfigurationManager.h"
+#include "kernel/SceneJsonSpecs.h"
 #include "render/effects/Waveform.h"
 
 namespace lumalink
@@ -152,6 +153,26 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
 void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
 {
     std::sort(scenes.begin(), scenes.end(), sceneLess);
+}
+
+template <typename TDocument, typename TSpec>
+[[nodiscard]] std::optional<TDocument> deserializeDocumentModel(const JsonDocument& document)
+{
+    const auto decoded = lumalink::json::deserialize<TDocument, TSpec>(document.as<JsonVariantConst>());
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
+
+template <typename TSpec, typename TDocument>
+[[nodiscard]] bool serializeDocumentModel(const TDocument& value, JsonDocument& document)
+{
+    document.clear();
+    const auto encoded = lumalink::json::serialize<TSpec>(value, document);
+    return encoded.has_value();
 }
 
 [[nodiscard]] bool parseLookupChoiceValue(const JsonVariantConst valueJson, SceneLookupChoiceValue& value)
@@ -973,33 +994,14 @@ bool SceneManager::loadHomepageCuration()
         return true;
     }
 
-    JsonObjectConst root = document.as<JsonObjectConst>();
-    if (root.isNull() || (root["schemaVersion"] | 0) != 1)
+    const std::optional<HomepageSceneCurationDocument> homepageDocument =
+        deserializeDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(document);
+    if (!homepageDocument.has_value())
     {
         return true;
     }
 
-    const char* kind = root["kind"] | "";
-    if (std::string_view(kind) != "scene-homepage-curation")
-    {
-        return true;
-    }
-
-    homepageSceneIds_.clear();
-    JsonArrayConst sceneIds = root["sceneIds"].as<JsonArrayConst>();
-    for (JsonVariantConst value : sceneIds)
-    {
-        if (!value.is<const char*>())
-        {
-            continue;
-        }
-
-        const char* sceneId = value | "";
-        if (sceneId[0] != '\0')
-        {
-            homepageSceneIds_.push_back(std::string(sceneId));
-        }
-    }
+    homepageSceneIds_ = homepageDocument->sceneIds;
 
     normalizeHomepageSceneIds(homepageSceneIds_);
     return true;
@@ -1033,13 +1035,10 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
     }
 
     JsonDocument document;
-    JsonObject root = document.to<JsonObject>();
-    root["schemaVersion"] = 1;
-    root["kind"] = "scene-homepage-curation";
-    JsonArray ids = root["sceneIds"].to<JsonArray>();
-    for (const std::string& sceneId : sceneIds)
+    const HomepageSceneCurationDocument homepageDocument{1, "scene-homepage-curation", sceneIds};
+    if (!serializeDocumentModel<HomepageSceneCurationDocumentSpec>(homepageDocument, document))
     {
-        ids.add(sceneId);
+        return false;
     }
 
     std::string payload;

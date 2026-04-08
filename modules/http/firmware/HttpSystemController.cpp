@@ -2,6 +2,7 @@
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
+#include "modules/http/firmware/HttpSystemJsonSpecs.h"
 
 #include <lumalink/http/routing/HandlerMatcher.h>
 
@@ -34,15 +35,15 @@ constexpr const char* SystemSchemasJson = R"json({
            http_openapi_support::registerSchemaComponents(accessor, SystemSchemasJson);
 }
 
-void writeGlobalLightSnapshot(JsonObject root, const SystemGlobalLightView& view)
+[[nodiscard]] http_system_json::GlobalLightSnapshot makeGlobalLightSnapshot(const SystemGlobalLightView& view)
 {
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = view.stateVersion;
-    root["power"] = view.power ? "on" : "off";
-    root["brightness"] = view.brightness;
-    JsonObject range = root["brightnessRange"].to<JsonObject>();
-    range["min"] = 0;
-    range["max"] = lw::Color::MaxComponent;
+    return http_system_json::GlobalLightSnapshot{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = view.stateVersion,
+        .power = view.power ? "on" : "off",
+        .brightness = view.brightness,
+        .brightnessRange = http_system_json::BrightnessRange{},
+    };
 }
 
 const char* hardwareResourceTypeName(const HardwareResourceType type)
@@ -114,18 +115,13 @@ HttpSystemController::HttpSystemController(const SystemControlService& service) 
 lumalink::http::handlers::HandlerResult HttpSystemController::getRuntimeStatus() const
 {
     const RuntimeControlSnapshot snapshot = service_.getRuntimeStatus();
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = snapshot.schemaVersion;
-    root["stateVersion"] = snapshot.stateVersion;
-    root["lifecycleState"] = snapshot.lifecycleState;
-    root["ready"] = snapshot.ready;
-    root["degraded"] = snapshot.degraded;
-    root["millisecondsPerTick"] = snapshot.millisecondsPerTick;
-    JsonArray degradedReasons = root["degradedReasons"].to<JsonArray>();
-    for (const std::string& reason : snapshot.degradedReasons)
+    const auto encoded = lumalink::json::serialize<http_system_json::RuntimeStatusResponseSpec>(snapshot, response);
+    if (!encoded.has_value())
     {
-        degradedReasons.add(reason);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Runtime status response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -157,8 +153,16 @@ lumalink::http::handlers::HandlerResult HttpSystemController::requestReboot() co
 
 lumalink::http::handlers::HandlerResult HttpSystemController::getGlobalLight() const
 {
+    const http_system_json::GlobalLightSnapshot snapshot = makeGlobalLightSnapshot(service_.getGlobalLight());
+
     JsonDocument response;
-    writeGlobalLightSnapshot(response.to<JsonObject>(), service_.getGlobalLight());
+    const auto encoded = lumalink::json::serialize<http_system_json::GlobalLightSnapshotSpec>(snapshot, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Global-light response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
@@ -178,8 +182,16 @@ lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalLightPowe
                                "Global-light power update was rejected");
     }
 
+    const http_system_json::GlobalLightSnapshot snapshot = makeGlobalLightSnapshot(service_.getGlobalLight());
+
     JsonDocument response;
-    writeGlobalLightSnapshot(response.to<JsonObject>(), service_.getGlobalLight());
+    const auto encoded = lumalink::json::serialize<http_system_json::GlobalLightSnapshotSpec>(snapshot, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Global-light response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
@@ -207,38 +219,55 @@ lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalBrightnes
                                "Global brightness update was rejected");
     }
 
+    const http_system_json::GlobalLightSnapshot snapshot = makeGlobalLightSnapshot(service_.getGlobalLight());
+
     JsonDocument response;
-    writeGlobalLightSnapshot(response.to<JsonObject>(), service_.getGlobalLight());
+    const auto encoded = lumalink::json::serialize<http_system_json::GlobalLightSnapshotSpec>(snapshot, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Global-light response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
 lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() const
 {
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = service_.allocations().size();
-
-    JsonArray pools = root["resourcePools"].to<JsonArray>();
+    http_system_json::HardwareSnapshotResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = static_cast<uint32_t>(service_.allocations().size());
+    responseView.resourcePools.reserve(service_.resourcePools().size());
     for (const HardwareResourcePool& pool : service_.resourcePools())
     {
-        JsonObject item = pools.add<JsonObject>();
-        item["resourceType"] = hardwareResourceTypeName(pool.type);
-        item["totalCount"] = pool.totalCount;
-        item["allocatedCount"] = service_.allocatedCount(pool.type);
-        item["availableCount"] = service_.availableCount(pool.type);
-        item["individuallyAddressable"] = pool.individuallyAddressable;
+        responseView.resourcePools.push_back(http_system_json::HardwareResourcePoolView{
+            .resourceType = hardwareResourceTypeName(pool.type),
+            .totalCount = pool.totalCount,
+            .allocatedCount = service_.allocatedCount(pool.type),
+            .availableCount = service_.availableCount(pool.type),
+            .individuallyAddressable = pool.individuallyAddressable,
+        });
     }
 
-    JsonArray allocations = root["allocations"].to<JsonArray>();
+    responseView.allocations.reserve(service_.allocations().size());
     for (const HardwareAllocation& allocation : service_.allocations())
     {
-        JsonObject item = allocations.add<JsonObject>();
-        item["resourceType"] = hardwareResourceTypeName(allocation.type);
-        item["index"] = allocation.index;
-        item["owner"] = hardwareOwnerName(allocation.owner);
-        item["ownerKey"] = allocation.ownerKey.data();
-        item["purpose"] = allocation.purpose.data();
+        responseView.allocations.push_back(http_system_json::HardwareAllocationView{
+            .resourceType = hardwareResourceTypeName(allocation.type),
+            .index = allocation.index,
+            .owner = hardwareOwnerName(allocation.owner),
+            .ownerKey = std::string(allocation.ownerKey.data()),
+            .purpose = std::string(allocation.purpose.data()),
+        });
+    }
+
+    JsonDocument response;
+    const auto encoded =
+        lumalink::json::serialize<http_system_json::HardwareSnapshotResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Hardware response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));

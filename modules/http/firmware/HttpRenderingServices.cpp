@@ -1,5 +1,7 @@
 #include "modules/http/firmware/HttpRenderingServices.h"
 
+#include <algorithm>
+
 #include "modules/http/firmware/HttpRenderingSerialization.h"
 #include "render/OutputJson.h"
 
@@ -54,6 +56,7 @@ using namespace http_rendering_serialization;
 {
     return outputJson(output)[rendering_json::Detail::OutputJsonKeys::Length] | 0U;
 }
+
 [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
                                                            const SegmentDefinitionConfig& definition)
 {
@@ -71,25 +74,29 @@ using namespace http_rendering_serialization;
 [[nodiscard]] bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
                                                      const SegmentDefinitionConfig& definition)
 {
-    for (std::size_t index = 0; index < definition.runs.size(); ++index)
-    {
-        const SegmentRunConfig& run = definition.runs[index];
-        if (hasOverlappingRun(std::span<const SegmentRunConfig>{definition.runs.data(), index}, run))
-        {
-            return false;
-        }
+    std::vector<SegmentRunConfig> validatedRuns;
+    validatedRuns.reserve(definition.runs.size());
 
+    for (const SegmentRunConfig& run : definition.runs)
+    {
         const OutputDefinition* output = findOutputDefinition(renderingManager, run.outputKey);
         if (output == nullptr)
         {
             return false;
         }
 
-        const uint64_t physicalEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
-        if (physicalEnd > outputPhysicalLength(*output))
+        const uint64_t runEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
+        if (run.physicalLength == 0U || runEnd > outputPhysicalLength(*output))
         {
             return false;
         }
+
+        if (hasOverlappingRun(validatedRuns, run))
+        {
+            return false;
+        }
+
+        validatedRuns.push_back(run);
     }
 
     return true;
@@ -98,7 +105,11 @@ using namespace http_rendering_serialization;
 [[nodiscard]] HttpRenderingMutationResult mutationResult(HttpRenderingMutationOutcome outcome, uint32_t stateVersion,
                                                          std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
-    return HttpRenderingMutationResult{outcome, stateVersion, previousStateVersion};
+    return HttpRenderingMutationResult{
+        .outcome = outcome,
+        .stateVersion = stateVersion,
+        .previousStateVersion = previousStateVersion,
+    };
 }
 
 } // namespace
@@ -141,22 +152,6 @@ HttpRenderingSegmentDefinitionsView HttpRenderingReadService::listSegmentDefinit
 {
     return HttpRenderingSegmentDefinitionsView{renderingManager_.stateVersion(),
                                                renderingManager_.segmentConfig().segments};
-}
-
-HttpRenderingSegmentStatesView HttpRenderingReadService::listSegmentStates() const
-{
-    return HttpRenderingSegmentStatesView{effectiveStateVersion(renderingManager_),
-                                          renderingManager_.effectiveSegments()};
-}
-
-HttpRenderingLookupResult<ConfiguredRenderSegmentState>
-HttpRenderingReadService::findSegmentState(std::string_view segmentKey) const
-{
-    const ConfiguredRenderSegmentState* segment =
-        http_rendering_serialization::findEffectiveSegment(renderingManager_, segmentKey);
-    return HttpRenderingLookupResult<ConfiguredRenderSegmentState>{
-        segment == nullptr ? HttpRenderingLookupOutcome::NotFound : HttpRenderingLookupOutcome::Ok,
-        effectiveStateVersion(renderingManager_), segment};
 }
 
 HttpRenderingMutationService::HttpRenderingMutationService(RenderingManager& renderingManager)
@@ -375,102 +370,6 @@ HttpRenderingMutationService::updateSegmentPalette(std::string_view segmentKey, 
 
     const uint32_t previousStateVersion = effectiveStateVersion(renderingManager_);
     if (!renderingManager_.stageSegmentPalette(segmentKey, std::move(paletteSource), paletteParameters))
-    {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                              previousStateVersion);
-    }
-
-    return mutationResult(HttpRenderingMutationOutcome::Updated, effectiveStateVersion(renderingManager_),
-                          previousStateVersion);
-}
-
-HttpRenderingMutationResult HttpRenderingMutationService::updateSegmentDisplay(std::string_view segmentKey,
-                                                                               std::vector<lw::Color> colors) const
-{
-    if (http_rendering_serialization::findEffectiveSegment(renderingManager_, segmentKey) == nullptr)
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
-    }
-
-    if (!renderingManager_.setSegmentDisplay(segmentKey, std::move(colors)))
-    {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, effectiveStateVersion(renderingManager_));
-    }
-
-    return mutationResult(HttpRenderingMutationOutcome::Updated, effectiveStateVersion(renderingManager_));
-}
-
-HttpRenderingMutationResult
-HttpRenderingMutationService::replaceSegmentEffectStages(std::string_view segmentKey,
-                                                         std::vector<ConfiguredRenderEffectStage> effectStages) const
-{
-    const ConfiguredRenderSegmentState* current =
-        http_rendering_serialization::findEffectiveSegment(renderingManager_, segmentKey);
-    if (current == nullptr)
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
-    }
-
-    if (current->effectStages == effectStages)
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NoChange, effectiveStateVersion(renderingManager_));
-    }
-
-    const uint32_t previousStateVersion = effectiveStateVersion(renderingManager_);
-    if (!renderingManager_.stageSegmentEffectStages(segmentKey, effectStages))
-    {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                              previousStateVersion);
-    }
-
-    return mutationResult(HttpRenderingMutationOutcome::Updated, effectiveStateVersion(renderingManager_),
-                          previousStateVersion);
-}
-
-HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentEffectStage(std::string_view segmentKey,
-                                                                                   uint32_t stageIndex) const
-{
-    const ConfiguredRenderSegmentState* current =
-        http_rendering_serialization::findEffectiveSegment(renderingManager_, segmentKey);
-    if (current == nullptr)
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
-    }
-
-    if (stageIndex >= current->effectStages.size())
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NoChange, effectiveStateVersion(renderingManager_));
-    }
-
-    const uint32_t previousStateVersion = effectiveStateVersion(renderingManager_);
-    if (!renderingManager_.stageRemoveSegmentEffectStage(segmentKey, stageIndex))
-    {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                              previousStateVersion);
-    }
-
-    return mutationResult(HttpRenderingMutationOutcome::Deleted, effectiveStateVersion(renderingManager_),
-                          previousStateVersion);
-}
-
-HttpRenderingMutationResult
-HttpRenderingMutationService::updateSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
-                                                       ConfiguredRenderEffectStage effectStage) const
-{
-    const ConfiguredRenderSegmentState* current =
-        http_rendering_serialization::findEffectiveSegment(renderingManager_, segmentKey);
-    if (current == nullptr)
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NotFound, effectiveStateVersion(renderingManager_));
-    }
-
-    if (stageIndex < current->effectStages.size() && current->effectStages[stageIndex] == effectStage)
-    {
-        return mutationResult(HttpRenderingMutationOutcome::NoChange, effectiveStateVersion(renderingManager_));
-    }
-
-    const uint32_t previousStateVersion = effectiveStateVersion(renderingManager_);
-    if (!renderingManager_.stageSegmentEffectStage(segmentKey, stageIndex, std::move(effectStage)))
     {
         return mutationResult(HttpRenderingMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
                               previousStateVersion);

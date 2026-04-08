@@ -1,15 +1,18 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <variant>
 #include <vector>
 
+#include <json.h>
+
 #include "render/BaseEffect.h"
-#include "util/Json.h"
 
 namespace lumalink::render
 {
@@ -217,31 +220,7 @@ struct EffectParameterOption
     {
     }
 
-    [[nodiscard]] static EffectParameterOption fromJsonObject(const JsonObjectConst& json)
-    {
-        EffectParameterOption option;
-        option.id = json["id"] | "";
-        option.displayName = json["displayName"] | "";
-        return option;
-    }
-
-    void writeJsonObject(JsonObject& json) const
-    {
-        json["id"] = id.c_str();
-        json["displayName"] = displayName.c_str();
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        JsonObject json = jsonDocument_.to<JsonObject>();
-        writeJsonObject(json);
-        return json;
-    }
     [[nodiscard]] bool operator==(const EffectParameterOption& other) const = default;
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
 
 struct EffectParameterDescriptor
@@ -257,62 +236,6 @@ struct EffectParameterDescriptor
     std::vector<EffectParameterOption> options{};
     std::optional<std::string> unit{};
 
-    [[nodiscard]] static EffectParameterDescriptor fromJsonObject(const JsonObjectConst& json)
-    {
-        EffectParameterDescriptor descriptor;
-        descriptor.id = json["id"] | "";
-        descriptor.displayName = json["displayName"] | "";
-        descriptor.icon = json["icon"] | "";
-        descriptor.valueType = Detail::effectParameterValueTypeFromString(json["valueType"] | "integer");
-        descriptor.controlType = Detail::effectParameterControlTypeFromString(json["controlType"] | "auto");
-        descriptor.initialValue = Detail::readEffectParameterValue(json["initialValue"], descriptor.valueType);
-        descriptor.minValue = Detail::readEffectNumericValue(json["minValue"]);
-        descriptor.maxValue = Detail::readEffectNumericValue(json["maxValue"]);
-
-        for (JsonVariantConst optionValue : json["options"].as<JsonArrayConst>())
-        {
-            descriptor.options.push_back(EffectParameterOption::fromJsonObject(optionValue.as<JsonObjectConst>()));
-        }
-
-        if (json["unit"].is<const char*>())
-        {
-            descriptor.unit = std::string(json["unit"] | "");
-        }
-
-        return descriptor;
-    }
-
-    void writeJsonObject(JsonObject& json) const
-    {
-        json["id"] = id.c_str();
-        json["displayName"] = displayName.c_str();
-        json["icon"] = icon.c_str();
-        json["valueType"] = Detail::effectParameterValueTypeName(valueType);
-        json["controlType"] = Detail::effectParameterControlTypeName(controlType);
-        Detail::writeEffectParameterValue(json["initialValue"], initialValue);
-        Detail::writeEffectNumericValue(json["minValue"], minValue);
-        Detail::writeEffectNumericValue(json["maxValue"], maxValue);
-
-        JsonArray optionsJson = json["options"].to<JsonArray>();
-        for (const EffectParameterOption& option : options)
-        {
-            JsonObject optionJson = optionsJson.add<JsonObject>();
-            option.writeJsonObject(optionJson);
-        }
-
-        if (unit.has_value())
-        {
-            json["unit"] = unit->c_str();
-        }
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        JsonObject json = jsonDocument_.to<JsonObject>();
-        writeJsonObject(json);
-        return json;
-    }
     [[nodiscard]] bool operator==(const EffectParameterDescriptor& other) const = default;
 
     [[nodiscard]] bool isValid() const
@@ -374,10 +297,29 @@ struct EffectParameterDescriptor
 
         return false;
     }
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
+
+using EffectParameterValueTypeSpec = lumalink::json::spec::enum_string<EffectParameterValueType>;
+using EffectParameterControlTypeSpec = lumalink::json::spec::enum_string<EffectParameterControlType>;
+using EffectParameterOptionSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>>;
+using EffectParameterValueSpec =
+    lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>,
+                                 lumalink::json::spec::boolean<>, lumalink::json::spec::string<>>;
+using EffectParameterNumericValueSpec =
+    lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>>;
+using EffectParameterDescriptorSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"icon", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"valueType", EffectParameterValueTypeSpec>,
+    lumalink::json::spec::field<"controlType", EffectParameterControlTypeSpec>,
+    lumalink::json::spec::field<"initialValue", EffectParameterValueSpec>,
+    lumalink::json::spec::field<"minValue", EffectParameterNumericValueSpec>,
+    lumalink::json::spec::field<"maxValue", EffectParameterNumericValueSpec>,
+    lumalink::json::spec::field<"options", lumalink::json::spec::array_of<EffectParameterOptionSpec>>,
+    lumalink::json::spec::field<"unit", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
 
 struct EffectRegistration
 {
@@ -419,4 +361,52 @@ struct EffectRegistration
     }
 };
 
+} // namespace lumalink::render
+
+template <> struct lumalink::json::traits::enum_strings<lumalink::render::EffectParameterValueType>
+{
+    static constexpr std::array<lumalink::json::traits::enum_mapping_entry<lumalink::render::EffectParameterValueType>,
+                                5>
+        values{{
+            {"integer", lumalink::render::EffectParameterValueType::Integer},
+            {"float", lumalink::render::EffectParameterValueType::Float},
+            {"boolean", lumalink::render::EffectParameterValueType::Boolean},
+            {"enum", lumalink::render::EffectParameterValueType::Enum},
+            {"color", lumalink::render::EffectParameterValueType::Color},
+        }};
+};
+
+template <> struct lumalink::json::traits::enum_strings<lumalink::render::EffectParameterControlType>
+{
+    static constexpr std::array<
+        lumalink::json::traits::enum_mapping_entry<lumalink::render::EffectParameterControlType>, 6>
+        values{{
+            {"auto", lumalink::render::EffectParameterControlType::Auto},
+            {"slider", lumalink::render::EffectParameterControlType::Slider},
+            {"numeric", lumalink::render::EffectParameterControlType::Numeric},
+            {"color-picker", lumalink::render::EffectParameterControlType::ColorPicker},
+            {"radio", lumalink::render::EffectParameterControlType::Radio},
+            {"select", lumalink::render::EffectParameterControlType::Select},
+        }};
+};
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectParameterOption>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::render::EffectParameterOption::id,
+                                                    &lumalink::render::EffectParameterOption::displayName);
+};
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectParameterDescriptor>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::EffectParameterDescriptor::id, &lumalink::render::EffectParameterDescriptor::displayName,
+        &lumalink::render::EffectParameterDescriptor::icon, &lumalink::render::EffectParameterDescriptor::valueType,
+        &lumalink::render::EffectParameterDescriptor::controlType,
+        &lumalink::render::EffectParameterDescriptor::initialValue,
+        &lumalink::render::EffectParameterDescriptor::minValue, &lumalink::render::EffectParameterDescriptor::maxValue,
+        &lumalink::render::EffectParameterDescriptor::options, &lumalink::render::EffectParameterDescriptor::unit);
+};
+
+namespace lumalink::render
+{
 } // namespace lumalink::render

@@ -2,6 +2,7 @@
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
+#include "modules/http/firmware/HttpPresetJsonSpecs.h"
 
 namespace lumalink
 {
@@ -99,14 +100,18 @@ HttpPresetController::HttpPresetController(PresetValueStore& presetValueStore) :
 
 lumalink::http::handlers::HandlerResult HttpPresetController::listKeys(std::string_view startsWith) const
 {
+    const http_preset_json::PresetKeysResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = presetValueStore_.stateVersion(),
+        .keys = presetValueStore_.keys(startsWith),
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = presetValueStore_.stateVersion();
-    JsonArray keys = root["keys"].to<JsonArray>();
-    for (const std::string& key : presetValueStore_.keys(startsWith))
+    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeysResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        keys.add(key);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Preset key list response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -119,20 +124,21 @@ lumalink::http::handlers::HandlerResult HttpPresetController::getValue(std::stri
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", *error);
     }
 
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = presetValueStore_.stateVersion();
-    root["key"] = std::string(key);
     const std::optional<std::string> value = presetValueStore_.getValue(key);
-    root["found"] = value.has_value();
-    if (value.has_value())
+    const http_preset_json::PresetValueResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = presetValueStore_.stateVersion(),
+        .key = std::string(key),
+        .found = value.has_value(),
+        .value = value,
+    };
+
+    JsonDocument response;
+    const auto encoded = lumalink::json::serialize<http_preset_json::PresetValueResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        root["value"] = *value;
-    }
-    else
-    {
-        root["value"].set(nullptr);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Preset value response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -170,11 +176,21 @@ lumalink::http::handlers::HandlerResult HttpPresetController::setValue(JsonDocum
                                "Preset value could not be persisted");
     }
 
+    const http_preset_json::PresetMutationResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = result.stateVersion,
+        .key = result.key,
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = result.stateVersion;
-    root["key"] = result.key;
+    const auto encoded =
+        lumalink::json::serialize<http_preset_json::PresetMutationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Preset mutation response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
@@ -198,11 +214,21 @@ lumalink::http::handlers::HandlerResult HttpPresetController::removeValue(std::s
                                "Preset value could not be removed");
     }
 
+    const http_preset_json::PresetMutationResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = result.stateVersion,
+        .key = result.key,
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = result.stateVersion;
-    root["key"] = result.key;
+    const auto encoded =
+        lumalink::json::serialize<http_preset_json::PresetMutationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Preset removal response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 

@@ -2,6 +2,7 @@
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
+#include "modules/http/firmware/HttpSceneJsonSpecs.h"
 
 namespace lumalink
 {
@@ -16,6 +17,18 @@ using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
 using namespace http_common_serialization;
+
+template <typename TValue, typename TSpec>
+[[nodiscard]] std::optional<TValue> deserializeBody(const JsonVariantConst source)
+{
+    const auto decoded = lumalink::json::deserialize<TValue, TSpec>(source);
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
 
 constexpr const char* SceneSchemasJson = R"json({
     "SceneLookupChoiceValue": {"oneOf": [{"type": "string"}, {"type": "integer"}, {"type": "number"}]},
@@ -49,67 +62,14 @@ constexpr const char* SceneSchemasJson = R"json({
     return value.value_or(std::string{});
 }
 
-[[nodiscard]] bool writeSceneDocument(JsonVariant target, const SceneDefinitionRecord& record)
-{
-    JsonDocument sceneDocument;
-    if (!SceneManager::serializeSceneDocument(record, sceneDocument))
-    {
-        return false;
-    }
-
-    return target.set(sceneDocument.as<JsonObjectConst>());
-}
-
-void writeBuiltInLookupDefinition(JsonObject target, const SceneBuiltInLookupDefinition& definition)
-{
-    target["builtInType"] = std::string(definition.builtInType);
-    JsonArray choices = target["choices"].to<JsonArray>();
-    for (const SceneLookupChoice& choice : definition.choices)
-    {
-        JsonObject choiceJson = choices.add<JsonObject>();
-        choiceJson["displayName"] = choice.displayName;
-
-        if (std::holds_alternative<int32_t>(choice.value))
-        {
-            choiceJson["value"] = std::get<int32_t>(choice.value);
-            continue;
-        }
-
-        if (std::holds_alternative<double>(choice.value))
-        {
-            choiceJson["value"] = std::get<double>(choice.value);
-            continue;
-        }
-
-        choiceJson["value"] = std::get<std::string>(choice.value);
-    }
-}
-
-[[nodiscard]] lumalink::http::handlers::HandlerResult
-mutationEnvelopeResponse(const std::string_view outcome, const uint32_t stateVersion,
-                         const std::optional<uint32_t> previousStateVersion = std::nullopt)
-{
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["outcome"] = std::string(outcome);
-    root["stateVersion"] = stateVersion;
-    if (previousStateVersion.has_value())
-    {
-        root["previousStateVersion"] = *previousStateVersion;
-    }
-
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
-}
-
 [[nodiscard]] lumalink::http::handlers::HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
 {
     switch (result.outcome)
     {
         case SceneApplyMutationOutcome::Applied:
-            return mutationEnvelopeResponse("applied", result.stateVersion, result.previousStateVersion);
+            return mutationResponse("applied", result.stateVersion, result.previousStateVersion);
         case SceneApplyMutationOutcome::NoChange:
-            return mutationEnvelopeResponse("noChange", result.stateVersion, result.previousStateVersion);
+            return mutationResponse("noChange", result.stateVersion, result.previousStateVersion);
         case SceneApplyMutationOutcome::InvalidRequest:
             return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                    "Scene apply request was invalid");
@@ -125,84 +85,64 @@ mutationEnvelopeResponse(const std::string_view outcome, const uint32_t stateVer
                            "Scene apply request could not be applied");
 }
 
-[[nodiscard]] bool parseSceneApplyRequestBody(JsonDocument& body, SceneApplyRequest& request, std::string& error)
+[[nodiscard]] bool validateSceneApplyRequest(const SceneApplyRequest& request, std::string& error)
 {
-    const std::string sceneId = body["sceneId"] | "";
-    if (sceneId.empty())
+    if (request.sceneId.empty())
     {
         error = "Field 'sceneId' is required";
         return false;
     }
 
-    JsonArrayConst segmentKeysJson = body["segmentKeys"].as<JsonArrayConst>();
-    if (segmentKeysJson.isNull() || segmentKeysJson.size() == 0)
+    if (request.segmentKeys.empty())
     {
         error = "Field 'segmentKeys' must be a non-empty array";
         return false;
     }
 
-    request = SceneApplyRequest{};
-    request.sceneId = sceneId;
-    request.segmentKeys.reserve(segmentKeysJson.size());
-    for (JsonVariantConst value : segmentKeysJson)
+    for (const std::string& segmentKey : request.segmentKeys)
     {
-        if (!value.is<const char*>())
-        {
-            error = "Field 'segmentKeys' must contain only strings";
-            return false;
-        }
-
-        const std::string segmentKey = value | "";
         if (segmentKey.empty())
         {
             error = "Field 'segmentKeys' must not contain empty keys";
             return false;
         }
-
-        request.segmentKeys.push_back(segmentKey);
     }
 
-    JsonArrayConst parametersJson = body["abstractParameters"].as<JsonArrayConst>();
-    request.abstractParameters.reserve(parametersJson.size());
-    for (JsonVariantConst parameterValue : parametersJson)
+    for (const SceneAbstractParameterInput& parameter : request.abstractParameters)
     {
-        JsonObjectConst parameterObject = parameterValue.as<JsonObjectConst>();
-        if (parameterObject.isNull())
-        {
-            error = "Field 'abstractParameters' must contain objects with 'id' and 'value'";
-            return false;
-        }
-
-        const std::string parameterId = parameterObject["id"] | "";
-        if (parameterId.empty() || parameterObject["value"].isNull())
+        if (parameter.id.empty())
         {
             error = "Each abstract parameter must contain 'id' and 'value'";
             return false;
         }
+    }
 
-        SceneAbstractParameterInput input;
-        input.id = parameterId;
+    return true;
+}
 
-        const JsonVariantConst inputValue = parameterObject["value"];
-        if (inputValue.is<bool>())
+[[nodiscard]] bool parseSceneApplyRequestBody(JsonDocument& body, SceneApplyRequest& request, std::string& error)
+{
+    const auto decoded =
+        deserializeBody<SceneApplyRequest, http_scene_json::SceneApplyRequestSpec>(body.as<JsonVariantConst>());
+    if (!decoded.has_value())
+    {
+        error = "Request body must be a valid SceneApplyRequest payload";
+        return false;
+    }
+
+    request = std::move(*decoded);
+    return validateSceneApplyRequest(request, error);
+}
+
+[[nodiscard]] bool validateHomepageSceneIds(const std::vector<std::string>& sceneIds, std::string& error)
+{
+    for (const std::string& sceneId : sceneIds)
+    {
+        if (sceneId.empty())
         {
-            input.value = inputValue | false;
-        }
-        else if (inputValue.is<int>() || inputValue.is<long>() || inputValue.is<int32_t>())
-        {
-            input.value = static_cast<int32_t>(inputValue | 0);
-        }
-        else if (inputValue.is<const char*>())
-        {
-            input.value = std::string(inputValue | "");
-        }
-        else
-        {
-            error = "Abstract parameter values must be integer, boolean, or string";
+            error = "Field 'sceneIds' must not contain empty ids";
             return false;
         }
-
-        request.abstractParameters.push_back(std::move(input));
     }
 
     return true;
@@ -218,20 +158,18 @@ HttpSceneController::HttpSceneController(SceneManager& sceneManager,
 
 lumalink::http::handlers::HandlerResult HttpSceneController::listScenes() const
 {
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = sceneManager_.libraryVersion();
+    http_scene_json::SceneLibraryListResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = sceneManager_.libraryVersion();
+    responseView.scenes = sceneManager_.scenes();
 
-    JsonArray scenes = root["scenes"].to<JsonArray>();
-    for (const SceneDefinitionRecord& record : sceneManager_.scenes())
+    JsonDocument response;
+    const auto encoded =
+        lumalink::json::serialize<http_scene_json::SceneLibraryListResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        JsonObject scene = scenes.add<JsonObject>();
-        if (!writeSceneDocument(scene, record))
-        {
-            return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                                   "Scene library response could not be serialized");
-        }
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Scene library response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -252,12 +190,16 @@ lumalink::http::handlers::HandlerResult HttpSceneController::getScene(const std:
                                "Scene definition was not found");
     }
 
+    const http_scene_json::SceneLibraryItemResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = sceneManager_.libraryVersion(),
+        .scene = *record,
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = sceneManager_.libraryVersion();
-    JsonObject scene = root["scene"].to<JsonObject>();
-    if (!writeSceneDocument(scene, *record))
+    const auto encoded =
+        lumalink::json::serialize<http_scene_json::SceneLibraryItemResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "Scene definition response could not be serialized");
@@ -268,16 +210,20 @@ lumalink::http::handlers::HandlerResult HttpSceneController::getScene(const std:
 
 lumalink::http::handlers::HandlerResult HttpSceneController::listBuiltInLookups() const
 {
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = sceneManager_.libraryVersion();
+    http_scene_json::SceneBuiltInLookupListResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion());
 
-    JsonArray builtInLookups = root["builtInLookups"].to<JsonArray>();
-    for (const SceneBuiltInLookupDefinition& definition : SceneManager::builtInLookups())
+    const std::span<const SceneBuiltInLookupDefinition> builtInLookups = SceneManager::builtInLookups();
+    responseView.builtInLookups.assign(builtInLookups.begin(), builtInLookups.end());
+
+    JsonDocument response;
+    const auto encoded =
+        lumalink::json::serialize<http_scene_json::SceneBuiltInLookupListResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        JsonObject lookupJson = builtInLookups.add<JsonObject>();
-        writeBuiltInLookupDefinition(lookupJson, definition);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Scene lookup response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -310,11 +256,20 @@ lumalink::http::handlers::HandlerResult HttpSceneController::upsertScene(JsonDoc
                                "Scene definition could not be persisted");
     }
 
+    const http_scene_json::SceneMutationResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion()),
+        .sceneId = std::string(body["id"] | ""),
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = sceneManager_.libraryVersion();
-    root["sceneId"] = std::string(body["id"] | "");
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneMutationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Scene mutation response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
@@ -338,24 +293,39 @@ lumalink::http::handlers::HandlerResult HttpSceneController::removeScene(const s
                                "Scene definition could not be removed");
     }
 
+    const http_scene_json::SceneMutationResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion()),
+        .sceneId = std::string(sceneId),
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = sceneManager_.libraryVersion();
-    root["sceneId"] = std::string(sceneId);
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneMutationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Scene removal response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
 lumalink::http::handlers::HandlerResult HttpSceneController::getHomepageSceneIds() const
 {
+    http_scene_json::HomepageSceneCurationResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion());
+
+    const std::span<const std::string> sceneIds = sceneManager_.homepageSceneIds();
+    responseView.sceneIds.assign(sceneIds.begin(), sceneIds.end());
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = sceneManager_.libraryVersion();
-    JsonArray sceneIds = root["sceneIds"].to<JsonArray>();
-    for (const std::string& sceneId : sceneManager_.homepageSceneIds())
+    const auto encoded =
+        lumalink::json::serialize<http_scene_json::HomepageSceneCurationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        sceneIds.add(sceneId);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Homepage scene curation response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -363,31 +333,20 @@ lumalink::http::handlers::HandlerResult HttpSceneController::getHomepageSceneIds
 
 lumalink::http::handlers::HandlerResult HttpSceneController::setHomepageSceneIds(JsonDocument&& body) const
 {
-    if (!body["sceneIds"].is<JsonArrayConst>())
+    const auto decoded =
+        deserializeBody<http_scene_json::HomepageSceneCurationRequest,
+                        http_scene_json::HomepageSceneCurationRequestSpec>(body.as<JsonVariantConst>());
+    if (!decoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Field 'sceneIds' must be an array");
+                               "Request body must be a valid HomepageSceneCurationRequest payload");
     }
 
-    std::vector<std::string> sceneIds;
-    JsonArrayConst inputIds = body["sceneIds"].as<JsonArrayConst>();
-    sceneIds.reserve(inputIds.size());
-    for (JsonVariantConst value : inputIds)
+    std::vector<std::string> sceneIds = decoded->sceneIds;
+    std::string error;
+    if (!validateHomepageSceneIds(sceneIds, error))
     {
-        if (!value.is<const char*>())
-        {
-            return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                                   "Field 'sceneIds' must contain only strings");
-        }
-
-        const char* sceneId = value | "";
-        if (sceneId[0] == '\0')
-        {
-            return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                                   "Field 'sceneIds' must not contain empty ids");
-        }
-
-        sceneIds.push_back(std::string(sceneId));
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
     if (!sceneManager_.setHomepageSceneIds(std::move(sceneIds)))

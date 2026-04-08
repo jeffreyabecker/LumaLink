@@ -105,6 +105,8 @@ struct ConfiguredRenderSegmentState
     std::string paletteSource{};
     std::vector<RenderPaletteParameterDto> paletteParameters{};
     std::vector<ConfiguredRenderEffectStage> effectStages{};
+
+    [[nodiscard]] bool operator==(const ConfiguredRenderSegmentState& other) const = default;
 };
 
 [[nodiscard]] inline ConfiguredRenderEffectStage

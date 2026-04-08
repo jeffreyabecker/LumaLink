@@ -21,6 +21,7 @@
 
 using lumalink::App;
 using lumalink::AppDependencies;
+using lumalink::ConfiguredRenderSegmentState;
 using lumalink::HttpOpenApiAccessorImpl;
 using lumalink::HttpRenderingMutationController;
 using lumalink::HttpRenderingReadController;
@@ -214,6 +215,21 @@ JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& sto
     return storage.as<JsonObjectConst>();
 }
 
+const ConfiguredRenderSegmentState* findEffectiveSegment(std::string_view segmentKey)
+{
+    TEST_ASSERT_NOT_NULL(ActiveFixture.get());
+
+    for (const ConfiguredRenderSegmentState& segment : ActiveFixture->app().renderingManager().effectiveSegments())
+    {
+        if (segment.segmentKey == segmentKey)
+        {
+            return &segment;
+        }
+    }
+
+    return nullptr;
+}
+
 void assertPathMethodRegistered(JsonObjectConst paths, const char* path, const char* method)
 {
     TEST_ASSERT_TRUE(paths[path].is<JsonObjectConst>());
@@ -248,13 +264,10 @@ void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_
     JsonObjectConst updateRoot = parseResponseRoot(updateResponse, updateJson);
     TEST_ASSERT_EQUAL_STRING("updated", updateRoot["outcome"] | "");
 
-    const HttpResponse getResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, getResponse.statusCode);
-
-    JsonDocument getJson;
-    JsonObjectConst getRoot = parseResponseRoot(getResponse, getJson);
-    TEST_ASSERT_EQUAL_STRING("main", getRoot["segment"]["segmentKey"] | "");
-    TEST_ASSERT_EQUAL_STRING("off", getRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* updatedSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(updatedSegment);
+    TEST_ASSERT_EQUAL_STRING("main", updatedSegment->segmentKey.c_str());
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Off, updatedSegment->renderMode);
 
     const HttpResponse discardResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
     TEST_ASSERT_EQUAL_INT(200, discardResponse.statusCode);
@@ -270,12 +283,9 @@ void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_
     JsonObjectConst discardAgainRoot = parseResponseRoot(discardAgainResponse, discardAgainJson);
     TEST_ASSERT_EQUAL_STRING("noChange", discardAgainRoot["outcome"] | "");
 
-    const HttpResponse restoredResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, restoredResponse.statusCode);
-
-    JsonDocument restoredJson;
-    JsonObjectConst restoredRoot = parseResponseRoot(restoredResponse, restoredJson);
-    TEST_ASSERT_EQUAL_STRING("effect", restoredRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* restoredSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(restoredSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, restoredSegment->renderMode);
 }
 
 void test_http_rendering_segment_enabled_creates_state_for_curated_definition()
@@ -306,12 +316,9 @@ void test_http_rendering_segment_enabled_creates_state_for_curated_definition()
     JsonObjectConst enabledRoot = parseResponseRoot(enabledResponse, enabledJson);
     TEST_ASSERT_EQUAL_STRING("created", enabledRoot["outcome"] | "");
 
-    const HttpResponse getSegmentResponse = captureResponse(ActiveFixture->readController().getSegmentState("accent"));
-    TEST_ASSERT_EQUAL_INT(200, getSegmentResponse.statusCode);
-
-    JsonDocument getSegmentJson;
-    JsonObjectConst getSegmentRoot = parseResponseRoot(getSegmentResponse, getSegmentJson);
-    TEST_ASSERT_TRUE(getSegmentRoot["segment"]["enabled"] | false);
+    const ConfiguredRenderSegmentState* accentSegment = findEffectiveSegment("accent");
+    TEST_ASSERT_NOT_NULL(accentSegment);
+    TEST_ASSERT_TRUE(accentSegment->enabled);
 }
 
 void test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys()
@@ -359,12 +366,9 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     JsonObjectConst applyRoot = parseResponseRoot(applyResponse, applyJson);
     TEST_ASSERT_EQUAL_STRING("applied", applyRoot["outcome"] | "");
 
-    const HttpResponse postApplyResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, postApplyResponse.statusCode);
-
-    JsonDocument postApplyJson;
-    JsonObjectConst postApplyRoot = parseResponseRoot(postApplyResponse, postApplyJson);
-    TEST_ASSERT_EQUAL_STRING("off", postApplyRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* postApplySegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(postApplySegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Off, postApplySegment->renderMode);
 
     const HttpResponse deleteResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
     TEST_ASSERT_EQUAL_INT(200, deleteResponse.statusCode);
@@ -373,8 +377,7 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
     TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
 
-    const HttpResponse stagedMissingResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(404, stagedMissingResponse.statusCode);
+    TEST_ASSERT_NULL(findEffectiveSegment("main"));
 
     const HttpResponse discardResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
     TEST_ASSERT_EQUAL_INT(200, discardResponse.statusCode);
@@ -383,12 +386,9 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     JsonObjectConst discardRoot = parseResponseRoot(discardResponse, discardJson);
     TEST_ASSERT_EQUAL_STRING("discarded", discardRoot["outcome"] | "");
 
-    const HttpResponse restoredResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, restoredResponse.statusCode);
-
-    JsonDocument restoredJson;
-    JsonObjectConst restoredRoot = parseResponseRoot(restoredResponse, restoredJson);
-    TEST_ASSERT_EQUAL_STRING("off", restoredRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* restoredSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(restoredSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Off, restoredSegment->renderMode);
 
     const HttpResponse noDraftDiscardResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
     TEST_ASSERT_EQUAL_INT(200, noDraftDiscardResponse.statusCode);
@@ -447,9 +447,6 @@ void test_http_rendering_segment_definition_round_trips_curated_and_overview_vis
         captureResponse(ActiveFixture->mutationController().upsertSegmentDefinition(std::move(body)));
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
 
-    TEST_ASSERT_EQUAL_INT(200,
-                          captureResponse(ActiveFixture->mutationController().upsertSegmentState("accent")).statusCode);
-
     const HttpResponse getSegmentResponse =
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
     TEST_ASSERT_EQUAL_INT(200, getSegmentResponse.statusCode);
@@ -475,7 +472,7 @@ void test_http_rendering_segment_definition_round_trips_curated_and_overview_vis
 
         foundAccent = true;
         TEST_ASSERT_FALSE(item["active"] | true);
-        TEST_ASSERT_TRUE(item["activeState"].is<JsonObjectConst>());
+        TEST_ASSERT_TRUE(item["activeState"].isNull());
         TEST_ASSERT_FALSE(item["segment"]["curated"] | true);
     }
 
@@ -495,6 +492,7 @@ void test_http_rendering_segment_definition_mutation_discards_stale_render_draft
     JsonObject segment = body["segment"].to<JsonObject>();
     segment["segmentKey"] = "accent";
     segment["title"] = "Accent";
+    segment["curated"] = false;
     JsonArray runs = segment["runs"].to<JsonArray>();
     JsonObject run = runs.add<JsonObject>();
     run["outputKey"] = "main";
@@ -509,12 +507,9 @@ void test_http_rendering_segment_definition_mutation_discards_stale_render_draft
     JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
     TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
 
-    const HttpResponse getMainResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, getMainResponse.statusCode);
-
-    JsonDocument getMainJson;
-    JsonObjectConst getMainRoot = parseResponseRoot(getMainResponse, getMainJson);
-    TEST_ASSERT_EQUAL_STRING("effect", getMainRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(mainSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, mainSegment->renderMode);
 
     const HttpResponse getAccentResponse =
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
@@ -546,12 +541,9 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
     TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
 
-    const HttpResponse getMainResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, getMainResponse.statusCode);
-
-    JsonDocument getMainJson;
-    JsonObjectConst getMainRoot = parseResponseRoot(getMainResponse, getMainJson);
-    TEST_ASSERT_EQUAL_STRING("effect", getMainRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(mainSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, mainSegment->renderMode);
 
     JsonDocument secondRenderModeBody;
     secondRenderModeBody["renderMode"] = "off";
@@ -569,13 +561,9 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     const HttpResponse missingOutputResponse = captureResponse(ActiveFixture->readController().getOutput("accent"));
     TEST_ASSERT_EQUAL_INT(404, missingOutputResponse.statusCode);
 
-    const HttpResponse stillCommittedResponse =
-        captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, stillCommittedResponse.statusCode);
-
-    JsonDocument stillCommittedJson;
-    JsonObjectConst stillCommittedRoot = parseResponseRoot(stillCommittedResponse, stillCommittedJson);
-    TEST_ASSERT_EQUAL_STRING("effect", stillCommittedRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* stillCommittedSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(stillCommittedSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, stillCommittedSegment->renderMode);
 }
 
 void test_http_rendering_segment_definition_topology_mutations_discard_stale_render_draft()
@@ -606,13 +594,9 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
     TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
 
-    const HttpResponse committedStateResponse =
-        captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, committedStateResponse.statusCode);
-
-    JsonDocument committedStateJson;
-    JsonObjectConst committedStateRoot = parseResponseRoot(committedStateResponse, committedStateJson);
-    TEST_ASSERT_EQUAL_STRING("effect", committedStateRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* committedMainSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(committedMainSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, committedMainSegment->renderMode);
 
     JsonDocument stagedUpdateBody;
     stagedUpdateBody["renderMode"] = "off";
@@ -665,12 +649,9 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
     TEST_ASSERT_EQUAL_INT(404, missingDefinitionResponse.statusCode);
 
-    const HttpResponse preservedMainResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, preservedMainResponse.statusCode);
-
-    JsonDocument preservedMainJson;
-    JsonObjectConst preservedMainRoot = parseResponseRoot(preservedMainResponse, preservedMainJson);
-    TEST_ASSERT_EQUAL_STRING("effect", preservedMainRoot["segment"]["renderMode"] | "");
+    const ConfiguredRenderSegmentState* preservedMainSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(preservedMainSegment);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, preservedMainSegment->renderMode);
 }
 
 void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
@@ -699,14 +680,13 @@ void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
     JsonObjectConst applyRoot = parseResponseRoot(applyResponse, applyJson);
     TEST_ASSERT_EQUAL_STRING("applied", applyRoot["outcome"] | "");
 
-    const HttpResponse getResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, getResponse.statusCode);
-    JsonDocument getJson;
-    JsonObjectConst getRoot = parseResponseRoot(getResponse, getJson);
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", getRoot["segment"]["paletteSource"] | "");
-    TEST_ASSERT_EQUAL_STRING("effect", getRoot["segment"]["renderMode"] | "");
-    TEST_ASSERT_EQUAL_STRING("colorloop", getRoot["segment"]["effectStages"][0]["effectId"] | "");
-    TEST_ASSERT_EQUAL_STRING("intensity_in_time", getRoot["segment"]["effectStages"][1]["effectId"] | "");
+    const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(mainSegment);
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", mainSegment->paletteSource.c_str());
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, mainSegment->renderMode);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(mainSegment->effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("colorloop", mainSegment->effectStages[0].requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("intensity_in_time", mainSegment->effectStages[1].requestedEffectId.c_str());
 
     JsonDocument applyAgainBody;
     applyAgainBody["sceneId"] = "temporal-rainbow-breath";
@@ -856,34 +836,26 @@ void test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_mat
     const HttpResponse applyResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(body)));
     TEST_ASSERT_EQUAL_INT(200, applyResponse.statusCode);
 
-    const HttpResponse mainResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
-    TEST_ASSERT_EQUAL_INT(200, mainResponse.statusCode);
-    JsonDocument mainJson;
-    JsonObjectConst mainRoot = parseResponseRoot(mainResponse, mainJson);
-    TEST_ASSERT_TRUE(mainRoot["segment"]["enabled"] | false);
-    TEST_ASSERT_EQUAL_STRING("effect", mainRoot["segment"]["renderMode"] | "");
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", mainRoot["segment"]["paletteSource"] | "");
+    const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
+    TEST_ASSERT_NOT_NULL(mainSegment);
+    TEST_ASSERT_TRUE(mainSegment->enabled);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, mainSegment->renderMode);
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", mainSegment->paletteSource.c_str());
 
-    const HttpResponse accentResponse = captureResponse(ActiveFixture->readController().getSegmentState("accent"));
-    TEST_ASSERT_EQUAL_INT(200, accentResponse.statusCode);
-    JsonDocument accentJson;
-    JsonObjectConst accentRoot = parseResponseRoot(accentResponse, accentJson);
-    TEST_ASSERT_TRUE(accentRoot["segment"]["enabled"] | false);
-    TEST_ASSERT_EQUAL_STRING("effect", accentRoot["segment"]["renderMode"] | "");
-    TEST_ASSERT_EQUAL_STRING("colorloop", accentRoot["segment"]["effectStages"][0]["effectId"] | "");
-    TEST_ASSERT_EQUAL_STRING("intensity_in_time", accentRoot["segment"]["effectStages"][1]["effectId"] | "");
+    const ConfiguredRenderSegmentState* accentSegment = findEffectiveSegment("accent");
+    TEST_ASSERT_NOT_NULL(accentSegment);
+    TEST_ASSERT_TRUE(accentSegment->enabled);
+    TEST_ASSERT_EQUAL(lumalink::SegmentRenderMode::Effect, accentSegment->renderMode);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(accentSegment->effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("colorloop", accentSegment->effectStages[0].requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("intensity_in_time", accentSegment->effectStages[1].requestedEffectId.c_str());
 
-    const HttpResponse segmentStatesResponse = captureResponse(ActiveFixture->readController().listSegmentStates());
-    TEST_ASSERT_EQUAL_INT(200, segmentStatesResponse.statusCode);
-    JsonDocument segmentStatesJson;
-    JsonObjectConst segmentStatesRoot = parseResponseRoot(segmentStatesResponse, segmentStatesJson);
-    JsonArrayConst segments = segmentStatesRoot["segments"].as<JsonArrayConst>();
-
+    const auto segments = ActiveFixture->app().renderingManager().effectiveSegments();
     bool foundMain = false;
     bool foundAccent = false;
-    for (JsonObjectConst item : segments)
+    for (const ConfiguredRenderSegmentState& item : segments)
     {
-        const std::string_view segmentKey = item["segmentKey"] | "";
+        const std::string_view segmentKey = item.segmentKey;
         if (segmentKey == "main")
         {
             foundMain = true;
@@ -920,9 +892,7 @@ void test_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/rendering/segment-definitions", "post");
     assertPathMethodRegistered(paths, "/api/rendering/segment-definitions/{segmentKey}", "get");
     assertPathMethodRegistered(paths, "/api/rendering/segment-definitions/{segmentKey}", "delete");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states", "get");
     assertPathMethodRegistered(paths, "/api/rendering/segments/overview", "get");
-    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "get");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "put");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "delete");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/enabled", "put");
@@ -937,8 +907,11 @@ void test_rendering_openapi_registrations_cover_all_routes()
 
     TEST_ASSERT_TRUE(root["components"]["schemas"]["OutputDefinition"].is<JsonObjectConst>());
     TEST_ASSERT_TRUE(root["components"]["schemas"]["SegmentDefinition"]["properties"]["curated"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(root["components"]["schemas"]["SegmentState"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(root["components"]["schemas"]["ConfiguredRenderEffectStage"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(root["components"]["schemas"]["SegmentState"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(root["components"]["schemas"]["SegmentDisplayRequest"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(root["components"]["schemas"]["ConfiguredRenderEffectStage"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(root["components"]["schemas"]["SegmentEffectStagesRequest"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(root["components"]["schemas"]["SegmentEffectStageRequest"].is<JsonObjectConst>());
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/OutputDefinitionRequest",
         paths["/api/rendering/outputs"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
@@ -946,10 +919,8 @@ void test_rendering_openapi_registrations_cover_all_routes()
         "#/components/schemas/MutationEnvelope",
         paths["/api/rendering/outputs"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] |
             "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/SegmentStateResponse",
-                             paths["/api/rendering/segment-states/{segmentKey}"]["get"]["responses"]["200"]["content"]
-                                  ["application/json"]["schema"]["$ref"] |
-                                 "");
+    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states"].is<JsonObjectConst>());
+    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}"]["get"].is<JsonObjectConst>());
 }
 
 static int runUnitySuite()

@@ -4,6 +4,7 @@
 #include <functional>
 #include <utility>
 
+#include "config/RenderingConfigJsonSpecs.h"
 #include "kernel/EffectManager.h"
 #include "render/OutputConfigJson.h"
 #include "render/OutputFactory.h"
@@ -29,7 +30,10 @@ template <> struct DocumentTraits<lumalink::OutputsConfig>
     static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::OutputJsonKeys::Outputs;
 
     [[nodiscard]] static std::vector<Item>& items(lumalink::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static const std::vector<Item>& items(const lumalink::OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static const std::vector<Item>& items(const lumalink::OutputsConfig& config)
+    {
+        return config.outputs;
+    }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return lumalink::OutputDefinition(json); }
     static void writeItem(JsonObject& json, const Item& item) { json.set(lumalink::outputJson(item)); }
 };
@@ -48,11 +52,19 @@ template <> struct DocumentTraits<lumalink::SegmentConfig>
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return lumalink::rendering_json::Detail::parseSegmentDefinitionConfig(json);
+        JsonDocument document;
+        document.set(json);
+        const auto decoded = lumalink::json::deserialize<Item, lumalink::SegmentDefinitionConfigSpec>(document);
+        return decoded.has_value() ? *decoded : Item{};
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        lumalink::rendering_json::Detail::writeSegmentDefinitionConfig(json, item);
+        JsonDocument document;
+        const auto encoded = lumalink::json::serialize<lumalink::SegmentDefinitionConfigSpec>(item, document);
+        if (encoded.has_value())
+        {
+            json.set(document.as<JsonVariantConst>());
+        }
     }
 };
 
@@ -70,11 +82,19 @@ template <> struct DocumentTraits<lumalink::RenderStateConfig>
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return lumalink::rendering_json::Detail::parseSegmentRenderStateConfig(json);
+        JsonDocument document;
+        document.set(json);
+        const auto decoded = lumalink::json::deserialize<Item, lumalink::SegmentRenderStateConfigSpec>(document);
+        return decoded.has_value() ? *decoded : Item{};
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        lumalink::rendering_json::Detail::writeSegmentRenderStateConfig(json, item);
+        JsonDocument document;
+        const auto encoded = lumalink::json::serialize<lumalink::SegmentRenderStateConfigSpec>(item, document);
+        if (encoded.has_value())
+        {
+            json.set(document.as<JsonVariantConst>());
+        }
     }
 };
 
@@ -301,7 +321,8 @@ makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
                        });
 }
 
-void publishRenderCommands(lumalink::IRenderCommandQueue* renderCommandQueue, lumalink::RenderCommandBatch&& commandBatch)
+void publishRenderCommands(lumalink::IRenderCommandQueue* renderCommandQueue,
+                           lumalink::RenderCommandBatch&& commandBatch)
 {
     if (renderCommandQueue == nullptr || commandBatch.empty())
     {

@@ -49,12 +49,6 @@ struct HttpRenderingSegmentDefinitionsView
     std::span<const SegmentDefinitionConfig> definitions{};
 };
 
-struct HttpRenderingSegmentStatesView
-{
-    uint32_t stateVersion = 0;
-    std::span<const ConfiguredRenderSegmentState> segments{};
-};
-
 struct HttpRenderingMutationResult
 {
     HttpRenderingMutationOutcome outcome = HttpRenderingMutationOutcome::Conflict;
@@ -73,9 +67,6 @@ class HttpRenderingReadService
     [[nodiscard]] HttpRenderingLookupResult<SegmentDefinitionConfig>
     findSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] HttpRenderingSegmentDefinitionsView listSegmentDefinitions() const;
-    [[nodiscard]] HttpRenderingSegmentStatesView listSegmentStates() const;
-    [[nodiscard]] HttpRenderingLookupResult<ConfiguredRenderSegmentState>
-    findSegmentState(std::string_view segmentKey) const;
 
   private:
     const RenderingManager& renderingManager_;
@@ -99,15 +90,6 @@ class HttpRenderingMutationService
     [[nodiscard]] HttpRenderingMutationResult
     updateSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                          std::vector<RenderPaletteParameterDto> paletteParameters) const;
-    [[nodiscard]] HttpRenderingMutationResult updateSegmentDisplay(std::string_view segmentKey,
-                                     std::vector<lw::Color> colors) const;
-    [[nodiscard]] HttpRenderingMutationResult
-    replaceSegmentEffectStages(std::string_view segmentKey,
-                               std::vector<ConfiguredRenderEffectStage> effectStages) const;
-    [[nodiscard]] HttpRenderingMutationResult deleteSegmentEffectStage(std::string_view segmentKey,
-                                                                       uint32_t stageIndex) const;
-    [[nodiscard]] HttpRenderingMutationResult updateSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
-                                                                       ConfiguredRenderEffectStage effectStage) const;
     [[nodiscard]] HttpRenderingMutationResult applyDraft() const;
     [[nodiscard]] HttpRenderingMutationResult discardDraft() const;
 

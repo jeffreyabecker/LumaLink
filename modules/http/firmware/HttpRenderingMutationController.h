@@ -20,19 +20,11 @@ class HttpRenderingMutationController
     [[nodiscard]] lumalink::http::handlers::HandlerResult upsertSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult deleteSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentRenderMode(std::string_view segmentKey,
-                                                                            JsonDocument&& body) const;
+                                                                                  JsonDocument&& body) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentEnabled(std::string_view segmentKey,
-                                                                         JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentPalette(std::string_view segmentKey,
-                                                                         JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentDisplay(std::string_view segmentKey,
-                                                                         JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult replaceSegmentEffectStages(std::string_view segmentKey,
                                                                                JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult deleteSegmentEffectStage(std::string_view segmentKey,
-                                                                             std::string_view stageIndex) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult
-    updateSegmentEffectStage(std::string_view segmentKey, std::string_view stageIndex, JsonDocument&& body) const;
+    [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentPalette(std::string_view segmentKey,
+                                                                               JsonDocument&& body) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult applyDraft() const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult discardDraft() const;
 

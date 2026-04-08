@@ -14,6 +14,7 @@
 
 #include "LumaLinkBuild.h"
 
+#include "modules/render_stream/firmware/RenderStreamJsonSpecs.h"
 #include "observability/Logger.h"
 #include "render/RenderPipeline.h"
 
@@ -296,30 +297,37 @@ void RenderStreamModule::broadcastLoop()
 std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
                                                            const std::vector<SegmentSnapshot>& segments) const
 {
-    JsonDocument document;
-    JsonObject root = document.to<JsonObject>();
-    root["type"] = "render.snapshot";
-    root["sequence"] = sequence;
+    render_stream_json::RenderSnapshotEnvelope envelope;
+    envelope.type = "render.snapshot";
+    envelope.sequence = sequence;
+    envelope.segments.reserve(segments.size());
 
-    JsonArray segmentsJson = root["segments"].to<JsonArray>();
+    std::vector<JsonDocument> pixelDocuments;
+    pixelDocuments.reserve(segments.size());
+
     for (size_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex)
     {
         const SegmentSnapshot& segment = segments[segmentIndex];
-        JsonObject segmentJson = segmentsJson.add<JsonObject>();
-        segmentJson["segmentKey"] = segment.segmentKey;
-        segmentJson["enabled"] = segment.enabled;
-        segmentJson["renderMode"] = segment.renderMode;
-        segmentJson["nextEligibleFrameIndex"] = segment.nextEligibleFrameIndex;
-
-        JsonArray outputKeysJson = segmentJson["outputKeys"].to<JsonArray>();
-        for (const std::string& outputKey : segment.outputKeys)
-        {
-            outputKeysJson.add(outputKey);
-        }
-
         const auto* pixelsData = reinterpret_cast<const uint8_t*>(segment.pixels.data());
         const size_t pixelsBytes = segment.pixels.size() * sizeof(uint64_t);
-        segmentJson["pixels"] = MsgPackBinary(pixelsData, pixelsBytes);
+        pixelDocuments.emplace_back();
+        pixelDocuments.back().set(MsgPackBinary(pixelsData, pixelsBytes));
+
+        envelope.segments.push_back(render_stream_json::RenderSnapshotSegment{
+            .segmentKey = segment.segmentKey,
+            .enabled = segment.enabled,
+            .renderMode = segment.renderMode,
+            .nextEligibleFrameIndex = segment.nextEligibleFrameIndex,
+            .outputKeys = segment.outputKeys,
+            .pixels = pixelDocuments.back().as<JsonVariantConst>(),
+        });
+    }
+
+    JsonDocument document;
+    const auto encoded = lumalink::json::serialize<render_stream_json::RenderSnapshotEnvelopeSpec>(envelope, document);
+    if (!encoded.has_value())
+    {
+        return {};
     }
 
     const size_t bytesNeeded = measureMsgPack(document.as<JsonVariantConst>());

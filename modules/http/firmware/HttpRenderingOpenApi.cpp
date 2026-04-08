@@ -84,52 +84,12 @@ constexpr const char* RenderingSchemasJson = R"json({
             "segment": { "$ref": "#/components/schemas/SegmentDefinition" }
         }
     },
-    "ConfiguredRenderEffectStage": {
-        "type": "object",
-        "required": ["effectId", "enabled", "parameters"],
-        "properties": {
-            "effectId": { "type": "string" },
-            "enabled": { "type": "boolean" },
-            "parameters": { "type": "array", "items": { "$ref": "#/components/schemas/NamedValue" } }
-        }
-    },
-    "SegmentState": {
-        "type": "object",
-        "required": ["segmentKey", "enabled", "renderMode", "paletteSource", "paletteParameters", "effectStages"],
-        "properties": {
-            "segmentKey": { "type": "string" },
-            "enabled": { "type": "boolean" },
-            "renderMode": { "type": "string", "enum": ["off", "effect", "external"] },
-            "paletteSource": { "type": "string" },
-            "paletteParameters": { "type": "array", "items": { "$ref": "#/components/schemas/NamedValue" } },
-            "effectStages": { "type": "array", "items": { "$ref": "#/components/schemas/ConfiguredRenderEffectStage" } }
-        }
-    },
-    "SegmentStateResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "stateVersion", "segment"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "stateVersion": { "type": "integer", "minimum": 0 },
-            "segment": { "$ref": "#/components/schemas/SegmentState" }
-        }
-    },
-    "SegmentStatesResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "stateVersion", "segments"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "stateVersion": { "type": "integer", "minimum": 0 },
-            "segments": { "type": "array", "items": { "$ref": "#/components/schemas/SegmentState" } }
-        }
-    },
     "SegmentsOverviewItem": {
         "type": "object",
         "required": ["segment", "active"],
         "properties": {
             "segment": { "$ref": "#/components/schemas/SegmentDefinition" },
-            "active": { "type": "boolean" },
-            "activeState": { "$ref": "#/components/schemas/SegmentState" }
+            "active": { "type": "boolean" }
         }
     },
     "SegmentsOverviewResponse": {
@@ -180,27 +140,6 @@ constexpr const char* RenderingSchemasJson = R"json({
         "properties": {
             "paletteSource": { "type": "string" },
             "paletteParameters": { "type": "array", "items": { "$ref": "#/components/schemas/NamedValue" } }
-        }
-    },
-    "SegmentDisplayRequest": {
-        "type": "object",
-        "required": ["colors"],
-        "properties": {
-            "colors": { "type": "string" }
-        }
-    },
-    "SegmentEffectStagesRequest": {
-        "type": "object",
-        "required": ["effectStages"],
-        "properties": {
-            "effectStages": { "type": "array", "items": { "$ref": "#/components/schemas/ConfiguredRenderEffectStage" } }
-        }
-    },
-    "SegmentEffectStageRequest": {
-        "type": "object",
-        "required": ["effectStage"],
-        "properties": {
-            "effectStage": { "$ref": "#/components/schemas/ConfiguredRenderEffectStage" }
         }
     }
 })json";

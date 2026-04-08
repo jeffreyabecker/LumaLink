@@ -1,6 +1,7 @@
 #include "modules/http/firmware/HttpCatalogController.h"
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
+#include "modules/http/firmware/HttpCatalogJsonSpecs.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 
 namespace lumalink
@@ -45,13 +46,6 @@ constexpr const char* CatalogSchemasJson = R"json({
     return value.value_or(std::string{});
 }
 
-void writeStoppedPaletteRecord(JsonObject json, const StoppedPaletteRecord& record)
-{
-    json["id"] = record.id;
-    json["displayName"] = record.displayName;
-    json["stops"] = record.stops;
-}
-
 } // namespace
 
 HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
@@ -62,28 +56,30 @@ HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() const
 {
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
     const std::span<const render::EffectRegistration> effects = effectManager_.registrations();
-    root["stateVersion"] = effects.size();
-    root["catalogVersion"] = effects.size();
-
-    JsonArray effectsJson = root["effects"].to<JsonArray>();
+    http_catalog_json::EffectCatalogResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = static_cast<uint32_t>(effects.size());
+    responseView.catalogVersion = static_cast<uint32_t>(effects.size());
+    responseView.effects.reserve(effects.size());
     for (const render::EffectRegistration& registration : effects)
     {
-        JsonObject effect = effectsJson.add<JsonObject>();
-        effect["id"] = registration.id;
-        effect["displayName"] = registration.displayName;
-        effect["sourceModule"] = registration.sourceModule;
-        effect["description"] = registration.description;
-        effect["tags"] = registration.tags;
-        JsonArray parameters = effect["parameters"].to<JsonArray>();
-        for (const render::EffectParameterDescriptor& parameter : registration.parameters)
-        {
-            JsonObject parameterJson = parameters.add<JsonObject>();
-            writeEffectParameterDescriptor(parameterJson, parameter);
-        }
+        responseView.effects.push_back(http_catalog_json::EffectCatalogEntry{
+            .id = registration.id,
+            .displayName = registration.displayName,
+            .sourceModule = registration.sourceModule,
+            .description = registration.description,
+            .tags = registration.tags,
+            .parameters = registration.parameters,
+        });
+    }
+
+    JsonDocument response;
+    const auto encoded = lumalink::json::serialize<http_catalog_json::EffectCatalogResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Effect catalog response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -91,23 +87,25 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() cons
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() const
 {
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = paletteCatalogStore_.catalogVersion();
-
-    JsonArray palettes = root["palettes"].to<JsonArray>();
+    http_catalog_json::PaletteCatalogResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = static_cast<uint32_t>(paletteCatalogStore_.catalogVersion());
+    responseView.palettes.reserve(paletteCatalogStore_.palettes().size());
     for (const PaletteCatalogEntry& entry : paletteCatalogStore_.palettes())
     {
-        JsonObject palette = palettes.add<JsonObject>();
-        palette["id"] = entry.id;
-        palette["displayName"] = entry.displayName;
-        JsonArray parameters = palette["parameters"].to<JsonArray>();
-        for (const render::EffectParameterDescriptor& parameter : entry.parameters)
-        {
-            JsonObject parameterJson = parameters.add<JsonObject>();
-            writeEffectParameterDescriptor(parameterJson, parameter);
-        }
+        responseView.palettes.push_back(PaletteCatalogEntry{
+            .id = entry.id,
+            .displayName = entry.displayName,
+            .parameters = entry.parameters,
+        });
+    }
+
+    JsonDocument response;
+    const auto encoded = lumalink::json::serialize<http_catalog_json::PaletteCatalogResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Palette catalog response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -115,16 +113,19 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() con
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::listStoppedPalettes() const
 {
-    JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
+    const http_catalog_json::StoppedPaletteListResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
+        .palettes = paletteCatalogStore_.stoppedPalettes(),
+    };
 
-    JsonArray palettes = root["palettes"].to<JsonArray>();
-    for (const StoppedPaletteRecord& record : paletteCatalogStore_.stoppedPalettes())
+    JsonDocument response;
+    const auto encoded =
+        lumalink::json::serialize<http_catalog_json::StoppedPaletteListResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        JsonObject palette = palettes.add<JsonObject>();
-        writeStoppedPaletteRecord(palette, record);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Stopped palette list response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -145,11 +146,21 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getStoppedPalette
                                "Stopped palette was not found");
     }
 
+    const http_catalog_json::StoppedPaletteItemResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
+        .palette = *record,
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
-    writeStoppedPaletteRecord(root["palette"].to<JsonObject>(), *record);
+    const auto encoded =
+        lumalink::json::serialize<http_catalog_json::StoppedPaletteItemResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Stopped palette response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
@@ -170,11 +181,21 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::upsertStoppedPale
                                "Stopped palette could not be persisted");
     }
 
+    const http_catalog_json::StoppedPaletteMutationResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
+        .paletteId = id,
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
-    root["paletteId"] = id;
+    const auto encoded =
+        lumalink::json::serialize<http_catalog_json::StoppedPaletteMutationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Stopped palette mutation response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
@@ -198,24 +219,40 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPale
                                "Stopped palette could not be removed");
     }
 
+    const http_catalog_json::StoppedPaletteMutationResponse responseView{
+        .schemaVersion = HttpApiSchemaVersion,
+        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
+        .paletteId = std::string(paletteId),
+    };
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
-    root["paletteId"] = std::string(paletteId);
+    const auto encoded =
+        lumalink::json::serialize<http_catalog_json::StoppedPaletteMutationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Stopped palette removal response could not be serialized");
+    }
+
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::getHomepagePaletteIds() const
 {
+    http_catalog_json::HomepagePaletteCurationResponse responseView;
+    responseView.schemaVersion = HttpApiSchemaVersion;
+    responseView.stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion());
+
+    const std::span<const std::string> paletteIds = paletteCatalogStore_.homepagePaletteIds();
+    responseView.paletteIds.assign(paletteIds.begin(), paletteIds.end());
+
     JsonDocument response;
-    JsonObject root = response.to<JsonObject>();
-    root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
-    JsonArray paletteIds = root["paletteIds"].to<JsonArray>();
-    for (const std::string& paletteId : paletteCatalogStore_.homepagePaletteIds())
+    const auto encoded =
+        lumalink::json::serialize<http_catalog_json::HomepagePaletteCurationResponseSpec>(responseView, response);
+    if (!encoded.has_value())
     {
-        paletteIds.add(paletteId);
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Homepage palette curation response could not be serialized");
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));

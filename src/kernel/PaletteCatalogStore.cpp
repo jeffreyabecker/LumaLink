@@ -10,6 +10,7 @@
 #include <unordered_set>
 
 #include "kernel/ConfigurationManager.h"
+#include "kernel/PaletteCatalogStoreJsonSpecs.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
@@ -216,6 +217,31 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
     }
 
     return content;
+}
+
+template <typename TDocument, typename TSpec>
+[[nodiscard]] std::optional<TDocument> deserializeStoredModel(const JsonDocument& document)
+{
+    const auto decoded = lumalink::json::deserialize<TDocument, TSpec>(document.as<JsonVariantConst>());
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
+
+template <typename TSpec, typename TDocument>
+[[nodiscard]] std::optional<std::vector<uint8_t>> serializeStoredModel(const TDocument& documentModel)
+{
+    JsonDocument document;
+    const auto encoded = lumalink::json::serialize<TSpec>(documentModel, document);
+    if (!encoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return serializeStoredDocument(document);
 }
 
 [[nodiscard]] bool stoppedPaletteLess(const StoppedPaletteRecord& left, const StoppedPaletteRecord& right)
@@ -665,26 +691,18 @@ bool PaletteCatalogStore::loadStoppedPalettes()
             continue;
         }
 
+        const std::optional<StoppedPaletteDocument> storedDocument =
+            deserializeStoredModel<StoppedPaletteDocument, StoppedPaletteDocumentSpec>(document);
         const std::optional<StoppedPaletteRecord> record = [&]() -> std::optional<StoppedPaletteRecord>
         {
-            JsonObjectConst root = document.as<JsonObjectConst>();
-            if (root.isNull())
+            if (!storedDocument.has_value() || validateStoppedPaletteId(storedDocument->id).has_value() ||
+                validateStoppedPaletteDisplayName(storedDocument->displayName).has_value() ||
+                validateStoppedPaletteStops(storedDocument->stops).has_value())
             {
                 return std::nullopt;
             }
 
-            const char* id = root["id"] | "";
-            const char* displayName = root["displayName"] | "";
-            const char* stops = root["stops"] | "";
-            if ((root["schemaVersion"] | 0) != 1 || std::string_view(root["kind"] | "") != "stopped-palette" ||
-                validateStoppedPaletteId(id).has_value() ||
-                validateStoppedPaletteDisplayName(displayName).has_value() ||
-                validateStoppedPaletteStops(stops).has_value())
-            {
-                return std::nullopt;
-            }
-
-            return StoppedPaletteRecord{std::string(id), std::string(displayName), std::string(stops)};
+            return StoppedPaletteRecord{storedDocument->id, storedDocument->displayName, storedDocument->stops};
         }();
         if (!record.has_value())
         {
@@ -726,24 +744,17 @@ PaletteCatalogStore::loadStoppedPaletteRecord(const std::string_view paletteId) 
         return std::nullopt;
     }
 
-    JsonObjectConst root = document.as<JsonObjectConst>();
-    if (root.isNull())
-    {
-        return std::nullopt;
-    }
-
-    const char* id = root["id"] | "";
-    const char* displayName = root["displayName"] | "";
-    const char* stops = root["stops"] | "";
-    if ((root["schemaVersion"] | 0) != 1 || std::string_view(root["kind"] | "") != "stopped-palette" ||
-        validateStoppedPaletteId(id).has_value() || validateStoppedPaletteDisplayName(displayName).has_value() ||
-        validateStoppedPaletteStops(stops).has_value())
+    const std::optional<StoppedPaletteDocument> storedDocument =
+        deserializeStoredModel<StoppedPaletteDocument, StoppedPaletteDocumentSpec>(document);
+    if (!storedDocument.has_value() || validateStoppedPaletteId(storedDocument->id).has_value() ||
+        validateStoppedPaletteDisplayName(storedDocument->displayName).has_value() ||
+        validateStoppedPaletteStops(storedDocument->stops).has_value())
     {
         return std::nullopt;
     }
 
     const std::optional<StoppedPaletteRecord> record =
-        StoppedPaletteRecord{std::string(id), std::string(displayName), std::string(stops)};
+        StoppedPaletteRecord{storedDocument->id, storedDocument->displayName, storedDocument->stops};
     if (!record.has_value() || record->id != paletteId)
     {
         return std::nullopt;
@@ -772,29 +783,14 @@ bool PaletteCatalogStore::loadHomepageCuration()
         return true;
     }
 
-    JsonObjectConst root = document.as<JsonObjectConst>();
-    if (root.isNull())
+    const std::optional<HomepagePaletteCurationDocument> curationDocument =
+        deserializeStoredModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(document);
+    if (!curationDocument.has_value())
     {
         return true;
     }
 
-    const int schemaVersion = root["schemaVersion"] | 0;
-    const char* kind = root["kind"] | "";
-    if (schemaVersion != 1 || std::string_view(kind) != "palette-homepage-curation")
-    {
-        return true;
-    }
-
-    homepagePaletteIds_.clear();
-    JsonArrayConst ids = root["paletteIds"].as<JsonArrayConst>();
-    for (JsonVariantConst value : ids)
-    {
-        const char* paletteId = value | "";
-        if (paletteId[0] != '\0')
-        {
-            homepagePaletteIds_.push_back(std::string(paletteId));
-        }
-    }
+    homepagePaletteIds_ = curationDocument->paletteIds;
 
     normalizeHomepagePaletteIds(homepagePaletteIds_);
     return true;
@@ -807,15 +803,9 @@ bool PaletteCatalogStore::writeStoppedPaletteDocument(const StoppedPaletteRecord
         return false;
     }
 
-    JsonDocument document;
-    JsonObject root = document.to<JsonObject>();
-    root["schemaVersion"] = 1;
-    root["kind"] = "stopped-palette";
-    root["id"] = record.id;
-    root["displayName"] = record.displayName;
-    root["stops"] = record.stops;
+    const StoppedPaletteDocument document{1, "stopped-palette", record.id, record.displayName, record.stops};
 
-    const std::optional<std::vector<uint8_t>> payload = serializeStoredDocument(document);
+    const std::optional<std::vector<uint8_t>> payload = serializeStoredModel<StoppedPaletteDocumentSpec>(document);
     if (!payload.has_value())
     {
         return false;
@@ -832,17 +822,10 @@ bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::s
         return false;
     }
 
-    JsonDocument document;
-    JsonObject root = document.to<JsonObject>();
-    root["schemaVersion"] = 1;
-    root["kind"] = "palette-homepage-curation";
-    JsonArray ids = root["paletteIds"].to<JsonArray>();
-    for (const std::string& paletteId : paletteIds)
-    {
-        ids.add(paletteId);
-    }
+    const HomepagePaletteCurationDocument document{1, "palette-homepage-curation", paletteIds};
 
-    const std::optional<std::vector<uint8_t>> payload = serializeStoredDocument(document);
+    const std::optional<std::vector<uint8_t>> payload =
+        serializeStoredModel<HomepagePaletteCurationDocumentSpec>(document);
     if (!payload.has_value())
     {
         return false;

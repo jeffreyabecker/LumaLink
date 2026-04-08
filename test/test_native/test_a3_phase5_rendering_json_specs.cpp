@@ -129,22 +129,24 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 
 void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
 {
-    lumalink::http_rendering_json::SegmentStateResponse stateResponse;
-    stateResponse.schemaVersion = 1;
-    stateResponse.stateVersion = 5;
-    stateResponse.segment.segmentKey = "seg-main";
-    stateResponse.segment.enabled = true;
-    stateResponse.segment.renderMode = lumalink::SegmentRenderMode::External;
-    stateResponse.segment.paletteSource = "lw.sunset";
-    stateResponse.segment.paletteParameters = {{"mix", lumalink::render::EffectParameterValue{int32_t{2}}}};
-    stateResponse.segment.effectStages = {
-        {"sparkle", true, {{"density", lumalink::render::EffectParameterValue{float{0.5F}}}}}};
+    lumalink::http_rendering_json::SegmentsOverviewResponse overviewResponse;
+    overviewResponse.schemaVersion = 1;
+    overviewResponse.stateVersion = 5;
+    overviewResponse.segments.push_back(lumalink::http_rendering_json::SegmentsOverviewItem{
+        .segment =
+            lumalink::SegmentDefinitionConfig{
+                .title = "Segment Main",
+                .key = "seg-main",
+                .curated = false,
+                .runs = {lumalink::SegmentRunConfig{.outputKey = "out0", .physicalStart = 0, .physicalLength = 8}}},
+        .active = false});
 
-    JsonDocument stateJson = serializeOrFail<lumalink::http_rendering_json::SegmentStateResponseSpec>(stateResponse);
-    const auto decodedState =
-        deserializeOrFail<lumalink::http_rendering_json::SegmentStateResponse,
-                          lumalink::http_rendering_json::SegmentStateResponseSpec>(stateJson.as<JsonVariantConst>());
-    TEST_ASSERT_TRUE(decodedState == stateResponse);
+    JsonDocument overviewJson =
+        serializeOrFail<lumalink::http_rendering_json::SegmentsOverviewResponseSpec>(overviewResponse);
+    const auto decodedOverview = deserializeOrFail<lumalink::http_rendering_json::SegmentsOverviewResponse,
+                                                   lumalink::http_rendering_json::SegmentsOverviewResponseSpec>(
+        overviewJson.as<JsonVariantConst>());
+    TEST_ASSERT_TRUE(decodedOverview == overviewResponse);
 
     JsonDocument outputConfig;
     outputConfig["id"] = "debug-1";

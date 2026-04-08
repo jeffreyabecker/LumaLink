@@ -4,9 +4,11 @@
 #include <string>
 #include <vector>
 
+#include "modules/http/firmware/HttpCommonSerialization.h"
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 #include "modules/http/firmware/HttpRenderingOpenApi.h"
 #include "modules/http/firmware/HttpRenderingSerialization.h"
+#include "render/RenderStateTypesJsonSpecs.h"
 #include "render/OutputJson.h"
 
 #include <lumalink/http/routing/HandlerMatcher.h>
@@ -25,7 +27,44 @@ using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithParams = lumalink::http::handlers::Json::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
-using namespace http_rendering_serialization;
+using namespace http_common_serialization;
+
+template <typename TValue, typename TSpec>
+[[nodiscard]] std::optional<TValue> deserializeBody(const JsonVariantConst source)
+{
+    const auto decoded = lumalink::json::deserialize<TValue, TSpec>(source);
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
+
+[[nodiscard]] bool hasValidNamedValue(const RenderEffectParameterDto& value)
+{
+    return !value.id.empty();
+}
+
+[[nodiscard]] bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
+{
+    if (segment.key.empty() || segment.title.empty())
+    {
+        error = "Fields 'segment.segmentKey' and 'segment.title' are required";
+        return false;
+    }
+
+    for (const SegmentRunConfig& run : segment.runs)
+    {
+        if (run.outputKey.empty() || run.physicalLength == 0U)
+        {
+            error = "Each segment run requires 'outputKey' and 'pixelLength'";
+            return false;
+        }
+    }
+
+    return true;
+}
 
 [[nodiscard]] lumalink::http::handlers::HandlerResult missingSegmentStateResponse(std::string_view message)
 {
@@ -81,7 +120,7 @@ lumalink::http::handlers::HandlerResult HttpRenderingMutationController::upsertO
 {
     OutputDefinition output;
     std::string error;
-    if (!parseOutputDefinitionRequest(body, output, error))
+    if (!http_rendering_serialization::parseOutputDefinitionRequest(body, output, error))
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
@@ -102,14 +141,22 @@ HttpRenderingMutationController::deleteSegmentDefinition(std::string_view segmen
 lumalink::http::handlers::HandlerResult
 HttpRenderingMutationController::upsertSegmentDefinition(JsonDocument&& body) const
 {
-    SegmentDefinitionConfig segment;
+    const auto request =
+        deserializeBody<http_rendering_json::SegmentDefinitionRequest,
+                        http_rendering_json::SegmentDefinitionRequestSpec>(body.as<JsonVariantConst>());
+    if (!request.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
+                               "Field 'segment' is required and must be valid");
+    }
+
     std::string error;
-    if (!parseSegmentDefinitionRequest(body, segment, error))
+    if (!validateSegmentDefinition(request->segment, error))
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
-    return serviceMutationResponse(service_.upsertSegmentDefinition(std::move(segment)),
+    return serviceMutationResponse(service_.upsertSegmentDefinition(request->segment),
                                    "Requested segment definition was not found",
                                    "Segment definition must reference existing outputs, stay within output bounds, "
                                    "avoid overlapping runs, and stay outside the staged render-draft workflow");
@@ -186,14 +233,14 @@ HttpRenderingMutationController::updateSegmentPalette(std::string_view segmentKe
     paletteParameters.reserve(parameters.size());
     for (JsonVariantConst parameterValue : parameters)
     {
-        RenderPaletteParameterDto parameter;
-        if (!parseNamedValue(parameterValue.as<JsonObjectConst>(), parameter))
+        const auto parameter = deserializeBody<RenderPaletteParameterDto, lumalink::NamedValueSpec>(parameterValue);
+        if (!parameter.has_value() || !hasValidNamedValue(*parameter))
         {
             return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                    "Palette parameters must contain 'id' and 'value'");
         }
 
-        paletteParameters.push_back(std::move(parameter));
+        paletteParameters.push_back(*parameter);
     }
 
     const HttpRenderingMutationResult result =
@@ -205,104 +252,6 @@ HttpRenderingMutationController::updateSegmentPalette(std::string_view segmentKe
 
     return serviceMutationResponse(result, "Segment state must exist before its palette can be changed",
                                    "Palette update was rejected by the rendering manager");
-}
-
-lumalink::http::handlers::HandlerResult
-HttpRenderingMutationController::updateSegmentDisplay(std::string_view segmentKey, JsonDocument&& body) const
-{
-    std::vector<lw::Color> colors;
-    std::string error;
-    if (!parseDisplayColorsRequest(body, colors, error))
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", std::move(error));
-    }
-
-    const HttpRenderingMutationResult result = service_.updateSegmentDisplay(segmentKey, std::move(colors));
-    if (result.outcome == HttpRenderingMutationOutcome::NotFound)
-    {
-        return missingSegmentStateResponse("Segment state must exist before direct display can be written");
-    }
-
-    return serviceMutationResponse(result, "Segment state must exist before direct display can be written",
-                                   "Direct display update was rejected by the rendering manager");
-}
-
-lumalink::http::handlers::HandlerResult
-HttpRenderingMutationController::replaceSegmentEffectStages(std::string_view segmentKey, JsonDocument&& body) const
-{
-    std::vector<ConfiguredRenderEffectStage> effectStages;
-    JsonArrayConst stages = body["effectStages"].as<JsonArrayConst>();
-    effectStages.reserve(stages.size());
-    for (JsonVariantConst stageValue : stages)
-    {
-        ConfiguredRenderEffectStage stage;
-        if (!parseEffectStage(stageValue.as<JsonObjectConst>(), stage))
-        {
-            return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                                   "Each effect stage must contain 'effectId' and valid parameters");
-        }
-
-        effectStages.push_back(std::move(stage));
-    }
-
-    const HttpRenderingMutationResult result = service_.replaceSegmentEffectStages(segmentKey, std::move(effectStages));
-    if (result.outcome == HttpRenderingMutationOutcome::NotFound)
-    {
-        return missingSegmentStateResponse("Segment state must exist before its effect stages can be replaced");
-    }
-
-    return serviceMutationResponse(result, "Segment state must exist before its effect stages can be replaced",
-                                   "Effect-stage replacement was rejected by the rendering manager");
-}
-
-lumalink::http::handlers::HandlerResult
-HttpRenderingMutationController::deleteSegmentEffectStage(std::string_view segmentKey,
-                                                          std::string_view stageIndexValue) const
-{
-    const std::optional<uint32_t> stageIndex = parseUint32(stageIndexValue);
-    if (!stageIndex.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Route parameter 'stageIndex' must be an unsigned integer");
-    }
-
-    const HttpRenderingMutationResult result = service_.deleteSegmentEffectStage(segmentKey, *stageIndex);
-    if (result.outcome == HttpRenderingMutationOutcome::NotFound)
-    {
-        return missingSegmentStateResponse("Segment state must exist before an effect stage can be removed");
-    }
-
-    return serviceMutationResponse(result, "Segment state must exist before an effect stage can be removed",
-                                   "Effect-stage removal was rejected by the rendering manager");
-}
-
-lumalink::http::handlers::HandlerResult
-HttpRenderingMutationController::updateSegmentEffectStage(std::string_view segmentKey, std::string_view stageIndexValue,
-                                                          JsonDocument&& body) const
-{
-    const std::optional<uint32_t> stageIndex = parseUint32(stageIndexValue);
-    if (!stageIndex.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Route parameter 'stageIndex' must be an unsigned integer");
-    }
-
-    ConfiguredRenderEffectStage effectStage;
-    if (!parseEffectStage(body["effectStage"].as<JsonObjectConst>(), effectStage))
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Field 'effectStage' is required and must be valid");
-    }
-
-    const HttpRenderingMutationResult result =
-        service_.updateSegmentEffectStage(segmentKey, *stageIndex, std::move(effectStage));
-    if (result.outcome == HttpRenderingMutationOutcome::NotFound)
-    {
-        return missingSegmentStateResponse("Segment state must exist before an effect stage can be changed");
-    }
-
-    return serviceMutationResponse(result, "Segment state must exist before an effect stage can be changed",
-                                   "Effect-stage update was rejected by the rendering manager");
 }
 
 lumalink::http::handlers::HandlerResult HttpRenderingMutationController::applyDraft() const
@@ -389,41 +338,6 @@ bool HttpRenderingMutationController::registerRoutes(lumalink::http::server::Web
             JsonWithParams{[this](HttpRequestContext&, RouteParameters&& params,
                                   JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
                            { return this->updateSegmentPalette(params.at("segmentKey"), std::move(body)); }})
-        .allowMethods("PUT");
-
-    httpConfig
-        .on<lumalink::http::handlers::Json>(
-            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/display"),
-            JsonWithParams{[this](HttpRequestContext&, RouteParameters&& params,
-                                  JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                           { return this->updateSegmentDisplay(params.at("segmentKey"), std::move(body)); }})
-        .allowMethods("PUT");
-
-    httpConfig
-        .on<lumalink::http::handlers::Json>(
-            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages"),
-            JsonWithParams{[this](HttpRequestContext&, RouteParameters&& params,
-                                  JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                           { return this->replaceSegmentEffectStages(params.at("segmentKey"), std::move(body)); }})
-        .allowMethods("PUT");
-
-    httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
-            GetWithParams{
-                [this](HttpRequestContext&, RouteParameters&& params) -> lumalink::http::handlers::HandlerResult
-                { return this->deleteSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex")); }})
-        .allowMethods("DELETE");
-
-    httpConfig
-        .on<lumalink::http::handlers::Json>(
-            ParameterizedUri("/api/internal/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
-            JsonWithParams{[this](HttpRequestContext&, RouteParameters&& params,
-                                  JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                           {
-                               return this->updateSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex"),
-                                                                     std::move(body));
-                           }})
         .allowMethods("PUT");
 
     httpConfig
