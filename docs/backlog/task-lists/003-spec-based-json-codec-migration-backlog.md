@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: planning only.
+Current status: planning baseline locked; several upstream and policy tasks are already settled, and the remaining work is the app-side codec migration.
 
 The current app has several JSON and MessagePack serialization styles in flight at the same time:
 
@@ -44,13 +44,14 @@ The target shared library for the migration is `C:\ode\lumalink-json`.
 
 - Keep `ConfigurationManager` codec-neutral and raw-byte-only.
 - Keep domain owners responsible for defaults, validation, migrations, and fallback policy.
-- Migrate to spec-backed codecs first; shape changes require a separate backlog.
+- Migrate to spec-backed codecs first; any shape change must be explicit in this backlog rather than smuggled in during a codec cutover.
 - Use `lumalink-json` for JSON tree traversal, validation, and typed mapping, not for filesystem policy.
 - Keep MessagePack persistence on the owner side by decoding or encoding `JsonDocument` payloads around spec-backed models until a separate decision changes that boundary.
 - Do not add new uses of `JsonContractTraits<T>`, member `fromJsonObject(...)`, member `toJsonObject()`, or member-owned `writeJsonObject(...)` patterns for domains that are on this migration path.
 - Treat duplicated specification output as an explicit choice. If OpenAPI or JSON-schema fragments remain manual after a codec migration, document them as derived or intentionally manual instead of letting them drift silently.
 - Every serialization or deserialization seam on the migration path must end with a named owner or projection spec. Generic JSON tree walking is allowed only at explicit raw-byte boundaries or in temporary OpenAPI-composition infrastructure.
 - When a current shape is not spec-friendly, redesign it once at the owner boundary and migrate downstream adapters to the new owner spec instead of teaching `lumalink-json` permanent app-specific escape hatches.
+- Place each spec next to the object, DTO, or owner model it serializes or deserializes. Do not introduce a generic central spec registry for unrelated domains.
 
 ## Comprehensive Spec Inventory
 
@@ -83,8 +84,8 @@ Spec names in this section are descriptive rather than prescriptive. The concret
 - `SceneLookupChoiceSpec`: owner spec for `SceneLookupChoice`.
 - `SceneBuiltInLookupDefinitionSpec`: projection spec for built-in scene lookup definitions returned over HTTP.
 - `SceneAbstractParameterDescriptorSpec`: owner spec for abstract scene parameter descriptors.
-- `SceneStageParameterBindingSpec`: explicit scene-stage parameter binding shape that replaces the current scalar-or-one-key-object map value pattern. This backlog should not upstream `{ "expr": ... }` or `{ "ref": ... }` support into `lumalink-json`.
-- `SceneStageParametersSpec`: collection spec for scene-stage parameter bindings after the binding-shape redesign.
+- `SceneStageParameterBindingSpec`: scene-stage parameter binding spec for the owner model, with discriminated stage parameter values decoded through a scene-local custom decoder rather than a generic upstream union rule.
+- `SceneStageParametersSpec`: collection spec for scene-stage parameter bindings, including the custom-decoded discriminated value branch used by scene documents.
 - `SceneStageRecordSpec`: owner spec for one scene stage.
 - `SceneDefinitionDocumentSpec`: persisted scene-definition document including `schemaVersion`, `kind`, abstract parameters, and stage bindings.
 - `HomepageSceneCurationDocumentSpec`: persisted homepage scene curation document with `schemaVersion`, `kind`, and ordered `sceneIds`.
@@ -194,50 +195,51 @@ Spec names in this section are descriptive rather than prescriptive. The concret
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-01 | todo | Freeze the current migration inventory for helper, owner-codec, schema-string, output-config, and projection surfaces | none | The backlog and companion plan identify the concrete files, test anchors, and canonical spec inventory that define current behavior |
-| JSPEC-02 | todo | Define one app-local translation pattern from `lumalink-json::expected` failures into current app outcomes such as `bool`, fallback DTOs, or ignore-invalid-document behavior | JSPEC-01 | Each migrating owner has one documented way to translate library errors without reintroducing a second generic helper layer |
-| JSPEC-03 | todo | Stop new production use of `src/util/Json.h` generic decode or encode helpers and trait-backed codec entry points | JSPEC-01 | Coding guidance and review expectations treat the old helper layer as migration-only legacy surface |
-| JSPEC-04 | todo | Define explicit exit criteria for calling the app migration complete | JSPEC-01 | The backlog states the code, test, and documentation conditions required before the legacy helper layer can be removed |
+| JSPEC-01 | done | Freeze the current migration inventory for helper, owner-codec, schema-string, output-config, and projection surfaces | none | The backlog and companion plan identify the concrete files, test anchors, and canonical spec inventory that define current behavior |
+| JSPEC-02 | done | Lock the rule that code calling spec-backed serialize or deserialize entry points should use the upstream expected types directly instead of routing through an app-local generic translation layer | JSPEC-01 | The backlog and follow-on migration tasks assume callers consume the new expected results directly and perform only owner-local translation where required |
+| JSPEC-03 | done | Stop new production use of `src/util/Json.h` generic decode or encode helpers and trait-backed codec entry points | JSPEC-01 | Coding guidance and review expectations treat the old helper layer as migration-only legacy surface |
+| JSPEC-04 | done | Lock the migration-complete criterion that all serialization and deserialization flows go through tested specs | JSPEC-01 | The backlog states that migration is complete only when all serialization and deserialization goes through tested specs and the legacy helper path is gone |
 
 ## Phase 1 - Upstream Readiness In `lumalink-json`
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-05 | todo | Compare app invariants against current `lumalink-json` coverage and upstream the missing cases from [../plan/lumalink-json-upstream-invariants-plan.md](../plan/lumalink-json-upstream-invariants-plan.md) | JSPEC-01 | The library test suite covers the app-shaped behaviors that the migration will rely on instead of assuming them implicitly |
-| JSPEC-06 | todo | Verify and, where needed, add support and tests for compact alias-key object specs used by persisted rendering documents | JSPEC-05 | The library can bind stable short keys such as `seg`, `rm`, `pal`, `stg`, `outs`, and `segs` without forcing shape changes |
+| JSPEC-05 | done | Compare app invariants against current `lumalink-json` coverage and upstream the missing cases from [../plan/lumalink-json-upstream-invariants-plan.md](../plan/lumalink-json-upstream-invariants-plan.md) | JSPEC-01 | The library test suite covers the app-shaped behaviors that the migration will rely on instead of assuming them implicitly |
+| JSPEC-06 | done | Verify and, where needed, add support and tests for compact alias-key object specs used by persisted rendering documents | JSPEC-05 | The library can bind stable short keys such as `seg`, `rm`, `pal`, `stg`, `outs`, and `segs` without forcing shape changes |
 | JSPEC-07 | todo | Redesign scene stage parameter bindings into an explicit spec-friendly shape and lock the new invariants in tests before scene cutover | JSPEC-05 | Scene stage parameters no longer depend on scalar-or-one-key-object map values, and the approved replacement shape is covered by direct tests and downstream contract updates |
-| JSPEC-08 | todo | Verify and, where needed, add tests for mixed scalar variant preservation and optional-field omission expectations used by scene and catalog documents | JSPEC-05 | The library test suite locks in app-relevant behavior for `string`, `int32_t`, `double`, and `bool` values plus absent optional fields |
-| JSPEC-09 | todo | Decide whether migrated specs become an input to schema or OpenAPI generation or whether those fragments remain manual but explicitly derived | JSPEC-05 | The repo has one documented policy for specification output instead of a drifting mixture of canonical and duplicated schema text |
+| JSPEC-08 | done | Verify and, where needed, add tests for mixed scalar variant preservation and optional-field omission expectations used by scene and catalog documents | JSPEC-05 | The library test suite locks in app-relevant behavior for `string`, `int32_t`, `double`, and `bool` values plus absent optional fields |
+| JSPEC-09 | done | Lock the rule that published schema and OpenAPI output should be generated from the canonical specs | JSPEC-05 | The repo has one documented policy: published schema output is generated from specs instead of being maintained by hand in parallel |
 
-## Phase 2 - App Bridge And Golden Harness
+## Phase 2 - App Integration And Guidance
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-10 | todo | Introduce a narrow app-local bridge layer for spec-backed deserialize and serialize entry points against `JsonVariantConst` and `JsonDocument` | JSPEC-02, JSPEC-05 | Owners can adopt `lumalink-json` without each inventing their own adapter or rebuilding a trait system |
-| JSPEC-11 | todo | Add a legacy-vs-spec golden harness for selected owners so migration can compare current and new document shapes before cutover | JSPEC-10 | Migrating domains can prove the new codec preserves the current shape before deleting legacy code |
-| JSPEC-12 | todo | Update project guidance for spec placement, error translation, and MessagePack handoff rules | JSPEC-10 | `docs/vision-plan/02-coding-guidelines.md` and `docs/vision-plan/04-configuration-system.md` describe the canonical migration-era approach |
+| JSPEC-10 | done | Use the upstream spec-backed deserialize and serialize entry points against `JsonVariantConst` and `JsonDocument` directly instead of building a second app-local bridge layer | JSPEC-02, JSPEC-05 | App migration tasks target the upstream API directly and do not plan a repo-local adapter layer |
+| JSPEC-12 | todo | Update project guidance so specs live next to the objects they serialize or deserialize, and keep MessagePack handoff rules at that same owner boundary | JSPEC-10 | [../../vision-plan/02-coding-guidelines.md](../../vision-plan/02-coding-guidelines.md) and [../../vision-plan/04-configuration-system.md](../../vision-plan/04-configuration-system.md) state that specs live next to their owning types and that MessagePack handoff stays owner-local |
 
 ## Phase 3 - Smaller Owner Codec Migrations
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-13 | todo | Migrate `EffectParameterOption` and `EffectParameterDescriptor` JSON codecs in `src/kernel/EffectRegistration.h` to owner-side specs and add direct codec tests | JSPEC-10, JSPEC-11 | Effect metadata no longer depends on member-owned JSON helpers and has direct serialization coverage |
-| JSPEC-14 | todo | Migrate palette stopped-palette documents and homepage curation documents in `PaletteCatalogStore` to spec-backed codecs while preserving current MessagePack storage and filtering rules | JSPEC-10, JSPEC-11 | The palette library keeps the same persisted shape and load behavior but no longer hand-walks JSON objects |
-| JSPEC-15 | todo | Migrate scene homepage curation documents to spec-backed codecs before the full scene-definition document migration | JSPEC-10, JSPEC-11 | The simple scene list document no longer depends on manual field access, reducing surface area before the full scene document cutover |
+| JSPEC-13 | todo | Migrate `EffectParameterOption` and `EffectParameterDescriptor` JSON codecs in `src/kernel/EffectRegistration.h` to owner-side specs and add direct codec tests | JSPEC-10 | Effect metadata no longer depends on member-owned JSON helpers and has direct serialization coverage |
+| JSPEC-14 | todo | Migrate palette stopped-palette documents and homepage curation documents in `PaletteCatalogStore` to spec-backed codecs while preserving current MessagePack storage and filtering rules | JSPEC-10 | The palette library keeps the same persisted shape and load behavior but no longer hand-walks JSON objects |
+| JSPEC-15 | todo | Migrate scene homepage curation documents to spec-backed codecs before the full scene-definition document migration | JSPEC-10 | The simple scene list document no longer depends on manual field access, reducing surface area before the full scene document cutover |
 
 ## Phase 4 - Scene Definition Migration
 
+Phase implementation note: Phase 4 uses the owner spec system for the scene document, but scene stage-parameter discriminants are decoded through a scene-local custom decoder rather than a generic upstream discriminated-union rule.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-16 | todo | Replace `SceneManager::parseSceneDocument(...)` with spec-backed decode after the stage-parameter binding redesign while keeping owner-owned validation for scene id rules, built-in lookup existence, and sequential stage ordering | JSPEC-07, JSPEC-08, JSPEC-15 | Scene decode no longer relies on open-coded dynamic-object inspection for the core document shape |
-| JSPEC-17 | todo | Replace `SceneManager::serializeSceneDocument(...)` with spec-backed encode while preserving the approved post-redesign field names, omission rules, and ordering | JSPEC-16 | The comprehensive scene round-trip tests still pass with spec-backed encode and decode |
+| JSPEC-16 | todo | Replace `SceneManager::parseSceneDocument(...)` with spec-backed decode while using a scene-local custom decoder for discriminated stage-parameter values and keeping owner-owned validation for scene id rules, built-in lookup existence, and sequential stage ordering | JSPEC-07, JSPEC-08, JSPEC-15 | Scene decode uses owner specs for the document shape and a custom decoder only for the discriminated stage-parameter branch instead of open-coded whole-document inspection |
+| JSPEC-17 | todo | Replace `SceneManager::serializeSceneDocument(...)` with spec-backed encode while preserving the approved field names, omission rules, ordering, and the custom-decoded discriminated stage-parameter contract | JSPEC-16 | The comprehensive scene round-trip tests still pass with spec-backed encode and decode |
 | JSPEC-18 | todo | Add direct scene codec golden tests that sit beside the existing manager integration tests | JSPEC-16, JSPEC-17 | The scene document shape is protected by dedicated codec tests instead of only broader manager behavior |
 
 ## Phase 5 - Rendering Persistence And Compact Key Shapes
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-19 | todo | Replace `RenderingManager.cpp` `DocumentTraits` persistence helpers with explicit owner-side spec codecs for `outputs.msgpack`, `segments.msgpack`, and `render-state.msgpack` | JSPEC-06, JSPEC-10, JSPEC-11 | Rendering persistence is spec-backed and no longer hides per-domain shape logic inside a generic template helper |
+| JSPEC-19 | todo | Replace `RenderingManager.cpp` `DocumentTraits` persistence helpers with explicit owner-side spec codecs for `outputs.msgpack`, `segments.msgpack`, and `render-state.msgpack` | JSPEC-06, JSPEC-10 | Rendering persistence is spec-backed and no longer hides per-domain shape logic inside a generic template helper |
 | JSPEC-20 | todo | Migrate `src/render/RenderingJsonSupport.h`, the persisted output-config union, and built-in output config parsing or validation under `modules/outputs/` to spec-backed codecs without changing published compact keys or per-driver constraints | JSPEC-19 | The render and output-config domains keep their compact storage contract while moving field mapping and config validation out of ad hoc JSON helpers |
 | JSPEC-21 | todo | Decide whether render schema strings in `src/render/RenderingJsonSupport.h` and `src/render/OutputFactory.cpp` can be derived from migrated specs or must remain manual | JSPEC-09, JSPEC-20 | The repo has one clear authority for render-shape specification instead of silent duplication |
 | JSPEC-22 | todo | Add direct invalid-payload and round-trip tests for rendering documents because current coverage is mostly indirect through managers and HTTP routes | JSPEC-19, JSPEC-20 | Outputs, segment definitions, and render-state persistence are protected by dedicated serialization tests |
@@ -268,7 +270,8 @@ Spec names in this section are descriptive rather than prescriptive. The concret
 - Upstream missing app-shaped invariants into `lumalink-json` before cutting over the scene and rendering domains.
 - Treat the spec inventory above as canonical migration scope. If a handwritten serializer or parser is still in use, either map it to one of those specs or document why it remains an explicit raw boundary.
 - Migrate one owner at a time and keep published shapes stable during the first pass.
-- Scene migration includes one explicit owner-shape redesign for stage parameter bindings. Do not preserve the current scalar-or-one-key-object parameter map by teaching the library bespoke exceptions.
+- Keep each spec next to the object or DTO it serializes or deserializes instead of building a generic central spec registry.
+- Scene migration uses a scene-local custom decoder for discriminated stage-parameter parsing. Keep that discriminator handling owner-local instead of teaching the library a scene-specific generic rule.
 - Treat built-in output config parsing and validation as first-class migration work. Do not leave `modules/outputs/` on handwritten compact-key object inspection after the rest of rendering moves to specs.
 - Prefer direct codec tests for each migrating owner before deleting the legacy implementation.
 - Treat render persistence as the highest-risk migration wave because it combines compact keys, MessagePack storage, and under-tested direct codec surfaces.
