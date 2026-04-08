@@ -129,10 +129,8 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 
 void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
 {
-    lumalink::http_rendering_json::SegmentsOverviewResponse overviewResponse;
-    overviewResponse.schemaVersion = 1;
-    overviewResponse.stateVersion = 5;
-    overviewResponse.segments.push_back(lumalink::http_rendering_json::SegmentsOverviewItem{
+    std::vector<lumalink::http_rendering_json::SegmentsOverviewItem> overviewResponse;
+    overviewResponse.push_back(lumalink::http_rendering_json::SegmentsOverviewItem{
         .segment =
             lumalink::SegmentDefinitionConfig{
                 .title = "Segment Main",
@@ -141,10 +139,9 @@ void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
                 .runs = {lumalink::SegmentRunConfig{.outputKey = "out0", .physicalStart = 0, .physicalLength = 8}}},
         .active = false});
 
-    JsonDocument overviewJson =
-        serializeOrFail<lumalink::http_rendering_json::SegmentsOverviewResponseSpec>(overviewResponse);
-    const auto decodedOverview = deserializeOrFail<lumalink::http_rendering_json::SegmentsOverviewResponse,
-                                                   lumalink::http_rendering_json::SegmentsOverviewResponseSpec>(
+    JsonDocument overviewJson = serializeOrFail<lumalink::http_rendering_json::SegmentsOverviewSpec>(overviewResponse);
+    const auto decodedOverview = deserializeOrFail<std::vector<lumalink::http_rendering_json::SegmentsOverviewItem>,
+                                                   lumalink::http_rendering_json::SegmentsOverviewSpec>(
         overviewJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedOverview == overviewResponse);
 
@@ -186,14 +183,11 @@ void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
     capability.configSchema = schemaDoc.as<JsonVariantConst>();
     capability.resourceHints = {"gpio-pin", "pio-unit"};
 
-    lumalink::http_rendering_json::OutputCapabilitiesResponse capabilities;
-    capabilities.schemaVersion = 1;
-    capabilities.capabilityVersion = 1;
-    capabilities.capabilities.push_back(capability);
+    std::vector<lumalink::http_rendering_json::OutputCapability> capabilities;
+    capabilities.push_back(capability);
 
-    JsonDocument capabilitiesJson =
-        serializeOrFail<lumalink::http_rendering_json::OutputCapabilitiesResponseSpec>(capabilities);
-    TEST_ASSERT_EQUAL_STRING("object", capabilitiesJson["capabilities"][0]["configSchema"]["type"] | "");
+    JsonDocument capabilitiesJson = serializeOrFail<lumalink::http_rendering_json::OutputCapabilitiesSpec>(capabilities);
+    TEST_ASSERT_EQUAL_STRING("object", capabilitiesJson[0]["configSchema"]["type"] | "");
 }
 
 static int runUnitySuite()

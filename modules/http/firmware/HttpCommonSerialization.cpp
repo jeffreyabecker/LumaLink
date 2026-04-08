@@ -30,18 +30,11 @@ lumalink::http::handlers::HandlerResult problemResponse(lumalink::http::core::Ht
     return jsonResponse(status, std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult acceptedResponse(std::optional<uint32_t> stateVersion,
-                                                         std::optional<uint32_t> previousStateVersion)
+lumalink::http::handlers::HandlerResult acceptedResponse()
 {
-    const http_foundation::AcceptedEnvelope envelope{
-        .schemaVersion = HttpApiSchemaVersion,
-        .outcome = "accepted",
-        .stateVersion = stateVersion,
-        .previousStateVersion = previousStateVersion,
-    };
-
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_foundation_json::AcceptedEnvelopeSpec>(envelope, response);
+    const auto encoded =
+        lumalink::json::serialize<http_foundation_json::AcceptedOutcomeSpec>(std::string("accepted"), response);
     if (!encoded.has_value())
     {
         return {};
@@ -50,18 +43,11 @@ lumalink::http::handlers::HandlerResult acceptedResponse(std::optional<uint32_t>
     return jsonResponse(lumalink::http::core::HttpStatus::Accepted(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult mutationResponse(std::string_view outcome, uint32_t stateVersion,
-                                                         std::optional<uint32_t> previousStateVersion)
+lumalink::http::handlers::HandlerResult mutationResponse(std::string_view outcome)
 {
-    const http_foundation::MutationEnvelope envelope{
-        .schemaVersion = HttpApiSchemaVersion,
-        .outcome = std::string(outcome),
-        .stateVersion = stateVersion,
-        .previousStateVersion = previousStateVersion,
-    };
-
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_foundation_json::MutationEnvelopeSpec>(envelope, response);
+    const auto encoded =
+        lumalink::json::serialize<http_foundation_json::MutationOutcomeSpec>(std::string(outcome), response);
     if (!encoded.has_value())
     {
         return {};

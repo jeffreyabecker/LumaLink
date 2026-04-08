@@ -131,6 +131,13 @@ JsonObjectConst parseResponseRoot(const HttpResponse& response, JsonDocument& st
     return storage.as<JsonObjectConst>();
 }
 
+JsonVariantConst parseResponseValue(const HttpResponse& response, JsonDocument& storage)
+{
+    const DeserializationError error = deserializeJson(storage, response.body);
+    TEST_ASSERT_FALSE(error);
+    return storage.as<JsonVariantConst>();
+}
+
 JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& storage)
 {
     const DeserializationError error = deserializeJson(storage, document);
@@ -228,20 +235,20 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     const HttpResponse effects = captureResponse(ActiveFixture->catalogController().getEffects());
     TEST_ASSERT_EQUAL_INT(200, effects.statusCode);
     JsonDocument effectsJson;
-    JsonObjectConst effectsRoot = parseResponseRoot(effects, effectsJson);
-    TEST_ASSERT_TRUE(effectsRoot["effects"].is<JsonArrayConst>());
+    JsonVariantConst effectsRoot = parseResponseValue(effects, effectsJson);
+    TEST_ASSERT_TRUE(effectsRoot.is<JsonArrayConst>());
 
     const HttpResponse palettes = captureResponse(ActiveFixture->catalogController().getPalettes());
     TEST_ASSERT_EQUAL_INT(200, palettes.statusCode);
     JsonDocument palettesJson;
-    JsonObjectConst palettesRoot = parseResponseRoot(palettes, palettesJson);
-    TEST_ASSERT_TRUE(palettesRoot["palettes"].is<JsonArrayConst>());
+    JsonVariantConst palettesRoot = parseResponseValue(palettes, palettesJson);
+    TEST_ASSERT_TRUE(palettesRoot.is<JsonArrayConst>());
 
     const HttpResponse paletteLibrary = captureResponse(ActiveFixture->catalogController().listStoppedPalettes());
     TEST_ASSERT_EQUAL_INT(200, paletteLibrary.statusCode);
     JsonDocument paletteLibraryJson;
-    JsonObjectConst paletteLibraryRoot = parseResponseRoot(paletteLibrary, paletteLibraryJson);
-    TEST_ASSERT_TRUE(paletteLibraryRoot["palettes"].is<JsonArrayConst>());
+    JsonVariantConst paletteLibraryRoot = parseResponseValue(paletteLibrary, paletteLibraryJson);
+    TEST_ASSERT_TRUE(paletteLibraryRoot.is<JsonArrayConst>());
 
     JsonDocument palettePutBody;
     palettePutBody["id"] = "custom-dawn";
@@ -256,7 +263,7 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     TEST_ASSERT_EQUAL_INT(200, paletteGet.statusCode);
     JsonDocument paletteGetJson;
     JsonObjectConst paletteGetRoot = parseResponseRoot(paletteGet, paletteGetJson);
-    TEST_ASSERT_EQUAL_STRING("Custom Dawn", paletteGetRoot["palette"]["displayName"] | "");
+    TEST_ASSERT_EQUAL_STRING("Custom Dawn", paletteGetRoot["displayName"] | "");
 
     JsonDocument homepagePutBody;
     JsonArray homepageIds = homepagePutBody["paletteIds"].to<JsonArray>();
@@ -267,10 +274,10 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
         captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(homepagePutBody)));
     TEST_ASSERT_EQUAL_INT(200, homepagePut.statusCode);
     JsonDocument homepagePutJson;
-    JsonObjectConst homepagePutRoot = parseResponseRoot(homepagePut, homepagePutJson);
-    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepagePutRoot["paletteIds"][0] | "");
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepagePutRoot["paletteIds"][1] | "");
-    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepagePutRoot["paletteIds"][2] | "");
+    JsonVariantConst homepagePutRoot = parseResponseValue(homepagePut, homepagePutJson);
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepagePutRoot[0] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepagePutRoot[1] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepagePutRoot[2] | "");
 
     JsonDocument homepageReorderBody;
     JsonArray reorderedHomepageIds = homepageReorderBody["paletteIds"].to<JsonArray>();
@@ -281,10 +288,10 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
         captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(homepageReorderBody)));
     TEST_ASSERT_EQUAL_INT(200, homepageReorder.statusCode);
     JsonDocument homepageReorderJson;
-    JsonObjectConst homepageReorderRoot = parseResponseRoot(homepageReorder, homepageReorderJson);
-    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepageReorderRoot["paletteIds"][0] | "");
-    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageReorderRoot["paletteIds"][1] | "");
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageReorderRoot["paletteIds"][2] | "");
+    JsonVariantConst homepageReorderRoot = parseResponseValue(homepageReorder, homepageReorderJson);
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepageReorderRoot[0] | "");
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageReorderRoot[1] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageReorderRoot[2] | "");
 
     const HttpResponse paletteRemove =
         captureResponse(ActiveFixture->catalogController().removeStoppedPalette("custom-dawn"));
@@ -297,8 +304,8 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     const HttpResponse sceneLibrary = captureResponse(ActiveFixture->sceneController().listScenes());
     TEST_ASSERT_EQUAL_INT(200, sceneLibrary.statusCode);
     JsonDocument sceneLibraryJson;
-    JsonObjectConst sceneLibraryRoot = parseResponseRoot(sceneLibrary, sceneLibraryJson);
-    TEST_ASSERT_TRUE(sceneLibraryRoot["scenes"].is<JsonArrayConst>());
+    JsonVariantConst sceneLibraryRoot = parseResponseValue(sceneLibrary, sceneLibraryJson);
+    TEST_ASSERT_TRUE(sceneLibraryRoot.is<JsonArrayConst>());
 
     JsonDocument scenePutBody = makeSceneDocument("aurora-slow-rise", "Aurora Slow Rise");
     const HttpResponse scenePut =
@@ -309,16 +316,16 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     TEST_ASSERT_EQUAL_INT(200, sceneGet.statusCode);
     JsonDocument sceneGetJson;
     JsonObjectConst sceneGetRoot = parseResponseRoot(sceneGet, sceneGetJson);
-    TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["scene"]["displayName"] | "");
-    TEST_ASSERT_EQUAL_STRING("scene-definition", sceneGetRoot["scene"]["kind"] | "");
+    TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["displayName"] | "");
+    TEST_ASSERT_EQUAL_STRING("scene-definition", sceneGetRoot["kind"] | "");
 
     const HttpResponse sceneLookups = captureResponse(ActiveFixture->sceneController().listBuiltInLookups());
     TEST_ASSERT_EQUAL_INT(200, sceneLookups.statusCode);
     JsonDocument sceneLookupsJson;
-    JsonObjectConst sceneLookupsRoot = parseResponseRoot(sceneLookups, sceneLookupsJson);
-    TEST_ASSERT_TRUE(sceneLookupsRoot["builtInLookups"].is<JsonArrayConst>());
-    TEST_ASSERT_EQUAL_STRING("waveform", sceneLookupsRoot["builtInLookups"][0]["builtInType"] | "");
-    TEST_ASSERT_EQUAL_STRING("triangle", sceneLookupsRoot["builtInLookups"][0]["choices"][1]["value"] | "");
+    JsonVariantConst sceneLookupsRoot = parseResponseValue(sceneLookups, sceneLookupsJson);
+    TEST_ASSERT_TRUE(sceneLookupsRoot.is<JsonArrayConst>());
+    TEST_ASSERT_EQUAL_STRING("waveform", sceneLookupsRoot[0]["builtInType"] | "");
+    TEST_ASSERT_EQUAL_STRING("triangle", sceneLookupsRoot[0]["choices"][1]["value"] | "");
 
     JsonDocument homepageScenePutBody;
     JsonArray homepageSceneIds = homepageScenePutBody["sceneIds"].to<JsonArray>();
@@ -327,8 +334,8 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
         captureResponse(ActiveFixture->sceneController().setHomepageSceneIds(std::move(homepageScenePutBody)));
     TEST_ASSERT_EQUAL_INT(200, homepageScenePut.statusCode);
     JsonDocument homepageScenePutJson;
-    JsonObjectConst homepageScenePutRoot = parseResponseRoot(homepageScenePut, homepageScenePutJson);
-    TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", homepageScenePutRoot["sceneIds"][0] | "");
+    JsonVariantConst homepageScenePutRoot = parseResponseValue(homepageScenePut, homepageScenePutJson);
+    TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", homepageScenePutRoot[0] | "");
 
     const HttpResponse sceneRemove = captureResponse(ActiveFixture->sceneController().removeScene("aurora-slow-rise"));
     TEST_ASSERT_EQUAL_INT(200, sceneRemove.statusCode);
@@ -346,8 +353,8 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     const HttpResponse get = captureResponse(ActiveFixture->presetController().getValue("rooms/living/movie-night"));
     TEST_ASSERT_EQUAL_INT(200, get.statusCode);
     JsonDocument getJson;
-    JsonObjectConst getRoot = parseResponseRoot(get, getJson);
-    TEST_ASSERT_TRUE(getRoot["found"] | false);
+    JsonVariantConst getRoot = parseResponseValue(get, getJson);
+    TEST_ASSERT_EQUAL_STRING(R"json({"scene":"movie-night"})json", getRoot.as<const char*>());
 
     const HttpResponse remove =
         captureResponse(ActiveFixture->presetController().removeValue("rooms/living/movie-night"));
@@ -468,22 +475,22 @@ void test_http_palette_library_routes_reload_persisted_state_across_app_restart(
         TEST_ASSERT_EQUAL_INT(200, paletteGet.statusCode);
         JsonDocument paletteGetJson;
         JsonObjectConst paletteGetRoot = parseResponseRoot(paletteGet, paletteGetJson);
-        TEST_ASSERT_EQUAL_STRING("Custom Dawn", paletteGetRoot["palette"]["displayName"] | "");
-        TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", paletteGetRoot["palette"]["stops"] | "");
+        TEST_ASSERT_EQUAL_STRING("Custom Dawn", paletteGetRoot["displayName"] | "");
+        TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", paletteGetRoot["stops"] | "");
 
         const HttpResponse homepageGet = captureResponse(reloadedCatalogController.getHomepagePaletteIds());
         TEST_ASSERT_EQUAL_INT(200, homepageGet.statusCode);
         JsonDocument homepageGetJson;
-        JsonObjectConst homepageGetRoot = parseResponseRoot(homepageGet, homepageGetJson);
-        TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepageGetRoot["paletteIds"][0] | "");
-        TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageGetRoot["paletteIds"][1] | "");
-        TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageGetRoot["paletteIds"][2] | "");
+        JsonVariantConst homepageGetRoot = parseResponseValue(homepageGet, homepageGetJson);
+        TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepageGetRoot[0] | "");
+        TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageGetRoot[1] | "");
+        TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageGetRoot[2] | "");
 
         const HttpResponse libraryList = captureResponse(reloadedCatalogController.listStoppedPalettes());
         TEST_ASSERT_EQUAL_INT(200, libraryList.statusCode);
         JsonDocument libraryListJson;
-        JsonObjectConst libraryListRoot = parseResponseRoot(libraryList, libraryListJson);
-        TEST_ASSERT_EQUAL_STRING("custom-dawn", libraryListRoot["palettes"][0]["id"] | "");
+        JsonVariantConst libraryListRoot = parseResponseValue(libraryList, libraryListJson);
+        TEST_ASSERT_EQUAL_STRING("custom-dawn", libraryListRoot[0]["id"] | "");
     }
 }
 
@@ -527,20 +534,20 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
         TEST_ASSERT_EQUAL_INT(200, sceneGet.statusCode);
         JsonDocument sceneGetJson;
         JsonObjectConst sceneGetRoot = parseResponseRoot(sceneGet, sceneGetJson);
-        TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["scene"]["displayName"] | "");
-        TEST_ASSERT_EQUAL_STRING("colorloop", sceneGetRoot["scene"]["stages"][0]["effectId"] | "");
+        TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["displayName"] | "");
+        TEST_ASSERT_EQUAL_STRING("colorloop", sceneGetRoot["stages"][0]["effectId"] | "");
 
         const HttpResponse homepageGet = captureResponse(reloadedSceneController.getHomepageSceneIds());
         TEST_ASSERT_EQUAL_INT(200, homepageGet.statusCode);
         JsonDocument homepageGetJson;
-        JsonObjectConst homepageGetRoot = parseResponseRoot(homepageGet, homepageGetJson);
-        TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", homepageGetRoot["sceneIds"][0] | "");
+        JsonVariantConst homepageGetRoot = parseResponseValue(homepageGet, homepageGetJson);
+        TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", homepageGetRoot[0] | "");
 
         const HttpResponse libraryList = captureResponse(reloadedSceneController.listScenes());
         TEST_ASSERT_EQUAL_INT(200, libraryList.statusCode);
         JsonDocument libraryListJson;
-        JsonObjectConst libraryListRoot = parseResponseRoot(libraryList, libraryListJson);
-        TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", libraryListRoot["scenes"][0]["id"] | "");
+        JsonVariantConst libraryListRoot = parseResponseValue(libraryList, libraryListJson);
+        TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", libraryListRoot[0]["id"] | "");
     }
 }
 
@@ -658,7 +665,7 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
                              paths["/api/system/global-light/brightness"]["put"]["responses"]["200"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
                                  "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/AcceptedEnvelope",
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/AcceptedOutcome",
                              paths["/api/system/runtime/shutdown"]["post"]["responses"]["202"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
                                  "");
@@ -670,9 +677,9 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
         paths["/api/palettes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] |
             "");
     TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/PresetMutationResponse",
+        "#/components/schemas/PresetKey",
         paths["/api/presets/value"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepagePaletteCurationResponse",
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepagePaletteCuration",
                              paths["/api/palettes/curation/homepage"]["put"]["responses"]["200"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
                                  "");
@@ -680,15 +687,15 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
         "#/components/schemas/SceneDefinitionRecord",
         paths["/api/scenes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/SceneBuiltInLookupListResponse",
+        "#/components/schemas/SceneBuiltInLookupList",
         paths["/api/scenes/lookups"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/SceneApplyRequest",
         paths["/api/scenes/apply"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/MutationEnvelope",
+        "#/components/schemas/MutationOutcome",
         paths["/api/scenes/apply"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepageSceneCurationResponse",
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepageSceneCuration",
                              paths["/api/scenes/curation/homepage"]["put"]["responses"]["200"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
                                  "");

@@ -14,19 +14,9 @@ using ProblemResponseSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"code", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"message", lumalink::json::spec::string<>>>;
 
-using AcceptedEnvelopeSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"outcome", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"stateVersion", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"previousStateVersion",
-                                lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
+using AcceptedOutcomeSpec = lumalink::json::spec::string<>;
 
-using MutationEnvelopeSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"outcome", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"stateVersion", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"previousStateVersion",
-                                lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
+using MutationOutcomeSpec = lumalink::json::spec::string<>;
 
 using ScalarValueSpec = lumalink::json::spec::any<>;
 

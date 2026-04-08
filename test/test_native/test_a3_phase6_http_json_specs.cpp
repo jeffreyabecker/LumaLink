@@ -42,54 +42,39 @@ static void localTearDown()
 
 void test_catalog_http_specs_round_trip_catalog_and_palette_shapes()
 {
-    lumalink::http_catalog_json::EffectCatalogResponse effects;
-    effects.schemaVersion = 1;
-    effects.stateVersion = 4;
-    effects.catalogVersion = 4;
-    effects.effects.push_back({"sparkle", "Sparkle", "effects_core", "Sparkles pixels", "overlay,fun", {}});
+    std::vector<lumalink::http_catalog_json::EffectCatalogEntry> effects;
+    effects.push_back({"sparkle", "Sparkle", "effects_core", "Sparkles pixels", "overlay,fun", {}});
 
-    JsonDocument effectsJson = serializeOrFail<lumalink::http_catalog_json::EffectCatalogResponseSpec>(effects);
+    JsonDocument effectsJson = serializeOrFail<lumalink::http_catalog_json::EffectCatalogSpec>(effects);
     const auto decodedEffects =
-        deserializeOrFail<lumalink::http_catalog_json::EffectCatalogResponse,
-                          lumalink::http_catalog_json::EffectCatalogResponseSpec>(effectsJson.as<JsonVariantConst>());
+        deserializeOrFail<std::vector<lumalink::http_catalog_json::EffectCatalogEntry>,
+                          lumalink::http_catalog_json::EffectCatalogSpec>(effectsJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedEffects == effects);
 
-    lumalink::http_catalog_json::StoppedPaletteListResponse paletteList;
-    paletteList.schemaVersion = 1;
-    paletteList.stateVersion = 3;
-    paletteList.palettes = {{"sunrise", "Sunrise", "0,000000|255,FFFFFF"}};
+    std::vector<lumalink::StoppedPaletteRecord> paletteList = {{"sunrise", "Sunrise", "0,000000|255,FFFFFF"}};
 
-    JsonDocument paletteListJson =
-        serializeOrFail<lumalink::http_catalog_json::StoppedPaletteListResponseSpec>(paletteList);
-    const auto decodedPaletteList = deserializeOrFail<lumalink::http_catalog_json::StoppedPaletteListResponse,
-                                                      lumalink::http_catalog_json::StoppedPaletteListResponseSpec>(
+    JsonDocument paletteListJson = serializeOrFail<lumalink::http_catalog_json::StoppedPaletteListSpec>(paletteList);
+    const auto decodedPaletteList = deserializeOrFail<std::vector<lumalink::StoppedPaletteRecord>,
+                                                      lumalink::http_catalog_json::StoppedPaletteListSpec>(
         paletteListJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedPaletteList == paletteList);
 
-    lumalink::http_catalog_json::HomepagePaletteCurationResponse homepage;
-    homepage.schemaVersion = 1;
-    homepage.stateVersion = 9;
-    homepage.paletteIds = {"lw.rainbow", "sunrise"};
+    std::vector<std::string> homepage = {"lw.rainbow", "sunrise"};
 
-    JsonDocument homepageJson =
-        serializeOrFail<lumalink::http_catalog_json::HomepagePaletteCurationResponseSpec>(homepage);
-    const auto decodedHomepage = deserializeOrFail<lumalink::http_catalog_json::HomepagePaletteCurationResponse,
-                                                   lumalink::http_catalog_json::HomepagePaletteCurationResponseSpec>(
+    JsonDocument homepageJson = serializeOrFail<lumalink::http_catalog_json::HomepagePaletteCurationSpec>(homepage);
+    const auto decodedHomepage = deserializeOrFail<std::vector<std::string>,
+                                                   lumalink::http_catalog_json::HomepagePaletteCurationSpec>(
         homepageJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedHomepage == homepage);
 }
 
 void test_preset_and_system_http_specs_round_trip_request_and_response_shapes()
 {
-    lumalink::http_preset_json::PresetKeysResponse keys;
-    keys.schemaVersion = 1;
-    keys.stateVersion = 8;
-    keys.keys = {"alpha", "beta"};
+    std::vector<std::string> keys = {"alpha", "beta"};
 
-    JsonDocument keysJson = serializeOrFail<lumalink::http_preset_json::PresetKeysResponseSpec>(keys);
+    JsonDocument keysJson = serializeOrFail<lumalink::http_preset_json::PresetKeysSpec>(keys);
     const auto decodedKeys =
-        deserializeOrFail<lumalink::http_preset_json::PresetKeysResponse,
-                          lumalink::http_preset_json::PresetKeysResponseSpec>(keysJson.as<JsonVariantConst>());
+        deserializeOrFail<std::vector<std::string>, lumalink::http_preset_json::PresetKeysSpec>(keysJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedKeys == keys);
 
     JsonDocument presetValueInput;
@@ -101,9 +86,7 @@ void test_preset_and_system_http_specs_round_trip_request_and_response_shapes()
     TEST_ASSERT_EQUAL_STRING("alpha", decodedPresetRequest.key.c_str());
     TEST_ASSERT_TRUE(decodedPresetRequest.value["nested"] | false);
 
-    lumalink::RuntimeControlSnapshot runtime;
-    runtime.schemaVersion = 2;
-    runtime.stateVersion = 12;
+    lumalink::http_system_json::RuntimeStatusView runtime;
     runtime.lifecycleState = "running";
     runtime.ready = true;
     runtime.degraded = false;
@@ -112,20 +95,19 @@ void test_preset_and_system_http_specs_round_trip_request_and_response_shapes()
 
     JsonDocument runtimeJson = serializeOrFail<lumalink::http_system_json::RuntimeStatusResponseSpec>(runtime);
     const auto decodedRuntime =
-        deserializeOrFail<lumalink::RuntimeControlSnapshot, lumalink::http_system_json::RuntimeStatusResponseSpec>(
+        deserializeOrFail<lumalink::http_system_json::RuntimeStatusView,
+                          lumalink::http_system_json::RuntimeStatusResponseSpec>(
             runtimeJson.as<JsonVariantConst>());
     TEST_ASSERT_EQUAL_STRING("running", decodedRuntime.lifecycleState.c_str());
     TEST_ASSERT_TRUE(decodedRuntime.ready);
 
-    lumalink::http_system_json::HardwareSnapshotResponse hardware;
-    hardware.schemaVersion = 1;
-    hardware.stateVersion = 2;
+    lumalink::http_system_json::HardwareSnapshot hardware;
     hardware.resourcePools = {{"gpioPin", 30, 5, 25, true}};
     hardware.allocations = {{"gpioPin", 2, "outputInstance", "strip-1", "data"}};
 
-    JsonDocument hardwareJson = serializeOrFail<lumalink::http_system_json::HardwareSnapshotResponseSpec>(hardware);
-    const auto decodedHardware = deserializeOrFail<lumalink::http_system_json::HardwareSnapshotResponse,
-                                                   lumalink::http_system_json::HardwareSnapshotResponseSpec>(
+    JsonDocument hardwareJson = serializeOrFail<lumalink::http_system_json::HardwareSnapshotSpec>(hardware);
+    const auto decodedHardware = deserializeOrFail<lumalink::http_system_json::HardwareSnapshot,
+                                                   lumalink::http_system_json::HardwareSnapshotSpec>(
         hardwareJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedHardware == hardware);
 }

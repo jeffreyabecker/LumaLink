@@ -31,23 +31,9 @@ constexpr const char* RenderingSchemasJson = R"json({
             "output": { "$ref": "#/components/schemas/OutputDefinition" }
         }
     },
-    "OutputsResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "stateVersion", "outputs"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "stateVersion": { "type": "integer", "minimum": 0 },
-            "outputs": { "type": "array", "items": { "$ref": "#/components/schemas/OutputDefinition" } }
-        }
-    },
-    "OutputResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "stateVersion", "output"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "stateVersion": { "type": "integer", "minimum": 0 },
-            "output": { "$ref": "#/components/schemas/OutputDefinition" }
-        }
+    "OutputDefinitionList": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/OutputDefinition" }
     },
     "SegmentRun": {
         "type": "object",
@@ -75,15 +61,6 @@ constexpr const char* RenderingSchemasJson = R"json({
             "segment": { "$ref": "#/components/schemas/SegmentDefinition" }
         }
     },
-    "SegmentDefinitionResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "stateVersion", "segment"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "stateVersion": { "type": "integer", "minimum": 0 },
-            "segment": { "$ref": "#/components/schemas/SegmentDefinition" }
-        }
-    },
     "SegmentsOverviewItem": {
         "type": "object",
         "required": ["segment", "active"],
@@ -92,14 +69,9 @@ constexpr const char* RenderingSchemasJson = R"json({
             "active": { "type": "boolean" }
         }
     },
-    "SegmentsOverviewResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "stateVersion", "segments"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "stateVersion": { "type": "integer", "minimum": 0 },
-            "segments": { "type": "array", "items": { "$ref": "#/components/schemas/SegmentsOverviewItem" } }
-        }
+    "SegmentsOverview": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/SegmentsOverviewItem" }
     },
     "OutputCapability": {
         "type": "object",
@@ -111,14 +83,9 @@ constexpr const char* RenderingSchemasJson = R"json({
             "resourceHints": { "type": "array", "items": { "type": "string" } }
         }
     },
-    "OutputCapabilitiesResponse": {
-        "type": "object",
-        "required": ["schemaVersion", "capabilityVersion", "capabilities"],
-        "properties": {
-            "schemaVersion": { "type": "integer", "minimum": 1 },
-            "capabilityVersion": { "type": "integer", "minimum": 1 },
-            "capabilities": { "type": "array", "items": { "$ref": "#/components/schemas/OutputCapability" } }
-        }
+    "OutputCapabilities": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/OutputCapability" }
     },
     "SegmentRenderModeRequest": {
         "type": "object",

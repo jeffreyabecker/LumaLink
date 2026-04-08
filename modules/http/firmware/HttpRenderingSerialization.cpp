@@ -153,9 +153,7 @@ http_rendering_json::OutputDefinitionView makeOutputDefinitionView(const OutputD
 
 JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
 {
-    http_rendering_json::OutputCapabilitiesResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.capabilityVersion = RenderingCapabilityVersion;
+    std::vector<http_rendering_json::OutputCapability> responseView;
 
     std::vector<JsonDocument> configSchemas;
     configSchemas.reserve(outputFactory.descriptors().size());
@@ -250,7 +248,7 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
             }
         }
 
-        responseView.capabilities.push_back(http_rendering_json::OutputCapability{
+        responseView.push_back(http_rendering_json::OutputCapability{
             .type = std::string(descriptor->type()),
             .description = std::string(descriptor->description()),
             .configSchema = configSchemas.back().as<JsonVariantConst>(),
@@ -259,8 +257,7 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
     }
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_rendering_json::OutputCapabilitiesResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_rendering_json::OutputCapabilitiesSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return JsonDocument();

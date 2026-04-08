@@ -41,13 +41,12 @@ constexpr const char* SceneSchemasJson = R"json({
     "SceneStageParameters": {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/SceneStageParameterValue"}},
     "SceneStageRecord": {"type": "object", "required": ["stageIndex", "effectId", "parameters"], "properties": {"stageIndex": {"type": "integer", "minimum": 0}, "effectId": {"type": "string"}, "parameters": {"$ref": "#/components/schemas/SceneStageParameters"}}},
     "SceneDefinitionRecord": {"type": "object", "required": ["schemaVersion", "kind", "id", "displayName", "description", "tags", "version", "abstractParameters", "stages"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "kind": {"type": "string", "const": "scene-definition"}, "id": {"type": "string"}, "displayName": {"type": "string"}, "description": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}, "version": {"type": "integer", "minimum": 1}, "abstractParameters": {"type": "array", "items": {"$ref": "#/components/schemas/SceneAbstractParameterDescriptor"}}, "stages": {"type": "array", "items": {"$ref": "#/components/schemas/SceneStageRecord"}}}},
-    "SceneLibraryListResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "scenes"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "scenes": {"type": "array", "items": {"$ref": "#/components/schemas/SceneDefinitionRecord"}}}},
-    "SceneLibraryItemResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "scene"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "scene": {"$ref": "#/components/schemas/SceneDefinitionRecord"}}},
-    "SceneMutationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "sceneId"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "sceneId": {"type": "string"}}},
+    "SceneLibrary": {"type": "array", "items": {"$ref": "#/components/schemas/SceneDefinitionRecord"}},
+    "SceneId": {"type": "string"},
     "SceneApplyRequest": {"type": "object", "required": ["sceneId", "segmentKeys"], "properties": {"sceneId": {"type": "string"}, "segmentKeys": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "abstractParameters": {"type": "array", "items": {"$ref": "#/components/schemas/NamedValue"}}}},
-    "SceneBuiltInLookupListResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "builtInLookups"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "builtInLookups": {"type": "array", "items": {"$ref": "#/components/schemas/SceneBuiltInLookupDefinition"}}}},
+    "SceneBuiltInLookupList": {"type": "array", "items": {"$ref": "#/components/schemas/SceneBuiltInLookupDefinition"}},
     "HomepageSceneCurationRequest": {"type": "object", "required": ["sceneIds"], "properties": {"sceneIds": {"type": "array", "items": {"type": "string"}}}},
-    "HomepageSceneCurationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "sceneIds"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "sceneIds": {"type": "array", "items": {"type": "string"}}}}
+    "HomepageSceneCuration": {"type": "array", "items": {"type": "string"}}
 })json";
 
 [[nodiscard]] bool registerSceneOpenApiSchemas(IHttpOpenApiAccessor& accessor)
@@ -67,9 +66,9 @@ constexpr const char* SceneSchemasJson = R"json({
     switch (result.outcome)
     {
         case SceneApplyMutationOutcome::Applied:
-            return mutationResponse("applied", result.stateVersion, result.previousStateVersion);
+            return mutationResponse("applied");
         case SceneApplyMutationOutcome::NoChange:
-            return mutationResponse("noChange", result.stateVersion, result.previousStateVersion);
+            return mutationResponse("noChange");
         case SceneApplyMutationOutcome::InvalidRequest:
             return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                    "Scene apply request was invalid");
@@ -158,14 +157,10 @@ HttpSceneController::HttpSceneController(SceneManager& sceneManager,
 
 lumalink::http::handlers::HandlerResult HttpSceneController::listScenes() const
 {
-    http_scene_json::SceneLibraryListResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = sceneManager_.libraryVersion();
-    responseView.scenes = sceneManager_.scenes();
+    const std::vector<SceneDefinitionRecord> responseView = sceneManager_.scenes();
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_scene_json::SceneLibraryListResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneLibrarySpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -190,15 +185,8 @@ lumalink::http::handlers::HandlerResult HttpSceneController::getScene(const std:
                                "Scene definition was not found");
     }
 
-    const http_scene_json::SceneLibraryItemResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = sceneManager_.libraryVersion(),
-        .scene = *record,
-    };
-
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_scene_json::SceneLibraryItemResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<SceneDefinitionDocumentSpec>(*record, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -210,16 +198,12 @@ lumalink::http::handlers::HandlerResult HttpSceneController::getScene(const std:
 
 lumalink::http::handlers::HandlerResult HttpSceneController::listBuiltInLookups() const
 {
-    http_scene_json::SceneBuiltInLookupListResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion());
-
+    std::vector<SceneBuiltInLookupDefinition> responseView;
     const std::span<const SceneBuiltInLookupDefinition> builtInLookups = SceneManager::builtInLookups();
-    responseView.builtInLookups.assign(builtInLookups.begin(), builtInLookups.end());
+    responseView.assign(builtInLookups.begin(), builtInLookups.end());
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_scene_json::SceneBuiltInLookupListResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneBuiltInLookupListSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -256,14 +240,8 @@ lumalink::http::handlers::HandlerResult HttpSceneController::upsertScene(JsonDoc
                                "Scene definition could not be persisted");
     }
 
-    const http_scene_json::SceneMutationResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion()),
-        .sceneId = std::string(body["id"] | ""),
-    };
-
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_scene_json::SceneMutationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneIdSpec>(std::string(body["id"] | ""), response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -293,14 +271,8 @@ lumalink::http::handlers::HandlerResult HttpSceneController::removeScene(const s
                                "Scene definition could not be removed");
     }
 
-    const http_scene_json::SceneMutationResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion()),
-        .sceneId = std::string(sceneId),
-    };
-
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_scene_json::SceneMutationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneIdSpec>(std::string(sceneId), response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -312,16 +284,12 @@ lumalink::http::handlers::HandlerResult HttpSceneController::removeScene(const s
 
 lumalink::http::handlers::HandlerResult HttpSceneController::getHomepageSceneIds() const
 {
-    http_scene_json::HomepageSceneCurationResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = static_cast<uint32_t>(sceneManager_.libraryVersion());
-
+    std::vector<std::string> responseView;
     const std::span<const std::string> sceneIds = sceneManager_.homepageSceneIds();
-    responseView.sceneIds.assign(sceneIds.begin(), sceneIds.end());
+    responseView.assign(sceneIds.begin(), sceneIds.end());
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_scene_json::HomepageSceneCurationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_scene_json::HomepageSceneCurationSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -438,8 +406,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     JsonObject sceneLibraryGet = sceneLibraryRoot["get"].to<JsonObject>();
     sceneLibraryGet["operationId"] = "listScenes";
     sceneLibraryGet["summary"] = "List persisted scene definitions.";
-    http_openapi_support::addJsonResponse(sceneLibraryGet, "200", "Scene library response.",
-                                          "SceneLibraryListResponse");
+    http_openapi_support::addJsonResponse(sceneLibraryGet, "200", "Scene library response.", "SceneLibrary");
 
     JsonDocument sceneItemDoc;
     JsonObject sceneItemRoot = sceneItemDoc.to<JsonObject>();
@@ -452,8 +419,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     sceneIdParam["in"] = "query";
     sceneIdParam["required"] = true;
     sceneIdParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(sceneItemGet, "200", "Scene definition response.",
-                                          "SceneLibraryItemResponse");
+    http_openapi_support::addJsonResponse(sceneItemGet, "200", "Scene definition response.", "SceneDefinitionRecord");
     http_openapi_support::addProblemResponse(sceneItemGet, "400", "Invalid scene lookup request.");
     http_openapi_support::addProblemResponse(sceneItemGet, "404", "Scene definition not found.");
 
@@ -461,7 +427,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     sceneItemPut["operationId"] = "upsertSceneDefinition";
     sceneItemPut["summary"] = "Create or update a scene definition.";
     http_openapi_support::addJsonRequestBody(sceneItemPut, "SceneDefinitionRecord");
-    http_openapi_support::addJsonResponse(sceneItemPut, "200", "Scene mutation response.", "SceneMutationResponse");
+    http_openapi_support::addJsonResponse(sceneItemPut, "200", "Scene mutation response.", "SceneId");
     http_openapi_support::addProblemResponse(sceneItemPut, "400", "Invalid scene mutation request.");
     http_openapi_support::addProblemResponse(sceneItemPut, "409", "Scene mutation conflict.");
 
@@ -474,7 +440,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     deleteSceneIdParam["in"] = "query";
     deleteSceneIdParam["required"] = true;
     deleteSceneIdParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(sceneItemDelete, "200", "Scene removal response.", "SceneMutationResponse");
+    http_openapi_support::addJsonResponse(sceneItemDelete, "200", "Scene removal response.", "SceneId");
     http_openapi_support::addProblemResponse(sceneItemDelete, "400", "Invalid scene removal request.");
     http_openapi_support::addProblemResponse(sceneItemDelete, "404", "Scene definition not found.");
     http_openapi_support::addProblemResponse(sceneItemDelete, "409", "Scene removal conflict.");
@@ -485,7 +451,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     sceneLookupGet["operationId"] = "listSceneBuiltInLookups";
     sceneLookupGet["summary"] = "List built-in Scene lookup definitions and choices.";
     http_openapi_support::addJsonResponse(sceneLookupGet, "200", "Built-in Scene lookup response.",
-                                          "SceneBuiltInLookupListResponse");
+                                          "SceneBuiltInLookupList");
 
     JsonDocument sceneApplyDoc;
     JsonObject sceneApplyRoot = sceneApplyDoc.to<JsonObject>();
@@ -493,7 +459,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     sceneApplyPost["operationId"] = "applySceneDefinition";
     sceneApplyPost["summary"] = "Apply a Scene definition to one or more render segments.";
     http_openapi_support::addJsonRequestBody(sceneApplyPost, "SceneApplyRequest");
-    http_openapi_support::addJsonResponse(sceneApplyPost, "200", "Scene apply mutation response.", "MutationEnvelope");
+    http_openapi_support::addJsonResponse(sceneApplyPost, "200", "Scene apply mutation response.", "MutationOutcome");
     http_openapi_support::addProblemResponse(sceneApplyPost, "400", "Invalid scene apply request.");
     http_openapi_support::addProblemResponse(sceneApplyPost, "404", "Scene definition or target segment not found.");
     http_openapi_support::addProblemResponse(sceneApplyPost, "409", "Scene apply conflict.");
@@ -504,14 +470,14 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     homepageGet["operationId"] = "getHomepageSceneIds";
     homepageGet["summary"] = "Get homepage scene curation ids.";
     http_openapi_support::addJsonResponse(homepageGet, "200", "Homepage scene curation response.",
-                                          "HomepageSceneCurationResponse");
+                                          "HomepageSceneCuration");
 
     JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
     homepagePut["operationId"] = "setHomepageSceneIds";
     homepagePut["summary"] = "Replace homepage scene curation ids.";
     http_openapi_support::addJsonRequestBody(homepagePut, "HomepageSceneCurationRequest");
     http_openapi_support::addJsonResponse(homepagePut, "200", "Homepage scene curation response.",
-                                          "HomepageSceneCurationResponse");
+                                          "HomepageSceneCuration");
     http_openapi_support::addProblemResponse(homepagePut, "400", "Invalid homepage scene curation request.");
     http_openapi_support::addProblemResponse(homepagePut, "409", "Homepage scene curation conflict.");
 

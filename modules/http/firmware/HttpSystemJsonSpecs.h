@@ -22,8 +22,6 @@ struct BrightnessRange
 
 struct GlobalLightSnapshot
 {
-    uint32_t schemaVersion = 1;
-    uint32_t stateVersion = 0;
     std::string power;
     uint32_t brightness = 0;
     BrightnessRange brightnessRange;
@@ -67,19 +65,26 @@ struct HardwareAllocationView
     [[nodiscard]] bool operator==(const HardwareAllocationView& other) const = default;
 };
 
-struct HardwareSnapshotResponse
+struct RuntimeStatusView
 {
-    uint32_t schemaVersion = 1;
-    uint32_t stateVersion = 0;
+    std::string lifecycleState;
+    bool ready = false;
+    bool degraded = false;
+    uint32_t millisecondsPerTick = render::RenderTickPeriodMs;
+    std::vector<std::string> degradedReasons{};
+
+    [[nodiscard]] bool operator==(const RuntimeStatusView& other) const = default;
+};
+
+struct HardwareSnapshot
+{
     std::vector<HardwareResourcePoolView> resourcePools;
     std::vector<HardwareAllocationView> allocations;
 
-    [[nodiscard]] bool operator==(const HardwareSnapshotResponse& other) const = default;
+    [[nodiscard]] bool operator==(const HardwareSnapshot& other) const = default;
 };
 
 using RuntimeStatusResponseSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"stateVersion", lumalink::json::spec::integer<>>,
     lumalink::json::spec::field<"lifecycleState", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"ready", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"degraded", lumalink::json::spec::boolean<>>,
@@ -91,9 +96,7 @@ using BrightnessRangeSpec =
                                  lumalink::json::spec::field<"max", lumalink::json::spec::integer<>>>;
 
 using GlobalLightSnapshotSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"stateVersion", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"power", lumalink::json::spec::string<>>,
+    lumalink::json::spec::object<lumalink::json::spec::field<"power", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"brightness", lumalink::json::spec::integer<>>,
                                  lumalink::json::spec::field<"brightnessRange", BrightnessRangeSpec>>;
 
@@ -117,9 +120,7 @@ using HardwareAllocationSpec =
                                  lumalink::json::spec::field<"ownerKey", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"purpose", lumalink::json::spec::string<>>>;
 
-using HardwareSnapshotResponseSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"stateVersion", lumalink::json::spec::integer<>>,
+using HardwareSnapshotSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"resourcePools", lumalink::json::spec::array_of<HardwareResourcePoolSpec>>,
     lumalink::json::spec::field<"allocations", lumalink::json::spec::array_of<HardwareAllocationSpec>>>;
 

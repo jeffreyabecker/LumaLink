@@ -18,10 +18,10 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 using namespace http_common_serialization;
 
 constexpr const char* PresetSchemasJson = R"json({
-    "PresetKeysResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "keys"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "keys": {"type": "array", "items": {"type": "string"}}}},
-    "PresetValueResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "key", "found", "value"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "key": {"type": "string"}, "found": {"type": "boolean"}, "value": {"oneOf": [{"type": "string"}, {"type": "null"}]}}},
+    "PresetKeys": {"type": "array", "items": {"type": "string"}},
+    "PresetValue": {"type": "string"},
     "PresetMutationRequest": {"type": "object", "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "#/components/schemas/ScalarValue"}}},
-    "PresetMutationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "key"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "key": {"type": "string"}}}
+    "PresetKey": {"type": "string"}
 })json";
 
 [[nodiscard]] bool registerPresetOpenApiSchemas(IHttpOpenApiAccessor& accessor)
@@ -100,14 +100,10 @@ HttpPresetController::HttpPresetController(PresetValueStore& presetValueStore) :
 
 lumalink::http::handlers::HandlerResult HttpPresetController::listKeys(std::string_view startsWith) const
 {
-    const http_preset_json::PresetKeysResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = presetValueStore_.stateVersion(),
-        .keys = presetValueStore_.keys(startsWith),
-    };
+    const std::vector<std::string> responseView = presetValueStore_.keys(startsWith);
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeysResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeysSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -125,16 +121,13 @@ lumalink::http::handlers::HandlerResult HttpPresetController::getValue(std::stri
     }
 
     const std::optional<std::string> value = presetValueStore_.getValue(key);
-    const http_preset_json::PresetValueResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = presetValueStore_.stateVersion(),
-        .key = std::string(key),
-        .found = value.has_value(),
-        .value = value,
-    };
+    if (!value.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found", "Preset value was not found");
+    }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_preset_json::PresetValueResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_preset_json::PresetValueSpec>(*value, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -176,15 +169,8 @@ lumalink::http::handlers::HandlerResult HttpPresetController::setValue(JsonDocum
                                "Preset value could not be persisted");
     }
 
-    const http_preset_json::PresetMutationResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = result.stateVersion,
-        .key = result.key,
-    };
-
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_preset_json::PresetMutationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeySpec>(result.key, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -214,15 +200,8 @@ lumalink::http::handlers::HandlerResult HttpPresetController::removeValue(std::s
                                "Preset value could not be removed");
     }
 
-    const http_preset_json::PresetMutationResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = result.stateVersion,
-        .key = result.key,
-    };
-
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_preset_json::PresetMutationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeySpec>(result.key, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -286,7 +265,7 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     startsWithParam["in"] = "query";
     startsWithParam["required"] = false;
     startsWithParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(keysGet, "200", "Preset key list.", "PresetKeysResponse");
+    http_openapi_support::addJsonResponse(keysGet, "200", "Preset key list.", "PresetKeys");
 
     JsonDocument valueDoc;
     JsonObject valueRoot = valueDoc.to<JsonObject>();
@@ -299,14 +278,15 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     presetKeyParam["in"] = "query";
     presetKeyParam["required"] = true;
     presetKeyParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(valueGet, "200", "Preset lookup response.", "PresetValueResponse");
+    http_openapi_support::addJsonResponse(valueGet, "200", "Preset lookup response.", "PresetValue");
     http_openapi_support::addProblemResponse(valueGet, "400", "Invalid preset lookup request.");
+    http_openapi_support::addProblemResponse(valueGet, "404", "Preset value not found.");
 
     JsonObject valuePut = valueRoot["put"].to<JsonObject>();
     valuePut["operationId"] = "setPresetValue";
     valuePut["summary"] = "Set a preset value by key.";
     http_openapi_support::addJsonRequestBody(valuePut, "PresetMutationRequest");
-    http_openapi_support::addJsonResponse(valuePut, "200", "Preset mutation response.", "PresetMutationResponse");
+    http_openapi_support::addJsonResponse(valuePut, "200", "Preset mutation response.", "PresetKey");
     http_openapi_support::addProblemResponse(valuePut, "400", "Invalid preset mutation request.");
     http_openapi_support::addProblemResponse(valuePut, "409", "Preset mutation conflict.");
 
@@ -319,7 +299,7 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     deleteKeyParam["in"] = "query";
     deleteKeyParam["required"] = true;
     deleteKeyParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(valueDelete, "200", "Preset removal response.", "PresetMutationResponse");
+    http_openapi_support::addJsonResponse(valueDelete, "200", "Preset removal response.", "PresetKey");
     http_openapi_support::addProblemResponse(valueDelete, "400", "Invalid preset removal request.");
     http_openapi_support::addProblemResponse(valueDelete, "404", "Preset value not found.");
     http_openapi_support::addProblemResponse(valueDelete, "409", "Preset removal conflict.");

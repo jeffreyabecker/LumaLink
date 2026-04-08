@@ -24,49 +24,13 @@ constexpr const char* CommonSchemasJson = R"json({
             }
         }
     },
-    "AcceptedEnvelope": {
-        "type": "object",
-        "required": ["schemaVersion", "outcome"],
-        "properties": {
-            "schemaVersion": {
-                "type": "integer",
-                "minimum": 1
-            },
-            "outcome": {
-                "type": "string",
-                "const": "accepted"
-            },
-            "stateVersion": {
-                "type": "integer",
-                "minimum": 0
-            },
-            "previousStateVersion": {
-                "type": "integer",
-                "minimum": 0
-            }
-        }
+    "AcceptedOutcome": {
+        "type": "string",
+        "const": "accepted"
     },
-    "MutationEnvelope": {
-        "type": "object",
-        "required": ["schemaVersion", "outcome", "stateVersion"],
-        "properties": {
-            "schemaVersion": {
-                "type": "integer",
-                "minimum": 1
-            },
-            "outcome": {
-                "type": "string",
-                "enum": ["created", "updated", "deleted", "applied", "discarded", "noChange"]
-            },
-            "stateVersion": {
-                "type": "integer",
-                "minimum": 0
-            },
-            "previousStateVersion": {
-                "type": "integer",
-                "minimum": 0
-            }
-        }
+    "MutationOutcome": {
+        "type": "string",
+        "enum": ["created", "updated", "deleted", "applied", "discarded", "noChange"]
     },
     "ScalarValue": {
         "oneOf": [

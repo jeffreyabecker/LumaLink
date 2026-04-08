@@ -208,6 +208,13 @@ JsonObjectConst parseResponseRoot(const HttpResponse& response, JsonDocument& st
     return storage.as<JsonObjectConst>();
 }
 
+JsonVariantConst parseResponseValue(const HttpResponse& response, JsonDocument& storage)
+{
+    const DeserializationError error = deserializeJson(storage, response.body);
+    TEST_ASSERT_FALSE(error);
+    return storage.as<JsonVariantConst>();
+}
+
 JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& storage)
 {
     const DeserializationError error = deserializeJson(storage, document);
@@ -261,8 +268,8 @@ void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_
     TEST_ASSERT_EQUAL_INT(200, updateResponse.statusCode);
 
     JsonDocument updateJson;
-    JsonObjectConst updateRoot = parseResponseRoot(updateResponse, updateJson);
-    TEST_ASSERT_EQUAL_STRING("updated", updateRoot["outcome"] | "");
+    JsonVariantConst updateRoot = parseResponseValue(updateResponse, updateJson);
+    TEST_ASSERT_EQUAL_STRING("updated", updateRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* updatedSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(updatedSegment);
@@ -273,15 +280,15 @@ void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_
     TEST_ASSERT_EQUAL_INT(200, discardResponse.statusCode);
 
     JsonDocument discardJson;
-    JsonObjectConst discardRoot = parseResponseRoot(discardResponse, discardJson);
-    TEST_ASSERT_EQUAL_STRING("discarded", discardRoot["outcome"] | "");
+    JsonVariantConst discardRoot = parseResponseValue(discardResponse, discardJson);
+    TEST_ASSERT_EQUAL_STRING("discarded", discardRoot.as<const char*>());
 
     const HttpResponse discardAgainResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
     TEST_ASSERT_EQUAL_INT(200, discardAgainResponse.statusCode);
 
     JsonDocument discardAgainJson;
-    JsonObjectConst discardAgainRoot = parseResponseRoot(discardAgainResponse, discardAgainJson);
-    TEST_ASSERT_EQUAL_STRING("noChange", discardAgainRoot["outcome"] | "");
+    JsonVariantConst discardAgainRoot = parseResponseValue(discardAgainResponse, discardAgainJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", discardAgainRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* restoredSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(restoredSegment);
@@ -313,8 +320,8 @@ void test_http_rendering_segment_enabled_creates_state_for_curated_definition()
     TEST_ASSERT_EQUAL_INT(200, enabledResponse.statusCode);
 
     JsonDocument enabledJson;
-    JsonObjectConst enabledRoot = parseResponseRoot(enabledResponse, enabledJson);
-    TEST_ASSERT_EQUAL_STRING("created", enabledRoot["outcome"] | "");
+    JsonVariantConst enabledRoot = parseResponseValue(enabledResponse, enabledJson);
+    TEST_ASSERT_EQUAL_STRING("created", enabledRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* accentSegment = findEffectiveSegment("accent");
     TEST_ASSERT_NOT_NULL(accentSegment);
@@ -327,16 +334,16 @@ void test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_k
     TEST_ASSERT_EQUAL_INT(200, deleteResponse.statusCode);
 
     JsonDocument deleteJson;
-    JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
-    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
+    JsonVariantConst deleteRoot = parseResponseValue(deleteResponse, deleteJson);
+    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot.as<const char*>());
 
     const HttpResponse missingKnownResponse =
         captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
     TEST_ASSERT_EQUAL_INT(200, missingKnownResponse.statusCode);
 
     JsonDocument missingKnownJson;
-    JsonObjectConst missingKnownRoot = parseResponseRoot(missingKnownResponse, missingKnownJson);
-    TEST_ASSERT_EQUAL_STRING("noChange", missingKnownRoot["outcome"] | "");
+    JsonVariantConst missingKnownRoot = parseResponseValue(missingKnownResponse, missingKnownJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", missingKnownRoot.as<const char*>());
 
     const HttpResponse unknownKeyResponse =
         captureResponse(ActiveFixture->mutationController().deleteSegmentState("unknown"));
@@ -356,15 +363,15 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     TEST_ASSERT_EQUAL_INT(200, renderModeResponse.statusCode);
 
     JsonDocument renderModeJson;
-    JsonObjectConst renderModeRoot = parseResponseRoot(renderModeResponse, renderModeJson);
-    TEST_ASSERT_EQUAL_STRING("updated", renderModeRoot["outcome"] | "");
+    JsonVariantConst renderModeRoot = parseResponseValue(renderModeResponse, renderModeJson);
+    TEST_ASSERT_EQUAL_STRING("updated", renderModeRoot.as<const char*>());
 
     const HttpResponse applyResponse = captureResponse(ActiveFixture->mutationController().applyDraft());
     TEST_ASSERT_EQUAL_INT(200, applyResponse.statusCode);
 
     JsonDocument applyJson;
-    JsonObjectConst applyRoot = parseResponseRoot(applyResponse, applyJson);
-    TEST_ASSERT_EQUAL_STRING("applied", applyRoot["outcome"] | "");
+    JsonVariantConst applyRoot = parseResponseValue(applyResponse, applyJson);
+    TEST_ASSERT_EQUAL_STRING("applied", applyRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* postApplySegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(postApplySegment);
@@ -374,8 +381,8 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     TEST_ASSERT_EQUAL_INT(200, deleteResponse.statusCode);
 
     JsonDocument deleteJson;
-    JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
-    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
+    JsonVariantConst deleteRoot = parseResponseValue(deleteResponse, deleteJson);
+    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot.as<const char*>());
 
     TEST_ASSERT_NULL(findEffectiveSegment("main"));
 
@@ -383,8 +390,8 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     TEST_ASSERT_EQUAL_INT(200, discardResponse.statusCode);
 
     JsonDocument discardJson;
-    JsonObjectConst discardRoot = parseResponseRoot(discardResponse, discardJson);
-    TEST_ASSERT_EQUAL_STRING("discarded", discardRoot["outcome"] | "");
+    JsonVariantConst discardRoot = parseResponseValue(discardResponse, discardJson);
+    TEST_ASSERT_EQUAL_STRING("discarded", discardRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* restoredSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(restoredSegment);
@@ -394,8 +401,8 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     TEST_ASSERT_EQUAL_INT(200, noDraftDiscardResponse.statusCode);
 
     JsonDocument noDraftDiscardJson;
-    JsonObjectConst noDraftDiscardRoot = parseResponseRoot(noDraftDiscardResponse, noDraftDiscardJson);
-    TEST_ASSERT_EQUAL_STRING("noChange", noDraftDiscardRoot["outcome"] | "");
+    JsonVariantConst noDraftDiscardRoot = parseResponseValue(noDraftDiscardResponse, noDraftDiscardJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", noDraftDiscardRoot.as<const char*>());
 }
 
 void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
@@ -416,8 +423,8 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
 
     JsonDocument outputJson;
     JsonObjectConst outputRoot = parseResponseRoot(getOutputResponse, outputJson);
-    TEST_ASSERT_EQUAL_STRING("accent", outputRoot["output"]["outputKey"] | "");
-    TEST_ASSERT_EQUAL_STRING("Accent Strip", outputRoot["output"]["title"] | "");
+    TEST_ASSERT_EQUAL_STRING("accent", outputRoot["outputKey"] | "");
+    TEST_ASSERT_EQUAL_STRING("Accent Strip", outputRoot["title"] | "");
 
     const HttpResponse getSegmentResponse =
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
@@ -425,9 +432,9 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
 
     JsonDocument segmentJson;
     JsonObjectConst segmentRoot = parseResponseRoot(getSegmentResponse, segmentJson);
-    TEST_ASSERT_EQUAL_STRING("accent", segmentRoot["segment"]["segmentKey"] | "");
-    TEST_ASSERT_EQUAL_STRING("Accent Strip", segmentRoot["segment"]["title"] | "");
-    TEST_ASSERT_TRUE(segmentRoot["segment"]["curated"] | false);
+    TEST_ASSERT_EQUAL_STRING("accent", segmentRoot["segmentKey"] | "");
+    TEST_ASSERT_EQUAL_STRING("Accent Strip", segmentRoot["title"] | "");
+    TEST_ASSERT_TRUE(segmentRoot["curated"] | false);
 }
 
 void test_http_rendering_segment_definition_round_trips_curated_and_overview_visibility()
@@ -453,14 +460,14 @@ void test_http_rendering_segment_definition_round_trips_curated_and_overview_vis
 
     JsonDocument getSegmentJson;
     JsonObjectConst getSegmentRoot = parseResponseRoot(getSegmentResponse, getSegmentJson);
-    TEST_ASSERT_FALSE(getSegmentRoot["segment"]["curated"] | true);
+    TEST_ASSERT_FALSE(getSegmentRoot["curated"] | true);
 
     const HttpResponse overviewResponse = captureResponse(ActiveFixture->readController().getSegmentsOverview());
     TEST_ASSERT_EQUAL_INT(200, overviewResponse.statusCode);
 
     JsonDocument overviewJson;
-    JsonObjectConst overviewRoot = parseResponseRoot(overviewResponse, overviewJson);
-    JsonArrayConst segments = overviewRoot["segments"].as<JsonArrayConst>();
+    JsonVariantConst overviewRoot = parseResponseValue(overviewResponse, overviewJson);
+    JsonArrayConst segments = overviewRoot.as<JsonArrayConst>();
 
     bool foundAccent = false;
     for (JsonObjectConst item : segments)
@@ -472,7 +479,6 @@ void test_http_rendering_segment_definition_round_trips_curated_and_overview_vis
 
         foundAccent = true;
         TEST_ASSERT_FALSE(item["active"] | true);
-        TEST_ASSERT_TRUE(item["activeState"].isNull());
         TEST_ASSERT_FALSE(item["segment"]["curated"] | true);
     }
 
@@ -504,8 +510,8 @@ void test_http_rendering_segment_definition_mutation_discards_stale_render_draft
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
 
     JsonDocument addJson;
-    JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
-    TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
+    JsonVariantConst addRoot = parseResponseValue(addResponse, addJson);
+    TEST_ASSERT_EQUAL_STRING("created", addRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(mainSegment);
@@ -538,8 +544,8 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
 
     JsonDocument addJson;
-    JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
-    TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
+    JsonVariantConst addRoot = parseResponseValue(addResponse, addJson);
+    TEST_ASSERT_EQUAL_STRING("created", addRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(mainSegment);
@@ -555,8 +561,8 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
     TEST_ASSERT_EQUAL_INT(200, removeResponse.statusCode);
 
     JsonDocument removeJson;
-    JsonObjectConst removeRoot = parseResponseRoot(removeResponse, removeJson);
-    TEST_ASSERT_EQUAL_STRING("deleted", removeRoot["outcome"] | "");
+    JsonVariantConst removeRoot = parseResponseValue(removeResponse, removeJson);
+    TEST_ASSERT_EQUAL_STRING("deleted", removeRoot.as<const char*>());
 
     const HttpResponse missingOutputResponse = captureResponse(ActiveFixture->readController().getOutput("accent"));
     TEST_ASSERT_EQUAL_INT(404, missingOutputResponse.statusCode);
@@ -591,8 +597,8 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
 
     JsonDocument addJson;
-    JsonObjectConst addRoot = parseResponseRoot(addResponse, addJson);
-    TEST_ASSERT_EQUAL_STRING("created", addRoot["outcome"] | "");
+    JsonVariantConst addRoot = parseResponseValue(addResponse, addJson);
+    TEST_ASSERT_EQUAL_STRING("created", addRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* committedMainSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(committedMainSegment);
@@ -620,8 +626,8 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     TEST_ASSERT_EQUAL_INT(200, updateResponse.statusCode);
 
     JsonDocument updateJson;
-    JsonObjectConst updateRoot = parseResponseRoot(updateResponse, updateJson);
-    TEST_ASSERT_EQUAL_STRING("updated", updateRoot["outcome"] | "");
+    JsonVariantConst updateRoot = parseResponseValue(updateResponse, updateJson);
+    TEST_ASSERT_EQUAL_STRING("updated", updateRoot.as<const char*>());
 
     const HttpResponse getAccentResponse =
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
@@ -629,7 +635,7 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
 
     JsonDocument getAccentJson;
     JsonObjectConst getAccentRoot = parseResponseRoot(getAccentResponse, getAccentJson);
-    TEST_ASSERT_TRUE(getAccentRoot["segment"]["curated"] | false);
+    TEST_ASSERT_TRUE(getAccentRoot["curated"] | false);
 
     JsonDocument stagedDeleteBody;
     stagedDeleteBody["renderMode"] = "off";
@@ -642,8 +648,8 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
     TEST_ASSERT_EQUAL_INT(200, deleteResponse.statusCode);
 
     JsonDocument deleteJson;
-    JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
-    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
+    JsonVariantConst deleteRoot = parseResponseValue(deleteResponse, deleteJson);
+    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot.as<const char*>());
 
     const HttpResponse missingDefinitionResponse =
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
@@ -677,8 +683,8 @@ void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
     const HttpResponse applyResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(body)));
     TEST_ASSERT_EQUAL_INT(200, applyResponse.statusCode);
     JsonDocument applyJson;
-    JsonObjectConst applyRoot = parseResponseRoot(applyResponse, applyJson);
-    TEST_ASSERT_EQUAL_STRING("applied", applyRoot["outcome"] | "");
+    JsonVariantConst applyRoot = parseResponseValue(applyResponse, applyJson);
+    TEST_ASSERT_EQUAL_STRING("applied", applyRoot.as<const char*>());
 
     const ConfiguredRenderSegmentState* mainSegment = findEffectiveSegment("main");
     TEST_ASSERT_NOT_NULL(mainSegment);
@@ -703,8 +709,8 @@ void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
         captureResponse(ActiveFixture->sceneController().applyScene(std::move(applyAgainBody)));
     TEST_ASSERT_EQUAL_INT(200, applyAgainResponse.statusCode);
     JsonDocument applyAgainJson;
-    JsonObjectConst applyAgainRoot = parseResponseRoot(applyAgainResponse, applyAgainJson);
-    TEST_ASSERT_EQUAL_STRING("noChange", applyAgainRoot["outcome"] | "");
+    JsonVariantConst applyAgainRoot = parseResponseValue(applyAgainResponse, applyAgainJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", applyAgainRoot.as<const char*>());
 }
 
 void test_http_scene_apply_route_rejects_duplicate_segment_targets()
@@ -916,7 +922,7 @@ void test_rendering_openapi_registrations_cover_all_routes()
         "#/components/schemas/OutputDefinitionRequest",
         paths["/api/rendering/outputs"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/MutationEnvelope",
+        "#/components/schemas/MutationOutcome",
         paths["/api/rendering/outputs"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] |
             "");
     TEST_ASSERT_FALSE(paths["/api/rendering/segment-states"].is<JsonObjectConst>());

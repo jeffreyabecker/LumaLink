@@ -52,11 +52,9 @@ static void localTearDown()
 
 void test_http_foundation_specs_round_trip_problem_and_envelopes()
 {
-    using lumalink::http_foundation::AcceptedEnvelope;
-    using lumalink::http_foundation::MutationEnvelope;
     using lumalink::http_foundation::ProblemResponse;
-    using lumalink::http_foundation_json::AcceptedEnvelopeSpec;
-    using lumalink::http_foundation_json::MutationEnvelopeSpec;
+    using lumalink::http_foundation_json::AcceptedOutcomeSpec;
+    using lumalink::http_foundation_json::MutationOutcomeSpec;
     using lumalink::http_foundation_json::ProblemResponseSpec;
 
     const ProblemResponse problem =
@@ -64,31 +62,14 @@ void test_http_foundation_specs_round_trip_problem_and_envelopes()
     TEST_ASSERT_EQUAL_STRING("invalid_request", problem.code.c_str());
     TEST_ASSERT_EQUAL_STRING("Bad input", problem.message.c_str());
 
-    const AcceptedEnvelope accepted = deserializeOrFail<AcceptedEnvelope, AcceptedEnvelopeSpec>(
-        R"({"schemaVersion":1,"outcome":"accepted","stateVersion":9})");
-    TEST_ASSERT_EQUAL_UINT32(1, accepted.schemaVersion);
-    TEST_ASSERT_EQUAL_STRING("accepted", accepted.outcome.c_str());
-    TEST_ASSERT_TRUE(accepted.stateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(9, *accepted.stateVersion);
-    TEST_ASSERT_FALSE(accepted.previousStateVersion.has_value());
+    const std::string accepted = deserializeOrFail<std::string, AcceptedOutcomeSpec>(R"("accepted")");
+    TEST_ASSERT_EQUAL_STRING("accepted", accepted.c_str());
 
-    JsonDocument acceptedJson = serializeOrFail<AcceptedEnvelopeSpec>(AcceptedEnvelope{
-        .schemaVersion = 1,
-        .outcome = "accepted",
-        .stateVersion = 12,
-        .previousStateVersion = std::nullopt,
-    });
-    TEST_ASSERT_EQUAL_UINT32(1, acceptedJson["schemaVersion"] | 0U);
-    TEST_ASSERT_EQUAL_STRING("accepted", acceptedJson["outcome"] | "");
-    TEST_ASSERT_EQUAL_UINT32(12, acceptedJson["stateVersion"] | 0U);
-    TEST_ASSERT_TRUE(acceptedJson["previousStateVersion"].isNull());
+    JsonDocument acceptedJson = serializeOrFail<AcceptedOutcomeSpec>(std::string{"accepted"});
+    TEST_ASSERT_EQUAL_STRING("accepted", acceptedJson.as<const char*>());
 
-    const MutationEnvelope mutation = deserializeOrFail<MutationEnvelope, MutationEnvelopeSpec>(
-        R"({"schemaVersion":1,"outcome":"applied","stateVersion":18,"previousStateVersion":17})");
-    TEST_ASSERT_EQUAL_STRING("applied", mutation.outcome.c_str());
-    TEST_ASSERT_EQUAL_UINT32(18, mutation.stateVersion);
-    TEST_ASSERT_TRUE(mutation.previousStateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(17, *mutation.previousStateVersion);
+    const std::string mutation = deserializeOrFail<std::string, MutationOutcomeSpec>(R"("applied")");
+    TEST_ASSERT_EQUAL_STRING("applied", mutation.c_str());
 }
 
 void test_http_foundation_specs_support_scalar_any_and_named_values()
@@ -178,12 +159,8 @@ void test_phase1_specs_generate_expected_schema_fragments()
     TEST_ASSERT_TRUE(problemSchema["properties"]["code"].is<JsonObjectConst>());
     TEST_ASSERT_TRUE(problemSchema["properties"]["message"].is<JsonObjectConst>());
 
-    JsonDocument acceptedSchema = generateSchemaOrFail<lumalink::http_foundation_json::AcceptedEnvelopeSpec>();
-    TEST_ASSERT_EQUAL_STRING("object", acceptedSchema["type"] | "");
-    TEST_ASSERT_TRUE(acceptedSchema["required"].is<JsonArrayConst>());
-    TEST_ASSERT_EQUAL_STRING("schemaVersion", acceptedSchema["required"][0] | "");
-    TEST_ASSERT_EQUAL_STRING("outcome", acceptedSchema["required"][1] | "");
-    TEST_ASSERT_TRUE(acceptedSchema["properties"]["stateVersion"]["anyOf"].is<JsonArrayConst>());
+    JsonDocument acceptedSchema = generateSchemaOrFail<lumalink::http_foundation_json::AcceptedOutcomeSpec>();
+    TEST_ASSERT_EQUAL_STRING("string", acceptedSchema["type"] | "");
 
     JsonDocument scalarSchema = generateSchemaOrFail<lumalink::http_foundation_json::ScalarValueSpec>();
     TEST_ASSERT_TRUE(scalarSchema.is<JsonObjectConst>());

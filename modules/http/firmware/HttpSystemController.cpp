@@ -19,14 +19,14 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 using namespace http_common_serialization;
 
 constexpr const char* SystemSchemasJson = R"json({
-    "RuntimeStatusResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "lifecycleState", "ready", "degraded", "millisecondsPerTick", "degradedReasons"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "lifecycleState": {"type": "string"}, "ready": {"type": "boolean"}, "degraded": {"type": "boolean"}, "millisecondsPerTick": {"type": "integer", "minimum": 0}, "degradedReasons": {"type": "array", "items": {"type": "string"}}}},
+    "RuntimeStatusResponse": {"type": "object", "required": ["lifecycleState", "ready", "degraded", "millisecondsPerTick", "degradedReasons"], "properties": {"lifecycleState": {"type": "string"}, "ready": {"type": "boolean"}, "degraded": {"type": "boolean"}, "millisecondsPerTick": {"type": "integer", "minimum": 0}, "degradedReasons": {"type": "array", "items": {"type": "string"}}}},
     "BrightnessRange": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}},
-    "GlobalLightSnapshot": {"type": "object", "required": ["schemaVersion", "stateVersion", "power", "brightness", "brightnessRange"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "power": {"type": "string", "enum": ["on", "off"]}, "brightness": {"type": "integer", "minimum": 0, "maximum": 255}, "brightnessRange": {"$ref": "#/components/schemas/BrightnessRange"}}},
+    "GlobalLightSnapshot": {"type": "object", "required": ["power", "brightness", "brightnessRange"], "properties": {"power": {"type": "string", "enum": ["on", "off"]}, "brightness": {"type": "integer", "minimum": 0, "maximum": 255}, "brightnessRange": {"$ref": "#/components/schemas/BrightnessRange"}}},
     "GlobalLightPowerRequest": {"type": "object", "required": ["state"], "properties": {"state": {"type": "string", "enum": ["on", "off"]}}},
     "GlobalBrightnessRequest": {"type": "object", "required": ["brightness"], "properties": {"brightness": {"type": "integer", "minimum": 0, "maximum": 255}}},
     "HardwareResourcePool": {"type": "object", "required": ["resourceType", "totalCount", "allocatedCount", "availableCount", "individuallyAddressable"], "properties": {"resourceType": {"type": "string"}, "totalCount": {"type": "integer", "minimum": 0}, "allocatedCount": {"type": "integer", "minimum": 0}, "availableCount": {"type": "integer", "minimum": 0}, "individuallyAddressable": {"type": "boolean"}}},
     "HardwareAllocation": {"type": "object", "required": ["resourceType", "index", "owner", "ownerKey", "purpose"], "properties": {"resourceType": {"type": "string"}, "index": {"type": "integer", "minimum": 0}, "owner": {"type": "string"}, "ownerKey": {"type": "string"}, "purpose": {"type": "string"}}},
-    "HardwareSnapshotResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "resourcePools", "allocations"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "resourcePools": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareResourcePool"}}, "allocations": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareAllocation"}}}}
+    "HardwareSnapshot": {"type": "object", "required": ["resourcePools", "allocations"], "properties": {"resourcePools": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareResourcePool"}}, "allocations": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareAllocation"}}}}
 })json";
 
 [[nodiscard]] bool registerSystemOpenApiSchemas(IHttpOpenApiAccessor& accessor)
@@ -38,11 +38,20 @@ constexpr const char* SystemSchemasJson = R"json({
 [[nodiscard]] http_system_json::GlobalLightSnapshot makeGlobalLightSnapshot(const SystemGlobalLightView& view)
 {
     return http_system_json::GlobalLightSnapshot{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = view.stateVersion,
         .power = view.power ? "on" : "off",
         .brightness = view.brightness,
         .brightnessRange = http_system_json::BrightnessRange{},
+    };
+}
+
+[[nodiscard]] http_system_json::RuntimeStatusView makeRuntimeStatusView(const RuntimeControlSnapshot& snapshot)
+{
+    return http_system_json::RuntimeStatusView{
+        .lifecycleState = snapshot.lifecycleState,
+        .ready = snapshot.ready,
+        .degraded = snapshot.degraded,
+        .millisecondsPerTick = snapshot.millisecondsPerTick,
+        .degradedReasons = snapshot.degradedReasons,
     };
 }
 
@@ -114,7 +123,7 @@ HttpSystemController::HttpSystemController(const SystemControlService& service) 
 
 lumalink::http::handlers::HandlerResult HttpSystemController::getRuntimeStatus() const
 {
-    const RuntimeControlSnapshot snapshot = service_.getRuntimeStatus();
+    const http_system_json::RuntimeStatusView snapshot = makeRuntimeStatusView(service_.getRuntimeStatus());
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<http_system_json::RuntimeStatusResponseSpec>(snapshot, response);
@@ -136,7 +145,7 @@ lumalink::http::handlers::HandlerResult HttpSystemController::requestShutdown() 
                                "Runtime shutdown request was rejected");
     }
 
-    return acceptedResponse(result.stateVersion, result.previousStateVersion);
+    return acceptedResponse();
 }
 
 lumalink::http::handlers::HandlerResult HttpSystemController::requestReboot() const
@@ -148,7 +157,7 @@ lumalink::http::handlers::HandlerResult HttpSystemController::requestReboot() co
                                "System reboot request was rejected");
     }
 
-    return acceptedResponse(result.stateVersion, result.previousStateVersion);
+    return acceptedResponse();
 }
 
 lumalink::http::handlers::HandlerResult HttpSystemController::getGlobalLight() const
@@ -234,9 +243,7 @@ lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalBrightnes
 
 lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() const
 {
-    http_system_json::HardwareSnapshotResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = static_cast<uint32_t>(service_.allocations().size());
+    http_system_json::HardwareSnapshot responseView;
     responseView.resourcePools.reserve(service_.resourcePools().size());
     for (const HardwareResourcePool& pool : service_.resourcePools())
     {
@@ -262,8 +269,7 @@ lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() cons
     }
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_system_json::HardwareSnapshotResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_system_json::HardwareSnapshotSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -350,7 +356,7 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     JsonObject shutdownPost = shutdownRoot["post"].to<JsonObject>();
     shutdownPost["operationId"] = "requestSystemRuntimeShutdown";
     shutdownPost["summary"] = "Request orderly runtime shutdown.";
-    http_openapi_support::addJsonResponse(shutdownPost, "202", "Shutdown request accepted.", "AcceptedEnvelope");
+    http_openapi_support::addJsonResponse(shutdownPost, "202", "Shutdown request accepted.", "AcceptedOutcome");
     http_openapi_support::addProblemResponse(shutdownPost, "409", "Shutdown request conflict.");
 
     JsonDocument rebootDoc;
@@ -358,7 +364,7 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     JsonObject rebootPost = rebootRoot["post"].to<JsonObject>();
     rebootPost["operationId"] = "requestSystemReboot";
     rebootPost["summary"] = "Request device reboot.";
-    http_openapi_support::addJsonResponse(rebootPost, "202", "Reboot request accepted.", "AcceptedEnvelope");
+    http_openapi_support::addJsonResponse(rebootPost, "202", "Reboot request accepted.", "AcceptedOutcome");
     http_openapi_support::addProblemResponse(rebootPost, "409", "Reboot request conflict.");
 
     JsonDocument globalLightDoc;
@@ -395,8 +401,7 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     JsonObject hardwareGet = hardwareRoot["get"].to<JsonObject>();
     hardwareGet["operationId"] = "getSystemHardware";
     hardwareGet["summary"] = "Get hardware resource availability.";
-    http_openapi_support::addJsonResponse(hardwareGet, "200", "Hardware resource snapshot.",
-                                          "HardwareSnapshotResponse");
+    http_openapi_support::addJsonResponse(hardwareGet, "200", "Hardware resource snapshot.", "HardwareSnapshot");
 
     const bool runtimeOk = accessor->registerRoute("/api/system/runtime", runtimeDoc);
     const bool shutdownOk = accessor->registerRoute("/api/system/runtime/shutdown", shutdownDoc);

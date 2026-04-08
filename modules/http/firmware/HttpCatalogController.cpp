@@ -22,16 +22,15 @@ constexpr const char* CatalogSchemasJson = R"json({
     "EffectParameterOption": {"type": "object", "required": ["id", "displayName"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}}},
     "EffectParameterDescriptor": {"type": "object", "required": ["id", "displayName", "icon", "valueType", "controlType", "initialValue", "minValue", "maxValue", "options"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "icon": {"type": "string"}, "valueType": {"type": "string"}, "controlType": {"type": "string"}, "initialValue": {"$ref": "#/components/schemas/ScalarValue"}, "minValue": {"$ref": "#/components/schemas/ScalarValue"}, "maxValue": {"$ref": "#/components/schemas/ScalarValue"}, "options": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterOption"}}, "unit": {"type": "string"}}},
     "EffectCatalogEntry": {"type": "object", "required": ["id", "displayName", "sourceModule", "description", "tags", "parameters"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "sourceModule": {"type": "string"}, "description": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}, "parameters": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterDescriptor"}}}},
-    "EffectCatalogResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "catalogVersion", "effects"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "catalogVersion": {"type": "integer", "minimum": 0}, "effects": {"type": "array", "items": {"$ref": "#/components/schemas/EffectCatalogEntry"}}}},
+    "EffectCatalog": {"type": "array", "items": {"$ref": "#/components/schemas/EffectCatalogEntry"}},
     "PaletteCatalogEntry": {"type": "object", "required": ["id", "displayName", "parameters"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "parameters": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterDescriptor"}}}},
-    "PaletteCatalogResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "palettes"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "palettes": {"type": "array", "items": {"$ref": "#/components/schemas/PaletteCatalogEntry"}}}},
+    "PaletteCatalog": {"type": "array", "items": {"$ref": "#/components/schemas/PaletteCatalogEntry"}},
     "StoppedPaletteRecord": {"type": "object", "required": ["id", "displayName", "stops"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "stops": {"type": "string"}}},
-    "StoppedPaletteListResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "palettes"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "palettes": {"type": "array", "items": {"$ref": "#/components/schemas/StoppedPaletteRecord"}}}},
-    "StoppedPaletteItemResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "palette"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "palette": {"$ref": "#/components/schemas/StoppedPaletteRecord"}}},
+    "StoppedPaletteList": {"type": "array", "items": {"$ref": "#/components/schemas/StoppedPaletteRecord"}},
     "StoppedPaletteMutationRequest": {"type": "object", "required": ["id", "displayName", "stops"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "stops": {"type": "string"}}},
-    "StoppedPaletteMutationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "paletteId"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "paletteId": {"type": "string"}}},
+    "StoppedPaletteId": {"type": "string"},
     "HomepagePaletteCurationRequest": {"type": "object", "required": ["paletteIds"], "properties": {"paletteIds": {"type": "array", "items": {"type": "string"}}}},
-    "HomepagePaletteCurationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "paletteIds"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "paletteIds": {"type": "array", "items": {"type": "string"}}}}
+    "HomepagePaletteCuration": {"type": "array", "items": {"type": "string"}}
 })json";
 
 [[nodiscard]] bool registerCatalogOpenApiSchemas(IHttpOpenApiAccessor& accessor)
@@ -57,14 +56,11 @@ HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
 lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() const
 {
     const std::span<const render::EffectRegistration> effects = effectManager_.registrations();
-    http_catalog_json::EffectCatalogResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = static_cast<uint32_t>(effects.size());
-    responseView.catalogVersion = static_cast<uint32_t>(effects.size());
-    responseView.effects.reserve(effects.size());
+    std::vector<http_catalog_json::EffectCatalogEntry> responseView;
+    responseView.reserve(effects.size());
     for (const render::EffectRegistration& registration : effects)
     {
-        responseView.effects.push_back(http_catalog_json::EffectCatalogEntry{
+        responseView.push_back(http_catalog_json::EffectCatalogEntry{
             .id = registration.id,
             .displayName = registration.displayName,
             .sourceModule = registration.sourceModule,
@@ -75,7 +71,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() cons
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_catalog_json::EffectCatalogResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::EffectCatalogSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -87,13 +83,11 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() cons
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() const
 {
-    http_catalog_json::PaletteCatalogResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = static_cast<uint32_t>(paletteCatalogStore_.catalogVersion());
-    responseView.palettes.reserve(paletteCatalogStore_.palettes().size());
+    std::vector<PaletteCatalogEntry> responseView;
+    responseView.reserve(paletteCatalogStore_.palettes().size());
     for (const PaletteCatalogEntry& entry : paletteCatalogStore_.palettes())
     {
-        responseView.palettes.push_back(PaletteCatalogEntry{
+        responseView.push_back(PaletteCatalogEntry{
             .id = entry.id,
             .displayName = entry.displayName,
             .parameters = entry.parameters,
@@ -101,7 +95,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() con
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_catalog_json::PaletteCatalogResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::PaletteCatalogSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -113,15 +107,10 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() con
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::listStoppedPalettes() const
 {
-    const http_catalog_json::StoppedPaletteListResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
-        .palettes = paletteCatalogStore_.stoppedPalettes(),
-    };
+    const std::vector<StoppedPaletteRecord> responseView = paletteCatalogStore_.stoppedPalettes();
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_catalog_json::StoppedPaletteListResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::StoppedPaletteListSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -146,15 +135,8 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getStoppedPalette
                                "Stopped palette was not found");
     }
 
-    const http_catalog_json::StoppedPaletteItemResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
-        .palette = *record,
-    };
-
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_catalog_json::StoppedPaletteItemResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::StoppedPaletteItemSpec>(*record, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -181,15 +163,8 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::upsertStoppedPale
                                "Stopped palette could not be persisted");
     }
 
-    const http_catalog_json::StoppedPaletteMutationResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
-        .paletteId = id,
-    };
-
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_catalog_json::StoppedPaletteMutationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::StoppedPaletteIdSpec>(id, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -219,15 +194,8 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPale
                                "Stopped palette could not be removed");
     }
 
-    const http_catalog_json::StoppedPaletteMutationResponse responseView{
-        .schemaVersion = HttpApiSchemaVersion,
-        .stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion()),
-        .paletteId = std::string(paletteId),
-    };
-
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_catalog_json::StoppedPaletteMutationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::StoppedPaletteIdSpec>(std::string(paletteId), response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -239,16 +207,12 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPale
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::getHomepagePaletteIds() const
 {
-    http_catalog_json::HomepagePaletteCurationResponse responseView;
-    responseView.schemaVersion = HttpApiSchemaVersion;
-    responseView.stateVersion = static_cast<uint32_t>(paletteCatalogStore_.libraryVersion());
-
+    std::vector<std::string> responseView;
     const std::span<const std::string> paletteIds = paletteCatalogStore_.homepagePaletteIds();
-    responseView.paletteIds.assign(paletteIds.begin(), paletteIds.end());
+    responseView.assign(paletteIds.begin(), paletteIds.end());
 
     JsonDocument response;
-    const auto encoded =
-        lumalink::json::serialize<http_catalog_json::HomepagePaletteCurationResponseSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::HomepagePaletteCurationSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -373,14 +337,14 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     JsonObject effectsGet = effectsRoot["get"].to<JsonObject>();
     effectsGet["operationId"] = "getEffectCatalog";
     effectsGet["summary"] = "Get effect catalog.";
-    http_openapi_support::addJsonResponse(effectsGet, "200", "Effect catalog response.", "EffectCatalogResponse");
+    http_openapi_support::addJsonResponse(effectsGet, "200", "Effect catalog response.", "EffectCatalog");
 
     JsonDocument palettesDoc;
     JsonObject palettesRoot = palettesDoc.to<JsonObject>();
     JsonObject palettesGet = palettesRoot["get"].to<JsonObject>();
     palettesGet["operationId"] = "getPaletteCatalog";
     palettesGet["summary"] = "Get palette catalog.";
-    http_openapi_support::addJsonResponse(palettesGet, "200", "Palette catalog response.", "PaletteCatalogResponse");
+    http_openapi_support::addJsonResponse(palettesGet, "200", "Palette catalog response.", "PaletteCatalog");
 
     JsonDocument paletteLibraryDoc;
     JsonObject paletteLibraryRoot = paletteLibraryDoc.to<JsonObject>();
@@ -388,7 +352,7 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     paletteLibraryGet["operationId"] = "listStoppedPalettes";
     paletteLibraryGet["summary"] = "List persisted stopped palettes.";
     http_openapi_support::addJsonResponse(paletteLibraryGet, "200", "Stopped palette library response.",
-                                          "StoppedPaletteListResponse");
+                                          "StoppedPaletteList");
 
     JsonDocument paletteLibraryItemDoc;
     JsonObject paletteLibraryItemRoot = paletteLibraryItemDoc.to<JsonObject>();
@@ -402,7 +366,7 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     paletteIdParam["required"] = true;
     paletteIdParam["schema"].to<JsonObject>()["type"] = "string";
     http_openapi_support::addJsonResponse(paletteLibraryItemGet, "200", "Stopped palette response.",
-                                          "StoppedPaletteItemResponse");
+                                          "StoppedPaletteRecord");
     http_openapi_support::addProblemResponse(paletteLibraryItemGet, "400", "Invalid stopped palette lookup request.");
     http_openapi_support::addProblemResponse(paletteLibraryItemGet, "404", "Stopped palette not found.");
 
@@ -411,7 +375,7 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     paletteLibraryItemPut["summary"] = "Create or update a stopped palette.";
     http_openapi_support::addJsonRequestBody(paletteLibraryItemPut, "StoppedPaletteMutationRequest");
     http_openapi_support::addJsonResponse(paletteLibraryItemPut, "200", "Stopped palette mutation response.",
-                                          "StoppedPaletteMutationResponse");
+                                          "StoppedPaletteId");
     http_openapi_support::addProblemResponse(paletteLibraryItemPut, "400", "Invalid stopped palette mutation request.");
     http_openapi_support::addProblemResponse(paletteLibraryItemPut, "409", "Stopped palette mutation conflict.");
 
@@ -425,7 +389,7 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     deletePaletteIdParam["required"] = true;
     deletePaletteIdParam["schema"].to<JsonObject>()["type"] = "string";
     http_openapi_support::addJsonResponse(paletteLibraryItemDelete, "200", "Stopped palette removal response.",
-                                          "StoppedPaletteMutationResponse");
+                                          "StoppedPaletteId");
     http_openapi_support::addProblemResponse(paletteLibraryItemDelete, "400",
                                              "Invalid stopped palette removal request.");
     http_openapi_support::addProblemResponse(paletteLibraryItemDelete, "404", "Stopped palette not found.");
@@ -437,14 +401,14 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     homepageGet["operationId"] = "getHomepagePaletteCuration";
     homepageGet["summary"] = "Get homepage palette curation.";
     http_openapi_support::addJsonResponse(homepageGet, "200", "Homepage palette curation response.",
-                                          "HomepagePaletteCurationResponse");
+                                          "HomepagePaletteCuration");
 
     JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
     homepagePut["operationId"] = "setHomepagePaletteCuration";
     homepagePut["summary"] = "Set homepage palette curation.";
     http_openapi_support::addJsonRequestBody(homepagePut, "HomepagePaletteCurationRequest");
     http_openapi_support::addJsonResponse(homepagePut, "200", "Homepage palette curation response.",
-                                          "HomepagePaletteCurationResponse");
+                                          "HomepagePaletteCuration");
     http_openapi_support::addProblemResponse(homepagePut, "400", "Invalid homepage palette curation request.");
     http_openapi_support::addProblemResponse(homepagePut, "409", "Homepage palette curation conflict.");
 

@@ -115,29 +115,21 @@ void test_scene_http_specs_round_trip_library_apply_and_lookup_shapes()
             applyJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedApply == applyRequest);
 
-    lumalink::http_scene_json::SceneBuiltInLookupListResponse lookupResponse;
-    lookupResponse.schemaVersion = 1;
-    lookupResponse.stateVersion = 9;
-    lookupResponse.builtInLookups = {
+    std::vector<lumalink::SceneBuiltInLookupDefinition> lookupResponse = {
         {"waveform", {{"Sine", std::string("sine")}, {"Triangle", std::string("triangle")}}},
     };
 
-    JsonDocument lookupJson =
-        serializeOrFail<lumalink::http_scene_json::SceneBuiltInLookupListResponseSpec>(lookupResponse);
-    const auto decodedLookup = deserializeOrFail<lumalink::http_scene_json::SceneBuiltInLookupListResponse,
-                                                 lumalink::http_scene_json::SceneBuiltInLookupListResponseSpec>(
+    JsonDocument lookupJson = serializeOrFail<lumalink::http_scene_json::SceneBuiltInLookupListSpec>(lookupResponse);
+    const auto decodedLookup = deserializeOrFail<std::vector<lumalink::SceneBuiltInLookupDefinition>,
+                                                 lumalink::http_scene_json::SceneBuiltInLookupListSpec>(
         lookupJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedLookup == lookupResponse);
 
-    lumalink::http_scene_json::HomepageSceneCurationResponse homepageResponse;
-    homepageResponse.schemaVersion = 1;
-    homepageResponse.stateVersion = 11;
-    homepageResponse.sceneIds = {"kinetic-wave", "ambient-rise"};
+    std::vector<std::string> homepageResponse = {"kinetic-wave", "ambient-rise"};
 
-    JsonDocument homepageJson =
-        serializeOrFail<lumalink::http_scene_json::HomepageSceneCurationResponseSpec>(homepageResponse);
-    const auto decodedHomepage = deserializeOrFail<lumalink::http_scene_json::HomepageSceneCurationResponse,
-                                                   lumalink::http_scene_json::HomepageSceneCurationResponseSpec>(
+    JsonDocument homepageJson = serializeOrFail<lumalink::http_scene_json::HomepageSceneCurationSpec>(homepageResponse);
+    const auto decodedHomepage = deserializeOrFail<std::vector<std::string>,
+                                                   lumalink::http_scene_json::HomepageSceneCurationSpec>(
         homepageJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedHomepage == homepageResponse);
 }
