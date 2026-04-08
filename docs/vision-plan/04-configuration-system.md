@@ -84,6 +84,9 @@ private:
 `ConfigurationManager` is intentionally a raw-byte persistence gateway only.
 
 - Domain owners should build named free functions around it, such as `readWifiConfigDocument(...)`, `writeWifiConfigDocument(...)`, `parseWifiConfigPayload(...)`, or `serializeWifiConfigPayload(...)`.
+- Spec definitions and codec free functions should live next to the owning config DTO, manager-owned document model, or transport DTO they serialize or deserialize.
+- Do not create a repo-wide central registry of persisted specs. Keep custom decoders and encode or decode rules owner-local.
+- When a domain persists MessagePack, that owner seam should perform the spec-backed JSON-tree to MessagePack handoff immediately around `readDocument()` and `writeDocument()`.
 - Any typed, templated, or trait-based helper API layered onto `ConfigurationManager` is deprecated and out of bounds, including historical or hypothetical helpers such as `readConfig<T>(...)`, `writeConfig<T>(...)`, `readJson<T>(...)`, `writeJson<T>(...)`, or wrappers backed by `JsonContractTraits<T>` or `DocumentTraits`.
 - If such helpers exist in a legacy branch or old example, treat them as deprecated compatibility shims and migrate call sites to well-named owner-side free functions.
 
@@ -152,6 +155,7 @@ Typed config preference:
 
 - When a config slice has a stable, named shape, model it as a dedicated class or struct with owner-side free codec functions.
 - Prefer owner-side free codec functions over open-coded `JsonObject` field access, even when the current on-disk format is still JSON.
+- Keep the spec definition and any owner-local custom decoder next to that dedicated type or the owner boundary that persists it.
 - Reserve direct `JsonObject` access for codec free functions or genuinely dynamic payloads, not for `ConfigurationManager` itself.
 - Hardware/output config falls into the typed category: prefer `HardwareConfig`, `StripOutputConfig`, and `LightOutputConfig` over ad-hoc field access.
 - Rendering-owned persistence codecs for `OutputsConfig`, `SegmentConfig`, and `RenderStateConfig` are centralized in `src/control/contracts/rendering/RenderingJsonPersistence.h`, with rendering field/shape helpers in `src/control/contracts/rendering/RenderingJsonCodecDetail.h`; the DTO definitions are consolidated in `src/config/RenderingConfigs.h`.

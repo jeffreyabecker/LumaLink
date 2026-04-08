@@ -107,6 +107,13 @@ private:
 - Avoid allocation-heavy parsing when a `std::string_view` slice or in-place scan is sufficient.
 - If tokenization is simple and local, prefer `find()` plus `substr()` on `std::string_view` at the call site over introducing a reusable `split()` utility. Promote shared helpers only when the parsing semantics are reused and domain-specific.
 
+## Serialization and Spec Placement Rules
+
+- Place each JSON or MessagePack spec next to the object, DTO, or owner-boundary type it serializes or deserializes.
+- Do not create a generic central registry of unrelated specs. Keep owner-local codecs, custom decoders, and spec definitions with the owning domain.
+- If a domain persists MessagePack, keep the JSON-tree to MessagePack handoff in that same owner seam as the spec-backed codec rather than pushing it into `ConfigurationManager` or a generic helper layer.
+- When a domain needs a custom decode rule, such as scene-local discriminated parsing, keep that rule beside the owning spec and model instead of teaching the shared library a domain-specific generic behavior.
+
 ---
 
 ## Compiler Constants and Macros
