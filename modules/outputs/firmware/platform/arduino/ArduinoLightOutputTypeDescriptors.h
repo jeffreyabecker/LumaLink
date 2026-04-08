@@ -27,9 +27,12 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 {
   public:
     PwmLightOutputTypeDescriptor()
-        : OutputTypeDescriptor(OutputTypeMetadata{"pwm", "Built-in PWM light output",
-                                                  std::span<const OutputTypePropertyMetadata>{Properties},
-                                                  std::span<const std::string_view>{PwmLightResourceHints}})
+        : OutputTypeDescriptor(OutputTypeMetadata{
+              .type = "pwm",
+              .description = "Built-in PWM light output",
+              .properties = std::vector<OutputTypePropertyMetadata>(Properties.begin(), Properties.end()),
+              .resourceHints = std::vector<std::string>(PwmLightResourceHints.begin(), PwmLightResourceHints.end()),
+          })
     {
     }
 
@@ -61,7 +64,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
     }
 
   private:
-    inline static constexpr std::array<OutputTypePropertyMetadata, 3> Properties = {{
+    inline static const std::array<OutputTypePropertyMetadata, 3> Properties = {{
         {"id", OutputTypePropertyKind::String, true, "Output ID",
          "Unique key used to identify this output configuration."},
         {"drv",

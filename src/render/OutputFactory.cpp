@@ -76,24 +76,25 @@ namespace
 
 [[nodiscard]] std::string buildPropertySchema(const OutputTypePropertyMetadata& property)
 {
-    if (!property.schemaOverride.empty())
+    if (property.schemaOverride.has_value())
     {
-        std::string schema(property.schemaOverride);
+        std::string schema(*property.schemaOverride);
 
-        if ((property.title.empty() && property.description.empty()) || schema.empty() || schema.front() != '{')
+        if ((!property.title.has_value() && !property.description.has_value()) || schema.empty() ||
+            schema.front() != '{')
         {
             return schema;
         }
 
         std::string prefix;
-        if (!property.title.empty())
+        if (property.title.has_value())
         {
             prefix += "\"title\":\"";
-            prefix += escapeSchemaString(property.title);
+            prefix += escapeSchemaString(*property.title);
             prefix += '\"';
         }
 
-        if (!property.description.empty())
+        if (property.description.has_value())
         {
             if (!prefix.empty())
             {
@@ -101,7 +102,7 @@ namespace
             }
 
             prefix += "\"description\":\"";
-            prefix += escapeSchemaString(property.description);
+            prefix += escapeSchemaString(*property.description);
             prefix += '\"';
         }
 
@@ -119,24 +120,24 @@ namespace
     }
 
     std::string schema = std::string("{\"type\":\"") + std::string(propertyTypeName(property.kind)) + "\"";
-    if (!property.title.empty())
+    if (property.title.has_value())
     {
         schema += ",\"title\":\"";
-        schema += escapeSchemaString(property.title);
+        schema += escapeSchemaString(*property.title);
         schema += '\"';
     }
 
-    if (!property.description.empty())
+    if (property.description.has_value())
     {
         schema += ",\"description\":\"";
-        schema += escapeSchemaString(property.description);
+        schema += escapeSchemaString(*property.description);
         schema += '\"';
     }
 
-    if (!property.constValue.empty())
+    if (property.constValue.has_value())
     {
         schema += ",\"const\":\"";
-        schema += escapeSchemaString(property.constValue);
+        schema += escapeSchemaString(*property.constValue);
         schema += '\"';
     }
 
@@ -185,9 +186,9 @@ namespace
     for (const OutputTypePropertyMetadata& property : descriptor.metadata().properties)
     {
         OutputTypePropertyMetadata resolvedProperty = property;
-        if (resolvedProperty.constValue.empty() && (resolvedProperty.key == "tp" || resolvedProperty.key == "drv"))
+        if (!resolvedProperty.constValue.has_value() && (resolvedProperty.key == "tp" || resolvedProperty.key == "drv"))
         {
-            resolvedProperty.constValue = descriptor.type();
+            resolvedProperty.constValue = std::string(descriptor.type());
         }
 
         if (appendedProperty)

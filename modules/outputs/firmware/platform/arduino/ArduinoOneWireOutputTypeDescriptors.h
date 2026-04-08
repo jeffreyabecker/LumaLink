@@ -108,9 +108,12 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
 {
   public:
     BuiltinOneWireStripOutputTypeDescriptor(std::string_view type, std::string_view description)
-        : OutputTypeDescriptor(OutputTypeMetadata{type, description,
-                                                  std::span<const OutputTypePropertyMetadata>{Properties},
-                                                  std::span<const std::string_view>{OneWireResourceHints}})
+        : OutputTypeDescriptor(OutputTypeMetadata{
+              .type = std::string(type),
+              .description = std::string(description),
+              .properties = std::vector<OutputTypePropertyMetadata>(Properties.begin(), Properties.end()),
+              .resourceHints = std::vector<std::string>(OneWireResourceHints.begin(), OneWireResourceHints.end()),
+          })
     {
     }
 
@@ -131,7 +134,7 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
     }
 
   protected:
-    inline static constexpr std::array<OutputTypePropertyMetadata, 9> Properties = {{
+    inline static const std::array<OutputTypePropertyMetadata, 9> Properties = {{
         {"id", OutputTypePropertyKind::String, true, "Output ID",
          "Unique key used to identify this output configuration."},
         {"tp", OutputTypePropertyKind::String, true, "Output Type",

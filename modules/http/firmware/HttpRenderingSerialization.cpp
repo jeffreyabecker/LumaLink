@@ -370,10 +370,10 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
         {
             JsonObject propertySchema = properties[std::string(property.key)].to<JsonObject>();
 
-            if (!property.schemaOverride.empty())
+            if (property.schemaOverride.has_value())
             {
                 JsonDocument overrideSchema;
-                if (deserializeJson(overrideSchema, std::string(property.schemaOverride)) == DeserializationError::Ok)
+                if (deserializeJson(overrideSchema, *property.schemaOverride) == DeserializationError::Ok)
                 {
                     propertySchema.set(overrideSchema.as<JsonVariantConst>());
                 }
@@ -402,14 +402,14 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
                 }
             }
 
-            if (!property.title.empty())
+            if (property.title.has_value())
             {
-                propertySchema["title"] = std::string(property.title);
+                propertySchema["title"] = *property.title;
             }
 
-            if (!property.description.empty())
+            if (property.description.has_value())
             {
-                propertySchema["description"] = std::string(property.description);
+                propertySchema["description"] = *property.description;
             }
 
             if (property.minimum.has_value())
@@ -425,27 +425,27 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
             if (!property.enumValues.empty())
             {
                 JsonArray values = propertySchema["enum"].to<JsonArray>();
-                for (const std::string_view enumValue : property.enumValues)
+                for (const std::string& enumValue : property.enumValues)
                 {
-                    values.add(std::string(enumValue));
+                    values.add(enumValue);
                 }
             }
 
-            if (!property.constValue.empty())
+            if (property.constValue.has_value())
             {
-                propertySchema["const"] = std::string(property.constValue);
+                propertySchema["const"] = *property.constValue;
             }
 
             if (property.required)
             {
-                required.add(std::string(property.key));
+                required.add(property.key);
             }
         }
 
         JsonArray resourceHints = capability["resourceHints"].to<JsonArray>();
-        for (const std::string_view resourceHint : descriptor->metadata().resourceHints)
+        for (const std::string& resourceHint : descriptor->metadata().resourceHints)
         {
-            resourceHints.add(std::string(resourceHint));
+            resourceHints.add(resourceHint);
         }
     }
 

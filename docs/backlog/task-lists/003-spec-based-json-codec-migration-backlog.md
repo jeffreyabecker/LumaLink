@@ -52,6 +52,8 @@ The target shared library for the migration is `C:\ode\lumalink-json`.
 - Every serialization or deserialization seam on the migration path must end with a named owner or projection spec. Generic JSON tree walking is allowed only at explicit raw-byte boundaries or in temporary OpenAPI-composition infrastructure.
 - When a current shape is not spec-friendly, redesign it once at the owner boundary and migrate downstream adapters to the new owner spec instead of teaching `lumalink-json` permanent app-specific escape hatches.
 - Place each spec next to the object, DTO, or owner model it serializes or deserializes. Do not introduce a generic central spec registry for unrelated domains.
+- Do not fork an existing owner model into a mirrored `*Projection` twin solely to replace borrowed members such as `std::string_view` or `std::span` for spec binding. First prefer converting the owner model to owned storage and preserving one canonical type. Introduce a separate projection model only when the JSON contract is genuinely distinct from the owner contract.
+- Keep owner-local spec headers in the owner namespace. Do not open `lumalink::json::traits` blocks as the organizing namespace for a spec header. If a spec needs `enum_strings` customization, declare only the required explicit specialization with a qualified name and keep the rest of the header beside the owning type.
 
 ## Comprehensive Spec Inventory
 
@@ -262,12 +264,12 @@ Phase note: guidance changes in this phase should make controller-level `registe
 |---|---|---|---|---|
 | JSPEC-10 | done | Use the upstream spec-backed deserialize and serialize entry points against `JsonVariantConst` and `JsonDocument` directly instead of building a second app-local bridge layer | JSPEC-02, JSPEC-05 | App migration tasks target the upstream API directly and do not plan a repo-local adapter layer |
 | JSPEC-12 | done | Update project guidance so specs live next to the objects they serialize or deserialize, and keep MessagePack handoff rules at that same owner boundary | JSPEC-10 | [../../vision-plan/02-coding-guidelines.md](../../vision-plan/02-coding-guidelines.md) and [../../vision-plan/04-configuration-system.md](../../vision-plan/04-configuration-system.md) state that specs live next to their owning types and that MessagePack handoff stays owner-local |
-| JSPEC-12A | todo | Document that migrating a domain also means updating its `registerOpenApi(...)` or `registerComponent("schemas", ...)` usage and deleting superseded schema strings in the same slice | JSPEC-09A, JSPEC-12 | Backlog guidance and implementation docs tell contributors to land spec authority, component-registration updates, and string-spec removal together for each domain |
+| JSPEC-12A | done | Document that migrating a domain also means updating its `registerOpenApi(...)` or `registerComponent("schemas", ...)` usage and deleting superseded schema strings in the same slice | JSPEC-09A, JSPEC-12 | Backlog guidance and implementation docs tell contributors to land spec authority, component-registration updates, and string-spec removal together for each domain |
 
-Phase 2 - Spec list (foundational + small projections)
+Phase 2 - Spec list (foundational + small output-capability seams)
 
 - Foundation specs (if owner-local headers required for app-side projections)
-- OutputTypePropertyMetadataSpec (projection plumbing)
+- OutputTypePropertyMetadataSpec (bind the owner metadata type directly; no mirrored projection twin)
 - OutputTypeMetadataSpec
 - OutputCapabilitySpec
 
@@ -439,11 +441,11 @@ Phase 6A - Spec list (stream projections)
 
 ## Phase 7 - Legacy Helper Removal And Validation
 
-Phase note: final validation must confirm there are no leftover domain-specific schema-string blobs or stale component-registration adapters still shadowing the migrated specs.
+Phase note: final validation must confirm there are no leftover domain-specific schema-string blobs or stale component-registration adapters still shadowing the migrated specs, and the legacy `src/util/Json.h` helper layer should be deleted once no production callers remain.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JSPEC-25 | todo | Remove production uses of the legacy generic helper layer in `src/util/Json.h` and eliminate remaining `JsonContractTraits<T>` or member-codec entry points on the migration path | JSPEC-13, JSPEC-14, JSPEC-17, JSPEC-20, JSPEC-23 | The app no longer depends on the old generic JSON helper model for migrated domains |
+| JSPEC-25 | todo | Remove production uses of the legacy generic helper layer in `src/util/Json.h`, eliminate remaining `JsonContractTraits<T>` or member-codec entry points on the migration path, and delete `src/util/Json.h` once no production callers remain | JSPEC-13, JSPEC-14, JSPEC-17, JSPEC-20, JSPEC-23 | The app no longer depends on the old generic JSON helper model for migrated domains and the legacy `src/util/Json.h` header has been removed |
 | JSPEC-26 | todo | Remove or reduce redundant manual schema strings and ad hoc helper code once migrated specs are canonical | JSPEC-21, JSPEC-24, JSPEC-25 | The repo does not carry duplicate specification logic without an explicit reason |
 | JSPEC-27 | todo | Run the full native regression set plus targeted restart and persistence tests, then close any remaining direct codec coverage gaps | JSPEC-18, JSPEC-22, JSPEC-25, JSPEC-26, JSPEC-28 | Migration sign-off is backed by both dedicated codec tests and existing end-to-end persistence tests |
 | JSPEC-27A | todo | Add a final audit for leftover `registerComponent("schemas", ...)` string payloads and controller registration paths that still bypass the migrated specs | JSPEC-24A, JSPEC-26, JSPEC-27 | Final migration sign-off includes verifying that OpenAPI component registration no longer depends on handwritten schema-string payloads for migrated domains |

@@ -6,6 +6,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "ColorTypes.h"
 #include "core/IPixelBus.h"
@@ -35,24 +36,28 @@ enum class OutputTypePropertyKind : uint8_t
 
 struct OutputTypePropertyMetadata
 {
-    std::string_view key;
+    std::string key;
     OutputTypePropertyKind kind = OutputTypePropertyKind::String;
     bool required = false;
-    std::string_view title{};
-    std::string_view description{};
+    std::optional<std::string> title = std::nullopt;
+    std::optional<std::string> description = std::nullopt;
     std::optional<int64_t> minimum = std::nullopt;
     std::optional<int64_t> maximum = std::nullopt;
-    std::span<const std::string_view> enumValues{};
-    std::string_view constValue{};
-    std::string_view schemaOverride{};
+    std::vector<std::string> enumValues{};
+    std::optional<std::string> constValue = std::nullopt;
+    std::optional<std::string> schemaOverride = std::nullopt;
+
+    [[nodiscard]] bool operator==(const OutputTypePropertyMetadata& other) const = default;
 };
 
 struct OutputTypeMetadata
 {
-    std::string_view type;
-    std::string_view description;
-    std::span<const OutputTypePropertyMetadata> properties{};
-    std::span<const std::string_view> resourceHints{};
+    std::string type;
+    std::string description;
+    std::vector<OutputTypePropertyMetadata> properties{};
+    std::vector<std::string> resourceHints{};
+
+    [[nodiscard]] bool operator==(const OutputTypeMetadata& other) const = default;
 };
 
 class OutputTypeDescriptor

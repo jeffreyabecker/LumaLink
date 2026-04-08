@@ -20,7 +20,7 @@ namespace lumalink
 namespace DebugOnlyOutputTypeDescriptorDetail
 {
 
-inline constexpr std::array<OutputTypePropertyMetadata, 3> DebugOnlyStripProperties = {{
+inline const std::array<OutputTypePropertyMetadata, 3> DebugOnlyStripProperties = {{
     {"id", OutputTypePropertyKind::String, true, "Output ID", "Unique key used to identify this output configuration."},
     {"tp",
      OutputTypePropertyKind::String,
@@ -95,11 +95,13 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
 {
   public:
     DebugOnlyOutputTypeDescriptor()
-        : OutputTypeDescriptor(OutputTypeMetadata{"debug-only",
-                                                  "Debug-only strip output with nil protocol and nil transport",
-                                                  std::span<const OutputTypePropertyMetadata>{
-                                                      DebugOnlyOutputTypeDescriptorDetail::DebugOnlyStripProperties},
-                                                  {}})
+        : OutputTypeDescriptor(OutputTypeMetadata{
+              .type = "debug-only",
+              .description = "Debug-only strip output with nil protocol and nil transport",
+              .properties = std::vector<OutputTypePropertyMetadata>(
+                  DebugOnlyOutputTypeDescriptorDetail::DebugOnlyStripProperties.begin(),
+                  DebugOnlyOutputTypeDescriptorDetail::DebugOnlyStripProperties.end()),
+          })
     {
     }
 
