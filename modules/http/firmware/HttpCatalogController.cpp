@@ -18,6 +18,18 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 
 using namespace http_common_serialization;
 
+template <typename TValue, typename TSpec>
+[[nodiscard]] std::optional<TValue> deserializeBody(const JsonVariantConst source)
+{
+    const auto decoded = lumalink::json::deserialize<TValue, TSpec>(source);
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
+
 constexpr const char* CatalogSchemasJson = R"json({
     "EffectParameterOption": {"type": "object", "required": ["id", "displayName"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}}},
     "EffectParameterDescriptor": {"type": "object", "required": ["id", "displayName", "icon", "valueType", "controlType", "initialValue", "minValue", "maxValue", "options"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "icon": {"type": "string"}, "valueType": {"type": "string"}, "controlType": {"type": "string"}, "initialValue": {"$ref": "#/components/schemas/ScalarValue"}, "minValue": {"$ref": "#/components/schemas/ScalarValue"}, "maxValue": {"$ref": "#/components/schemas/ScalarValue"}, "options": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterOption"}}, "unit": {"type": "string"}}},
@@ -33,7 +45,7 @@ constexpr const char* CatalogSchemasJson = R"json({
     "HomepagePaletteCuration": {"type": "array", "items": {"type": "string"}}
 })json";
 
-[[nodiscard]] bool registerCatalogOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+[[nodiscard]] bool registerCatalogOpenApiSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     return http_openapi_support::registerCommonSchemas(accessor) &&
            http_openapi_support::registerSchemaComponents(accessor, CatalogSchemasJson);
@@ -56,26 +68,26 @@ HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
 lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() const
 {
     const std::span<const render::EffectRegistration> effects = effectManager_.registrations();
-    std::vector<http_catalog_json::EffectCatalogEntry> responseView;
-    responseView.reserve(effects.size());
+    JsonDocument response;
+    JsonArray responseView = response.to<JsonArray>();
+
     for (const render::EffectRegistration& registration : effects)
     {
-        responseView.push_back(http_catalog_json::EffectCatalogEntry{
-            .id = registration.id,
-            .displayName = registration.displayName,
-            .sourceModule = registration.sourceModule,
-            .description = registration.description,
-            .tags = registration.tags,
-            .parameters = registration.parameters,
-        });
-    }
+        JsonObject entry = responseView.add<JsonObject>();
+        entry["id"] = registration.id;
+        entry["displayName"] = registration.displayName;
+        entry["sourceModule"] = registration.sourceModule;
+        entry["description"] = registration.description;
+        entry["tags"] = registration.tags;
 
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_catalog_json::EffectCatalogSpec>(responseView, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Effect catalog response could not be serialized");
+        const auto encodedParameters = lumalink::json::serialize<
+            lumalink::json::spec::array_of<render::EffectParameterDescriptorSpec>>(registration.parameters,
+                                                                                    entry["parameters"]);
+        if (!encodedParameters.has_value())
+        {
+            return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                                   "Effect catalog response could not be serialized");
+        }
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -148,23 +160,22 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getStoppedPalette
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::upsertStoppedPalette(JsonDocument&& body) const
 {
-    const std::string id = body["id"] | "";
-    const std::string displayName = body["displayName"] | "";
-    const std::string stops = body["stops"] | "";
-    if (id.empty() || displayName.empty() || stops.empty())
+    const auto request = deserializeBody<StoppedPaletteRecord, http_catalog_json::StoppedPaletteMutationRequestSpec>(
+        body.as<JsonVariantConst>());
+    if (!request.has_value() || request->id.empty() || request->displayName.empty() || request->stops.empty())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Fields 'id', 'displayName', and 'stops' are required");
     }
 
-    if (!paletteCatalogStore_.upsertStoppedPalette(id, displayName, stops))
+    if (!paletteCatalogStore_.upsertStoppedPalette(request->id, request->displayName, request->stops))
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "Stopped palette could not be persisted");
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_catalog_json::StoppedPaletteIdSpec>(id, response);
+    const auto encoded = lumalink::json::serialize<http_catalog_json::StoppedPaletteIdSpec>(request->id, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -224,31 +235,23 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getHomepagePalett
 
 lumalink::http::handlers::HandlerResult HttpCatalogController::setHomepagePaletteIds(JsonDocument&& body) const
 {
-    if (!body["paletteIds"].is<JsonArrayConst>())
+    const auto request = deserializeBody<http_catalog_json::HomepagePaletteCurationRequest,
+                                         http_catalog_json::HomepagePaletteCurationRequestSpec>(
+        body.as<JsonVariantConst>());
+    if (!request.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Field 'paletteIds' must be an array");
+                               "Request body must be a valid HomepagePaletteCurationRequest payload");
     }
 
-    std::vector<std::string> paletteIds;
-    JsonArrayConst inputIds = body["paletteIds"].as<JsonArrayConst>();
-    paletteIds.reserve(inputIds.size());
-    for (JsonVariantConst value : inputIds)
+    std::vector<std::string> paletteIds = request->paletteIds;
+    for (const std::string& paletteId : paletteIds)
     {
-        if (!value.is<const char*>())
-        {
-            return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                                   "Field 'paletteIds' must contain only strings");
-        }
-
-        const char* paletteId = value | "";
-        if (paletteId[0] == '\0')
+        if (paletteId.empty())
         {
             return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                    "Field 'paletteIds' must not contain empty ids");
         }
-
-        paletteIds.push_back(std::string(paletteId));
     }
 
     if (!paletteCatalogStore_.setHomepagePaletteIds(std::move(paletteIds)))
@@ -323,7 +326,7 @@ bool HttpCatalogController::registerRoutes(lumalink::http::server::WebServerConf
     return true;
 }
 
-bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+bool HttpCatalogController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
 {
     if (accessor == nullptr)
     {

@@ -17,6 +17,18 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 
 using namespace http_common_serialization;
 
+template <typename TValue, typename TSpec>
+[[nodiscard]] std::optional<TValue> deserializeBody(const JsonVariantConst source)
+{
+    const auto decoded = lumalink::json::deserialize<TValue, TSpec>(source);
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
+
 constexpr const char* PresetSchemasJson = R"json({
     "PresetKeys": {"type": "array", "items": {"type": "string"}},
     "PresetValue": {"type": "string"},
@@ -24,7 +36,7 @@ constexpr const char* PresetSchemasJson = R"json({
     "PresetKey": {"type": "string"}
 })json";
 
-[[nodiscard]] bool registerPresetOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+[[nodiscard]] bool registerPresetOpenApiSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     return http_openapi_support::registerCommonSchemas(accessor) &&
            http_openapi_support::registerSchemaComponents(accessor, PresetSchemasJson);
@@ -139,24 +151,25 @@ lumalink::http::handlers::HandlerResult HttpPresetController::getValue(std::stri
 
 lumalink::http::handlers::HandlerResult HttpPresetController::setValue(JsonDocument&& body) const
 {
-    const std::string key = body["key"] | "";
-    if (key.empty() || body["value"].isNull())
+    const auto request = deserializeBody<http_preset_json::PresetMutationRequest,
+                                         http_preset_json::PresetMutationRequestSpec>(body.as<JsonVariantConst>());
+    if (!request.has_value() || request->key.empty() || request->value.isNull())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Fields 'key' and 'value' are required");
     }
 
     std::string value;
-    if (body["value"].is<const char*>())
+    if (request->value.is<const char*>())
     {
-        value = body["value"] | "";
+        value = request->value | "";
     }
     else
     {
-        serializeJson(body["value"], value);
+        serializeJson(request->value, value);
     }
 
-    const HttpPresetMutationResult result = setPresetValue(presetValueStore_, key, value);
+    const HttpPresetMutationResult result = setPresetValue(presetValueStore_, request->key, value);
     if (result.outcome == HttpPresetMutationOutcome::InvalidRequest)
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
@@ -245,7 +258,7 @@ bool HttpPresetController::registerRoutes(lumalink::http::server::WebServerConfi
     return true;
 }
 
-bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+bool HttpPresetController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
 {
     if (accessor == nullptr)
     {

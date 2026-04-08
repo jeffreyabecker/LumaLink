@@ -8,9 +8,9 @@
 #include <string>
 #include <variant>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
-#include "kernel/EffectRegistrationJsonSpecs.h"
+#include "kernel/EffectRegistration.h"
 #include "kernel/SceneJsonSpecs.h"
 #include "module/OutputTypeDescriptorJsonSpecs.h"
 #include "modules/http/firmware/HttpFoundationJsonSpecs.h"

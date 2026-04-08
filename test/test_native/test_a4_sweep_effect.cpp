@@ -5,7 +5,8 @@
 #include <span>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/WipeTravelEffect.h"

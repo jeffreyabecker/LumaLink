@@ -117,7 +117,7 @@ class DotStarOutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
   public:
     DotStarOutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("DotStar", "Built-in DotStar strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseClockedStripConfig(config, type());
         if (!parsed.has_value())
@@ -134,7 +134,7 @@ class Lpd8806OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
   public:
     Lpd8806OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("Lpd8806", "Built-in LPD8806 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseClockedStripConfig(config, type());
         if (!parsed.has_value())
@@ -151,7 +151,7 @@ class Lpd6803OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
   public:
     Lpd6803OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("Lpd6803", "Built-in LPD6803 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseClockedStripConfig(config, type());
         if (!parsed.has_value())
@@ -168,7 +168,7 @@ class Ws2801OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
   public:
     Ws2801OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("Ws2801", "Built-in WS2801 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseClockedStripConfig(config, type());
         if (!parsed.has_value())
@@ -185,7 +185,7 @@ class P9813OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
   public:
     P9813OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("P9813", "Built-in P9813 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseClockedStripConfig(config, type());
         if (!parsed.has_value())

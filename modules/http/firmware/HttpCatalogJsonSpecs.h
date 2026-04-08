@@ -4,25 +4,13 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
-#include "kernel/EffectRegistrationJsonSpecs.h"
+#include "kernel/EffectRegistration.h"
 #include "kernel/PaletteCatalogStoreJsonSpecs.h"
 
 namespace lumalink::http_catalog_json
 {
-
-struct EffectCatalogEntry
-{
-    std::string id;
-    std::string displayName;
-    std::string sourceModule;
-    std::string description;
-    std::string tags;
-    std::vector<render::EffectParameterDescriptor> parameters;
-
-    [[nodiscard]] bool operator==(const EffectCatalogEntry& other) const = default;
-};
 
 struct HomepagePaletteCurationRequest
 {

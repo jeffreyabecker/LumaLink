@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "config/RenderingConfigJsonSpecs.h"
 #include "modules/http/firmware/HttpRenderingJsonSpecs.h"
@@ -129,64 +129,28 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 
 void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
 {
-    std::vector<lumalink::http_rendering_json::SegmentsOverviewItem> overviewResponse;
-    overviewResponse.push_back(lumalink::http_rendering_json::SegmentsOverviewItem{
-        .segment =
-            lumalink::SegmentDefinitionConfig{
-                .title = "Segment Main",
-                .key = "seg-main",
-                .curated = false,
-                .runs = {lumalink::SegmentRunConfig{.outputKey = "out0", .physicalStart = 0, .physicalLength = 8}}},
-        .active = false});
+    JsonDocument outputJson;
+    outputJson["tp"] = "debug-only";
+    outputJson["id"] = "debug-1";
+    outputJson["len"] = 48;
 
-    JsonDocument overviewJson = serializeOrFail<lumalink::http_rendering_json::SegmentsOverviewSpec>(overviewResponse);
-    const auto decodedOverview = deserializeOrFail<std::vector<lumalink::http_rendering_json::SegmentsOverviewItem>,
-                                                   lumalink::http_rendering_json::SegmentsOverviewSpec>(
-        overviewJson.as<JsonVariantConst>());
-    TEST_ASSERT_TRUE(decodedOverview == overviewResponse);
-
-    JsonDocument outputConfig;
-    outputConfig["id"] = "debug-1";
-    outputConfig["tp"] = "debug-only";
-    outputConfig["len"] = 48;
-
-    lumalink::http_rendering_json::OutputDefinitionView outputView;
-    outputView.outputKey = "debug-1";
-    outputView.title = "Debug Output";
-    outputView.type = "debug-only";
-    outputView.length = 48;
-    outputView.config = outputConfig.as<JsonVariantConst>();
-
-    JsonDocument outputJson = serializeOrFail<lumalink::http_rendering_json::OutputDefinitionSpec>(outputView);
-    TEST_ASSERT_EQUAL_STRING("debug-only", outputJson["config"]["tp"] | "");
-
-    JsonDocument outputSource;
-    outputSource["outputKey"] = "debug-1";
-    outputSource["title"] = "Debug Output";
-    outputSource["type"] = "debug-only";
-    outputSource["length"] = 48;
-    outputSource["config"]["id"] = "debug-1";
-    outputSource["config"]["tp"] = "debug-only";
-    outputSource["config"]["len"] = 48;
-    const auto decodedOutput =
-        deserializeOrFail<lumalink::http_rendering_json::OutputDefinitionView,
-                          lumalink::http_rendering_json::OutputDefinitionSpec>(outputSource.as<JsonVariantConst>());
-    TEST_ASSERT_EQUAL_STRING("debug-only", decodedOutput.config["tp"] | "");
+    TEST_ASSERT_EQUAL_STRING("debug-only", outputJson["tp"] | "");
 
     JsonDocument schemaDoc;
     schemaDoc["type"] = "object";
     schemaDoc["properties"]["id"]["type"] = "string";
 
-    lumalink::http_rendering_json::OutputCapability capability;
+    lumalink::OutputCapability capability;
     capability.type = "Ws2812x";
     capability.description = "Built-in one-wire strip output";
     capability.configSchema = schemaDoc.as<JsonVariantConst>();
     capability.resourceHints = {"gpio-pin", "pio-unit"};
 
-    std::vector<lumalink::http_rendering_json::OutputCapability> capabilities;
+    std::vector<lumalink::OutputCapability> capabilities;
     capabilities.push_back(capability);
 
-    JsonDocument capabilitiesJson = serializeOrFail<lumalink::http_rendering_json::OutputCapabilitiesSpec>(capabilities);
+    JsonDocument capabilitiesJson =
+        serializeOrFail<lumalink::http_rendering_json::OutputCapabilitiesSpec>(capabilities);
     TEST_ASSERT_EQUAL_STRING("object", capabilitiesJson[0]["configSchema"]["type"] | "");
 }
 

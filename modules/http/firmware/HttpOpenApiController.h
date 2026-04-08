@@ -7,18 +7,18 @@
 namespace lumalink
 {
 
-class HttpOpenApiController
+class OpenApiController
 {
   public:
-    explicit HttpOpenApiController(IHttpOpenApiAccessor* accessor = nullptr) : accessor_(accessor) {}
+    explicit OpenApiController(http::openapi::OpenApiBuilder* accessor = nullptr) : accessor_(accessor) {}
 
-    void setAccessor(IHttpOpenApiAccessor* accessor) { accessor_ = accessor; }
+    void setAccessor(http::openapi::OpenApiBuilder* accessor) { accessor_ = accessor; }
 
     [[nodiscard]] lumalink::http::handlers::HandlerResult getOpenApiDocument() const;
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
 
   private:
-    IHttpOpenApiAccessor* accessor_ = nullptr;
+    http::openapi::OpenApiBuilder* accessor_ = nullptr;
 };
 
 } // namespace lumalink

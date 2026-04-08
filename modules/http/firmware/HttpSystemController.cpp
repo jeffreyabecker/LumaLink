@@ -18,6 +18,18 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 
 using namespace http_common_serialization;
 
+template <typename TValue, typename TSpec>
+[[nodiscard]] std::optional<TValue> deserializeBody(const JsonVariantConst source)
+{
+    const auto decoded = lumalink::json::deserialize<TValue, TSpec>(source);
+    if (!decoded.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return *decoded;
+}
+
 constexpr const char* SystemSchemasJson = R"json({
     "RuntimeStatusResponse": {"type": "object", "required": ["lifecycleState", "ready", "degraded", "millisecondsPerTick", "degradedReasons"], "properties": {"lifecycleState": {"type": "string"}, "ready": {"type": "boolean"}, "degraded": {"type": "boolean"}, "millisecondsPerTick": {"type": "integer", "minimum": 0}, "degradedReasons": {"type": "array", "items": {"type": "string"}}}},
     "BrightnessRange": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}},
@@ -29,7 +41,7 @@ constexpr const char* SystemSchemasJson = R"json({
     "HardwareSnapshot": {"type": "object", "required": ["resourcePools", "allocations"], "properties": {"resourcePools": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareResourcePool"}}, "allocations": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareAllocation"}}}}
 })json";
 
-[[nodiscard]] bool registerSystemOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+[[nodiscard]] bool registerSystemOpenApiSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     return http_openapi_support::registerCommonSchemas(accessor) &&
            http_openapi_support::registerSchemaComponents(accessor, SystemSchemasJson);
@@ -53,66 +65,6 @@ constexpr const char* SystemSchemasJson = R"json({
         .millisecondsPerTick = snapshot.millisecondsPerTick,
         .degradedReasons = snapshot.degradedReasons,
     };
-}
-
-const char* hardwareResourceTypeName(const HardwareResourceType type)
-{
-    switch (type)
-    {
-        case HardwareResourceType::GpioPin:
-            return "gpioPin";
-        case HardwareResourceType::PioUnit:
-            return "pioUnit";
-        case HardwareResourceType::PioStateMachine:
-            return "pioStateMachine";
-        case HardwareResourceType::DmaChannel:
-            return "dmaChannel";
-        case HardwareResourceType::SpiBus:
-            return "spiBus";
-        case HardwareResourceType::I2cBus:
-            return "i2cBus";
-        case HardwareResourceType::Uart:
-            return "uart";
-        case HardwareResourceType::PwmSlice:
-            return "pwmSlice";
-    }
-
-    return "gpioPin";
-}
-
-const char* hardwareOwnerName(const HardwareOwner owner)
-{
-    switch (owner)
-    {
-        case HardwareOwner::ConfigurationManager:
-            return "configurationManager";
-        case HardwareOwner::HardwareManager:
-            return "hardwareManager";
-        case HardwareOwner::App:
-            return "app";
-        case HardwareOwner::PaletteCatalogStore:
-            return "paletteCatalogStore";
-        case HardwareOwner::RenderingManager:
-            return "renderingManager";
-        case HardwareOwner::RenderPipeline:
-            return "renderPipeline";
-        case HardwareOwner::SerialAdapter:
-            return "serialAdapter";
-        case HardwareOwner::HttpAdapter:
-            return "httpAdapter";
-        case HardwareOwner::DdpAdapter:
-            return "ddpAdapter";
-        case HardwareOwner::Cyw43WifiStack:
-            return "cyw43WifiStack";
-        case HardwareOwner::ModuleInstance:
-            return "moduleInstance";
-        case HardwareOwner::OutputInstance:
-            return "outputInstance";
-        case HardwareOwner::SystemComponent:
-            return "systemComponent";
-    }
-
-    return "systemComponent";
 }
 
 } // namespace
@@ -177,7 +129,16 @@ lumalink::http::handlers::HandlerResult HttpSystemController::getGlobalLight() c
 
 lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalLightPower(JsonDocument&& body) const
 {
-    const std::string requestedState = body["state"] | "";
+    const auto request =
+        deserializeBody<http_system_json::GlobalLightPowerRequest, http_system_json::GlobalLightPowerRequestSpec>(
+            body.as<JsonVariantConst>());
+    if (!request.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
+                               "Request body must be a valid GlobalLightPowerRequest payload");
+    }
+
+    const std::string& requestedState = request->state;
     if (requestedState != "on" && requestedState != "off")
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
@@ -206,15 +167,16 @@ lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalLightPowe
 
 lumalink::http::handlers::HandlerResult HttpSystemController::setGlobalBrightness(JsonDocument&& body) const
 {
-    if (body["brightness"].isNull())
+    const auto request =
+        deserializeBody<http_system_json::GlobalBrightnessRequest, http_system_json::GlobalBrightnessRequestSpec>(
+            body.as<JsonVariantConst>());
+    if (!request.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Field 'brightness' is required");
+                               "Request body must be a valid GlobalBrightnessRequest payload");
     }
 
-    const int32_t brightness = body["brightness"] | -1;
-    const SystemControlMutationResult result =
-        service_.setGlobalBrightness(brightness < 0 ? 256U : static_cast<uint32_t>(brightness));
+    const SystemControlMutationResult result = service_.setGlobalBrightness(request->brightness);
     if (result.outcome == SystemControlMutationOutcome::InvalidRequest)
     {
         const std::string message =
@@ -248,7 +210,7 @@ lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() cons
     for (const HardwareResourcePool& pool : service_.resourcePools())
     {
         responseView.resourcePools.push_back(http_system_json::HardwareResourcePoolView{
-            .resourceType = hardwareResourceTypeName(pool.type),
+            .resourceType = pool.type,
             .totalCount = pool.totalCount,
             .allocatedCount = service_.allocatedCount(pool.type),
             .availableCount = service_.availableCount(pool.type),
@@ -260,9 +222,9 @@ lumalink::http::handlers::HandlerResult HttpSystemController::getHardware() cons
     for (const HardwareAllocation& allocation : service_.allocations())
     {
         responseView.allocations.push_back(http_system_json::HardwareAllocationView{
-            .resourceType = hardwareResourceTypeName(allocation.type),
+            .resourceType = allocation.type,
             .index = allocation.index,
-            .owner = hardwareOwnerName(allocation.owner),
+            .owner = allocation.owner,
             .ownerKey = std::string(allocation.ownerKey.data()),
             .purpose = std::string(allocation.purpose.data()),
         });
@@ -335,7 +297,7 @@ bool HttpSystemController::registerRoutes(lumalink::http::server::WebServerConfi
     return true;
 }
 
-bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+bool HttpSystemController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
 {
     if (accessor == nullptr)
     {
@@ -344,72 +306,63 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
 
     const bool schemasOk = registerSystemOpenApiSchemas(*accessor);
 
-    JsonDocument runtimeDoc;
-    JsonObject runtimeRoot = runtimeDoc.to<JsonObject>();
-    JsonObject getRuntimeGet = runtimeRoot["get"].to<JsonObject>();
-    getRuntimeGet["operationId"] = "getSystemRuntimeStatus";
-    getRuntimeGet["summary"] = "Get runtime status.";
-    http_openapi_support::addJsonResponse(getRuntimeGet, "200", "Runtime status response.", "RuntimeStatusResponse");
+    http::openapi::RouteBuilder runtimeRoute(*accessor, "/api/system/runtime");
+    runtimeRoute.get()
+        .operationId("getSystemRuntimeStatus")
+        .summary("Get runtime status.")
+        .okJson("Runtime status response.", "RuntimeStatusResponse");
 
-    JsonDocument shutdownDoc;
-    JsonObject shutdownRoot = shutdownDoc.to<JsonObject>();
-    JsonObject shutdownPost = shutdownRoot["post"].to<JsonObject>();
-    shutdownPost["operationId"] = "requestSystemRuntimeShutdown";
-    shutdownPost["summary"] = "Request orderly runtime shutdown.";
-    http_openapi_support::addJsonResponse(shutdownPost, "202", "Shutdown request accepted.", "AcceptedOutcome");
-    http_openapi_support::addProblemResponse(shutdownPost, "409", "Shutdown request conflict.");
+    http::openapi::RouteBuilder shutdownRoute(*accessor, "/api/system/runtime/shutdown");
+    shutdownRoute.post()
+        .operationId("requestSystemRuntimeShutdown")
+        .summary("Request orderly runtime shutdown.")
+        .acceptedOutcome("Shutdown request accepted.")
+        .conflictProblem("Shutdown request conflict.");
 
-    JsonDocument rebootDoc;
-    JsonObject rebootRoot = rebootDoc.to<JsonObject>();
-    JsonObject rebootPost = rebootRoot["post"].to<JsonObject>();
-    rebootPost["operationId"] = "requestSystemReboot";
-    rebootPost["summary"] = "Request device reboot.";
-    http_openapi_support::addJsonResponse(rebootPost, "202", "Reboot request accepted.", "AcceptedOutcome");
-    http_openapi_support::addProblemResponse(rebootPost, "409", "Reboot request conflict.");
+    http::openapi::RouteBuilder rebootRoute(*accessor, "/api/system/reboot");
+    rebootRoute.post()
+        .operationId("requestSystemReboot")
+        .summary("Request device reboot.")
+        .acceptedOutcome("Reboot request accepted.")
+        .conflictProblem("Reboot request conflict.");
 
-    JsonDocument globalLightDoc;
-    JsonObject globalLightRoot = globalLightDoc.to<JsonObject>();
-    JsonObject globalLightGet = globalLightRoot["get"].to<JsonObject>();
-    globalLightGet["operationId"] = "getSystemGlobalLight";
-    globalLightGet["summary"] = "Get global light state.";
-    http_openapi_support::addJsonResponse(globalLightGet, "200", "Global light snapshot.", "GlobalLightSnapshot");
+    http::openapi::RouteBuilder globalLightRoute(*accessor, "/api/system/global-light");
+    globalLightRoute.get()
+        .operationId("getSystemGlobalLight")
+        .summary("Get global light state.")
+        .okJson("Global light snapshot.", "GlobalLightSnapshot");
 
-    JsonDocument globalLightPowerDoc;
-    JsonObject globalLightPowerRoot = globalLightPowerDoc.to<JsonObject>();
-    JsonObject globalLightPowerPut = globalLightPowerRoot["put"].to<JsonObject>();
-    globalLightPowerPut["operationId"] = "setSystemGlobalLightPower";
-    globalLightPowerPut["summary"] = "Set global light power state.";
-    http_openapi_support::addJsonRequestBody(globalLightPowerPut, "GlobalLightPowerRequest");
-    http_openapi_support::addJsonResponse(globalLightPowerPut, "200", "Updated global light snapshot.",
-                                          "GlobalLightSnapshot");
-    http_openapi_support::addProblemResponse(globalLightPowerPut, "400", "Invalid global light power request.");
-    http_openapi_support::addProblemResponse(globalLightPowerPut, "409", "Global light power conflict.");
+    http::openapi::RouteBuilder globalLightPowerRoute(*accessor, "/api/system/global-light/power");
+    globalLightPowerRoute.put()
+        .operationId("setSystemGlobalLightPower")
+        .summary("Set global light power state.")
+        .jsonRequestBody("GlobalLightPowerRequest")
+        .okJson("Updated global light snapshot.", "GlobalLightSnapshot")
+        .badRequestProblem("Invalid global light power request.")
+        .conflictProblem("Global light power conflict.");
 
-    JsonDocument globalBrightnessDoc;
-    JsonObject globalBrightnessRoot = globalBrightnessDoc.to<JsonObject>();
-    JsonObject globalBrightnessPut = globalBrightnessRoot["put"].to<JsonObject>();
-    globalBrightnessPut["operationId"] = "setSystemGlobalBrightness";
-    globalBrightnessPut["summary"] = "Set global brightness.";
-    http_openapi_support::addJsonRequestBody(globalBrightnessPut, "GlobalBrightnessRequest");
-    http_openapi_support::addJsonResponse(globalBrightnessPut, "200", "Updated global light snapshot.",
-                                          "GlobalLightSnapshot");
-    http_openapi_support::addProblemResponse(globalBrightnessPut, "400", "Invalid global brightness request.");
-    http_openapi_support::addProblemResponse(globalBrightnessPut, "409", "Global brightness conflict.");
+    http::openapi::RouteBuilder globalBrightnessRoute(*accessor, "/api/system/global-light/brightness");
+    globalBrightnessRoute.put()
+        .operationId("setSystemGlobalBrightness")
+        .summary("Set global brightness.")
+        .jsonRequestBody("GlobalBrightnessRequest")
+        .okJson("Updated global light snapshot.", "GlobalLightSnapshot")
+        .badRequestProblem("Invalid global brightness request.")
+        .conflictProblem("Global brightness conflict.");
 
-    JsonDocument hardwareDoc;
-    JsonObject hardwareRoot = hardwareDoc.to<JsonObject>();
-    JsonObject hardwareGet = hardwareRoot["get"].to<JsonObject>();
-    hardwareGet["operationId"] = "getSystemHardware";
-    hardwareGet["summary"] = "Get hardware resource availability.";
-    http_openapi_support::addJsonResponse(hardwareGet, "200", "Hardware resource snapshot.", "HardwareSnapshot");
+    http::openapi::RouteBuilder hardwareRoute(*accessor, "/api/system/hardware");
+    hardwareRoute.get()
+        .operationId("getSystemHardware")
+        .summary("Get hardware resource availability.")
+        .okJson("Hardware resource snapshot.", "HardwareSnapshot");
 
-    const bool runtimeOk = accessor->registerRoute("/api/system/runtime", runtimeDoc);
-    const bool shutdownOk = accessor->registerRoute("/api/system/runtime/shutdown", shutdownDoc);
-    const bool rebootOk = accessor->registerRoute("/api/system/reboot", rebootDoc);
-    const bool globalLightOk = accessor->registerRoute("/api/system/global-light", globalLightDoc);
-    const bool globalLightPowerOk = accessor->registerRoute("/api/system/global-light/power", globalLightPowerDoc);
-    const bool globalBrightnessOk = accessor->registerRoute("/api/system/global-light/brightness", globalBrightnessDoc);
-    const bool hardwareOk = accessor->registerRoute("/api/system/hardware", hardwareDoc);
+    const bool runtimeOk = runtimeRoute.registerRoute();
+    const bool shutdownOk = shutdownRoute.registerRoute();
+    const bool rebootOk = rebootRoute.registerRoute();
+    const bool globalLightOk = globalLightRoute.registerRoute();
+    const bool globalLightPowerOk = globalLightPowerRoute.registerRoute();
+    const bool globalBrightnessOk = globalBrightnessRoute.registerRoute();
+    const bool hardwareOk = hardwareRoute.registerRoute();
     return schemasOk && runtimeOk && shutdownOk && rebootOk && globalLightOk && globalLightPowerOk &&
            globalBrightnessOk && hardwareOk;
 }

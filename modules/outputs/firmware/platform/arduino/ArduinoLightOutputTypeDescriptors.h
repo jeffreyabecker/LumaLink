@@ -41,7 +41,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
         return (config[lumalink::rendering_json::Detail::OutputJsonKeys::Driver] | "") == type();
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parsePwmLightConfig(config, type());
         if (!parsed.has_value())

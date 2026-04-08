@@ -1,9 +1,9 @@
 #pragma once
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "config/RenderingConfigs.h"
-#include "kernel/EffectRegistrationJsonSpecs.h"
+#include "kernel/EffectRegistration.h"
 #include "render/RenderStateTypesJsonSpecs.h"
 
 namespace lumalink

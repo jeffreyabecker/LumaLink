@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "config/ConfigJsonSpecs.h"
 #include "platform/HttpFoundationTypes.h"

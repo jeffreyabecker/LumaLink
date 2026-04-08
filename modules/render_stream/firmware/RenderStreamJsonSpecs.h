@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 namespace lumalink::render_stream_json
 {

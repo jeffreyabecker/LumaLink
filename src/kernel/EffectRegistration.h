@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "render/BaseEffect.h"
 

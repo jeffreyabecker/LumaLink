@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "kernel/SceneApplicationService.h"
 #include "kernel/SceneManager.h"

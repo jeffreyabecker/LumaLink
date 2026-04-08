@@ -11,7 +11,7 @@
 #include "App.h"
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
-#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
+#include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
 #include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpSceneController.h"
@@ -21,8 +21,7 @@
 using lumalink::App;
 using lumalink::AppDependencies;
 using lumalink::HttpCatalogController;
-using lumalink::HttpOpenApiAccessorImpl;
-using lumalink::HttpOpenApiController;
+using lumalink::OpenApiController;
 using lumalink::HttpPresetController;
 using lumalink::HttpSceneController;
 using lumalink::HttpSystemController;
@@ -33,6 +32,8 @@ using lumalink::SceneManager;
 using lumalink::SceneScalarValue;
 using lumalink::SceneStageParameter;
 using lumalink::SceneStageRecord;
+using lumalink::http::openapi::OpenApiBuilder;
+using lumalink::http::openapi::RouteBuilder;
 using lumalink::test::HostFsFixture;
 
 namespace
@@ -557,7 +558,7 @@ void test_http_openapi_route_returns_emitted_contract_document()
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 
-    const HttpOpenApiController controller;
+    const OpenApiController controller;
     const HttpResponse response = captureResponse(controller.getOpenApiDocument());
     TEST_ASSERT_EQUAL_INT(200, response.statusCode);
 
@@ -575,7 +576,7 @@ void test_http_openapi_accessor_merges_methods_and_components_into_composed_docu
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 
-    HttpOpenApiAccessorImpl accessor;
+    OpenApiBuilder accessor;
 
     JsonDocument getRoute;
     getRoute["get"].to<JsonObject>()["operationId"] = "testGet";
@@ -610,13 +611,49 @@ void test_http_openapi_accessor_merges_methods_and_components_into_composed_docu
     TEST_ASSERT_EQUAL_STRING("enabled", root["components"]["schemas"]["ExampleTwo"]["required"][0] | "");
 }
 
+void test_http_openapi_route_builder_applies_shared_parameters_to_all_route_operations()
+{
+#if !LUMALINK_ENABLE_HTTP_OPENAPI
+    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
+#endif
+
+    OpenApiBuilder accessor;
+    RouteBuilder route(accessor, "/api/test/{itemKey}");
+
+    route.get().operationId("testGet");
+    route.requiredStringPathParameter("itemKey", "The route item key.");
+    route.del().operationId("testDelete");
+
+    TEST_ASSERT_TRUE(route.registerRoute());
+
+    JsonDocument json;
+    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
+
+    JsonArrayConst getParameters = root["paths"]["/api/test/{itemKey}"]["get"]["parameters"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(1, getParameters.size());
+    TEST_ASSERT_EQUAL_STRING("itemKey", getParameters[0]["name"] | "");
+    TEST_ASSERT_EQUAL_STRING("path", getParameters[0]["in"] | "");
+    TEST_ASSERT_TRUE(getParameters[0]["required"] | false);
+    TEST_ASSERT_EQUAL_STRING("string", getParameters[0]["schema"]["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("The route item key.", getParameters[0]["description"] | "");
+
+    JsonArrayConst deleteParameters =
+        root["paths"]["/api/test/{itemKey}"]["delete"]["parameters"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(1, deleteParameters.size());
+    TEST_ASSERT_EQUAL_STRING("itemKey", deleteParameters[0]["name"] | "");
+    TEST_ASSERT_EQUAL_STRING("path", deleteParameters[0]["in"] | "");
+    TEST_ASSERT_TRUE(deleteParameters[0]["required"] | false);
+    TEST_ASSERT_EQUAL_STRING("string", deleteParameters[0]["schema"]["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("The route item key.", deleteParameters[0]["description"] | "");
+}
+
 void test_non_rendering_openapi_registrations_cover_all_routes()
 {
 #if !LUMALINK_ENABLE_HTTP_OPENAPI
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 
-    HttpOpenApiAccessorImpl accessor;
+    OpenApiBuilder accessor;
     TEST_ASSERT_TRUE(ActiveFixture->catalogController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->sceneController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->presetController().registerOpenApi(&accessor));
@@ -714,6 +751,7 @@ static int runUnitySuite()
     RUN_TEST(test_http_scene_library_routes_reload_persisted_state_across_app_restart);
     RUN_TEST(test_http_openapi_route_returns_emitted_contract_document);
     RUN_TEST(test_http_openapi_accessor_merges_methods_and_components_into_composed_document);
+    RUN_TEST(test_http_openapi_route_builder_applies_shared_parameters_to_all_route_operations);
     RUN_TEST(test_non_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }

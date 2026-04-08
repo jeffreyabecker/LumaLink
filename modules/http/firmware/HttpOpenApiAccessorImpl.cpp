@@ -1,11 +1,10 @@
-#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
+#include "modules/http/firmware/HttpOpenApiAccessor.h"
 
-#include <cstring>
 #include <string>
 
 #include <ArduinoJson.h>
 
-namespace lumalink
+namespace lumalink::http::openapi
 {
 
 namespace
@@ -23,12 +22,6 @@ constexpr const char* BaseOpenApiDocumentJson = R"json({
                 "operationId": "getOpenApiDocument",
                 "summary": "Get the emitted OpenAPI document."
             }
-        },
-        "/api/system/runtime": {
-            "get": {
-                "operationId": "getSystemRuntimeStatus",
-                "summary": "Get runtime status."
-            }
         }
     },
     "components": {}
@@ -36,166 +29,166 @@ constexpr const char* BaseOpenApiDocumentJson = R"json({
 
 } // namespace
 
-std::string_view HttpOpenApiAccessorImpl::getOpenApiDocument() const noexcept
+OpenApiBuilder::OpenApiBuilder()
 {
-    return std::string_view{BaseOpenApiDocumentJson};
+    initializeDocument();
 }
 
-bool HttpOpenApiAccessorImpl::registerPathContribution(const std::string& path, const std::string& jsonFragment)
+std::string_view OpenApiBuilder::getOpenApiDocument() const noexcept
 {
-    auto res = contributions_.emplace(path, jsonFragment);
-    if (!res.second)
+    refreshSerializedDocument();
+    return serializedDocument_;
+}
+
+bool OpenApiBuilder::registerPathContribution(const std::string& path, const std::string& jsonFragment)
+{
+    JsonDocument fragment;
+    if (deserializeJson(fragment, jsonFragment) != DeserializationError::Ok || !fragment.is<JsonObjectConst>())
     {
-        res.first->second = jsonFragment;
+        return false;
     }
+
+    JsonObject paths = ensureObjectMember(document_.as<JsonObject>(), "paths");
+    JsonObject target = ensureObjectMember(paths, path.c_str());
+    if (!mergeObjects(target, fragment.as<JsonObjectConst>()))
+    {
+        return false;
+    }
+
+    serializedDocumentDirty_ = true;
     return true;
 }
 
-bool HttpOpenApiAccessorImpl::unregisterPathContribution(const std::string& path)
+bool OpenApiBuilder::unregisterPathContribution(const std::string& path)
 {
-    return contributions_.erase(path) > 0;
+    JsonObject paths = ensureObjectMember(document_.as<JsonObject>(), "paths");
+    const bool removed = !paths[path.c_str()].isNull();
+    if (removed)
+    {
+        paths.remove(path.c_str());
+    }
+
+    if (removed)
+    {
+        serializedDocumentDirty_ = true;
+    }
+
+    return removed;
 }
 
-std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
+std::string OpenApiBuilder::getComposedOpenApiDocument() const
 {
-    const std::string_view baseDocument = getOpenApiDocument();
-    size_t baseLen = baseDocument.size();
-    size_t contribLen = 0;
-    for (const auto& kv : contributions_)
-    {
-        contribLen += kv.second.size();
-    }
-
-    size_t cap = (baseLen + contribLen) * 8 + 4096;
-    DynamicJsonDocument doc(cap);
-
-    DeserializationError err = deserializeJson(doc, baseDocument);
-    if (err)
-    {
-        return std::string(baseDocument);
-    }
-
-    JsonObject paths = doc["paths"].is<JsonObject>() ? doc["paths"].as<JsonObject>() : doc["paths"].to<JsonObject>();
-    JsonObject components =
-        doc["components"].is<JsonObject>() ? doc["components"].as<JsonObject>() : doc["components"].to<JsonObject>();
-
-    for (const auto& kv : contributions_)
-    {
-        const std::string& key = kv.first;
-        const std::string& value = kv.second;
-
-        if (key.rfind("component:", 0) == 0)
-        {
-            std::string name = key.substr(strlen("component:"));
-            DynamicJsonDocument tmp(value.size() + 256);
-            if (deserializeJson(tmp, value) == DeserializationError::Ok)
-            {
-                JsonObject target = components[name.c_str()].is<JsonObject>()
-                                        ? components[name.c_str()].as<JsonObject>()
-                                        : components[name.c_str()].to<JsonObject>();
-                JsonObjectConst source = tmp.as<JsonObjectConst>();
-                for (JsonPairConst item : source)
-                {
-                    target[item.key()] = item.value();
-                }
-            }
-        }
-        else
-        {
-            DynamicJsonDocument tmp(value.size() + 256);
-            if (deserializeJson(tmp, value) == DeserializationError::Ok)
-            {
-                JsonObject target = paths[key.c_str()].is<JsonObject>() ? paths[key.c_str()].as<JsonObject>()
-                                                                        : paths[key.c_str()].to<JsonObject>();
-                JsonObjectConst source = tmp.as<JsonObjectConst>();
-                for (JsonPairConst item : source)
-                {
-                    target[item.key()] = item.value();
-                }
-            }
-        }
-    }
-
-    std::string out;
-    serializeJson(doc, out);
-    return out;
+    refreshSerializedDocument();
+    return serializedDocument_;
 }
 
-bool HttpOpenApiAccessorImpl::registerRoute(const std::string& route, const JsonDocument& doc)
+bool OpenApiBuilder::registerRoute(const std::string& route, const JsonDocument& doc)
 {
-    auto existing = contributions_.find(route);
-    if (existing != contributions_.end())
+    if (!doc.is<JsonObjectConst>())
     {
-        DynamicJsonDocument merged(existing->second.size() + measureJson(doc) + 512);
-        if (deserializeJson(merged, existing->second) != DeserializationError::Ok)
-        {
-            contributions_.erase(existing);
-        }
-        else
-        {
-            JsonObject targetRoot = merged.as<JsonObject>();
-            JsonObjectConst sourceRoot = doc.as<JsonObjectConst>();
-            for (JsonPairConst item : sourceRoot)
-            {
-                if (item.value().is<JsonObjectConst>())
-                {
-                    JsonObject targetMethod = targetRoot[item.key()].is<JsonObject>()
-                                                  ? targetRoot[item.key()].as<JsonObject>()
-                                                  : targetRoot[item.key()].to<JsonObject>();
-                    JsonObjectConst sourceMethod = item.value().as<JsonObjectConst>();
-                    for (JsonPairConst methodField : sourceMethod)
-                    {
-                        targetMethod[methodField.key()] = methodField.value();
-                    }
-                }
-                else
-                {
-                    targetRoot[item.key()] = item.value();
-                }
-            }
-
-            std::string out;
-            serializeJson(merged, out);
-            existing->second = std::move(out);
-            return true;
-        }
+        return false;
     }
 
-    std::string out;
-    serializeJson(doc, out);
-    return registerPathContribution(route, out);
-}
-
-bool HttpOpenApiAccessorImpl::registerComponent(const std::string& name, const JsonDocument& doc)
-{
-    const std::string contributionKey = std::string("component:") + name;
-    auto existing = contributions_.find(contributionKey);
-    if (existing != contributions_.end())
+    JsonObject paths = ensureObjectMember(document_.as<JsonObject>(), "paths");
+    JsonObject target = ensureObjectMember(paths, route.c_str());
+    if (!mergeObjects(target, doc.as<JsonObjectConst>()))
     {
-        DynamicJsonDocument merged(existing->second.size() + measureJson(doc) + 512);
-        if (deserializeJson(merged, existing->second) != DeserializationError::Ok)
-        {
-            contributions_.erase(existing);
-        }
-        else
-        {
-            JsonObject targetRoot = merged.as<JsonObject>();
-            JsonObjectConst sourceRoot = doc.as<JsonObjectConst>();
-            for (JsonPairConst item : sourceRoot)
-            {
-                targetRoot[item.key()] = item.value();
-            }
-
-            std::string out;
-            serializeJson(merged, out);
-            existing->second = std::move(out);
-            return true;
-        }
+        return false;
     }
 
-    std::string out;
-    serializeJson(doc, out);
-    return registerPathContribution(contributionKey, out);
+    serializedDocumentDirty_ = true;
+    return true;
 }
 
-} // namespace lumalink
+bool OpenApiBuilder::registerComponent(const std::string& name, const JsonDocument& doc)
+{
+    if (!doc.is<JsonObjectConst>())
+    {
+        return false;
+    }
+
+    JsonObject components = ensureObjectMember(document_.as<JsonObject>(), "components");
+    JsonObject target = ensureObjectMember(components, name.c_str());
+    if (!mergeObjects(target, doc.as<JsonObjectConst>()))
+    {
+        return false;
+    }
+
+    serializedDocumentDirty_ = true;
+    return true;
+}
+
+bool OpenApiBuilder::mergeObjects(JsonObject target, JsonObjectConst source)
+{
+    if (target.isNull() || source.isNull())
+    {
+        return false;
+    }
+
+    for (JsonPairConst item : source)
+    {
+        if (item.value().is<JsonObjectConst>())
+        {
+            JsonObject nestedTarget = ensureObjectMember(target, item.key().c_str());
+            if (!mergeObjects(nestedTarget, item.value().as<JsonObjectConst>()))
+            {
+                return false;
+            }
+            continue;
+        }
+
+        target[item.key()] = item.value();
+    }
+
+    return true;
+}
+
+JsonObject OpenApiBuilder::ensureObjectMember(JsonObject parent, const char* key)
+{
+    return parent[key].is<JsonObject>() ? parent[key].as<JsonObject>() : parent[key].to<JsonObject>();
+}
+
+void OpenApiBuilder::initializeDocument()
+{
+    document_.clear();
+
+    const auto result = deserializeJson(document_, BaseOpenApiDocumentJson);
+    if (result == DeserializationError::Ok)
+    {
+        serializedDocumentDirty_ = true;
+        refreshSerializedDocument();
+        return;
+    }
+
+    JsonObject root = document_.to<JsonObject>();
+    root["openapi"] = "3.1.0";
+
+    JsonObject info = root["info"].to<JsonObject>();
+    info["title"] = "LumaLink HTTP API";
+    info["version"] = "0.1.0";
+
+    JsonObject paths = root["paths"].to<JsonObject>();
+    JsonObject openApiRoute = paths["/api/openapi.json"].to<JsonObject>();
+    JsonObject openApiGet = openApiRoute["get"].to<JsonObject>();
+    openApiGet["operationId"] = "getOpenApiDocument";
+    openApiGet["summary"] = "Get the emitted OpenAPI document.";
+
+    root["components"].to<JsonObject>();
+
+    serializedDocumentDirty_ = true;
+    refreshSerializedDocument();
+}
+
+void OpenApiBuilder::refreshSerializedDocument() const
+{
+    if (!serializedDocumentDirty_)
+    {
+        return;
+    }
+
+    serializedDocument_.clear();
+    serializeJson(document_, serializedDocument_);
+    serializedDocumentDirty_ = false;
+}
+
+} // namespace lumalink::http::openapi

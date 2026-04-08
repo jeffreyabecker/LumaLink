@@ -118,14 +118,14 @@ lumalink::http::handlers::HandlerResult HttpRenderingMutationController::deleteO
 
 lumalink::http::handlers::HandlerResult HttpRenderingMutationController::upsertOutput(JsonDocument&& body) const
 {
-    OutputDefinition output;
-    std::string error;
-    if (!http_rendering_serialization::parseOutputDefinitionRequest(body, output, error))
+    const JsonObjectConst outputJson = body.as<JsonObjectConst>();
+    if (outputJson.isNull())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", std::move(error));
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
+                               "Output definition body must be a valid object");
     }
 
-    return serviceMutationResponse(service_.upsertOutput(std::move(output)),
+    return serviceMutationResponse(service_.upsertOutput(OutputDefinition(std::move(body))),
                                    "Requested output definition was not found",
                                    "Output definition was rejected by the rendering manager");
 }
@@ -142,21 +142,20 @@ lumalink::http::handlers::HandlerResult
 HttpRenderingMutationController::upsertSegmentDefinition(JsonDocument&& body) const
 {
     const auto request =
-        deserializeBody<http_rendering_json::SegmentDefinitionRequest,
-                        http_rendering_json::SegmentDefinitionRequestSpec>(body.as<JsonVariantConst>());
+        deserializeBody<SegmentDefinitionConfig, http_rendering_json::SegmentDefinitionSpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Field 'segment' is required and must be valid");
+                               "Segment definition body must be valid");
     }
 
     std::string error;
-    if (!validateSegmentDefinition(request->segment, error))
+    if (!validateSegmentDefinition(*request, error))
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
-    return serviceMutationResponse(service_.upsertSegmentDefinition(request->segment),
+    return serviceMutationResponse(service_.upsertSegmentDefinition(*request),
                                    "Requested segment definition was not found",
                                    "Segment definition must reference existing outputs, stay within output bounds, "
                                    "avoid overlapping runs, and stay outside the staged render-draft workflow");
@@ -181,8 +180,17 @@ HttpRenderingMutationController::deleteSegmentState(std::string_view segmentKey)
 lumalink::http::handlers::HandlerResult
 HttpRenderingMutationController::updateSegmentRenderMode(std::string_view segmentKey, JsonDocument&& body) const
 {
+    const auto request = deserializeBody<http_rendering_json::SegmentRenderModeRequest,
+                                         http_rendering_json::SegmentRenderModeRequestSpec>(
+        body.as<JsonVariantConst>());
+    if (!request.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
+                               "Request body must be a valid SegmentRenderModeRequest payload");
+    }
+
     SegmentRenderMode renderMode;
-    const std::string_view renderModeValue = body["renderMode"] | "";
+    const std::string_view renderModeValue = request->renderMode;
     if (!tryParseSegmentRenderMode(renderModeValue, renderMode))
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
@@ -202,13 +210,16 @@ HttpRenderingMutationController::updateSegmentRenderMode(std::string_view segmen
 lumalink::http::handlers::HandlerResult
 HttpRenderingMutationController::updateSegmentEnabled(std::string_view segmentKey, JsonDocument&& body) const
 {
-    if (body["enabled"].isNull())
+    const auto request = deserializeBody<http_rendering_json::SegmentEnabledRequest,
+                                         http_rendering_json::SegmentEnabledRequestSpec>(
+        body.as<JsonVariantConst>());
+    if (!request.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Field 'enabled' is required");
+                               "Request body must be a valid SegmentEnabledRequest payload");
     }
 
-    const HttpRenderingMutationResult result = service_.updateSegmentEnabled(segmentKey, body["enabled"] | false);
+    const HttpRenderingMutationResult result = service_.updateSegmentEnabled(segmentKey, request->enabled);
     if (result.outcome == HttpRenderingMutationOutcome::NotFound)
     {
         return missingSegmentStateResponse("Requested segment key is not defined in the current rendering topology");
@@ -221,30 +232,32 @@ HttpRenderingMutationController::updateSegmentEnabled(std::string_view segmentKe
 lumalink::http::handlers::HandlerResult
 HttpRenderingMutationController::updateSegmentPalette(std::string_view segmentKey, JsonDocument&& body) const
 {
-    const std::string paletteSource = body["paletteSource"] | "";
-    if (paletteSource.empty())
+    const auto request = deserializeBody<http_rendering_json::SegmentPaletteRequest,
+                                         http_rendering_json::SegmentPaletteRequestSpec>(
+        body.as<JsonVariantConst>());
+    if (!request.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
+                               "Request body must be a valid SegmentPaletteRequest payload");
+    }
+
+    if (request->paletteSource.empty())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Field 'paletteSource' is required");
     }
 
-    std::vector<RenderPaletteParameterDto> paletteParameters;
-    JsonArrayConst parameters = body["paletteParameters"].as<JsonArrayConst>();
-    paletteParameters.reserve(parameters.size());
-    for (JsonVariantConst parameterValue : parameters)
+    for (const RenderPaletteParameterDto& parameter : request->paletteParameters)
     {
-        const auto parameter = deserializeBody<RenderPaletteParameterDto, lumalink::NamedValueSpec>(parameterValue);
-        if (!parameter.has_value() || !hasValidNamedValue(*parameter))
+        if (!hasValidNamedValue(parameter))
         {
             return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                    "Palette parameters must contain 'id' and 'value'");
         }
-
-        paletteParameters.push_back(*parameter);
     }
 
     const HttpRenderingMutationResult result =
-        service_.updateSegmentPalette(segmentKey, paletteSource, std::move(paletteParameters));
+        service_.updateSegmentPalette(segmentKey, request->paletteSource, std::move(request->paletteParameters));
     if (result.outcome == HttpRenderingMutationOutcome::NotFound)
     {
         return missingSegmentStateResponse("Segment state must exist before its palette can be changed");
@@ -357,7 +370,7 @@ bool HttpRenderingMutationController::registerRoutes(lumalink::http::server::Web
     return true;
 }
 
-bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+bool HttpRenderingMutationController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
 {
     if (accessor == nullptr)
     {
@@ -371,7 +384,7 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     JsonObject addOutputRoot = addOutputDoc.to<JsonObject>();
     JsonObject addOutputPost = addOutputRoot["post"].to<JsonObject>();
     addOutputPost["operationId"] = "addRenderingOutput";
-    http_openapi_support::addJsonRequestBody(addOutputPost, "OutputDefinitionRequest");
+    http_openapi_support::addJsonRequestBody(addOutputPost, "OutputDefinition");
     http_openapi_support::addJsonResponse(addOutputPost, "200", "Rendering output mutation response.",
                                           "MutationOutcome");
     http_openapi_support::addProblemResponse(addOutputPost, "400", "Invalid rendering output request.");
@@ -396,7 +409,7 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
     JsonObject addSegmentDefinitionRoot = addSegmentDefinitionDoc.to<JsonObject>();
     JsonObject addSegmentDefinitionPost = addSegmentDefinitionRoot["post"].to<JsonObject>();
     addSegmentDefinitionPost["operationId"] = "addRenderingSegmentDefinition";
-    http_openapi_support::addJsonRequestBody(addSegmentDefinitionPost, "SegmentDefinitionRequest");
+    http_openapi_support::addJsonRequestBody(addSegmentDefinitionPost, "SegmentDefinition");
     http_openapi_support::addJsonResponse(addSegmentDefinitionPost, "200",
                                           "Rendering segment definition mutation response.", "MutationOutcome");
     http_openapi_support::addProblemResponse(addSegmentDefinitionPost, "400",

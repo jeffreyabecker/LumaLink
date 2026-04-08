@@ -24,7 +24,7 @@ class HttpSceneController
     [[nodiscard]] lumalink::http::handlers::HandlerResult setHomepageSceneIds(JsonDocument&& body) const;
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
+    [[nodiscard]] bool registerOpenApi(http::openapi::OpenApiBuilder* accessor) const;
 
   private:
     SceneManager& sceneManager_;

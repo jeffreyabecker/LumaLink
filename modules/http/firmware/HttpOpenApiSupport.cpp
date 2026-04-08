@@ -116,14 +116,14 @@ void addProblemResponse(JsonObject operation, const std::string_view statusCode,
 
 #if !LUMALINK_ENABLE_HTTP_OPENAPI
 
-bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schemasJson)
+bool registerSchemaComponents(http::openapi::OpenApiBuilder& accessor, const char* schemasJson)
 {
     static_cast<void>(accessor);
     static_cast<void>(schemasJson);
     return true;
 }
 
-bool registerCommonSchemas(IHttpOpenApiAccessor& accessor)
+bool registerCommonSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     static_cast<void>(accessor);
     return true;
@@ -131,7 +131,7 @@ bool registerCommonSchemas(IHttpOpenApiAccessor& accessor)
 
 #else
 
-bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schemasJson)
+bool registerSchemaComponents(http::openapi::OpenApiBuilder& accessor, const char* schemasJson)
 {
     JsonDocument document;
     if (deserializeJson(document, schemasJson) != DeserializationError::Ok)
@@ -142,7 +142,7 @@ bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schema
     return accessor.registerComponent("schemas", document);
 }
 
-bool registerCommonSchemas(IHttpOpenApiAccessor& accessor)
+bool registerCommonSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     return registerSchemaComponents(accessor, CommonSchemasJson);
 }

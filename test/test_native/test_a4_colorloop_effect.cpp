@@ -5,7 +5,8 @@
 #include <span>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"

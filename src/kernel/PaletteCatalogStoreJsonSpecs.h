@@ -1,6 +1,6 @@
 #pragma once
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "kernel/PaletteCatalogStore.h"
 

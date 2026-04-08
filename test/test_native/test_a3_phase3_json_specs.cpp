@@ -9,9 +9,9 @@
 #include <variant>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
-#include "kernel/EffectRegistrationJsonSpecs.h"
+#include "kernel/EffectRegistration.h"
 #include "kernel/PaletteCatalogStoreJsonSpecs.h"
 #include "kernel/SceneJsonSpecs.h"
 

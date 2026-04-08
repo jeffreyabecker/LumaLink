@@ -5,7 +5,8 @@
 #include <string>
 #include <string_view>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"

@@ -169,7 +169,7 @@ class Ws2812xOutputTypeDescriptor final : public BuiltinOneWireStripOutputTypeDe
     {
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseOneWireStripConfig(config, type());
         if (!parsed.has_value())
@@ -186,7 +186,7 @@ class Tm1829OutputTypeDescriptor final : public BuiltinOneWireStripOutputTypeDes
   public:
     Tm1829OutputTypeDescriptor() : BuiltinOneWireStripOutputTypeDescriptor("Tm1829", "Built-in TM1829 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseOneWireStripConfig(config, type());
         if (!parsed.has_value())
@@ -203,7 +203,7 @@ class Tm1814OutputTypeDescriptor final : public BuiltinOneWireStripOutputTypeDes
   public:
     Tm1814OutputTypeDescriptor() : BuiltinOneWireStripOutputTypeDescriptor("Tm1814", "Built-in TM1814 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
     {
         const auto parsed = parseOneWireStripConfig(config, type());
         if (!parsed.has_value())

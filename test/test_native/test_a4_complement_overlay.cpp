@@ -5,7 +5,8 @@
 #include <span>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "TestPaletteFactories.h"
 #include "modules/effects_core/firmware/ComplementOverlay.h"
 

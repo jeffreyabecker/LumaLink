@@ -2,10 +2,10 @@
 
 #include <array>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "config/ConfigJsonSpecs.h"
-#include "kernel/EffectRegistrationJsonSpecs.h"
+#include "kernel/EffectRegistration.h"
 #include "render/RenderStateTypes.h"
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::SegmentRenderMode>

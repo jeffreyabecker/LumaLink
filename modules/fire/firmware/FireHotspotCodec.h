@@ -4,7 +4,8 @@
 #include <cstdint>
 #include <string_view>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "render/EffectsHelper.h"
 
 namespace lumalink::fire

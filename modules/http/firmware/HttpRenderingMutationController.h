@@ -29,7 +29,7 @@ class HttpRenderingMutationController
     [[nodiscard]] lumalink::http::handlers::HandlerResult discardDraft() const;
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
+    [[nodiscard]] bool registerOpenApi(http::openapi::OpenApiBuilder* accessor) const;
 
   private:
     const HttpRenderingMutationService& service_;

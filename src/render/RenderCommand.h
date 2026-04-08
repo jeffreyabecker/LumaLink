@@ -6,7 +6,8 @@
 #include <string>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "config/RenderingConfigs.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderStateTypes.h"

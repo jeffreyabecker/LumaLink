@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "module/OutputTypeDescriptorJsonSpecs.h"
 

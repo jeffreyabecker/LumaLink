@@ -2,7 +2,8 @@
 
 #include <cstdint>
 #include <memory>
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
 

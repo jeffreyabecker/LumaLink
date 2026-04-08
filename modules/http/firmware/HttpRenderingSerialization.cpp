@@ -94,66 +94,9 @@ bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::st
     return findSegmentDefinition(renderingManager, segmentKey) != nullptr;
 }
 
-bool parseOutputDefinitionRequest(const JsonDocument& body, OutputDefinition& output, std::string& error)
-{
-    const JsonObjectConst request = body["output"].as<JsonObjectConst>();
-    if (request.isNull())
-    {
-        error = "Field 'output' is required";
-        return false;
-    }
-
-    const std::string outputKeyValue = request["outputKey"] | "";
-    const std::string titleValue = request["title"] | "";
-    const std::string typeValue = request["type"] | "";
-    const uint32_t lengthValue = request["length"] | 0U;
-    if (outputKeyValue.empty() || typeValue.empty() || lengthValue == 0U)
-    {
-        error = "Fields 'output.outputKey', 'output.type', and 'output.length' are required";
-        return false;
-    }
-
-    JsonDocument document;
-    JsonObject internal = document.to<JsonObject>();
-    const JsonObjectConst config = request["config"].as<JsonObjectConst>();
-    if (!config.isNull())
-    {
-        copyJsonObjectExcludingKeys(internal, config, {});
-    }
-
-    internal[rendering_json::Detail::OutputJsonKeys::Key] = outputKeyValue;
-    if (!titleValue.empty())
-    {
-        internal[rendering_json::Detail::OutputJsonKeys::Title] = titleValue;
-    }
-    internal[rendering_json::Detail::OutputJsonKeys::Type] = typeValue;
-    internal[rendering_json::Detail::OutputJsonKeys::Length] = lengthValue;
-    output = OutputDefinition(std::move(document));
-    return true;
-}
-
-http_rendering_json::OutputDefinitionView makeOutputDefinitionView(const OutputDefinition& output,
-                                                                   JsonDocument& configDocument)
-{
-    const JsonObjectConst outputConfig = outputJson(output);
-    JsonObject config = configDocument.to<JsonObject>();
-    copyJsonObjectExcludingKeys(
-        config, outputConfig,
-        {rendering_json::Detail::OutputJsonKeys::Key, rendering_json::Detail::OutputJsonKeys::Title,
-         rendering_json::Detail::OutputJsonKeys::Type, rendering_json::Detail::OutputJsonKeys::Length});
-
-    return http_rendering_json::OutputDefinitionView{
-        .outputKey = std::string(outputKey(output)),
-        .title = std::string(outputTitle(outputConfig).empty() ? outputKey(output) : outputTitle(outputConfig)),
-        .type = std::string(outputType(outputConfig)),
-        .length = outputLength(outputConfig),
-        .config = configDocument.as<JsonVariantConst>(),
-    };
-}
-
 JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
 {
-    std::vector<http_rendering_json::OutputCapability> responseView;
+    std::vector<OutputCapability> responseView;
 
     std::vector<JsonDocument> configSchemas;
     configSchemas.reserve(outputFactory.descriptors().size());
@@ -248,7 +191,7 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
             }
         }
 
-        responseView.push_back(http_rendering_json::OutputCapability{
+        responseView.push_back(OutputCapability{
             .type = std::string(descriptor->type()),
             .description = std::string(descriptor->description()),
             .configSchema = configSchemas.back().as<JsonVariantConst>(),

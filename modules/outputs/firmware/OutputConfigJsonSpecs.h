@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "modules/outputs/firmware/DebugOnlyOutputTypeDescriptor.h"
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"

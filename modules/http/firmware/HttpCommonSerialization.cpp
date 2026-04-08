@@ -1,7 +1,7 @@
 #include "modules/http/firmware/HttpCommonSerialization.h"
 
 #include "modules/http/firmware/HttpFoundationJsonSpecs.h"
-#include "kernel/EffectRegistrationJsonSpecs.h"
+#include "kernel/EffectRegistration.h"
 
 namespace lumalink::http_common_serialization
 {

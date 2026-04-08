@@ -8,7 +8,8 @@
 #include <string_view>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "core/IPixelBus.h"
 #include "util/Json.h"
 #include "util/DispatchError.h"

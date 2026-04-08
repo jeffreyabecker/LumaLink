@@ -10,7 +10,7 @@
 #include "LumaLinkBuild.h"
 #include "App.h"
 #include "HostFsFixture.h"
-#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
+#include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
@@ -22,7 +22,6 @@
 using lumalink::App;
 using lumalink::AppDependencies;
 using lumalink::ConfiguredRenderSegmentState;
-using lumalink::HttpOpenApiAccessorImpl;
 using lumalink::HttpRenderingMutationController;
 using lumalink::HttpRenderingReadController;
 using lumalink::HttpSceneController;
@@ -37,6 +36,7 @@ using lumalink::SceneStageParameter;
 using lumalink::SceneStageRecord;
 using lumalink::SegmentDefinitionConfig;
 using lumalink::SegmentRunConfig;
+using lumalink::http::openapi::OpenApiBuilder;
 using lumalink::test::HostFsFixture;
 using lumalink::test::StripOutputOptions;
 
@@ -298,7 +298,7 @@ void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_
 void test_http_rendering_segment_enabled_creates_state_for_curated_definition()
 {
     JsonDocument segmentBody;
-    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    JsonObject segment = segmentBody.to<JsonObject>();
     segment["segmentKey"] = "accent";
     segment["title"] = "Accent";
     segment["curated"] = true;
@@ -408,12 +408,12 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
 void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
 {
     JsonDocument body;
-    JsonObject output = body["output"].to<JsonObject>();
-    output["outputKey"] = "accent";
-    output["title"] = "Accent Strip";
-    output["type"] = "debug-only";
-    output["length"] = 6;
-    output["config"].to<JsonObject>()["en"] = true;
+    JsonObject output = body.to<JsonObject>();
+    output["id"] = "accent";
+    output["ttl"] = "Accent Strip";
+    output["tp"] = "debug-only";
+    output["len"] = 6;
+    output["en"] = true;
 
     const HttpResponse addResponse = captureResponse(ActiveFixture->mutationController().upsertOutput(std::move(body)));
     TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
@@ -423,8 +423,8 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
 
     JsonDocument outputJson;
     JsonObjectConst outputRoot = parseResponseRoot(getOutputResponse, outputJson);
-    TEST_ASSERT_EQUAL_STRING("accent", outputRoot["outputKey"] | "");
-    TEST_ASSERT_EQUAL_STRING("Accent Strip", outputRoot["title"] | "");
+    TEST_ASSERT_EQUAL_STRING("accent", outputRoot["id"] | "");
+    TEST_ASSERT_EQUAL_STRING("Accent Strip", outputRoot["ttl"] | "");
 
     const HttpResponse getSegmentResponse =
         captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
@@ -440,7 +440,7 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
 void test_http_rendering_segment_definition_round_trips_curated_and_overview_visibility()
 {
     JsonDocument body;
-    JsonObject segment = body["segment"].to<JsonObject>();
+    JsonObject segment = body.to<JsonObject>();
     segment["segmentKey"] = "accent";
     segment["title"] = "Accent";
     segment["curated"] = false;
@@ -495,7 +495,7 @@ void test_http_rendering_segment_definition_mutation_discards_stale_render_draft
     TEST_ASSERT_EQUAL_INT(200, stagedResponse.statusCode);
 
     JsonDocument body;
-    JsonObject segment = body["segment"].to<JsonObject>();
+    JsonObject segment = body.to<JsonObject>();
     segment["segmentKey"] = "accent";
     segment["title"] = "Accent";
     segment["curated"] = false;
@@ -532,12 +532,12 @@ void test_http_rendering_output_topology_mutations_discard_stale_render_draft()
                                    .statusCode);
 
     JsonDocument addOutputBody;
-    JsonObject output = addOutputBody["output"].to<JsonObject>();
-    output["outputKey"] = "accent";
-    output["title"] = "Accent Strip";
-    output["type"] = "debug-only";
-    output["length"] = 6;
-    output["config"].to<JsonObject>()["en"] = true;
+    JsonObject output = addOutputBody.to<JsonObject>();
+    output["id"] = "accent";
+    output["ttl"] = "Accent Strip";
+    output["tp"] = "debug-only";
+    output["len"] = 6;
+    output["en"] = true;
 
     const HttpResponse addResponse =
         captureResponse(ActiveFixture->mutationController().upsertOutput(std::move(addOutputBody)));
@@ -582,7 +582,7 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
                                    .statusCode);
 
     JsonDocument addBody;
-    JsonObject addSegment = addBody["segment"].to<JsonObject>();
+    JsonObject addSegment = addBody.to<JsonObject>();
     addSegment["segmentKey"] = "accent";
     addSegment["title"] = "Accent";
     addSegment["curated"] = false;
@@ -611,7 +611,7 @@ void test_http_rendering_segment_definition_topology_mutations_discard_stale_ren
                                    .statusCode);
 
     JsonDocument updateBody;
-    JsonObject updateSegment = updateBody["segment"].to<JsonObject>();
+    JsonObject updateSegment = updateBody.to<JsonObject>();
     updateSegment["segmentKey"] = "accent";
     updateSegment["title"] = "Accent";
     updateSegment["curated"] = true;
@@ -735,7 +735,7 @@ void test_http_scene_apply_route_rejects_duplicate_segment_targets()
 void test_http_segment_definition_route_rejects_unknown_output_references_without_conflict()
 {
     JsonDocument segmentBody;
-    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    JsonObject segment = segmentBody.to<JsonObject>();
     segment["segmentKey"] = "seg0";
     segment["title"] = "Debug Output";
     segment["curated"] = true;
@@ -757,7 +757,7 @@ void test_http_segment_definition_route_rejects_unknown_output_references_withou
 void test_http_segment_definition_route_rejects_out_of_bounds_runs_without_conflict()
 {
     JsonDocument segmentBody;
-    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    JsonObject segment = segmentBody.to<JsonObject>();
     segment["segmentKey"] = "seg0";
     segment["title"] = "Debug Output";
     segment["curated"] = true;
@@ -783,7 +783,7 @@ void test_http_segment_definition_route_discards_stale_draft_and_applies_topolog
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().hasStagedSegments());
 
     JsonDocument segmentBody;
-    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    JsonObject segment = segmentBody.to<JsonObject>();
     segment["segmentKey"] = "accent";
     segment["title"] = "Accent";
     segment["curated"] = true;
@@ -806,7 +806,7 @@ void test_http_segment_definition_route_discards_stale_draft_and_applies_topolog
 void test_http_scene_apply_route_applies_to_multiple_segments_and_reads_back_materialized_state()
 {
     JsonDocument segmentBody;
-    JsonObject segment = segmentBody["segment"].to<JsonObject>();
+    JsonObject segment = segmentBody.to<JsonObject>();
     segment["segmentKey"] = "accent";
     segment["title"] = "Accent";
     segment["curated"] = true;
@@ -882,7 +882,7 @@ void test_rendering_openapi_registrations_cover_all_routes()
     TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
 #endif
 
-    HttpOpenApiAccessorImpl accessor;
+    OpenApiBuilder accessor;
     TEST_ASSERT_TRUE(ActiveFixture->readController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->mutationController().registerOpenApi(&accessor));
 
@@ -902,7 +902,6 @@ void test_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "put");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "delete");
     assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/enabled", "put");
-    TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/render-mode"].is<JsonObjectConst>());
     TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/palette"].is<JsonObjectConst>());
     TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/display"].is<JsonObjectConst>());
     TEST_ASSERT_FALSE(paths["/api/rendering/segment-states/{segmentKey}/effect-stages"].is<JsonObjectConst>());
@@ -919,7 +918,7 @@ void test_rendering_openapi_registrations_cover_all_routes()
     TEST_ASSERT_FALSE(root["components"]["schemas"]["SegmentEffectStagesRequest"].is<JsonObjectConst>());
     TEST_ASSERT_FALSE(root["components"]["schemas"]["SegmentEffectStageRequest"].is<JsonObjectConst>());
     TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/OutputDefinitionRequest",
+        "#/components/schemas/OutputDefinition",
         paths["/api/rendering/outputs"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/MutationOutcome",

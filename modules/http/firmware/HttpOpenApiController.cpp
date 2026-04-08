@@ -36,7 +36,7 @@ constexpr std::string_view EmptyOpenApiDocumentJson = R"json({
 
 } // namespace
 
-lumalink::http::handlers::HandlerResult HttpOpenApiController::getOpenApiDocument() const
+lumalink::http::handlers::HandlerResult OpenApiController::getOpenApiDocument() const
 {
     if (accessor_ != nullptr)
     {
@@ -50,7 +50,7 @@ lumalink::http::handlers::HandlerResult HttpOpenApiController::getOpenApiDocumen
         lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"}, EmptyOpenApiDocumentJson));
 }
 
-bool HttpOpenApiController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
+bool OpenApiController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(

@@ -8,7 +8,8 @@
 #include <variant>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "config/ConfigJsonTypes.h"
 #include "render/PaletteDefinitions.h"
 #include "render/BaseEffect.h"

@@ -16,7 +16,6 @@
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/HttpCatalogController.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
-#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
 #include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingRoutes.h"
@@ -226,14 +225,14 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
 
     renderingRoutesRegistered_ = true;
 #if LUMALINK_ENABLE_HTTP_OPENAPI
-    if (openApiAccessor_ == nullptr)
+    if (openApiBuilder_ == nullptr)
     {
-        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+        openApiBuilder_ = std::make_unique<http::openapi::OpenApiBuilder>();
     }
 
     if (renderingReadController_ != nullptr)
     {
-        if (!renderingReadController_->registerOpenApi(openApiAccessor_.get()))
+        if (!renderingReadController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -241,7 +240,7 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
 
     if (renderingMutationController_ != nullptr)
     {
-        if (!renderingMutationController_->registerOpenApi(openApiAccessor_.get()))
+        if (!renderingMutationController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -292,20 +291,20 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
     }
 
 #if LUMALINK_ENABLE_HTTP_OPENAPI
-    if (openApiAccessor_ == nullptr)
+    if (openApiBuilder_ == nullptr)
     {
-        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+        openApiBuilder_ = std::make_unique<http::openapi::OpenApiBuilder>();
     }
 
     if (openApiController_ == nullptr)
     {
-        openApiController_ = std::make_unique<HttpOpenApiController>(openApiAccessor_.get());
+        openApiController_ = std::make_unique<OpenApiController>(openApiBuilder_.get());
     }
 
     // Let controllers register their OpenAPI fragments with the accessor.
     if (catalogController_ != nullptr)
     {
-        if (!catalogController_->registerOpenApi(openApiAccessor_.get()))
+        if (!catalogController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -313,7 +312,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
 
     if (presetController_ != nullptr)
     {
-        if (!presetController_->registerOpenApi(openApiAccessor_.get()))
+        if (!presetController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -321,7 +320,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
 
     if (sceneController_ != nullptr)
     {
-        if (!sceneController_->registerOpenApi(openApiAccessor_.get()))
+        if (!sceneController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -329,7 +328,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
 
     if (systemController_ != nullptr)
     {
-        if (!systemController_->registerOpenApi(openApiAccessor_.get()))
+        if (!systemController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -396,7 +395,8 @@ void HttpModule::publishServices(ServiceRegistry& services)
                  server_ == nullptr ? static_cast<lumalink::http::server::WebServerConfig*>(nullptr) : &server_->cfg());
     // Publish OpenAPI accessor service if available
     services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
-                 openApiAccessor_ == nullptr ? static_cast<IHttpOpenApiAccessor*>(nullptr) : openApiAccessor_.get());
+                 openApiBuilder_ == nullptr ? static_cast<http::openapi::OpenApiBuilder*>(nullptr)
+                                            : openApiBuilder_.get());
 }
 
 void HttpModule::serviceServer(TaskContext& taskContext)

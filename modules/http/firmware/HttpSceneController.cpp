@@ -49,7 +49,7 @@ constexpr const char* SceneSchemasJson = R"json({
     "HomepageSceneCuration": {"type": "array", "items": {"type": "string"}}
 })json";
 
-[[nodiscard]] bool registerSceneOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+[[nodiscard]] bool registerSceneOpenApiSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     return http_openapi_support::registerCommonSchemas(accessor) &&
            http_openapi_support::registerSchemaComponents(accessor, SceneSchemasJson);
@@ -241,7 +241,7 @@ lumalink::http::handlers::HandlerResult HttpSceneController::upsertScene(JsonDoc
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_scene_json::SceneIdSpec>(std::string(body["id"] | ""), response);
+    const auto encoded = lumalink::json::serialize<http_scene_json::SceneIdSpec>(record.id, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -392,7 +392,7 @@ bool HttpSceneController::registerRoutes(lumalink::http::server::WebServerConfig
     return true;
 }
 
-bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+bool HttpSceneController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
 {
     if (accessor == nullptr)
     {
@@ -401,91 +401,73 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
 
     const bool schemasOk = registerSceneOpenApiSchemas(*accessor);
 
-    JsonDocument sceneLibraryDoc;
-    JsonObject sceneLibraryRoot = sceneLibraryDoc.to<JsonObject>();
-    JsonObject sceneLibraryGet = sceneLibraryRoot["get"].to<JsonObject>();
-    sceneLibraryGet["operationId"] = "listScenes";
-    sceneLibraryGet["summary"] = "List persisted scene definitions.";
-    http_openapi_support::addJsonResponse(sceneLibraryGet, "200", "Scene library response.", "SceneLibrary");
+    http::openapi::RouteBuilder sceneLibraryRoute(*accessor, "/api/scenes/library");
+    sceneLibraryRoute.get()
+        .operationId("listScenes")
+        .summary("List persisted scene definitions.")
+        .okJson("Scene library response.", "SceneLibrary");
 
-    JsonDocument sceneItemDoc;
-    JsonObject sceneItemRoot = sceneItemDoc.to<JsonObject>();
-    JsonObject sceneItemGet = sceneItemRoot["get"].to<JsonObject>();
-    sceneItemGet["operationId"] = "getSceneDefinition";
-    sceneItemGet["summary"] = "Get a scene definition by id.";
-    JsonArray sceneItemGetParameters = sceneItemGet["parameters"].to<JsonArray>();
-    JsonObject sceneIdParam = sceneItemGetParameters.add<JsonObject>();
-    sceneIdParam["name"] = "sceneId";
-    sceneIdParam["in"] = "query";
-    sceneIdParam["required"] = true;
-    sceneIdParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(sceneItemGet, "200", "Scene definition response.", "SceneDefinitionRecord");
-    http_openapi_support::addProblemResponse(sceneItemGet, "400", "Invalid scene lookup request.");
-    http_openapi_support::addProblemResponse(sceneItemGet, "404", "Scene definition not found.");
+    http::openapi::RouteBuilder sceneItemRoute(*accessor, "/api/scenes/library/item");
+    sceneItemRoute.get()
+        .operationId("getSceneDefinition")
+        .summary("Get a scene definition by id.")
+        .requiredStringQueryParameter("sceneId", "The scene definition identifier.")
+        .okJson("Scene definition response.", "SceneDefinitionRecord")
+        .badRequestProblem("Invalid scene lookup request.")
+        .notFoundProblem("Scene definition not found.");
 
-    JsonObject sceneItemPut = sceneItemRoot["put"].to<JsonObject>();
-    sceneItemPut["operationId"] = "upsertSceneDefinition";
-    sceneItemPut["summary"] = "Create or update a scene definition.";
-    http_openapi_support::addJsonRequestBody(sceneItemPut, "SceneDefinitionRecord");
-    http_openapi_support::addJsonResponse(sceneItemPut, "200", "Scene mutation response.", "SceneId");
-    http_openapi_support::addProblemResponse(sceneItemPut, "400", "Invalid scene mutation request.");
-    http_openapi_support::addProblemResponse(sceneItemPut, "409", "Scene mutation conflict.");
+    sceneItemRoute.put()
+        .operationId("upsertSceneDefinition")
+        .summary("Create or update a scene definition.")
+        .jsonRequestBody("SceneDefinitionRecord")
+        .okJson("Scene mutation response.", "SceneId")
+        .badRequestProblem("Invalid scene mutation request.")
+        .conflictProblem("Scene mutation conflict.");
 
-    JsonObject sceneItemDelete = sceneItemRoot["delete"].to<JsonObject>();
-    sceneItemDelete["operationId"] = "removeSceneDefinition";
-    sceneItemDelete["summary"] = "Remove a scene definition.";
-    JsonArray sceneItemDeleteParameters = sceneItemDelete["parameters"].to<JsonArray>();
-    JsonObject deleteSceneIdParam = sceneItemDeleteParameters.add<JsonObject>();
-    deleteSceneIdParam["name"] = "sceneId";
-    deleteSceneIdParam["in"] = "query";
-    deleteSceneIdParam["required"] = true;
-    deleteSceneIdParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(sceneItemDelete, "200", "Scene removal response.", "SceneId");
-    http_openapi_support::addProblemResponse(sceneItemDelete, "400", "Invalid scene removal request.");
-    http_openapi_support::addProblemResponse(sceneItemDelete, "404", "Scene definition not found.");
-    http_openapi_support::addProblemResponse(sceneItemDelete, "409", "Scene removal conflict.");
+    sceneItemRoute.del()
+        .operationId("removeSceneDefinition")
+        .summary("Remove a scene definition.")
+        .requiredStringQueryParameter("sceneId", "The scene definition identifier.")
+        .okJson("Scene removal response.", "SceneId")
+        .badRequestProblem("Invalid scene removal request.")
+        .notFoundProblem("Scene definition not found.")
+        .conflictProblem("Scene removal conflict.");
 
-    JsonDocument sceneLookupDoc;
-    JsonObject sceneLookupRoot = sceneLookupDoc.to<JsonObject>();
-    JsonObject sceneLookupGet = sceneLookupRoot["get"].to<JsonObject>();
-    sceneLookupGet["operationId"] = "listSceneBuiltInLookups";
-    sceneLookupGet["summary"] = "List built-in Scene lookup definitions and choices.";
-    http_openapi_support::addJsonResponse(sceneLookupGet, "200", "Built-in Scene lookup response.",
-                                          "SceneBuiltInLookupList");
+    http::openapi::RouteBuilder sceneLookupRoute(*accessor, "/api/scenes/lookups");
+    sceneLookupRoute.get()
+        .operationId("listSceneBuiltInLookups")
+        .summary("List built-in Scene lookup definitions and choices.")
+        .okJson("Built-in Scene lookup response.", "SceneBuiltInLookupList");
 
-    JsonDocument sceneApplyDoc;
-    JsonObject sceneApplyRoot = sceneApplyDoc.to<JsonObject>();
-    JsonObject sceneApplyPost = sceneApplyRoot["post"].to<JsonObject>();
-    sceneApplyPost["operationId"] = "applySceneDefinition";
-    sceneApplyPost["summary"] = "Apply a Scene definition to one or more render segments.";
-    http_openapi_support::addJsonRequestBody(sceneApplyPost, "SceneApplyRequest");
-    http_openapi_support::addJsonResponse(sceneApplyPost, "200", "Scene apply mutation response.", "MutationOutcome");
-    http_openapi_support::addProblemResponse(sceneApplyPost, "400", "Invalid scene apply request.");
-    http_openapi_support::addProblemResponse(sceneApplyPost, "404", "Scene definition or target segment not found.");
-    http_openapi_support::addProblemResponse(sceneApplyPost, "409", "Scene apply conflict.");
+    http::openapi::RouteBuilder sceneApplyRoute(*accessor, "/api/scenes/apply");
+    sceneApplyRoute.post()
+        .operationId("applySceneDefinition")
+        .summary("Apply a Scene definition to one or more render segments.")
+        .jsonRequestBody("SceneApplyRequest")
+        .okJson("Scene apply mutation response.", "MutationOutcome")
+        .badRequestProblem("Invalid scene apply request.")
+        .notFoundProblem("Scene definition or target segment not found.")
+        .conflictProblem("Scene apply conflict.");
 
-    JsonDocument homepageDoc;
-    JsonObject homepageRoot = homepageDoc.to<JsonObject>();
-    JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
-    homepageGet["operationId"] = "getHomepageSceneIds";
-    homepageGet["summary"] = "Get homepage scene curation ids.";
-    http_openapi_support::addJsonResponse(homepageGet, "200", "Homepage scene curation response.",
-                                          "HomepageSceneCuration");
+    http::openapi::RouteBuilder homepageRoute(*accessor, "/api/scenes/curation/homepage");
+    homepageRoute.get()
+        .operationId("getHomepageSceneIds")
+        .summary("Get homepage scene curation ids.")
+        .okJson("Homepage scene curation response.", "HomepageSceneCuration");
 
-    JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
-    homepagePut["operationId"] = "setHomepageSceneIds";
-    homepagePut["summary"] = "Replace homepage scene curation ids.";
-    http_openapi_support::addJsonRequestBody(homepagePut, "HomepageSceneCurationRequest");
-    http_openapi_support::addJsonResponse(homepagePut, "200", "Homepage scene curation response.",
-                                          "HomepageSceneCuration");
-    http_openapi_support::addProblemResponse(homepagePut, "400", "Invalid homepage scene curation request.");
-    http_openapi_support::addProblemResponse(homepagePut, "409", "Homepage scene curation conflict.");
+    homepageRoute.put()
+        .operationId("setHomepageSceneIds")
+        .summary("Replace homepage scene curation ids.")
+        .jsonRequestBody("HomepageSceneCurationRequest")
+        .okJson("Homepage scene curation response.", "HomepageSceneCuration")
+        .badRequestProblem("Invalid homepage scene curation request.")
+        .conflictProblem("Homepage scene curation conflict.");
 
-    const bool libraryOk = accessor->registerRoute("/api/scenes/library", sceneLibraryDoc);
-    const bool itemOk = accessor->registerRoute("/api/scenes/library/item", sceneItemDoc);
-    const bool lookupsOk = accessor->registerRoute("/api/scenes/lookups", sceneLookupDoc);
-    const bool applyOk = accessor->registerRoute("/api/scenes/apply", sceneApplyDoc);
-    const bool homepageOk = accessor->registerRoute("/api/scenes/curation/homepage", homepageDoc);
+    const bool libraryOk = sceneLibraryRoute.registerRoute();
+    const bool itemOk = sceneItemRoute.registerRoute();
+    const bool lookupsOk = sceneLookupRoute.registerRoute();
+    const bool applyOk = sceneApplyRoute.registerRoute();
+    const bool homepageOk = homepageRoute.registerRoute();
     return schemasOk && libraryOk && itemOk && lookupsOk && applyOk && homepageOk;
 }
 

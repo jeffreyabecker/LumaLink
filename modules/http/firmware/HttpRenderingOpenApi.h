@@ -5,6 +5,6 @@
 namespace lumalink
 {
 
-[[nodiscard]] bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor);
+[[nodiscard]] bool registerRenderingOpenApiSchemas(http::openapi::OpenApiBuilder& accessor);
 
 } // namespace lumalink

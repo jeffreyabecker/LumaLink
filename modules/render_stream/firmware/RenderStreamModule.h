@@ -5,7 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "kernel/Tasks.h"
 #include "module/Module.h"
 #include <LumaLinkHttp.h>

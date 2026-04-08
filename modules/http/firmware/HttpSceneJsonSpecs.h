@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "config/ConfigJsonSpecs.h"
 #include "kernel/SceneApplicationService.h"

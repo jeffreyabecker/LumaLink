@@ -4,6 +4,7 @@
 #include "modules/http/firmware/HttpOpenApiSupport.h"
 #include "modules/http/firmware/HttpRenderingOpenApi.h"
 #include "modules/http/firmware/HttpRenderingSerialization.h"
+#include "render/OutputJson.h"
 
 #include <lumalink/http/routing/HandlerMatcher.h>
 
@@ -37,23 +38,12 @@ lumalink::http::handlers::HandlerResult HttpRenderingReadController::listOutputs
 {
     const HttpRenderingOutputsView outputsView = service_.listOutputs();
 
-    std::vector<http_rendering_json::OutputDefinitionView> responseView;
-    responseView.reserve(outputsView.outputs.size());
-
-    std::vector<JsonDocument> configDocuments;
-    configDocuments.reserve(outputsView.outputs.size());
+    JsonDocument response;
+    JsonArray responseView = response.to<JsonArray>();
     for (const OutputDefinition& output : outputsView.outputs)
     {
-        configDocuments.emplace_back();
-        responseView.push_back(http_rendering_serialization::makeOutputDefinitionView(output, configDocuments.back()));
-    }
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_rendering_json::OutputDefinitionListSpec>(responseView, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Outputs response could not be serialized");
+        JsonDocument outputDocument = cloneOutputDocument(output);
+        responseView.add(outputDocument.as<JsonVariantConst>());
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -68,19 +58,7 @@ lumalink::http::handlers::HandlerResult HttpRenderingReadController::getOutput(s
                                "Requested output definition was not found");
     }
 
-    JsonDocument configDocument;
-    const http_rendering_json::OutputDefinitionView responseView =
-        http_rendering_serialization::makeOutputDefinitionView(*output.value, configDocument);
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_rendering_json::OutputDefinitionSpec>(responseView, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Output response could not be serialized");
-    }
-
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), cloneOutputDocument(*output.value));
 }
 
 lumalink::http::handlers::HandlerResult
@@ -108,23 +86,22 @@ lumalink::http::handlers::HandlerResult HttpRenderingReadController::getSegments
 {
     const HttpRenderingSegmentDefinitionsView definitions = service_.listSegmentDefinitions();
 
-    std::vector<http_rendering_json::SegmentsOverviewItem> responseView;
-    responseView.reserve(definitions.definitions.size());
+    JsonDocument response;
+    JsonArray responseView = response.to<JsonArray>();
     for (const SegmentDefinitionConfig& definition : definitions.definitions)
     {
-        http_rendering_json::SegmentsOverviewItem item;
-        item.segment = definition;
-        item.active = definition.curated;
+        JsonObject item = responseView.add<JsonObject>();
+        JsonDocument segmentDocument;
+        const auto encoded = lumalink::json::serialize<http_rendering_json::SegmentDefinitionSpec>(definition,
+                                                                                                    segmentDocument);
+        if (!encoded.has_value())
+        {
+            return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                                   "Segments overview response could not be serialized");
+        }
 
-        responseView.push_back(std::move(item));
-    }
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_rendering_json::SegmentsOverviewSpec>(responseView, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Segments overview response could not be serialized");
+        item["segment"] = segmentDocument.as<JsonVariantConst>();
+        item["active"] = definition.curated;
     }
 
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
@@ -172,7 +149,7 @@ bool HttpRenderingReadController::registerRoutes(lumalink::http::server::WebServ
     return true;
 }
 
-bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+bool HttpRenderingReadController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
 {
     if (accessor == nullptr)
     {

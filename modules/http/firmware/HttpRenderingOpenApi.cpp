@@ -9,27 +9,9 @@ namespace
 {
 
 constexpr const char* RenderingSchemasJson = R"json({
-    "OutputConfig": {
-        "type": "object",
-        "additionalProperties": true
-    },
     "OutputDefinition": {
         "type": "object",
-        "required": ["outputKey", "title", "type", "length", "config"],
-        "properties": {
-            "outputKey": { "type": "string" },
-            "title": { "type": "string" },
-            "type": { "type": "string" },
-            "length": { "type": "integer", "minimum": 1 },
-            "config": { "$ref": "#/components/schemas/OutputConfig" }
-        }
-    },
-    "OutputDefinitionRequest": {
-        "type": "object",
-        "required": ["output"],
-        "properties": {
-            "output": { "$ref": "#/components/schemas/OutputDefinition" }
-        }
+        "additionalProperties": true
     },
     "OutputDefinitionList": {
         "type": "array",
@@ -52,13 +34,6 @@ constexpr const char* RenderingSchemasJson = R"json({
             "title": { "type": "string" },
             "curated": { "type": "boolean" },
             "runs": { "type": "array", "items": { "$ref": "#/components/schemas/SegmentRun" } }
-        }
-    },
-    "SegmentDefinitionRequest": {
-        "type": "object",
-        "required": ["segment"],
-        "properties": {
-            "segment": { "$ref": "#/components/schemas/SegmentDefinition" }
         }
     },
     "SegmentsOverviewItem": {
@@ -113,7 +88,7 @@ constexpr const char* RenderingSchemasJson = R"json({
 
 } // namespace
 
-bool registerRenderingOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+bool registerRenderingOpenApiSchemas(http::openapi::OpenApiBuilder& accessor)
 {
     return http_openapi_support::registerSchemaComponents(accessor, RenderingSchemasJson);
 }

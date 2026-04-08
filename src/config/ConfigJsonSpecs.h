@@ -1,6 +1,6 @@
 #pragma once
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 namespace lumalink::config_json
 {

@@ -14,7 +14,7 @@ void addJsonResponse(JsonObject operation, std::string_view statusCode, std::str
                      std::string_view schemaName);
 void addProblemResponse(JsonObject operation, std::string_view statusCode, std::string_view description);
 
-[[nodiscard]] bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schemasJson);
-[[nodiscard]] bool registerCommonSchemas(IHttpOpenApiAccessor& accessor);
+[[nodiscard]] bool registerSchemaComponents(http::openapi::OpenApiBuilder& accessor, const char* schemasJson);
+[[nodiscard]] bool registerCommonSchemas(http::openapi::OpenApiBuilder& accessor);
 
 } // namespace lumalink::http_openapi_support

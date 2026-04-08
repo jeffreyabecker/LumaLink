@@ -23,11 +23,6 @@ static constexpr uint32_t RenderingCapabilityVersion = 1;
                                                                        std::string_view segmentKey);
 [[nodiscard]] bool isSegmentKeyAllowed(const RenderingManager& renderingManager, std::string_view segmentKey);
 
-[[nodiscard]] bool parseOutputDefinitionRequest(const JsonDocument& body, OutputDefinition& output, std::string& error);
-
-[[nodiscard]] http_rendering_json::OutputDefinitionView makeOutputDefinitionView(const OutputDefinition& output,
-                                                                                 JsonDocument& configDocument);
-
 [[nodiscard]] JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory);
 
 } // namespace lumalink::http_rendering_serialization

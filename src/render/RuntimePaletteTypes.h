@@ -4,7 +4,8 @@
 #include <functional>
 #include <memory>
 
-#include "ColorTypes.h"
+#include "colors/Color.h"
+#include "core/PixelView.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
 #include "colors/palette/PaletteDomain.h"

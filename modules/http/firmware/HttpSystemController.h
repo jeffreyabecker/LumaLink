@@ -23,7 +23,7 @@ class HttpSystemController
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     // Register OpenAPI fragments for this controller with the provided accessor.
-    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
+    [[nodiscard]] bool registerOpenApi(http::openapi::OpenApiBuilder* accessor) const;
 
   private:
     const SystemControlService& service_;

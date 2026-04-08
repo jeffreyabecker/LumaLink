@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include <json.h>
+#include <LumaLinkJson.h>
 
 #include "modules/render_stream/firmware/RenderStreamJsonSpecs.h"
 

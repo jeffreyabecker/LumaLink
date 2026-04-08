@@ -41,12 +41,12 @@ namespace Detail
 
 using BuiltinStripTransport = lw::busses::PlatformDefaultTransport;
 using BuiltinStripTransportSettings = lw::busses::PlatformDefaultTransportSettings;
-using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<Color>;
+using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<lw::Color>;
 using BuiltinLightDriverSettings = typename BuiltinLightDriver::LightDriverSettingsType;
 
-using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgb8Color>;
-using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbw8Color>;
-using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbcw8Color>;
+using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<lw::Color, lw::Rgb8Color>;
+using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<lw::Color, lw::Rgbw8Color>;
+using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<lw::Color, lw::Rgbcw8Color>;
 
 inline constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
 inline constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "BGR", "GBR"};
@@ -133,9 +133,9 @@ normalizeProtocolSettings(typename TProtocol::SettingsType settings)
 {
     using SettingsType = typename TProtocol::SettingsType;
 
-    if constexpr (requires(SettingsType value) { SettingsType::template normalizeForColor<Color>(value); })
+    if constexpr (requires(SettingsType value) { SettingsType::template normalizeForColor<lw::Color>(value); })
     {
-        return SettingsType::template normalizeForColor<Color>(std::move(settings));
+        return SettingsType::template normalizeForColor<lw::Color>(std::move(settings));
     }
 
     return settings;
@@ -168,7 +168,7 @@ normalizeTransportSettings(TTransportSettings settings, const uint32_t pixelCoun
 }
 
 template <typename TProtocol, typename TTransport>
-[[nodiscard]] inline std::unique_ptr<lw::protocols::IProtocol<Color>>
+[[nodiscard]] inline std::unique_ptr<lw::protocols::IProtocol<lw::Color>>
 makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType settings, TTransport& transport)
 {
     const uint16_t protocolPixelCount =
@@ -363,8 +363,8 @@ parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDrive
 }
 
 template <typename TProtocol>
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> makeStripBus(const BuiltinStripConfig& config,
-                                                                        typename TProtocol::SettingsType settings)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+makeStripBus(const BuiltinStripConfig& config, typename TProtocol::SettingsType settings)
 {
     const auto normalizedProtocolSettings = normalizeProtocolSettings<TProtocol>(std::move(settings));
     const auto normalizedTransportSettings = normalizeTransportSettings<TProtocol>(
@@ -372,12 +372,13 @@ template <typename TProtocol>
     auto transport = std::make_unique<BuiltinStripTransport>(normalizedTransportSettings);
     auto protocol = makeProtocol<TProtocol>(config.length, normalizedProtocolSettings, *transport);
     auto bus =
-        std::make_unique<lw::busses::ReferenceBus<Color>>(config.length, std::move(protocol), std::move(transport));
+        std::make_unique<lw::busses::ReferenceBus<lw::Color>>(config.length, std::move(protocol),
+                                      std::move(transport));
     bus->begin();
     return bus;
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>>
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
 buildBuiltinOneWireStripOutput(const BuiltinStripConfig& config)
 {
     const auto settings = makeWs2812xSettings(config);
@@ -395,46 +396,52 @@ buildBuiltinOneWireStripOutput(const BuiltinStripConfig& config)
     return makeStripBus<OneWireRgbcwProtocol>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildTm1814StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildTm1814StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Tm1814ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
     settings.timing = toLumaWireTiming(config.timing);
-    return makeStripBus<lw::protocols::Tm1814ProtocolT<Color>>(config, settings);
+    return makeStripBus<lw::protocols::Tm1814ProtocolT<lw::Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildDotStarStripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildDotStarStripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Apa102ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
-    return makeStripBus<lw::protocols::Apa102Protocol<Color, lw::Rgb8Color>>(config, settings);
+    return makeStripBus<lw::protocols::Apa102Protocol<lw::Color, lw::Rgb8Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildLpd8806StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildLpd8806StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Lpd8806ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
-    return makeStripBus<lw::protocols::Lpd8806ProtocolT<Color>>(config, settings);
+    return makeStripBus<lw::protocols::Lpd8806ProtocolT<lw::Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildLpd6803StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildLpd6803StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Lpd6803ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
-    return makeStripBus<lw::protocols::Lpd6803ProtocolT<Color>>(config, settings);
+    return makeStripBus<lw::protocols::Lpd6803ProtocolT<lw::Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildWs2801StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildWs2801StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Ws2801ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
-    return makeStripBus<lw::protocols::Ws2801ProtocolT<Color, lw::Rgb8Color>>(config, settings);
+    return makeStripBus<lw::protocols::Ws2801ProtocolT<lw::Color, lw::Rgb8Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildP9813StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
+buildP9813StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::P9813ProtocolSettings settings{};
-    return makeStripBus<lw::protocols::P9813ProtocolT<Color>>(config, settings);
+    return makeStripBus<lw::protocols::P9813ProtocolT<lw::Color>>(config, settings);
 }
 
 [[nodiscard]] inline BuiltinLightDriverSettings makeLightDriverSettings(const PwmLightConfig& config)
@@ -454,10 +461,10 @@ buildBuiltinOneWireStripOutput(const BuiltinStripConfig& config)
     return settings;
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<Color>> buildPwmLightOutput(const PwmLightConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildPwmLightOutput(const PwmLightConfig& config)
 {
     auto driver = std::make_unique<BuiltinLightDriver>(normalizeLightDriverSettings(makeLightDriverSettings(config)));
-    auto bus = std::make_unique<lw::busses::ReferenceLightBus<Color>>(std::move(driver));
+    auto bus = std::make_unique<lw::busses::ReferenceLightBus<lw::Color>>(std::move(driver));
     bus->begin();
     return bus;
 }
