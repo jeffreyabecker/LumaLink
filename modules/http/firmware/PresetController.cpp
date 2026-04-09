@@ -30,12 +30,16 @@ HandlerResult PresetController::getValue(HttpRequestContext& context, RouteParam
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", *error);
     }
 
-    const std::optional<std::string> value = presetValueStore_.getValue(keyString);
+    const std::optional<std::vector<uint8_t>> value = presetValueStore_.getValue(keyString);
+
     if (!value.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found", "Preset value was not found");
     }
-    return jsonResponse<std::string, PresetValueSpec>(lumalink::http::core::HttpStatus::Ok(), *value);
+
+    JsonDocument response;
+    deserializeMsgPack(response, value->data(), value->size());
+    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
 HandlerResult PresetController::setValue(HttpRequestContext& context, RouteParameters&& params,
@@ -54,13 +58,21 @@ HandlerResult PresetController::setValue(HttpRequestContext& context, RouteParam
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", *error);
     }
 
-    std::string value;
-    serializeJson(body, value);
-    if (value.size() > PresetValueStore::MaxValueBytes)
+    const std::size_t valueSize = measureMsgPack(body);
+    if (valueSize > PresetValueStore::MaxValueBytes)
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Preset value exceeds maximum allowed size");
     }
+
+    std::vector<uint8_t> value(valueSize);
+    const std::size_t bytesWritten = serializeMsgPack(body, value.data(), value.size());
+    if (bytesWritten != value.size())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
+                               "Preset value could not be persisted.");
+    }
+
     presetValueStore_.setValue(keyString, value);
     return jsonResponse<std::string, PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), keyString);
 }
@@ -132,24 +144,39 @@ bool PresetController::setup(lumalink::http::server::WebServerConfig& httpConfig
             "/api/presets/{key}",
             [](openapi::RouteBuilder& builder)
             {
-                builder.get()
-                    .operationId("getPresetValue")
-                    .summary("Get a preset value")
-                    .description("Returns the stored preset payload for the provided key.")
-                    .parameter("key", "path", "string", true, "Preset key.")
-                    .jsonResponse<PresetValueSpec>(lumalink::http::core::HttpStatus::Ok(), "Stored preset value.")
+                auto operation = builder.get()
+                                     .operationId("getPresetValue")
+                                     .summary("Get a preset value")
+                                     .description("Returns the stored preset payload for the provided key.")
+                                     .parameter("key", "path", "string", true, "Preset key.");
+
+                JsonDocument responseSchemaDocument;
+                JsonObject responseSchema = responseSchemaDocument.to<JsonObject>();
+                responseSchema["type"] = "object";
+
+                static_cast<lumalink::http::openapi::OperationBuilder&>(operation).jsonResponse(
+                    lumalink::http::core::HttpStatus::Ok(), "Stored preset value.", responseSchema);
+
+                operation
                     .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
                                                        "Preset key was invalid.")
                     .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::NotFound(),
                                                        "Preset value was not found.");
 
-                builder.put()
-                    .operationId("setPresetValue")
-                    .summary("Store a preset value")
-                    .description("Stores the entire JSON request body as the value for the provided preset key.")
-                    .parameter("key", "path", "string", true, "Preset key.")
-                    .jsonRequestBody<ScalarValueSpec>()
-                    .jsonResponse<PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), "Stored preset key.")
+                auto putOperation =
+                    builder.put()
+                        .operationId("setPresetValue")
+                        .summary("Store a preset value")
+                        .description("Stores the entire JSON request body as the value for the provided preset key.")
+                        .parameter("key", "path", "string", true, "Preset key.");
+
+                JsonDocument requestSchemaDocument;
+                JsonObject requestSchema = requestSchemaDocument.to<JsonObject>();
+                requestSchema["type"] = "object";
+
+                static_cast<lumalink::http::openapi::OperationBuilder&>(putOperation).jsonRequestBody(requestSchema);
+
+                putOperation.jsonResponse<PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), "Stored preset key.")
                     .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
                                                        "Preset key or value was invalid.")
                     .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::Conflict(),

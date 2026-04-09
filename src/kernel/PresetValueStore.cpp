@@ -67,7 +67,7 @@ std::vector<std::string> PresetValueStore::keys(const std::string_view startsWit
     return storedKeys;
 }
 
-std::optional<std::string> PresetValueStore::getValue(std::string_view key) const
+std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view key) const
 {
     if (!initialized_ || validateKey(key).has_value())
     {
@@ -85,10 +85,10 @@ std::optional<std::string> PresetValueStore::getValue(std::string_view key) cons
         return std::nullopt;
     }
 
-    return std::string(document.content.begin(), document.content.end());
+    return document.content;
 }
 
-bool PresetValueStore::setValue(std::string_view key, std::string_view value)
+bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>& value)
 {
     if (!initialized_ || validateKey(key).has_value() || value.size() > MaxValueBytes)
     {
@@ -100,8 +100,7 @@ bool PresetValueStore::setValue(std::string_view key, std::string_view value)
         return false;
     }
 
-    const std::vector<uint8_t> content(value.begin(), value.end());
-    if (!configManager_->writeDocument(documentPathFor(key), content))
+    if (!configManager_->writeDocument(documentPathFor(key), value))
     {
         return false;
     }

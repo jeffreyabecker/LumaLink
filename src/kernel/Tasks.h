@@ -32,6 +32,7 @@ class ITaskRuntime
     [[nodiscard]] virtual TickCount currentTickCount() const = 0;
     [[nodiscard]] virtual TickCount millisecondsToTicks(uint32_t milliseconds) const = 0;
     virtual void delay(TickCount ticks) const = 0;
+    virtual void yield() const = 0;
     virtual void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const = 0;
     virtual void requestStop() = 0;
     virtual void join() = 0;
@@ -62,6 +63,14 @@ class TaskContext
         if (runtime_ != nullptr)
         {
             runtime_->delay(ticks);
+        }
+    }
+
+    void yield() const
+    {
+        if (runtime_ != nullptr)
+        {
+            runtime_->yield();
         }
     }
 

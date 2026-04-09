@@ -53,8 +53,7 @@ class Module : public lumalink::Module
 
   private:
     bool ensureServer(ServiceRegistry& services);
-    bool ensureRenderingRoutes(ServiceRegistry& services);
-    bool ensureNonRenderingRoutes(ServiceRegistry& services);
+    bool ensureRoutes(ServiceRegistry& services);
     bool ensureServerTask();
     void refreshDependencies(ServiceRegistry& services);
     void publishServices(ServiceRegistry& services);
@@ -85,8 +84,7 @@ class Module : public lumalink::Module
     std::unique_ptr<SceneController> sceneController_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;
-    bool renderingRoutesRegistered_ = false;
-    bool nonRenderingRoutesRegistered_ = false;
+    bool routesRegistered_ = false;
 };
 
 } // namespace lumalink::module::http

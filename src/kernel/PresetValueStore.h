@@ -38,8 +38,8 @@ class PresetValueStore
     [[nodiscard]] bool ready() const;
     [[nodiscard]] uint32_t stateVersion() const;
     [[nodiscard]] std::vector<std::string> keys(std::string_view startsWith = {}) const;
-    [[nodiscard]] std::optional<std::string> getValue(std::string_view key) const;
-    [[nodiscard]] bool setValue(std::string_view key, std::string_view value);
+    [[nodiscard]] std::optional<std::vector<uint8_t>> getValue(std::string_view key) const;
+    [[nodiscard]] bool setValue(std::string_view key, const std::vector<uint8_t>& value);
     [[nodiscard]] bool removeValue(std::string_view key);
 
     [[nodiscard]] static std::optional<std::string> validateKey(std::string_view key);

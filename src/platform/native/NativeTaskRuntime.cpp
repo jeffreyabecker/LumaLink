@@ -50,6 +50,10 @@ void NativeTaskRuntime::delay(const TickCount ticks) const
     std::this_thread::sleep_for(std::chrono::milliseconds(ticks));
 }
 
+void NativeTaskRuntime::yield() const
+{
+}
+
 void NativeTaskRuntime::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
 {
     const TickCount nextWakeTime = lastWakeTime + periodTicks;

@@ -89,6 +89,12 @@ void FreeRTOSTaskRuntime::delay(const TickCount ticks) const
     vTaskDelay(static_cast<TickType_t>(ticks));
 }
 
+void FreeRTOSTaskRuntime::yield() const
+{
+    vTaskDelay(static_cast<TickType_t>(
+        1)); // taskYIELD() is not guaranteed to yield to lower priority tasks, so delay for one tick instead
+}
+
 void FreeRTOSTaskRuntime::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
 {
     TickType_t nativeLastWakeTime = static_cast<TickType_t>(lastWakeTime);

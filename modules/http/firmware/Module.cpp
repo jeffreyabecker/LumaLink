@@ -15,6 +15,7 @@
 #include "kernel/SceneManager.h"
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/CatalogController.h"
+#include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/PresetController.h"
 #include "modules/http/firmware/RenderingController.h"
 #include "modules/http/firmware/RenderingService.h"
@@ -49,15 +50,6 @@ static constexpr uint32_t ServerTaskStackSize = LUMALINK_HTTP_SERVER_TASK_STACK_
 #endif
 static constexpr uint32_t ServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORITY;
 
-void pauseServerLoop()
-{
-#if LUMALINK_PLATFORM_ARDUINO
-    vTaskDelay(pdMS_TO_TICKS(10));
-#elif LUMALINK_PLATFORM_NATIVE
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-#endif
-}
-
 } // namespace
 
 Module::Module() : lumalink::Module(ModuleName, ModuleRank, false)
@@ -86,12 +78,7 @@ bool Module::configure(ServiceRegistry& services)
         return false;
     }
 
-    if (!ensureRenderingRoutes(services))
-    {
-        return false;
-    }
-
-    if (!ensureNonRenderingRoutes(services))
+    if (!ensureRoutes(services))
     {
         return false;
     }
@@ -104,6 +91,11 @@ bool Module::start(ServiceRegistry& services)
 {
     refreshDependencies(services);
     if (!ensureServer(services))
+    {
+        return false;
+    }
+
+    if (!ensureRoutes(services))
     {
         return false;
     }
@@ -147,8 +139,7 @@ void Module::shutdown(ServiceRegistry& services)
     systemController_.reset();
 
     server_.reset();
-    renderingRoutesRegistered_ = false;
-    nonRenderingRoutesRegistered_ = false;
+    routesRegistered_ = false;
     publishServices(services);
 }
 
@@ -180,15 +171,18 @@ bool Module::ensureServer(ServiceRegistry& services)
     return true;
 }
 
-bool Module::ensureRenderingRoutes(ServiceRegistry& services)
+bool Module::ensureRoutes(ServiceRegistry& services)
 {
-    if (renderingRoutesRegistered_)
+    if (routesRegistered_)
     {
         return true;
     }
 
     refreshDependencies(services);
-    if (renderingManager_ == nullptr || outputFactory_ == nullptr || server_ == nullptr)
+    if (server_ == nullptr || renderingManager_ == nullptr || outputFactory_ == nullptr ||
+        hardwareManager_ == nullptr || systemControlService_ == nullptr || effectManager_ == nullptr ||
+        paletteCatalogStore_ == nullptr || sceneManager_ == nullptr || sceneApplicationService_ == nullptr ||
+        presetValueStore_ == nullptr)
     {
         return false;
     }
@@ -201,46 +195,6 @@ bool Module::ensureRenderingRoutes(ServiceRegistry& services)
     if (renderingController_ == nullptr)
     {
         renderingController_ = std::make_unique<RenderingController>(*renderingService_);
-    }
-
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-    if (openApiBuilder_ == nullptr)
-    {
-        openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
-        server_->use(lumalink::http::openapi::OpenApi(*openApiBuilder_));
-    }
-#endif
-
-    if (!renderingController_->setup(server_->cfg(),
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-                                     openApiBuilder_.get()
-#else
-                                     nullptr
-#endif
-                                         ))
-    {
-        return false;
-    }
-
-    renderingRoutesRegistered_ = true;
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-#endif
-    return true;
-}
-
-bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
-{
-    if (nonRenderingRoutesRegistered_)
-    {
-        return true;
-    }
-
-    refreshDependencies(services);
-    if (server_ == nullptr || renderingManager_ == nullptr || hardwareManager_ == nullptr ||
-        systemControlService_ == nullptr || effectManager_ == nullptr || paletteCatalogStore_ == nullptr ||
-        sceneManager_ == nullptr || sceneApplicationService_ == nullptr || presetValueStore_ == nullptr)
-    {
-        return false;
     }
 
     if (systemController_ == nullptr)
@@ -263,49 +217,47 @@ bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
         sceneController_ = std::make_unique<SceneController>(*sceneManager_, *sceneApplicationService_);
     }
 
+    openapi::OpenApiBuilder* openApiBuilder = nullptr;
+
 #if LUMALINK_ENABLE_HTTP_OPENAPI
     if (openApiBuilder_ == nullptr)
     {
         openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
+        server_->cfg()
+            .on<lumalink::http::handlers::GetRequest>(
+                "/api/openapi.json",
+                WithoutParams{
+                    [this](HttpRequestContext& context) -> HandlerResult
+                    {
+                        (void)context;
+                        if (openApiBuilder_ == nullptr)
+                        {
+                            return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+                                lumalink::http::core::HttpStatus::NotFound(), std::string_view{"text/plain"},
+                                std::string{"OpenAPI document not available"}));
+                        }
+
+                        const std::string_view document = openApiBuilder_->getOpenApiDocument();
+                        return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+                            lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
+                            std::string(document)));
+                    }})
+            .allowMethods("GET");
     }
+
+    openApiBuilder = openApiBuilder_.get();
 #endif
 
-    if (!systemController_->setup(server_->cfg(),
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-                                  openApiBuilder_.get()
-#else
-                                  nullptr
-#endif
-                                      ) ||
-        !catalogController_->setup(
-            server_->cfg(),
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-            openApiBuilder_.get()
-#else
-            nullptr
-#endif
-            ) ||
-        !presetController_->setup(
-            server_->cfg(),
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-            openApiBuilder_.get()
-#else
-            nullptr
-#endif
-            ) ||
-        !sceneController_->setup(
-            server_->cfg(),
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-            openApiBuilder_.get()
-#else
-            nullptr
-#endif
-            ))
+    if (!renderingController_->setup(server_->cfg(), openApiBuilder) ||
+        !systemController_->setup(server_->cfg(), openApiBuilder) ||
+        !catalogController_->setup(server_->cfg(), openApiBuilder) ||
+        !presetController_->setup(server_->cfg(), openApiBuilder) ||
+        !sceneController_->setup(server_->cfg(), openApiBuilder))
     {
         return false;
     }
 
-    nonRenderingRoutesRegistered_ = true;
+    routesRegistered_ = true;
     return true;
 }
 
@@ -373,7 +325,7 @@ void Module::serviceServer(lumalink::TaskContext& taskContext)
             server_->handleClient();
         }
 
-        pauseServerLoop();
+        taskContext.yield();
     }
 }
 
