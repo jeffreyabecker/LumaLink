@@ -55,9 +55,14 @@ class OperationBuilder : public lumalink::http::openapi::OperationBuilder
         return *this;
     }
 
+    OperationBuilder& jsonComponentRequestBody(const std::string_view componentName, bool required = true)
+    {
+        lumalink::http::openapi::OperationBuilder::jsonRequestBody(componentName, required);
+        return *this;
+    }
+
     template <typename Spec>
-    OperationBuilder& jsonResponse(const lumalink::http::core::HttpStatus& statusCode,
-                                   const std::string_view description = "")
+    OperationBuilder& jsonResponse(const HttpStatus& statusCode, const std::string_view description = "")
     {
         JsonDocument doc;
         JsonObject schema = doc.to<JsonObject>();
@@ -66,9 +71,19 @@ class OperationBuilder : public lumalink::http::openapi::OperationBuilder
         return *this;
     }
 
+    OperationBuilder& jsonComponentResponse(const HttpStatus& statusCode, const std::string_view componentName,
+                                            const std::string_view description)
+    {
+        JsonDocument doc;
+        JsonObject schema = doc.to<JsonObject>();
+        schema["$ref"] = std::string{"#/components/schemas/"} + std::string{componentName};
+        lumalink::http::openapi::OperationBuilder::jsonResponse(statusCode, description, schema);
+        return *this;
+    }
+
     OperationBuilder& internalServerErrorResponse(std::string_view description = "An internal server error occurred")
     {
-        return jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::InternalServerError(), description);
+        return jsonResponse<ProblemResponseSpec>(HttpStatus::InternalServerError(), description);
     }
 };
 

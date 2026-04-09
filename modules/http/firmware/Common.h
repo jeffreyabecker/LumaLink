@@ -13,6 +13,7 @@ namespace lumalink::module::http
 {
 
 using HttpRequestContext = lumalink::http::core::HttpRequestContext;
+using HttpStatus = lumalink::http::core::HttpStatus;
 using RouteParameters = lumalink::http::handlers::RouteParameters;
 using HandlerResult = lumalink::http::handlers::HandlerResult;
 using WithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
@@ -36,7 +37,7 @@ static constexpr uint32_t ApiSchemaVersion = 1;
     return value.value_or(std::string{});
 }
 
-[[nodiscard]] inline std::expected<std::string, std::pair<lumalink::http::core::HttpStatus, ProblemResponse>>
+[[nodiscard]] inline std::expected<std::string, std::pair<HttpStatus, ProblemResponse>>
 routeParam(const RouteParameters& params, const std::string_view key)
 {
     const auto iterator = params.find(std::string(key));
@@ -48,15 +49,14 @@ routeParam(const RouteParameters& params, const std::string_view key)
     {
         const std::string keyString(key);
         return std::unexpected(std::make_pair(
-            lumalink::http::core::HttpStatus::BadRequest(),
+            HttpStatus::BadRequest(),
             ProblemResponse{"route_parameter_not_found", "Route parameter '" + keyString + "' was not found"}));
     }
 }
 
-[[nodiscard]] HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body);
-[[nodiscard]] HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,
-                                            std::string message);
-[[nodiscard]] HandlerResult problemResponse(lumalink::http::core::HttpStatus status, const ProblemResponse& problem);
+[[nodiscard]] HandlerResult jsonResponse(HttpStatus status, JsonDocument&& body);
+[[nodiscard]] HandlerResult problemResponse(HttpStatus status, std::string code, std::string message);
+[[nodiscard]] HandlerResult problemResponse(HttpStatus status, const ProblemResponse& problem);
 [[nodiscard]] HandlerResult internalServerErrorResponse(std::string message = "An internal server error occurred");
 [[nodiscard]] HandlerResult parserErrorResponse(const lumalink::json::error& error);
 [[nodiscard]] HandlerResult acceptedResponse();
@@ -71,8 +71,7 @@ using MutationOutcomeSpec = lumalink::json::spec::string<>;
 
 using ScalarValueSpec = lumalink::json::spec::any<>;
 
-template <typename TValue, typename TValueSpec>
-HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, const TValue& value)
+template <typename TValue, typename TValueSpec> HandlerResult jsonResponse(HttpStatus status, const TValue& value)
 {
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<TValueSpec>(value, response);

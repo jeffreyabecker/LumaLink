@@ -3,13 +3,13 @@
 namespace lumalink::module::http
 {
 
-HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body)
+HandlerResult jsonResponse(HttpStatus status, JsonDocument&& body)
 {
     return lumalink::http::handlers::HandlerResult::responseResult(
         lumalink::http::response::JsonResponse::create(status, body));
 }
 
-HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code, std::string message)
+HandlerResult problemResponse(HttpStatus status, std::string code, std::string message)
 {
     const ProblemResponse problem{
         .code = std::move(code),
@@ -19,7 +19,7 @@ HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::stri
     return problemResponse(status, problem);
 }
 
-HandlerResult problemResponse(lumalink::http::core::HttpStatus status, const ProblemResponse& problem)
+HandlerResult problemResponse(HttpStatus status, const ProblemResponse& problem)
 {
 
     JsonDocument response;
@@ -35,8 +35,7 @@ HandlerResult problemResponse(lumalink::http::core::HttpStatus status, const Pro
 HandlerResult internalServerErrorResponse(std::string message)
 {
     return lumalink::http::handlers::HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
-        lumalink::http::core::HttpStatus::InternalServerError(), std::string_view{"text/plain"},
-        std::string(std::move(message))));
+        HttpStatus::InternalServerError(), std::string_view{"text/plain"}, std::string(std::move(message))));
 }
 
 HandlerResult parserErrorResponse(const lumalink::json::error& error)
@@ -47,7 +46,7 @@ HandlerResult parserErrorResponse(const lumalink::json::error& error)
     {
         return internalServerErrorResponse("Failed to serialize parser error response");
     }
-    return jsonResponse(lumalink::http::core::HttpStatus::BadRequest(), std::move(response));
+    return jsonResponse(HttpStatus::BadRequest(), std::move(response));
 }
 
 HandlerResult acceptedResponse()
@@ -59,7 +58,7 @@ HandlerResult acceptedResponse()
         return internalServerErrorResponse("Failed to serialize accepted response");
     }
 
-    return jsonResponse(lumalink::http::core::HttpStatus::Accepted(), std::move(response));
+    return jsonResponse(HttpStatus::Accepted(), std::move(response));
 }
 
 HandlerResult mutationResponse(std::string_view outcome)
@@ -71,7 +70,7 @@ HandlerResult mutationResponse(std::string_view outcome)
         return internalServerErrorResponse("Failed to serialize mutation response");
     }
 
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
+    return jsonResponse(HttpStatus::Ok(), std::move(response));
 }
 
 } // namespace lumalink::module::http

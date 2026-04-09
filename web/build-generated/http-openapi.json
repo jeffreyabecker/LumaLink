@@ -22,31 +22,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "type": {
-                        "type": "string"
-                      },
-                      "description": {
-                        "type": "string"
-                      },
-                      "configSchema": {},
-                      "resourceHints": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "required": [
-                      "type",
-                      "description",
-                      "configSchema",
-                      "resourceHints"
-                    ]
-                  }
+                  "$ref": "#/components/schemas/OutputCapabilities"
                 }
               }
             }
@@ -65,311 +41,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "ttl": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "en": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "tp": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "drv": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "len": {
-                        "anyOf": [
-                          {
-                            "type": "integer"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "rev": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "inv": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "igm": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "gam": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "awl": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "ord": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "pcm": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "tim": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "tah": {
-                                "type": "integer"
-                              },
-                              "tal": {
-                                "type": "integer"
-                              },
-                              "tbh": {
-                                "type": "integer"
-                              },
-                              "tbl": {
-                                "type": "integer"
-                              },
-                              "rst": {
-                                "type": "integer"
-                              },
-                              "cad": {
-                                "type": "integer"
-                              }
-                            },
-                            "required": [
-                              "tah",
-                              "tal",
-                              "tbh",
-                              "tbl",
-                              "rst",
-                              "cad"
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "idh": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "pin": {
-                        "anyOf": [
-                          {
-                            "type": "integer"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "pins": {
-                        "anyOf": [
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "integer"
-                            }
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "pio": {
-                        "anyOf": [
-                          {
-                            "type": "integer"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "freq": {
-                        "anyOf": [
-                          {
-                            "type": "integer"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "prov": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "chan": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "r": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "g": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "b": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "w": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "c": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              }
-                            }
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "px": {
-                        "anyOf": [
-                          {
-                            "type": "boolean"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id"
-                    ]
-                  }
+                  "$ref": "#/components/schemas/OutputDefinitionList"
                 }
               }
             }
@@ -385,308 +57,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "ttl": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "en": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "tp": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "drv": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "len": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "rev": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "inv": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "igm": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "gam": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "awl": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "ord": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "pcm": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "tim": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "tah": {
-                            "type": "integer"
-                          },
-                          "tal": {
-                            "type": "integer"
-                          },
-                          "tbh": {
-                            "type": "integer"
-                          },
-                          "tbl": {
-                            "type": "integer"
-                          },
-                          "rst": {
-                            "type": "integer"
-                          },
-                          "cad": {
-                            "type": "integer"
-                          }
-                        },
-                        "required": [
-                          "tah",
-                          "tal",
-                          "tbh",
-                          "tbl",
-                          "rst",
-                          "cad"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "idh": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "pin": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "pins": {
-                    "anyOf": [
-                      {
-                        "type": "array",
-                        "items": {
-                          "type": "integer"
-                        }
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "pio": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "freq": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "prov": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "chan": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "r": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "g": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "b": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "w": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "c": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        }
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "px": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "id"
-                ]
+                "$ref": "#/components/schemas/OutputDefinition"
               }
             }
           }
@@ -697,7 +68,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/MutationOutcome"
                 }
               }
             }
@@ -793,308 +164,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "ttl": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "en": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "tp": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "drv": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "len": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "rev": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "inv": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "igm": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "gam": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "awl": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "ord": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "pcm": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "tim": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "tah": {
-                              "type": "integer"
-                            },
-                            "tal": {
-                              "type": "integer"
-                            },
-                            "tbh": {
-                              "type": "integer"
-                            },
-                            "tbl": {
-                              "type": "integer"
-                            },
-                            "rst": {
-                              "type": "integer"
-                            },
-                            "cad": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "tah",
-                            "tal",
-                            "tbh",
-                            "tbl",
-                            "rst",
-                            "cad"
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "idh": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "pin": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "pins": {
-                      "anyOf": [
-                        {
-                          "type": "array",
-                          "items": {
-                            "type": "integer"
-                          }
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "pio": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "freq": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "prov": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "chan": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "r": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "g": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "b": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "w": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "c": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          }
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "px": {
-                      "anyOf": [
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ]
+                  "$ref": "#/components/schemas/OutputDefinition"
                 }
               }
             }
@@ -1144,7 +214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/MutationOutcome"
                 }
               }
             }
@@ -1218,46 +288,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "title": {
-                      "type": "string"
-                    },
-                    "segmentKey": {
-                      "type": "string"
-                    },
-                    "curated": {
-                      "type": "boolean"
-                    },
-                    "runs": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "outputKey": {
-                            "type": "string"
-                          },
-                          "pixelStart": {
-                            "type": "integer"
-                          },
-                          "pixelLength": {
-                            "type": "integer"
-                          }
-                        },
-                        "required": [
-                          "outputKey",
-                          "pixelStart",
-                          "pixelLength"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "title",
-                    "segmentKey",
-                    "curated",
-                    "runs"
-                  ]
+                  "$ref": "#/components/schemas/SegmentDefinition"
                 }
               }
             }
@@ -1307,7 +338,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/MutationOutcome"
                 }
               }
             }
@@ -1369,46 +400,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string"
-                  },
-                  "segmentKey": {
-                    "type": "string"
-                  },
-                  "curated": {
-                    "type": "boolean"
-                  },
-                  "runs": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "outputKey": {
-                          "type": "string"
-                        },
-                        "pixelStart": {
-                          "type": "integer"
-                        },
-                        "pixelLength": {
-                          "type": "integer"
-                        }
-                      },
-                      "required": [
-                        "outputKey",
-                        "pixelStart",
-                        "pixelLength"
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "title",
-                  "segmentKey",
-                  "curated",
-                  "runs"
-                ]
+                "$ref": "#/components/schemas/SegmentDefinition"
               }
             }
           }
@@ -1419,7 +411,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/MutationOutcome"
                 }
               }
             }
@@ -1504,61 +496,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "segment": {
-                        "type": "object",
-                        "properties": {
-                          "title": {
-                            "type": "string"
-                          },
-                          "segmentKey": {
-                            "type": "string"
-                          },
-                          "curated": {
-                            "type": "boolean"
-                          },
-                          "runs": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "outputKey": {
-                                  "type": "string"
-                                },
-                                "pixelStart": {
-                                  "type": "integer"
-                                },
-                                "pixelLength": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "outputKey",
-                                "pixelStart",
-                                "pixelLength"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "title",
-                          "segmentKey",
-                          "curated",
-                          "runs"
-                        ]
-                      },
-                      "active": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "segment",
-                      "active"
-                    ]
-                  }
+                  "$ref": "#/components/schemas/SegmentsOverview"
                 }
               }
             }
@@ -1577,46 +515,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "power": {
-                      "type": "boolean"
-                    },
-                    "brightness": {
-                      "type": "integer"
-                    },
-                    "maxBrightness": {
-                      "type": "integer"
-                    },
-                    "lifecycleState": {
-                      "type": "string"
-                    },
-                    "ready": {
-                      "type": "boolean"
-                    },
-                    "degraded": {
-                      "type": "boolean"
-                    },
-                    "millisecondsPerTick": {
-                      "type": "integer"
-                    },
-                    "degradedReasons": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "required": [
-                    "power",
-                    "brightness",
-                    "maxBrightness",
-                    "lifecycleState",
-                    "ready",
-                    "degraded",
-                    "millisecondsPerTick",
-                    "degradedReasons"
-                  ]
+                  "$ref": "#/components/schemas/SystemStatus"
                 }
               }
             }
@@ -1632,30 +531,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "action": {
-                    "type": "string",
-                    "enum": [
-                      "brightness",
-                      "shutdown",
-                      "reboot"
-                    ]
-                  },
-                  "brightness": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "action"
-                ]
+                "$ref": "#/components/schemas/SystemRequest"
               }
             }
           }
@@ -1666,35 +542,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "outcome": {
-                      "type": "string",
-                      "enum": [
-                        "updated",
-                        "accepted",
-                        "invalid_request",
-                        "conflict"
-                      ]
-                    },
-                    "stateVersion": {
-                      "type": "integer"
-                    },
-                    "previousStateVersion": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "outcome",
-                    "stateVersion"
-                  ]
+                  "$ref": "#/components/schemas/SystemControlMutationResult"
                 }
               }
             }
@@ -1704,35 +552,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "outcome": {
-                      "type": "string",
-                      "enum": [
-                        "updated",
-                        "accepted",
-                        "invalid_request",
-                        "conflict"
-                      ]
-                    },
-                    "stateVersion": {
-                      "type": "integer"
-                    },
-                    "previousStateVersion": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "outcome",
-                    "stateVersion"
-                  ]
+                  "$ref": "#/components/schemas/SystemControlMutationResult"
                 }
               }
             }
@@ -1742,35 +562,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "outcome": {
-                      "type": "string",
-                      "enum": [
-                        "updated",
-                        "accepted",
-                        "invalid_request",
-                        "conflict"
-                      ]
-                    },
-                    "stateVersion": {
-                      "type": "integer"
-                    },
-                    "previousStateVersion": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "outcome",
-                    "stateVersion"
-                  ]
+                  "$ref": "#/components/schemas/SystemControlMutationResult"
                 }
               }
             }
@@ -1780,35 +572,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "outcome": {
-                      "type": "string",
-                      "enum": [
-                        "updated",
-                        "accepted",
-                        "invalid_request",
-                        "conflict"
-                      ]
-                    },
-                    "stateVersion": {
-                      "type": "integer"
-                    },
-                    "previousStateVersion": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "outcome",
-                    "stateVersion"
-                  ]
+                  "$ref": "#/components/schemas/SystemControlMutationResult"
                 }
               }
             }
@@ -1930,73 +694,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "resourcePools": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "resourceType": {
-                            "type": "string"
-                          },
-                          "totalCount": {
-                            "type": "integer"
-                          },
-                          "allocatedCount": {
-                            "type": "integer"
-                          },
-                          "availableCount": {
-                            "type": "integer"
-                          },
-                          "individuallyAddressable": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "resourceType",
-                          "totalCount",
-                          "allocatedCount",
-                          "availableCount",
-                          "individuallyAddressable"
-                        ]
-                      }
-                    },
-                    "allocations": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "resourceType": {
-                            "type": "string"
-                          },
-                          "index": {
-                            "type": "integer"
-                          },
-                          "owner": {
-                            "type": "string"
-                          },
-                          "ownerKey": {
-                            "type": "string"
-                          },
-                          "purpose": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "resourceType",
-                          "index",
-                          "owner",
-                          "ownerKey",
-                          "purpose"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "resourcePools",
-                    "allocations"
-                  ]
+                  "$ref": "#/components/schemas/HardwareSnapshot"
                 }
               }
             }
@@ -2015,26 +713,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "displayName": {
-                        "type": "string"
-                      },
-                      "stops": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "displayName",
-                      "stops"
-                    ]
-                  }
+                  "$ref": "#/components/schemas/StoppedPaletteList"
                 }
               }
             }
@@ -2064,23 +743,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "displayName": {
-                      "type": "string"
-                    },
-                    "stops": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "displayName",
-                    "stops"
-                  ]
+                  "$ref": "#/components/schemas/StoppedPaletteRecord"
                 }
               }
             }
@@ -2129,23 +792,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "displayName": {
-                    "type": "string"
-                  },
-                  "stops": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id",
-                  "displayName",
-                  "stops"
-                ]
+                "$ref": "#/components/schemas/StoppedPaletteRecord"
               }
             }
           }
@@ -2156,7 +803,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/StoppedPaletteId"
                 }
               }
             }
@@ -2228,7 +875,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/StoppedPaletteId"
                 }
               }
             }
@@ -2269,10 +916,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/HomepagePaletteCuration"
                 }
               }
             }
@@ -2288,18 +932,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "paletteIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "required": [
-                  "paletteIds"
-                ]
+                "$ref": "#/components/schemas/HomepagePaletteCurationRequest"
               }
             }
           }
@@ -2310,10 +943,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/HomepagePaletteCuration"
                 }
               }
             }
@@ -2637,250 +1267,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "schemaVersion": {
-                        "type": "integer"
-                      },
-                      "kind": {
-                        "type": "string"
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "displayName": {
-                        "type": "string"
-                      },
-                      "description": {
-                        "type": "string"
-                      },
-                      "tags": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "version": {
-                        "type": "integer"
-                      },
-                      "abstractParameters": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string"
-                            },
-                            "displayName": {
-                              "type": "string"
-                            },
-                            "type": {
-                              "type": "string",
-                              "enum": [
-                                "Slider",
-                                "Toggle",
-                                "Select",
-                                "Lookup"
-                              ]
-                            },
-                            "minValue": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "maxValue": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "defaultValue": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "choices": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "displayName": {
-                                    "type": "string"
-                                  },
-                                  "value": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer"
-                                      },
-                                      {
-                                        "type": "number"
-                                      },
-                                      {
-                                        "type": "string"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "displayName",
-                                  "value"
-                                ]
-                              }
-                            },
-                            "defaultChoice": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "builtInType": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "unit": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "icon": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "displayName",
-                            "type",
-                            "choices"
-                          ]
-                        }
-                      },
-                      "stages": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "stageIndex": {
-                              "type": "integer"
-                            },
-                            "effectId": {
-                              "type": "string"
-                            },
-                            "parameters": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "parameterId": {
-                                    "type": "string"
-                                  },
-                                  "value": {
-                                    "anyOf": [
-                                      {
-                                        "anyOf": [
-                                          {
-                                            "type": "integer"
-                                          },
-                                          {
-                                            "type": "number"
-                                          },
-                                          {
-                                            "type": "boolean"
-                                          },
-                                          {
-                                            "type": "string"
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "expr": {
-                                            "type": "string"
-                                          }
-                                        },
-                                        "required": [
-                                          "expr"
-                                        ]
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "ref": {
-                                            "type": "string"
-                                          }
-                                        },
-                                        "required": [
-                                          "ref"
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "parameterId",
-                                  "value"
-                                ]
-                              }
-                            }
-                          },
-                          "required": [
-                            "stageIndex",
-                            "effectId",
-                            "parameters"
-                          ]
-                        }
-                      }
-                    },
-                    "required": [
-                      "schemaVersion",
-                      "kind",
-                      "id",
-                      "displayName",
-                      "description",
-                      "tags",
-                      "version",
-                      "abstractParameters",
-                      "stages"
-                    ]
-                  }
+                  "$ref": "#/components/schemas/SceneLibrary"
                 }
               }
             }
@@ -2910,247 +1297,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "schemaVersion": {
-                      "type": "integer"
-                    },
-                    "kind": {
-                      "type": "string"
-                    },
-                    "id": {
-                      "type": "string"
-                    },
-                    "displayName": {
-                      "type": "string"
-                    },
-                    "description": {
-                      "type": "string"
-                    },
-                    "tags": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "version": {
-                      "type": "integer"
-                    },
-                    "abstractParameters": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "displayName": {
-                            "type": "string"
-                          },
-                          "type": {
-                            "type": "string",
-                            "enum": [
-                              "Slider",
-                              "Toggle",
-                              "Select",
-                              "Lookup"
-                            ]
-                          },
-                          "minValue": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "maxValue": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "defaultValue": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "choices": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "displayName": {
-                                  "type": "string"
-                                },
-                                "value": {
-                                  "anyOf": [
-                                    {
-                                      "type": "integer"
-                                    },
-                                    {
-                                      "type": "number"
-                                    },
-                                    {
-                                      "type": "string"
-                                    }
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "displayName",
-                                "value"
-                              ]
-                            }
-                          },
-                          "defaultChoice": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "builtInType": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "unit": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "icon": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "displayName",
-                          "type",
-                          "choices"
-                        ]
-                      }
-                    },
-                    "stages": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "stageIndex": {
-                            "type": "integer"
-                          },
-                          "effectId": {
-                            "type": "string"
-                          },
-                          "parameters": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "parameterId": {
-                                  "type": "string"
-                                },
-                                "value": {
-                                  "anyOf": [
-                                    {
-                                      "anyOf": [
-                                        {
-                                          "type": "integer"
-                                        },
-                                        {
-                                          "type": "number"
-                                        },
-                                        {
-                                          "type": "boolean"
-                                        },
-                                        {
-                                          "type": "string"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "expr": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "expr"
-                                      ]
-                                    },
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "ref": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "ref"
-                                      ]
-                                    }
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "parameterId",
-                                "value"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "stageIndex",
-                          "effectId",
-                          "parameters"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "schemaVersion",
-                    "kind",
-                    "id",
-                    "displayName",
-                    "description",
-                    "tags",
-                    "version",
-                    "abstractParameters",
-                    "stages"
-                  ]
+                  "$ref": "#/components/schemas/SceneDefinitionDocument"
                 }
               }
             }
@@ -3199,247 +1346,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "schemaVersion": {
-                    "type": "integer"
-                  },
-                  "kind": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "displayName": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "tags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "version": {
-                    "type": "integer"
-                  },
-                  "abstractParameters": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "displayName": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string",
-                          "enum": [
-                            "Slider",
-                            "Toggle",
-                            "Select",
-                            "Lookup"
-                          ]
-                        },
-                        "minValue": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "maxValue": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "defaultValue": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "choices": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "displayName": {
-                                "type": "string"
-                              },
-                              "value": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "number"
-                                  },
-                                  {
-                                    "type": "string"
-                                  }
-                                ]
-                              }
-                            },
-                            "required": [
-                              "displayName",
-                              "value"
-                            ]
-                          }
-                        },
-                        "defaultChoice": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "builtInType": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "unit": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "icon": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "displayName",
-                        "type",
-                        "choices"
-                      ]
-                    }
-                  },
-                  "stages": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "stageIndex": {
-                          "type": "integer"
-                        },
-                        "effectId": {
-                          "type": "string"
-                        },
-                        "parameters": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "parameterId": {
-                                "type": "string"
-                              },
-                              "value": {
-                                "anyOf": [
-                                  {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer"
-                                      },
-                                      {
-                                        "type": "number"
-                                      },
-                                      {
-                                        "type": "boolean"
-                                      },
-                                      {
-                                        "type": "string"
-                                      }
-                                    ]
-                                  },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "expr": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "expr"
-                                    ]
-                                  },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "ref": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "ref"
-                                    ]
-                                  }
-                                ]
-                              }
-                            },
-                            "required": [
-                              "parameterId",
-                              "value"
-                            ]
-                          }
-                        }
-                      },
-                      "required": [
-                        "stageIndex",
-                        "effectId",
-                        "parameters"
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "schemaVersion",
-                  "kind",
-                  "id",
-                  "displayName",
-                  "description",
-                  "tags",
-                  "version",
-                  "abstractParameters",
-                  "stages"
-                ]
+                "$ref": "#/components/schemas/SceneDefinitionDocument"
               }
             }
           }
@@ -3450,7 +1357,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/SceneId"
                 }
               }
             }
@@ -3522,7 +1429,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/SceneId"
                 }
               }
             }
@@ -3563,10 +1470,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/HomepageSceneCuration"
                 }
               }
             }
@@ -3582,18 +1486,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "sceneIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "required": [
-                  "sceneIds"
-                ]
+                "$ref": "#/components/schemas/HomepageSceneCurationRequest"
               }
             }
           }
@@ -3604,10 +1497,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
+                  "$ref": "#/components/schemas/HomepageSceneCuration"
                 }
               }
             }
@@ -3660,5 +1550,1492 @@
       }
     }
   },
-  "components": {}
+  "components": {
+    "schemas": {
+      "OutputCapabilities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "configSchema": {},
+            "resourceHints": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "description",
+            "configSchema",
+            "resourceHints"
+          ]
+        }
+      },
+      "OutputDefinitionList": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "ttl": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "en": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tp": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "drv": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "len": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rev": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "inv": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "igm": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gam": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "awl": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "ord": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pcm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tim": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "tah": {
+                      "type": "integer"
+                    },
+                    "tal": {
+                      "type": "integer"
+                    },
+                    "tbh": {
+                      "type": "integer"
+                    },
+                    "tbl": {
+                      "type": "integer"
+                    },
+                    "rst": {
+                      "type": "integer"
+                    },
+                    "cad": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "tah",
+                    "tal",
+                    "tbh",
+                    "tbl",
+                    "rst",
+                    "cad"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "idh": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pin": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pins": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pio": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "freq": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "prov": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chan": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "r": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "g": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "b": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "w": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "c": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "px": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "OutputDefinition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ttl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "en": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drv": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "len": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rev": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inv": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "igm": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gam": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "awl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ord": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pcm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tim": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tah": {
+                    "type": "integer"
+                  },
+                  "tal": {
+                    "type": "integer"
+                  },
+                  "tbh": {
+                    "type": "integer"
+                  },
+                  "tbl": {
+                    "type": "integer"
+                  },
+                  "rst": {
+                    "type": "integer"
+                  },
+                  "cad": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tah",
+                  "tal",
+                  "tbh",
+                  "tbl",
+                  "rst",
+                  "cad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "idh": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pins": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pio": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prov": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chan": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "r": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "g": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "b": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "w": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "c": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "px": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "MutationOutcome": {
+        "type": "string"
+      },
+      "SegmentDefinition": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "segmentKey": {
+            "type": "string"
+          },
+          "curated": {
+            "type": "boolean"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "outputKey": {
+                  "type": "string"
+                },
+                "pixelStart": {
+                  "type": "integer"
+                },
+                "pixelLength": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "outputKey",
+                "pixelStart",
+                "pixelLength"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "segmentKey",
+          "curated",
+          "runs"
+        ]
+      },
+      "SegmentsOverview": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "segment": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "segmentKey": {
+                  "type": "string"
+                },
+                "curated": {
+                  "type": "boolean"
+                },
+                "runs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "outputKey": {
+                        "type": "string"
+                      },
+                      "pixelStart": {
+                        "type": "integer"
+                      },
+                      "pixelLength": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "outputKey",
+                      "pixelStart",
+                      "pixelLength"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "segmentKey",
+                "curated",
+                "runs"
+              ]
+            },
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "segment",
+            "active"
+          ]
+        }
+      },
+      "SystemStatus": {
+        "type": "object",
+        "properties": {
+          "power": {
+            "type": "boolean"
+          },
+          "brightness": {
+            "type": "integer"
+          },
+          "maxBrightness": {
+            "type": "integer"
+          },
+          "lifecycleState": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "degraded": {
+            "type": "boolean"
+          },
+          "millisecondsPerTick": {
+            "type": "integer"
+          },
+          "degradedReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "power",
+          "brightness",
+          "maxBrightness",
+          "lifecycleState",
+          "ready",
+          "degraded",
+          "millisecondsPerTick",
+          "degradedReasons"
+        ]
+      },
+      "SystemControlMutationResult": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "updated",
+              "accepted",
+              "invalid_request",
+              "conflict"
+            ]
+          },
+          "stateVersion": {
+            "type": "integer"
+          },
+          "previousStateVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "stateVersion"
+        ]
+      },
+      "HardwareSnapshot": {
+        "type": "object",
+        "properties": {
+          "resourcePools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "resourceType": {
+                  "type": "string"
+                },
+                "totalCount": {
+                  "type": "integer"
+                },
+                "allocatedCount": {
+                  "type": "integer"
+                },
+                "availableCount": {
+                  "type": "integer"
+                },
+                "individuallyAddressable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "resourceType",
+                "totalCount",
+                "allocatedCount",
+                "availableCount",
+                "individuallyAddressable"
+              ]
+            }
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "resourceType": {
+                  "type": "string"
+                },
+                "index": {
+                  "type": "integer"
+                },
+                "owner": {
+                  "type": "string"
+                },
+                "ownerKey": {
+                  "type": "string"
+                },
+                "purpose": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "resourceType",
+                "index",
+                "owner",
+                "ownerKey",
+                "purpose"
+              ]
+            }
+          }
+        },
+        "required": [
+          "resourcePools",
+          "allocations"
+        ]
+      },
+      "SystemRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "brightness",
+              "shutdown",
+              "reboot"
+            ]
+          },
+          "brightness": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "StoppedPaletteList": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "stops": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "displayName",
+            "stops"
+          ]
+        }
+      },
+      "StoppedPaletteRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "stops": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "stops"
+        ]
+      },
+      "StoppedPaletteId": {
+        "type": "string"
+      },
+      "HomepagePaletteCuration": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "HomepagePaletteCurationRequest": {
+        "type": "object",
+        "properties": {
+          "paletteIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "paletteIds"
+        ]
+      },
+      "SceneLibrary": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "version": {
+              "type": "integer"
+            },
+            "abstractParameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "Slider",
+                      "Toggle",
+                      "Select",
+                      "Lookup"
+                    ]
+                  },
+                  "minValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maxValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "displayName",
+                        "value"
+                      ]
+                    }
+                  },
+                  "defaultChoice": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "builtInType": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "icon": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "displayName",
+                  "type",
+                  "choices"
+                ]
+              }
+            },
+            "stages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "stageIndex": {
+                    "type": "integer"
+                  },
+                  "effectId": {
+                    "type": "string"
+                  },
+                  "parameters": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "parameterId": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "expr": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "expr"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "ref": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "ref"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "parameterId",
+                        "value"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "stageIndex",
+                  "effectId",
+                  "parameters"
+                ]
+              }
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "kind",
+            "id",
+            "displayName",
+            "description",
+            "tags",
+            "version",
+            "abstractParameters",
+            "stages"
+          ]
+        }
+      },
+      "SceneDefinitionDocument": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer"
+          },
+          "abstractParameters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Slider",
+                    "Toggle",
+                    "Select",
+                    "Lookup"
+                  ]
+                },
+                "minValue": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxValue": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "defaultValue": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "displayName": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "displayName",
+                      "value"
+                    ]
+                  }
+                },
+                "defaultChoice": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "builtInType": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "icon": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "displayName",
+                "type",
+                "choices"
+              ]
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stageIndex": {
+                  "type": "integer"
+                },
+                "effectId": {
+                  "type": "string"
+                },
+                "parameters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "parameterId": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "expr": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "expr"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "ref": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "ref"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "parameterId",
+                      "value"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "stageIndex",
+                "effectId",
+                "parameters"
+              ]
+            }
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "kind",
+          "id",
+          "displayName",
+          "description",
+          "tags",
+          "version",
+          "abstractParameters",
+          "stages"
+        ]
+      },
+      "SceneId": {
+        "type": "string"
+      },
+      "HomepageSceneCuration": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "HomepageSceneCurationRequest": {
+        "type": "object",
+        "properties": {
+          "sceneIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "sceneIds"
+        ]
+      }
+    }
+  }
 }

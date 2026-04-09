@@ -3,11 +3,21 @@
 namespace lumalink::module::http
 {
 
+namespace
+{
+
+constexpr const char* SystemStatusComponentName = "SystemStatus";
+constexpr const char* SystemControlMutationResultComponentName = "SystemControlMutationResult";
+constexpr const char* HardwareSnapshotComponentName = "HardwareSnapshot";
+constexpr const char* SystemRequestComponentName = "SystemRequest";
+
+} // namespace
+
 HandlerResult SystemController::getSystemStatus(HttpRequestContext& context) const
 {
     (void)context;
     SystemStatus snapshot = service_.getSystemStatus();
-    return jsonResponse<SystemStatus, SystemStatusSpec>(lumalink::http::core::HttpStatus::Ok(), snapshot);
+    return jsonResponse<SystemStatus, SystemStatusSpec>(HttpStatus::Ok(), snapshot);
 }
 
 HandlerResult SystemController::setSystemState(HttpRequestContext& context, JsonDocument&& body) const
@@ -25,7 +35,7 @@ HandlerResult SystemController::setSystemState(HttpRequestContext& context, Json
             if (!request->brightness.has_value() ||
                 request->brightness.value() > service_.getSystemStatus().maxBrightness)
             {
-                return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "InvalidBrightnessValue",
+                return problemResponse(HttpStatus::BadRequest(), "InvalidBrightnessValue",
                                        "Brightness value is required for SetGlobalLightBrightness action and must be "
                                        "within the valid range");
             }
@@ -51,25 +61,25 @@ HandlerResult SystemController::getHardware(HttpRequestContext& context) const
             std::vector<HardwareResourcePool>(service_.resourcePools().begin(), service_.resourcePools().end()),
         .allocations = std::vector<HardwareAllocation>(service_.allocations().begin(), service_.allocations().end()),
     };
-    return jsonResponse<HardwareSnapshot, HardwareSnapshotSpec>(lumalink::http::core::HttpStatus::Ok(), responseView);
+    return jsonResponse<HardwareSnapshot, HardwareSnapshotSpec>(HttpStatus::Ok(), responseView);
 }
 
 HandlerResult SystemController::mutationResultResponse(const SystemControlMutationResult& result)
 {
-    lumalink::http::core::HttpStatus status = lumalink::http::core::HttpStatus::BadRequest();
+    HttpStatus status = HttpStatus::BadRequest();
     switch (result.outcome)
     {
         case SystemControlMutationOutcome::Updated:
-            status = lumalink::http::core::HttpStatus::Ok();
+            status = HttpStatus::Ok();
             break;
         case SystemControlMutationOutcome::Accepted:
-            status = lumalink::http::core::HttpStatus::Accepted();
+            status = HttpStatus::Accepted();
             break;
         case SystemControlMutationOutcome::InvalidRequest:
-            status = lumalink::http::core::HttpStatus::Forbidden();
+            status = HttpStatus::Forbidden();
             break;
         case SystemControlMutationOutcome::Conflict:
-            status = lumalink::http::core::HttpStatus::Conflict();
+            status = HttpStatus::Conflict();
             break;
     }
 
@@ -91,6 +101,15 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
         .allowMethods("POST");
     if (openApi)
     {
+        if (!openApi->registerSchemaComponent<SystemStatusSpec>(SystemStatusComponentName) ||
+            !openApi->registerSchemaComponent<SystemControlMutationResultSpec>(
+                SystemControlMutationResultComponentName) ||
+            !openApi->registerSchemaComponent<HardwareSnapshotSpec>(HardwareSnapshotComponentName) ||
+            !openApi->registerSchemaComponent<SystemRequestSpec>(SystemRequestComponentName))
+        {
+            return false;
+        }
+
         openApi->addRoute(
             "/api/system/",
             [](openapi::RouteBuilder& builder)
@@ -99,23 +118,23 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
                     .operationId("getSystemStatus")
                     .summary("Get current system status")
                     .description("Retrieves the current runtime lifecycle and global light state.")
-                    .jsonResponse<SystemStatusSpec>(lumalink::http::core::HttpStatus::Ok(), "Current system status.");
+                    .jsonComponentResponse(HttpStatus::Ok(), SystemStatusComponentName, "Current system status.");
 
                 builder.post()
                     .operationId("setSystemState")
                     .summary("Apply a system control request")
                     .description("Adjusts global brightness or requests shutdown or reboot.")
-                    .jsonRequestBody<SystemRequestSpec>()
-                    .jsonResponse<SystemControlMutationResultSpec>(lumalink::http::core::HttpStatus::Ok(),
-                                                                   "System state updated.")
-                    .jsonResponse<SystemControlMutationResultSpec>(lumalink::http::core::HttpStatus::Accepted(),
-                                                                   "System request accepted.")
-                    .jsonResponse<SystemControlMutationResultSpec>(lumalink::http::core::HttpStatus::Forbidden(),
-                                                                   "System request rejected.")
-                    .jsonResponse<SystemControlMutationResultSpec>(lumalink::http::core::HttpStatus::Conflict(),
-                                                                   "System request conflicted.")
+                    .jsonComponentRequestBody(SystemRequestComponentName)
+                    .jsonComponentResponse(HttpStatus::Ok(), SystemControlMutationResultComponentName,
+                                           "System state updated.")
+                    .jsonComponentResponse(HttpStatus::Accepted(), SystemControlMutationResultComponentName,
+                                           "System request accepted.")
+                    .jsonComponentResponse(HttpStatus::Forbidden(), SystemControlMutationResultComponentName,
+                                           "System request rejected.")
+                    .jsonComponentResponse(HttpStatus::Conflict(), SystemControlMutationResultComponentName,
+                                           "System request conflicted.")
                     // this should be oneof<error,ProblemResponseSpec> but copilot removed that for some reason
-                    .jsonResponse<lumalink::json::spec::error>(lumalink::http::core::HttpStatus::BadRequest(),
+                    .jsonResponse<lumalink::json::spec::error>(HttpStatus::BadRequest(),
                                                                "System request body could not be parsed.")
                     .internalServerErrorResponse("An unexpected error occurred while processing the system request.");
             });
@@ -135,8 +154,8 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
                                   .operationId("getHardwareSnapshot")
                                   .summary("Get current hardware allocation state")
                                   .description("Returns hardware resource pools and their current allocations.")
-                                  .jsonResponse<HardwareSnapshotSpec>(lumalink::http::core::HttpStatus::Ok(),
-                                                                      "Current hardware allocation snapshot.");
+                                  .jsonComponentResponse(HttpStatus::Ok(), HardwareSnapshotComponentName,
+                                                         "Current hardware allocation snapshot.");
                           });
     }
 

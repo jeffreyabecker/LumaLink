@@ -68,6 +68,8 @@ static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 - Preserve and extend `[env:pico2w]` in `pio/env_pico2w.ini`.
 - Keep shared flags/dependencies in `pio/common.ini`.
 - If adding environments, follow existing naming and composition patterns.
+- For now, validate changes against the native app or native-host workflows only unless the user explicitly asks for Pico/device validation.
+- Do not run `pico2w` build/test/device-smoke checks by default; treat those as opt-in until the user asks for them or the task is explicitly hardware-only.
 
 ## Module Expectations
 

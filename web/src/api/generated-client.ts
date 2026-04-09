@@ -56,30 +56,7 @@ export const operationCatalog = {
     "bindingKind": "rest.POST",
     "addressTemplate": "/api/rendering/outputs",
     "parameters": [],
-    "bodyFields": [
-      "id",
-      "ttl",
-      "en",
-      "tp",
-      "drv",
-      "len",
-      "rev",
-      "inv",
-      "igm",
-      "gam",
-      "awl",
-      "ord",
-      "pcm",
-      "tim",
-      "idh",
-      "pin",
-      "pins",
-      "pio",
-      "freq",
-      "prov",
-      "chan",
-      "px"
-    ]
+    "bodyFields": []
   },
   "getRenderingOutput": {
     "operationId": "getRenderingOutput",
@@ -143,12 +120,7 @@ export const operationCatalog = {
     "bindingKind": "rest.POST",
     "addressTemplate": "/api/rendering/segment-definitions",
     "parameters": [],
-    "bodyFields": [
-      "title",
-      "segmentKey",
-      "curated",
-      "runs"
-    ]
+    "bodyFields": []
   },
   "getRenderingSegmentsOverview": {
     "operationId": "getRenderingSegmentsOverview",
@@ -172,10 +144,7 @@ export const operationCatalog = {
     "bindingKind": "rest.POST",
     "addressTemplate": "/api/system/",
     "parameters": [],
-    "bodyFields": [
-      "action",
-      "brightness"
-    ]
+    "bodyFields": []
   },
   "getHardwareSnapshot": {
     "operationId": "getHardwareSnapshot",
@@ -219,11 +188,7 @@ export const operationCatalog = {
         "payloadField": "paletteId"
       }
     ],
-    "bodyFields": [
-      "id",
-      "displayName",
-      "stops"
-    ]
+    "bodyFields": []
   },
   "removeStoppedPalette": {
     "operationId": "removeStoppedPalette",
@@ -253,9 +218,7 @@ export const operationCatalog = {
     "bindingKind": "rest.PUT",
     "addressTemplate": "/api/palettes-homepage",
     "parameters": [],
-    "bodyFields": [
-      "paletteIds"
-    ]
+    "bodyFields": []
   },
   "listPresetKeys": {
     "operationId": "listPresetKeys",
@@ -347,17 +310,7 @@ export const operationCatalog = {
         "payloadField": "sceneId"
       }
     ],
-    "bodyFields": [
-      "schemaVersion",
-      "kind",
-      "id",
-      "displayName",
-      "description",
-      "tags",
-      "version",
-      "abstractParameters",
-      "stages"
-    ]
+    "bodyFields": []
   },
   "removeSceneDefinition": {
     "operationId": "removeSceneDefinition",
@@ -387,30 +340,20 @@ export const operationCatalog = {
     "bindingKind": "rest.PUT",
     "addressTemplate": "/api/scenes/homepage",
     "parameters": [],
-    "bodyFields": [
-      "sceneIds"
-    ]
+    "bodyFields": []
   }
 } as const satisfies Record<string, OperationDescriptor>;
 
-export type GetOpenApiDocumentRequest = undefined;
-
-export type GetOpenApiDocumentResponse = null;
-
-export type GetRenderingOutputCapabilitiesRequest = undefined;
-
-export interface GetRenderingOutputCapabilitiesResponseItem {
+export interface OutputCapabilitiesItem {
   type: string;
   description: string;
   configSchema: unknown;
   resourceHints: Array<string>;
 }
 
-export type GetRenderingOutputCapabilitiesResponse = Array<GetRenderingOutputCapabilitiesResponseItem>;
+export type OutputCapabilities = Array<OutputCapabilitiesItem>;
 
-export type GetRenderingOutputsRequest = undefined;
-
-export interface GetRenderingOutputsResponseItemTimOption1 {
+export interface OutputDefinitionListItemTimOption1 {
   tah: number;
   tal: number;
   tbh: number;
@@ -419,7 +362,7 @@ export interface GetRenderingOutputsResponseItemTimOption1 {
   cad: number;
 }
 
-export interface GetRenderingOutputsResponseItemChanOption1 {
+export interface OutputDefinitionListItemChanOption1 {
   r?: (number|null);
   g?: (number|null);
   b?: (number|null);
@@ -427,7 +370,7 @@ export interface GetRenderingOutputsResponseItemChanOption1 {
   c?: (number|null);
 }
 
-export interface GetRenderingOutputsResponseItem {
+export interface OutputDefinitionListItem {
   id: string;
   ttl?: (string|null);
   en?: (boolean|null);
@@ -441,20 +384,20 @@ export interface GetRenderingOutputsResponseItem {
   awl?: (boolean|null);
   ord?: (string|null);
   pcm?: (string|null);
-  tim?: (GetRenderingOutputsResponseItemTimOption1|null);
+  tim?: (OutputDefinitionListItemTimOption1|null);
   idh?: (boolean|null);
   pin?: (number|null);
   pins?: (Array<number>|null);
   pio?: (number|null);
   freq?: (number|null);
   prov?: (string|null);
-  chan?: (GetRenderingOutputsResponseItemChanOption1|null);
+  chan?: (OutputDefinitionListItemChanOption1|null);
   px?: (boolean|null);
 }
 
-export type GetRenderingOutputsResponse = Array<GetRenderingOutputsResponseItem>;
+export type OutputDefinitionList = Array<OutputDefinitionListItem>;
 
-export interface AddRenderingOutputRequestTimOption1 {
+export interface OutputDefinitionTimOption1 {
   tah: number;
   tal: number;
   tbh: number;
@@ -463,7 +406,7 @@ export interface AddRenderingOutputRequestTimOption1 {
   cad: number;
 }
 
-export interface AddRenderingOutputRequestChanOption1 {
+export interface OutputDefinitionChanOption1 {
   r?: (number|null);
   g?: (number|null);
   b?: (number|null);
@@ -471,7 +414,7 @@ export interface AddRenderingOutputRequestChanOption1 {
   c?: (number|null);
 }
 
-export interface AddRenderingOutputRequest {
+export interface OutputDefinition {
   id: string;
   ttl?: (string|null);
   en?: (boolean|null);
@@ -485,134 +428,53 @@ export interface AddRenderingOutputRequest {
   awl?: (boolean|null);
   ord?: (string|null);
   pcm?: (string|null);
-  tim?: (AddRenderingOutputRequestTimOption1|null);
+  tim?: (OutputDefinitionTimOption1|null);
   idh?: (boolean|null);
   pin?: (number|null);
   pins?: (Array<number>|null);
   pio?: (number|null);
   freq?: (number|null);
   prov?: (string|null);
-  chan?: (AddRenderingOutputRequestChanOption1|null);
+  chan?: (OutputDefinitionChanOption1|null);
   px?: (boolean|null);
 }
 
-export type AddRenderingOutputResponse = string;
+export type MutationOutcome = string;
 
-export interface GetRenderingOutputRequest {
-  outputKey: string;
-}
-
-export interface GetRenderingOutputResponseTimOption1 {
-  tah: number;
-  tal: number;
-  tbh: number;
-  tbl: number;
-  rst: number;
-  cad: number;
-}
-
-export interface GetRenderingOutputResponseChanOption1 {
-  r?: (number|null);
-  g?: (number|null);
-  b?: (number|null);
-  w?: (number|null);
-  c?: (number|null);
-}
-
-export interface GetRenderingOutputResponse {
-  id: string;
-  ttl?: (string|null);
-  en?: (boolean|null);
-  tp?: (string|null);
-  drv?: (string|null);
-  len?: (number|null);
-  rev?: (boolean|null);
-  inv?: (boolean|null);
-  igm?: (boolean|null);
-  gam?: (string|null);
-  awl?: (boolean|null);
-  ord?: (string|null);
-  pcm?: (string|null);
-  tim?: (GetRenderingOutputResponseTimOption1|null);
-  idh?: (boolean|null);
-  pin?: (number|null);
-  pins?: (Array<number>|null);
-  pio?: (number|null);
-  freq?: (number|null);
-  prov?: (string|null);
-  chan?: (GetRenderingOutputResponseChanOption1|null);
-  px?: (boolean|null);
-}
-
-export interface RemoveRenderingOutputRequest {
-  outputKey: string;
-}
-
-export type RemoveRenderingOutputResponse = string;
-
-export interface GetRenderingSegmentDefinitionRequest {
-  segmentKey: string;
-}
-
-export interface GetRenderingSegmentDefinitionResponseRunsItem {
+export interface SegmentDefinitionRunsItem {
   outputKey: string;
   pixelStart: number;
   pixelLength: number;
 }
 
-export interface GetRenderingSegmentDefinitionResponse {
+export interface SegmentDefinition {
   title: string;
   segmentKey: string;
   curated: boolean;
-  runs: Array<GetRenderingSegmentDefinitionResponseRunsItem>;
+  runs: Array<SegmentDefinitionRunsItem>;
 }
 
-export interface RemoveRenderingSegmentDefinitionRequest {
-  segmentKey: string;
-}
-
-export type RemoveRenderingSegmentDefinitionResponse = string;
-
-export interface AddRenderingSegmentDefinitionRequestRunsItem {
+export interface SegmentsOverviewItemSegmentRunsItem {
   outputKey: string;
   pixelStart: number;
   pixelLength: number;
 }
 
-export interface AddRenderingSegmentDefinitionRequest {
+export interface SegmentsOverviewItemSegment {
   title: string;
   segmentKey: string;
   curated: boolean;
-  runs: Array<AddRenderingSegmentDefinitionRequestRunsItem>;
+  runs: Array<SegmentsOverviewItemSegmentRunsItem>;
 }
 
-export type AddRenderingSegmentDefinitionResponse = string;
-
-export type GetRenderingSegmentsOverviewRequest = undefined;
-
-export interface GetRenderingSegmentsOverviewResponseItemSegmentRunsItem {
-  outputKey: string;
-  pixelStart: number;
-  pixelLength: number;
-}
-
-export interface GetRenderingSegmentsOverviewResponseItemSegment {
-  title: string;
-  segmentKey: string;
-  curated: boolean;
-  runs: Array<GetRenderingSegmentsOverviewResponseItemSegmentRunsItem>;
-}
-
-export interface GetRenderingSegmentsOverviewResponseItem {
-  segment: GetRenderingSegmentsOverviewResponseItemSegment;
+export interface SegmentsOverviewItem {
+  segment: SegmentsOverviewItemSegment;
   active: boolean;
 }
 
-export type GetRenderingSegmentsOverviewResponse = Array<GetRenderingSegmentsOverviewResponseItem>;
+export type SegmentsOverview = Array<SegmentsOverviewItem>;
 
-export type GetSystemStatusRequest = undefined;
-
-export interface GetSystemStatusResponse {
+export interface SystemStatus {
   power: boolean;
   brightness: number;
   maxBrightness: number;
@@ -623,20 +485,13 @@ export interface GetSystemStatusResponse {
   degradedReasons: Array<string>;
 }
 
-export interface SetSystemStateRequest {
-  action: ('brightness'|'shutdown'|'reboot');
-  brightness?: (number|null);
-}
-
-export interface SetSystemStateResponse {
+export interface SystemControlMutationResult {
   outcome: ('updated'|'accepted'|'invalid_request'|'conflict');
   stateVersion: number;
   previousStateVersion?: (number|null);
 }
 
-export type GetHardwareSnapshotRequest = undefined;
-
-export interface GetHardwareSnapshotResponseResourcePoolsItem {
+export interface HardwareSnapshotResourcePoolsItem {
   resourceType: string;
   totalCount: number;
   allocatedCount: number;
@@ -644,7 +499,7 @@ export interface GetHardwareSnapshotResponseResourcePoolsItem {
   individuallyAddressable: boolean;
 }
 
-export interface GetHardwareSnapshotResponseAllocationsItem {
+export interface HardwareSnapshotAllocationsItem {
   resourceType: string;
   index: number;
   owner: string;
@@ -652,55 +507,238 @@ export interface GetHardwareSnapshotResponseAllocationsItem {
   purpose: string;
 }
 
-export interface GetHardwareSnapshotResponse {
-  resourcePools: Array<GetHardwareSnapshotResponseResourcePoolsItem>;
-  allocations: Array<GetHardwareSnapshotResponseAllocationsItem>;
+export interface HardwareSnapshot {
+  resourcePools: Array<HardwareSnapshotResourcePoolsItem>;
+  allocations: Array<HardwareSnapshotAllocationsItem>;
 }
 
-export type ListStoppedPalettesRequest = undefined;
+export interface SystemRequest {
+  action: ('brightness'|'shutdown'|'reboot');
+  brightness?: (number|null);
+}
 
-export interface ListStoppedPalettesResponseItem {
+export interface StoppedPaletteListItem {
   id: string;
   displayName: string;
   stops: string;
 }
 
-export type ListStoppedPalettesResponse = Array<ListStoppedPalettesResponseItem>;
+export type StoppedPaletteList = Array<StoppedPaletteListItem>;
+
+export interface StoppedPaletteRecord {
+  id: string;
+  displayName: string;
+  stops: string;
+}
+
+export type StoppedPaletteId = string;
+
+export type HomepagePaletteCuration = Array<string>;
+
+export interface HomepagePaletteCurationRequest {
+  paletteIds: Array<string>;
+}
+
+export interface SceneLibraryItemAbstractParametersItemChoicesItem {
+  displayName: string;
+  value: (number|string);
+}
+
+export interface SceneLibraryItemAbstractParametersItem {
+  id: string;
+  displayName: string;
+  type: ('Slider'|'Toggle'|'Select'|'Lookup');
+  minValue?: (number|null);
+  maxValue?: (number|null);
+  defaultValue?: (number|null);
+  choices: Array<SceneLibraryItemAbstractParametersItemChoicesItem>;
+  defaultChoice?: (number|null);
+  builtInType?: (string|null);
+  unit?: (string|null);
+  icon?: (string|null);
+}
+
+export interface SceneLibraryItemStagesItemParametersItemValueOption2 {
+  expr: string;
+}
+
+export interface SceneLibraryItemStagesItemParametersItemValueOption3 {
+  ref: string;
+}
+
+export interface SceneLibraryItemStagesItemParametersItem {
+  parameterId: string;
+  value: ((number|boolean|string)|SceneLibraryItemStagesItemParametersItemValueOption2|SceneLibraryItemStagesItemParametersItemValueOption3);
+}
+
+export interface SceneLibraryItemStagesItem {
+  stageIndex: number;
+  effectId: string;
+  parameters: Array<SceneLibraryItemStagesItemParametersItem>;
+}
+
+export interface SceneLibraryItem {
+  schemaVersion: number;
+  kind: string;
+  id: string;
+  displayName: string;
+  description: string;
+  tags: Array<string>;
+  version: number;
+  abstractParameters: Array<SceneLibraryItemAbstractParametersItem>;
+  stages: Array<SceneLibraryItemStagesItem>;
+}
+
+export type SceneLibrary = Array<SceneLibraryItem>;
+
+export interface SceneDefinitionDocumentAbstractParametersItemChoicesItem {
+  displayName: string;
+  value: (number|string);
+}
+
+export interface SceneDefinitionDocumentAbstractParametersItem {
+  id: string;
+  displayName: string;
+  type: ('Slider'|'Toggle'|'Select'|'Lookup');
+  minValue?: (number|null);
+  maxValue?: (number|null);
+  defaultValue?: (number|null);
+  choices: Array<SceneDefinitionDocumentAbstractParametersItemChoicesItem>;
+  defaultChoice?: (number|null);
+  builtInType?: (string|null);
+  unit?: (string|null);
+  icon?: (string|null);
+}
+
+export interface SceneDefinitionDocumentStagesItemParametersItemValueOption2 {
+  expr: string;
+}
+
+export interface SceneDefinitionDocumentStagesItemParametersItemValueOption3 {
+  ref: string;
+}
+
+export interface SceneDefinitionDocumentStagesItemParametersItem {
+  parameterId: string;
+  value: ((number|boolean|string)|SceneDefinitionDocumentStagesItemParametersItemValueOption2|SceneDefinitionDocumentStagesItemParametersItemValueOption3);
+}
+
+export interface SceneDefinitionDocumentStagesItem {
+  stageIndex: number;
+  effectId: string;
+  parameters: Array<SceneDefinitionDocumentStagesItemParametersItem>;
+}
+
+export interface SceneDefinitionDocument {
+  schemaVersion: number;
+  kind: string;
+  id: string;
+  displayName: string;
+  description: string;
+  tags: Array<string>;
+  version: number;
+  abstractParameters: Array<SceneDefinitionDocumentAbstractParametersItem>;
+  stages: Array<SceneDefinitionDocumentStagesItem>;
+}
+
+export type SceneId = string;
+
+export type HomepageSceneCuration = Array<string>;
+
+export interface HomepageSceneCurationRequest {
+  sceneIds: Array<string>;
+}
+
+export type GetOpenApiDocumentRequest = undefined;
+
+export type GetOpenApiDocumentResponse = null;
+
+export type GetRenderingOutputCapabilitiesRequest = undefined;
+
+export type GetRenderingOutputCapabilitiesResponse = OutputCapabilities;
+
+export type GetRenderingOutputsRequest = undefined;
+
+export type GetRenderingOutputsResponse = OutputDefinitionList;
+
+export type AddRenderingOutputRequest = OutputDefinition;
+
+export type AddRenderingOutputResponse = MutationOutcome;
+
+export interface GetRenderingOutputRequest {
+  outputKey: string;
+}
+
+export type GetRenderingOutputResponse = OutputDefinition;
+
+export interface RemoveRenderingOutputRequest {
+  outputKey: string;
+}
+
+export type RemoveRenderingOutputResponse = MutationOutcome;
+
+export interface GetRenderingSegmentDefinitionRequest {
+  segmentKey: string;
+}
+
+export type GetRenderingSegmentDefinitionResponse = SegmentDefinition;
+
+export interface RemoveRenderingSegmentDefinitionRequest {
+  segmentKey: string;
+}
+
+export type RemoveRenderingSegmentDefinitionResponse = MutationOutcome;
+
+export type AddRenderingSegmentDefinitionRequest = SegmentDefinition;
+
+export type AddRenderingSegmentDefinitionResponse = MutationOutcome;
+
+export type GetRenderingSegmentsOverviewRequest = undefined;
+
+export type GetRenderingSegmentsOverviewResponse = SegmentsOverview;
+
+export type GetSystemStatusRequest = undefined;
+
+export type GetSystemStatusResponse = SystemStatus;
+
+export type SetSystemStateRequest = SystemRequest;
+
+export type SetSystemStateResponse = SystemControlMutationResult;
+
+export type GetHardwareSnapshotRequest = undefined;
+
+export type GetHardwareSnapshotResponse = HardwareSnapshot;
+
+export type ListStoppedPalettesRequest = undefined;
+
+export type ListStoppedPalettesResponse = StoppedPaletteList;
 
 export interface GetStoppedPaletteRequest {
   paletteId: string;
 }
 
-export interface GetStoppedPaletteResponse {
-  id: string;
-  displayName: string;
-  stops: string;
-}
+export type GetStoppedPaletteResponse = StoppedPaletteRecord;
 
 export interface UpsertStoppedPaletteRequest {
   paletteId: string;
-  id: string;
-  displayName: string;
-  stops: string;
+  body: StoppedPaletteRecord;
 }
 
-export type UpsertStoppedPaletteResponse = string;
+export type UpsertStoppedPaletteResponse = StoppedPaletteId;
 
 export interface RemoveStoppedPaletteRequest {
   paletteId: string;
 }
 
-export type RemoveStoppedPaletteResponse = string;
+export type RemoveStoppedPaletteResponse = StoppedPaletteId;
 
 export type GetHomepagePaletteCurationRequest = undefined;
 
-export type GetHomepagePaletteCurationResponse = Array<string>;
+export type GetHomepagePaletteCurationResponse = HomepagePaletteCuration;
 
-export interface SetHomepagePaletteCurationRequest {
-  paletteIds: Array<string>;
-}
+export type SetHomepagePaletteCurationRequest = HomepagePaletteCurationRequest;
 
-export type SetHomepagePaletteCurationResponse = Array<string>;
+export type SetHomepagePaletteCurationResponse = HomepagePaletteCuration;
 
 export interface ListPresetKeysRequest {
   prefix?: string;
@@ -729,180 +767,34 @@ export type RemovePresetValueResponse = string;
 
 export type ListScenesRequest = undefined;
 
-export interface ListScenesResponseItemAbstractParametersItemChoicesItem {
-  displayName: string;
-  value: (number|string);
-}
-
-export interface ListScenesResponseItemAbstractParametersItem {
-  id: string;
-  displayName: string;
-  type: ('Slider'|'Toggle'|'Select'|'Lookup');
-  minValue?: (number|null);
-  maxValue?: (number|null);
-  defaultValue?: (number|null);
-  choices: Array<ListScenesResponseItemAbstractParametersItemChoicesItem>;
-  defaultChoice?: (number|null);
-  builtInType?: (string|null);
-  unit?: (string|null);
-  icon?: (string|null);
-}
-
-export interface ListScenesResponseItemStagesItemParametersItemValueOption2 {
-  expr: string;
-}
-
-export interface ListScenesResponseItemStagesItemParametersItemValueOption3 {
-  ref: string;
-}
-
-export interface ListScenesResponseItemStagesItemParametersItem {
-  parameterId: string;
-  value: ((number|boolean|string)|ListScenesResponseItemStagesItemParametersItemValueOption2|ListScenesResponseItemStagesItemParametersItemValueOption3);
-}
-
-export interface ListScenesResponseItemStagesItem {
-  stageIndex: number;
-  effectId: string;
-  parameters: Array<ListScenesResponseItemStagesItemParametersItem>;
-}
-
-export interface ListScenesResponseItem {
-  schemaVersion: number;
-  kind: string;
-  id: string;
-  displayName: string;
-  description: string;
-  tags: Array<string>;
-  version: number;
-  abstractParameters: Array<ListScenesResponseItemAbstractParametersItem>;
-  stages: Array<ListScenesResponseItemStagesItem>;
-}
-
-export type ListScenesResponse = Array<ListScenesResponseItem>;
+export type ListScenesResponse = SceneLibrary;
 
 export interface GetSceneDefinitionRequest {
   sceneId: string;
 }
 
-export interface GetSceneDefinitionResponseAbstractParametersItemChoicesItem {
-  displayName: string;
-  value: (number|string);
-}
-
-export interface GetSceneDefinitionResponseAbstractParametersItem {
-  id: string;
-  displayName: string;
-  type: ('Slider'|'Toggle'|'Select'|'Lookup');
-  minValue?: (number|null);
-  maxValue?: (number|null);
-  defaultValue?: (number|null);
-  choices: Array<GetSceneDefinitionResponseAbstractParametersItemChoicesItem>;
-  defaultChoice?: (number|null);
-  builtInType?: (string|null);
-  unit?: (string|null);
-  icon?: (string|null);
-}
-
-export interface GetSceneDefinitionResponseStagesItemParametersItemValueOption2 {
-  expr: string;
-}
-
-export interface GetSceneDefinitionResponseStagesItemParametersItemValueOption3 {
-  ref: string;
-}
-
-export interface GetSceneDefinitionResponseStagesItemParametersItem {
-  parameterId: string;
-  value: ((number|boolean|string)|GetSceneDefinitionResponseStagesItemParametersItemValueOption2|GetSceneDefinitionResponseStagesItemParametersItemValueOption3);
-}
-
-export interface GetSceneDefinitionResponseStagesItem {
-  stageIndex: number;
-  effectId: string;
-  parameters: Array<GetSceneDefinitionResponseStagesItemParametersItem>;
-}
-
-export interface GetSceneDefinitionResponse {
-  schemaVersion: number;
-  kind: string;
-  id: string;
-  displayName: string;
-  description: string;
-  tags: Array<string>;
-  version: number;
-  abstractParameters: Array<GetSceneDefinitionResponseAbstractParametersItem>;
-  stages: Array<GetSceneDefinitionResponseStagesItem>;
-}
-
-export interface UpsertSceneDefinitionRequestAbstractParametersItemChoicesItem {
-  displayName: string;
-  value: (number|string);
-}
-
-export interface UpsertSceneDefinitionRequestAbstractParametersItem {
-  id: string;
-  displayName: string;
-  type: ('Slider'|'Toggle'|'Select'|'Lookup');
-  minValue?: (number|null);
-  maxValue?: (number|null);
-  defaultValue?: (number|null);
-  choices: Array<UpsertSceneDefinitionRequestAbstractParametersItemChoicesItem>;
-  defaultChoice?: (number|null);
-  builtInType?: (string|null);
-  unit?: (string|null);
-  icon?: (string|null);
-}
-
-export interface UpsertSceneDefinitionRequestStagesItemParametersItemValueOption2 {
-  expr: string;
-}
-
-export interface UpsertSceneDefinitionRequestStagesItemParametersItemValueOption3 {
-  ref: string;
-}
-
-export interface UpsertSceneDefinitionRequestStagesItemParametersItem {
-  parameterId: string;
-  value: ((number|boolean|string)|UpsertSceneDefinitionRequestStagesItemParametersItemValueOption2|UpsertSceneDefinitionRequestStagesItemParametersItemValueOption3);
-}
-
-export interface UpsertSceneDefinitionRequestStagesItem {
-  stageIndex: number;
-  effectId: string;
-  parameters: Array<UpsertSceneDefinitionRequestStagesItemParametersItem>;
-}
+export type GetSceneDefinitionResponse = SceneDefinitionDocument;
 
 export interface UpsertSceneDefinitionRequest {
   sceneId: string;
-  schemaVersion: number;
-  kind: string;
-  id: string;
-  displayName: string;
-  description: string;
-  tags: Array<string>;
-  version: number;
-  abstractParameters: Array<UpsertSceneDefinitionRequestAbstractParametersItem>;
-  stages: Array<UpsertSceneDefinitionRequestStagesItem>;
+  body: SceneDefinitionDocument;
 }
 
-export type UpsertSceneDefinitionResponse = string;
+export type UpsertSceneDefinitionResponse = SceneId;
 
 export interface RemoveSceneDefinitionRequest {
   sceneId: string;
 }
 
-export type RemoveSceneDefinitionResponse = string;
+export type RemoveSceneDefinitionResponse = SceneId;
 
 export type GetHomepageSceneIdsRequest = undefined;
 
-export type GetHomepageSceneIdsResponse = Array<string>;
+export type GetHomepageSceneIdsResponse = HomepageSceneCuration;
 
-export interface SetHomepageSceneIdsRequest {
-  sceneIds: Array<string>;
-}
+export type SetHomepageSceneIdsRequest = HomepageSceneCurationRequest;
 
-export type SetHomepageSceneIdsResponse = Array<string>;
+export type SetHomepageSceneIdsResponse = HomepageSceneCuration;
 
 type MutableRecord = Record<string, unknown>;
 type OperationInvoker = (...args: unknown[]) => Promise<unknown>;
@@ -1070,7 +962,7 @@ export class GeneratedApiClient
     return this._invokeOperation<GetRenderingOutputsResponse>(operationCatalog.getRenderingOutputs);
   }
 
-  async addRenderingOutput(payload: AddRenderingOutputRequest)
+  async addRenderingOutput(payload: AddRenderingOutputRequest | undefined = undefined)
   {
     return this._invokeOperation<AddRenderingOutputResponse, AddRenderingOutputRequest>(operationCatalog.addRenderingOutput, payload);
   }
@@ -1095,7 +987,7 @@ export class GeneratedApiClient
     return this._invokeOperation<RemoveRenderingSegmentDefinitionResponse, RemoveRenderingSegmentDefinitionRequest>(operationCatalog.removeRenderingSegmentDefinition, payload);
   }
 
-  async addRenderingSegmentDefinition(payload: AddRenderingSegmentDefinitionRequest)
+  async addRenderingSegmentDefinition(payload: AddRenderingSegmentDefinitionRequest | undefined = undefined)
   {
     return this._invokeOperation<AddRenderingSegmentDefinitionResponse, AddRenderingSegmentDefinitionRequest>(operationCatalog.addRenderingSegmentDefinition, payload);
   }
@@ -1110,7 +1002,7 @@ export class GeneratedApiClient
     return this._invokeOperation<GetSystemStatusResponse>(operationCatalog.getSystemStatus);
   }
 
-  async setSystemState(payload: SetSystemStateRequest)
+  async setSystemState(payload: SetSystemStateRequest | undefined = undefined)
   {
     return this._invokeOperation<SetSystemStateResponse, SetSystemStateRequest>(operationCatalog.setSystemState, payload);
   }
@@ -1145,7 +1037,7 @@ export class GeneratedApiClient
     return this._invokeOperation<GetHomepagePaletteCurationResponse>(operationCatalog.getHomepagePaletteCuration);
   }
 
-  async setHomepagePaletteCuration(payload: SetHomepagePaletteCurationRequest)
+  async setHomepagePaletteCuration(payload: SetHomepagePaletteCurationRequest | undefined = undefined)
   {
     return this._invokeOperation<SetHomepagePaletteCurationResponse, SetHomepagePaletteCurationRequest>(operationCatalog.setHomepagePaletteCuration, payload);
   }
@@ -1195,7 +1087,7 @@ export class GeneratedApiClient
     return this._invokeOperation<GetHomepageSceneIdsResponse>(operationCatalog.getHomepageSceneIds);
   }
 
-  async setHomepageSceneIds(payload: SetHomepageSceneIdsRequest)
+  async setHomepageSceneIds(payload: SetHomepageSceneIdsRequest | undefined = undefined)
   {
     return this._invokeOperation<SetHomepageSceneIdsResponse, SetHomepageSceneIdsRequest>(operationCatalog.setHomepageSceneIds, payload);
   }
