@@ -28,7 +28,6 @@ class FirmwareSpec:
 @dataclass(frozen=True)
 class ModuleMetadata:
     name: str
-    rank: int
     dependencies: tuple[str, ...]
     firmware: FirmwareSpec | None
 
@@ -56,10 +55,6 @@ def _parse_module_metadata(path: Path, expected_name: str) -> ModuleMetadata:
         _fail(f"Missing/invalid 'name' in {path}.")
     if name != expected_name:
         _fail(f"Module metadata name mismatch in {path}: expected '{expected_name}', found '{name}'.")
-
-    rank = document.get("rank")
-    if not isinstance(rank, int):
-        _fail(f"Missing/invalid 'rank' in {path}.")
 
     raw_dependencies = document.get("dependencies", [])
     if not isinstance(raw_dependencies, list) or not all(
@@ -90,7 +85,6 @@ def _parse_module_metadata(path: Path, expected_name: str) -> ModuleMetadata:
 
     return ModuleMetadata(
         name=name,
-        rank=rank,
         dependencies=tuple(raw_dependencies),
         firmware=parsed_firmware,
     )
@@ -164,6 +158,9 @@ def _ensure_git_module(root: Path, spec: ModuleSpec) -> None:
 
 
 def _topological_order(modules: list[RegistryModule]) -> list[RegistryModule]:
+    # The generated registry order is dependency-authoritative: every module is emitted
+    # after its declared dependencies. Independent modules are ordered deterministically
+    # by name only; there is no separate rank concept in the live module system.
     by_name = {module.spec.name: module for module in modules}
 
     for module in modules:
@@ -184,7 +181,7 @@ def _topological_order(modules: list[RegistryModule]) -> list[RegistryModule]:
     sorted_names: list[str] = []
     ready = sorted(
         (module for module in modules if incoming_count[module.spec.name] == 0),
-        key=lambda module: (module.metadata.rank, module.spec.name),
+        key=lambda module: module.spec.name,
     )
 
     while ready:
@@ -194,7 +191,7 @@ def _topological_order(modules: list[RegistryModule]) -> list[RegistryModule]:
             incoming_count[dependent] -= 1
             if incoming_count[dependent] == 0:
                 ready.append(by_name[dependent])
-        ready.sort(key=lambda module: (module.metadata.rank, module.spec.name))
+        ready.sort(key=lambda module: module.spec.name)
 
     if len(sorted_names) != len(modules):
         unresolved = sorted(name for name, count in incoming_count.items() if count > 0)
@@ -246,6 +243,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
             "namespace lumalink",
             "{",
             "",
+            "// Module registration order is dependency-safe and must be preserved by ModuleManager.",
             "[[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)",
             "{",
         ]

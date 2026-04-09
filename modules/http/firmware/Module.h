@@ -23,6 +23,7 @@ class PaletteCatalogStore;
 class PresetValueStore;
 class SceneManager;
 class SceneApplicationService;
+class SystemControlService;
 class IRuntimeControlSurface;
 
 } // namespace lumalink
@@ -36,7 +37,6 @@ class SystemController;
 class CatalogController;
 class PresetController;
 class SceneController;
-class SystemControlService;
 
 class Module : public lumalink::Module
 {
@@ -66,7 +66,7 @@ class Module : public lumalink::Module
     lumalink::RenderingManager* renderingManager_ = nullptr;
     lumalink::OutputFactory* outputFactory_ = nullptr;
     lumalink::HardwareManager* hardwareManager_ = nullptr;
-    SystemControlService* systemControlService_ = nullptr;
+    lumalink::SystemControlService* systemControlService_ = nullptr;
     lumalink::EffectManager* effectManager_ = nullptr;
     lumalink::PaletteCatalogStore* paletteCatalogStore_ = nullptr;
     lumalink::SceneManager* sceneManager_ = nullptr;

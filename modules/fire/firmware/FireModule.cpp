@@ -87,7 +87,7 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
 
 } // namespace
 
-FireModule::FireModule() : Module(ModuleName, 20, false)
+FireModule::FireModule() : Module(ModuleName, false)
 {
 }
 

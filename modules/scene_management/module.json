@@ -3,6 +3,5 @@
   "name": "scene_management",
   "displayName": "Scene Management",
   "description": "Browser-side scene management tool routes and UI.",
-  "rank": 81,
   "dependencies": ["web_frontend"]
 }

@@ -20,7 +20,6 @@ struct ModuleRegistration
     template <typename TModule> using StartFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using ShutdownFunction = std::function<void(TModule*, ServiceRegistry&)>;
     [[nodiscard]] Module* get() const { return module_.get(); }
-    [[nodiscard]] uint16_t rank() const { return module_->rank(); }
 
     template <typename TModule>
         requires std::derived_from<TModule, Module> && std::default_initializable<TModule>

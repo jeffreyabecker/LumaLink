@@ -5,7 +5,7 @@
   "description": "Per-module metadata consumed by code generation for firmware and web builds.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "rank", "dependencies"],
+  "required": ["name", "dependencies"],
   "properties": {
     "name": {
       "type": "string",
@@ -17,9 +17,6 @@
     },
     "description": {
       "type": "string"
-    },
-    "rank": {
-      "type": "integer"
     },
     "dependencies": {
       "type": "array",

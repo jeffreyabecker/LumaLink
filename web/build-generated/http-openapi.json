@@ -11,279 +11,352 @@
         "summary": "Get the emitted OpenAPI document."
       }
     },
-    "/api/system/runtime": {
+    "/api/system/": {
       "get": {
-        "operationId": "getSystemRuntimeStatus",
-        "summary": "Get runtime status.",
+        "operationId": "getSystemStatus",
+        "summary": "Get current system status",
+        "description": "Retrieves the current runtime lifecycle and global light state.",
         "responses": {
           "200": {
-            "description": "Runtime status response.",
+            "description": "Current system status.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RuntimeStatusResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/system/global-light/brightness": {
-      "put": {
-        "operationId": "setSystemGlobalBrightness",
-        "summary": "Set global brightness.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GlobalBrightnessRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated global light snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GlobalLightSnapshot"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid global brightness request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Global brightness conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/system/reboot": {
-      "post": {
-        "operationId": "requestSystemReboot",
-        "summary": "Request device reboot.",
-        "responses": {
-          "202": {
-            "description": "Reboot request accepted.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AcceptedEnvelope"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Reboot request conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/system/runtime/shutdown": {
-      "post": {
-        "operationId": "requestSystemRuntimeShutdown",
-        "summary": "Request orderly runtime shutdown.",
-        "responses": {
-          "202": {
-            "description": "Shutdown request accepted.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AcceptedEnvelope"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Shutdown request conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/scenes/curation/homepage": {
-      "get": {
-        "operationId": "getHomepageSceneIds",
-        "summary": "Get homepage scene curation ids.",
-        "responses": {
-          "200": {
-            "description": "Homepage scene curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepageSceneCurationResponse"
+                  "type": "object",
+                  "properties": {
+                    "power": {
+                      "type": "boolean"
+                    },
+                    "brightness": {
+                      "type": "integer"
+                    },
+                    "maxBrightness": {
+                      "type": "integer"
+                    },
+                    "lifecycleState": {
+                      "type": "string"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "degraded": {
+                      "type": "boolean"
+                    },
+                    "millisecondsPerTick": {
+                      "type": "integer"
+                    },
+                    "degradedReasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "power",
+                    "brightness",
+                    "maxBrightness",
+                    "lifecycleState",
+                    "ready",
+                    "degraded",
+                    "millisecondsPerTick",
+                    "degradedReasons"
+                  ]
                 }
               }
             }
           }
         }
       },
-      "put": {
-        "operationId": "setHomepageSceneIds",
-        "summary": "Replace homepage scene curation ids.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HomepageSceneCurationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Homepage scene curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepageSceneCurationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid homepage scene curation request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Homepage scene curation conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/system/global-light": {
-      "get": {
-        "operationId": "getSystemGlobalLight",
-        "summary": "Get global light state.",
-        "responses": {
-          "200": {
-            "description": "Global light snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GlobalLightSnapshot"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/scenes/apply": {
       "post": {
-        "operationId": "applySceneDefinition",
-        "summary": "Apply a Scene definition to one or more render segments.",
+        "operationId": "setSystemState",
+        "summary": "Apply a system control request",
+        "description": "Adjusts global brightness or requests shutdown or reboot.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SceneApplyRequest"
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "brightness",
+                      "shutdown",
+                      "reboot"
+                    ]
+                  },
+                  "brightness": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Scene apply mutation response.",
+            "description": "System state updated.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "updated",
+                        "accepted",
+                        "invalid_request",
+                        "conflict"
+                      ]
+                    },
+                    "stateVersion": {
+                      "type": "integer"
+                    },
+                    "previousStateVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "stateVersion"
+                  ]
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid scene apply request.",
+          "202": {
+            "description": "System request accepted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "updated",
+                        "accepted",
+                        "invalid_request",
+                        "conflict"
+                      ]
+                    },
+                    "stateVersion": {
+                      "type": "integer"
+                    },
+                    "previousStateVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "stateVersion"
+                  ]
                 }
               }
             }
           },
-          "404": {
-            "description": "Scene definition or target segment not found.",
+          "403": {
+            "description": "System request rejected.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "updated",
+                        "accepted",
+                        "invalid_request",
+                        "conflict"
+                      ]
+                    },
+                    "stateVersion": {
+                      "type": "integer"
+                    },
+                    "previousStateVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "stateVersion"
+                  ]
                 }
               }
             }
           },
           "409": {
-            "description": "Scene apply conflict.",
+            "description": "System request conflicted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "updated",
+                        "accepted",
+                        "invalid_request",
+                        "conflict"
+                      ]
+                    },
+                    "stateVersion": {
+                      "type": "integer"
+                    },
+                    "previousStateVersion": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "outcome",
+                    "stateVersion"
+                  ]
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/scenes/lookups": {
-      "get": {
-        "operationId": "listSceneBuiltInLookups",
-        "summary": "List built-in Scene lookup definitions and choices.",
-        "responses": {
-          "200": {
-            "description": "Built-in Scene lookup response.",
+          },
+          "400": {
+            "description": "System request body could not be parsed.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneBuiltInLookupListResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "missing_field",
+                        "unexpected_type",
+                        "array_size_mismatch",
+                        "validation_failed",
+                        "value_out_of_range",
+                        "pattern_mismatch",
+                        "enum_string_unknown",
+                        "enum_value_unmapped",
+                        "empty_input",
+                        "incomplete_input",
+                        "invalid_input",
+                        "no_memory",
+                        "too_deep",
+                        "not_implemented"
+                      ]
+                    },
+                    "context": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "unknown",
+                              "null",
+                              "boolean",
+                              "integer",
+                              "number",
+                              "string",
+                              "enum_string",
+                              "any",
+                              "field",
+                              "object",
+                              "array_of",
+                              "tuple",
+                              "optional",
+                              "one_of"
+                            ]
+                          },
+                          "logical_name": {
+                            "type": "string"
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "index": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ]
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "backend_status": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "context"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred while processing the system request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -293,15 +366,82 @@
     },
     "/api/system/hardware": {
       "get": {
-        "operationId": "getSystemHardware",
-        "summary": "Get hardware resource availability.",
+        "operationId": "getHardwareSnapshot",
+        "summary": "Get current hardware allocation state",
+        "description": "Returns hardware resource pools and their current allocations.",
         "responses": {
           "200": {
-            "description": "Hardware resource snapshot.",
+            "description": "Current hardware allocation snapshot.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HardwareSnapshotResponse"
+                  "type": "object",
+                  "properties": {
+                    "resourcePools": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "resourceType": {
+                            "type": "string"
+                          },
+                          "totalCount": {
+                            "type": "integer"
+                          },
+                          "allocatedCount": {
+                            "type": "integer"
+                          },
+                          "availableCount": {
+                            "type": "integer"
+                          },
+                          "individuallyAddressable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "resourceType",
+                          "totalCount",
+                          "allocatedCount",
+                          "availableCount",
+                          "individuallyAddressable"
+                        ]
+                      }
+                    },
+                    "allocations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "resourceType": {
+                            "type": "string"
+                          },
+                          "index": {
+                            "type": "integer"
+                          },
+                          "owner": {
+                            "type": "string"
+                          },
+                          "ownerKey": {
+                            "type": "string"
+                          },
+                          "purpose": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "resourceType",
+                          "index",
+                          "owner",
+                          "ownerKey",
+                          "purpose"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "resourcePools",
+                    "allocations"
+                  ]
                 }
               }
             }
@@ -309,17 +449,37 @@
         }
       }
     },
-    "/api/scenes/library": {
+    "/api/palettes/saved": {
       "get": {
-        "operationId": "listScenes",
-        "summary": "List persisted scene definitions.",
+        "operationId": "listStoppedPalettes",
+        "summary": "List saved palettes",
+        "description": "Lists persisted saved palette records.",
         "responses": {
           "200": {
-            "description": "Scene library response.",
+            "description": "Saved palettes.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneLibraryListResponse"
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "displayName": {
+                        "type": "string"
+                      },
+                      "stops": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "displayName",
+                      "stops"
+                    ]
+                  }
                 }
               }
             }
@@ -327,15 +487,17 @@
         }
       }
     },
-    "/api/presets/value": {
+    "/api/palettes/saved/{paletteId}": {
       "get": {
-        "operationId": "getPresetValue",
-        "summary": "Get a preset value by key.",
+        "operationId": "getStoppedPalette",
+        "summary": "Get a saved palette",
+        "description": "Returns a persisted saved palette by id.",
         "parameters": [
           {
-            "name": "presetKey",
-            "in": "query",
+            "name": "paletteId",
+            "in": "path",
             "required": true,
+            "description": "Saved palette id.",
             "schema": {
               "type": "string"
             }
@@ -343,21 +505,49 @@
         ],
         "responses": {
           "200": {
-            "description": "Preset lookup response.",
+            "description": "Saved palette.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PresetValueResponse"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "stops": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "displayName",
+                    "stops"
+                  ]
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid preset lookup request.",
+          "404": {
+            "description": "Saved palette was not found.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -365,45 +555,97 @@
         }
       },
       "put": {
-        "operationId": "setPresetValue",
-        "summary": "Set a preset value by key.",
+        "operationId": "upsertStoppedPalette",
+        "summary": "Store a saved palette",
+        "description": "Creates or updates a persisted saved palette at the provided id.",
+        "parameters": [
+          {
+            "name": "paletteId",
+            "in": "path",
+            "required": true,
+            "description": "Saved palette id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PresetMutationRequest"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "stops": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "displayName",
+                  "stops"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Preset mutation response.",
+            "description": "Stored palette id.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PresetMutationResponse"
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid preset mutation request.",
+            "description": "Saved palette request was invalid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
           },
           "409": {
-            "description": "Preset mutation conflict.",
+            "description": "Saved palette could not be persisted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -411,13 +653,15 @@
         }
       },
       "delete": {
-        "operationId": "removePresetValue",
-        "summary": "Remove a preset value by key.",
+        "operationId": "removeStoppedPalette",
+        "summary": "Remove a saved palette",
+        "description": "Removes a persisted saved palette by id.",
         "parameters": [
           {
-            "name": "key",
-            "in": "query",
+            "name": "paletteId",
+            "in": "path",
             "required": true,
+            "description": "Saved palette id.",
             "schema": {
               "type": "string"
             }
@@ -425,41 +669,33 @@
         ],
         "responses": {
           "200": {
-            "description": "Preset removal response.",
+            "description": "Removed palette id.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PresetMutationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid preset removal request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "string"
                 }
               }
             }
           },
           "404": {
-            "description": "Preset value not found.",
+            "description": "Saved palette was not found.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Preset removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -467,15 +703,124 @@
         }
       }
     },
-    "/api/presets/keys": {
+    "/api/palettes-homepage": {
       "get": {
-        "operationId": "getPresetKeys",
-        "summary": "List preset keys.",
+        "operationId": "getHomepagePaletteCuration",
+        "summary": "Get homepage palette curation",
+        "description": "Returns the ordered palette ids curated for homepage display.",
+        "responses": {
+          "200": {
+            "description": "Homepage palette ids.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setHomepagePaletteCuration",
+        "summary": "Set homepage palette curation",
+        "description": "Replaces the ordered homepage palette ids.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "paletteIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "paletteIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated homepage palette ids.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Homepage palette ids were invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Homepage palette curation could not be persisted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/presets": {
+      "get": {
+        "operationId": "listPresetKeys",
+        "summary": "List preset keys",
+        "description": "Lists persisted preset keys, optionally filtered by the prefix query parameter.",
         "parameters": [
           {
-            "name": "startsWith",
+            "name": "prefix",
             "in": "query",
             "required": false,
+            "description": "Optional key prefix filter.",
             "schema": {
               "type": "string"
             }
@@ -487,7 +832,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PresetKeysResponse"
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -495,15 +843,17 @@
         }
       }
     },
-    "/api/palettes/library/item": {
+    "/api/presets/{key}": {
       "get": {
-        "operationId": "getStoppedPalette",
-        "summary": "Get a stopped palette by id.",
+        "operationId": "getPresetValue",
+        "summary": "Get a preset value",
+        "description": "Returns the stored preset payload for the provided key.",
         "parameters": [
           {
-            "name": "paletteId",
-            "in": "query",
+            "name": "key",
+            "in": "path",
             "required": true,
+            "description": "Preset key.",
             "schema": {
               "type": "string"
             }
@@ -511,31 +861,55 @@
         ],
         "responses": {
           "200": {
-            "description": "Stopped palette response.",
+            "description": "Stored preset value.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteItemResponse"
+                  "type": "object"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid stopped palette lookup request.",
+            "description": "Preset key was invalid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
           },
           "404": {
-            "description": "Stopped palette not found.",
+            "description": "Preset value was not found.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -543,45 +917,81 @@
         }
       },
       "put": {
-        "operationId": "upsertStoppedPalette",
-        "summary": "Create or update a stopped palette.",
+        "operationId": "setPresetValue",
+        "summary": "Store a preset value",
+        "description": "Stores the entire JSON request body as the value for the provided preset key.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "Preset key.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StoppedPaletteMutationRequest"
+                "type": "object"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Stopped palette mutation response.",
+            "description": "Stored preset key.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteMutationResponse"
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid stopped palette mutation request.",
+            "description": "Preset key or value was invalid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
           },
           "409": {
-            "description": "Stopped palette mutation conflict.",
+            "description": "Preset value could not be persisted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -589,13 +999,15 @@
         }
       },
       "delete": {
-        "operationId": "removeStoppedPalette",
-        "summary": "Remove a stopped palette.",
+        "operationId": "removePresetValue",
+        "summary": "Remove a preset value",
+        "description": "Removes the stored preset payload for the provided preset key.",
         "parameters": [
           {
-            "name": "paletteId",
-            "in": "query",
+            "name": "key",
+            "in": "path",
             "required": true,
+            "description": "Preset key.",
             "schema": {
               "type": "string"
             }
@@ -603,41 +1015,55 @@
         ],
         "responses": {
           "200": {
-            "description": "Stopped palette removal response.",
+            "description": "Removed preset key.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteMutationResponse"
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid stopped palette removal request.",
+            "description": "Preset key was invalid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
           },
           "404": {
-            "description": "Stopped palette not found.",
+            "description": "Preset value was not found.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Stopped palette removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -645,15 +1071,279 @@
         }
       }
     },
-    "/api/scenes/library/item": {
+    "/api/scenes/saved": {
+      "get": {
+        "operationId": "listScenes",
+        "summary": "List saved scenes",
+        "description": "Lists persisted scene-definition records.",
+        "responses": {
+          "200": {
+            "description": "Saved scenes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "schemaVersion": {
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "displayName": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "version": {
+                        "type": "integer"
+                      },
+                      "abstractParameters": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "Slider",
+                                "Toggle",
+                                "Select",
+                                "Lookup"
+                              ]
+                            },
+                            "minValue": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "maxValue": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "defaultValue": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "choices": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "displayName": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "displayName",
+                                  "value"
+                                ]
+                              }
+                            },
+                            "defaultChoice": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "builtInType": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "unit": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "icon": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "displayName",
+                            "type",
+                            "choices"
+                          ]
+                        }
+                      },
+                      "stages": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "stageIndex": {
+                              "type": "integer"
+                            },
+                            "effectId": {
+                              "type": "string"
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "parameterId": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "expr": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "expr"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "ref": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "ref"
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "parameterId",
+                                  "value"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "stageIndex",
+                            "effectId",
+                            "parameters"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "schemaVersion",
+                      "kind",
+                      "id",
+                      "displayName",
+                      "description",
+                      "tags",
+                      "version",
+                      "abstractParameters",
+                      "stages"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenes/saved/{sceneId}": {
       "get": {
         "operationId": "getSceneDefinition",
-        "summary": "Get a scene definition by id.",
+        "summary": "Get a saved scene",
+        "description": "Returns a persisted scene definition by id.",
         "parameters": [
           {
             "name": "sceneId",
-            "in": "query",
+            "in": "path",
             "required": true,
+            "description": "Saved scene id.",
             "schema": {
               "type": "string"
             }
@@ -661,31 +1351,273 @@
         ],
         "responses": {
           "200": {
-            "description": "Scene definition response.",
+            "description": "Saved scene.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneLibraryItemResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid scene lookup request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "schemaVersion": {
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "abstractParameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "Slider",
+                              "Toggle",
+                              "Select",
+                              "Lookup"
+                            ]
+                          },
+                          "minValue": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "maxValue": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "defaultValue": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "choices": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "displayName": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "displayName",
+                                "value"
+                              ]
+                            }
+                          },
+                          "defaultChoice": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "builtInType": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unit": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "icon": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "displayName",
+                          "type",
+                          "choices"
+                        ]
+                      }
+                    },
+                    "stages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "stageIndex": {
+                            "type": "integer"
+                          },
+                          "effectId": {
+                            "type": "string"
+                          },
+                          "parameters": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "parameterId": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "expr": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "expr"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "ref": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "ref"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "parameterId",
+                                "value"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "stageIndex",
+                          "effectId",
+                          "parameters"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "schemaVersion",
+                    "kind",
+                    "id",
+                    "displayName",
+                    "description",
+                    "tags",
+                    "version",
+                    "abstractParameters",
+                    "stages"
+                  ]
                 }
               }
             }
           },
           "404": {
-            "description": "Scene definition not found.",
+            "description": "Saved scene was not found.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -694,44 +1626,320 @@
       },
       "put": {
         "operationId": "upsertSceneDefinition",
-        "summary": "Create or update a scene definition.",
+        "summary": "Store a saved scene",
+        "description": "Creates or updates a persisted scene definition at the provided id.",
+        "parameters": [
+          {
+            "name": "sceneId",
+            "in": "path",
+            "required": true,
+            "description": "Saved scene id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SceneDefinitionRecord"
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "abstractParameters": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "Slider",
+                            "Toggle",
+                            "Select",
+                            "Lookup"
+                          ]
+                        },
+                        "minValue": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "maxValue": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "defaultValue": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "choices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "displayName",
+                              "value"
+                            ]
+                          }
+                        },
+                        "defaultChoice": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "builtInType": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "unit": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "icon": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName",
+                        "type",
+                        "choices"
+                      ]
+                    }
+                  },
+                  "stages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "stageIndex": {
+                          "type": "integer"
+                        },
+                        "effectId": {
+                          "type": "string"
+                        },
+                        "parameters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "parameterId": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "expr": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "expr"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "ref": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "ref"
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "parameterId",
+                              "value"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "stageIndex",
+                        "effectId",
+                        "parameters"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "kind",
+                  "id",
+                  "displayName",
+                  "description",
+                  "tags",
+                  "version",
+                  "abstractParameters",
+                  "stages"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Scene mutation response.",
+            "description": "Stored scene id.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneMutationResponse"
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid scene mutation request.",
+            "description": "Saved scene request was invalid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
           },
           "409": {
-            "description": "Scene mutation conflict.",
+            "description": "Saved scene could not be persisted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -740,12 +1948,14 @@
       },
       "delete": {
         "operationId": "removeSceneDefinition",
-        "summary": "Remove a scene definition.",
+        "summary": "Remove a saved scene",
+        "description": "Removes a persisted scene definition by id.",
         "parameters": [
           {
             "name": "sceneId",
-            "in": "query",
+            "in": "path",
             "required": true,
+            "description": "Saved scene id.",
             "schema": {
               "type": "string"
             }
@@ -753,41 +1963,33 @@
         ],
         "responses": {
           "200": {
-            "description": "Scene removal response.",
+            "description": "Removed scene id.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SceneMutationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid scene removal request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "string"
                 }
               }
             }
           },
           "404": {
-            "description": "Scene definition not found.",
+            "description": "Saved scene was not found.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Scene removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -795,180 +1997,21 @@
         }
       }
     },
-    "/api/rendering/outputs": {
+    "/api/scenes/homepage": {
       "get": {
-        "operationId": "getRenderingOutputs",
+        "operationId": "getHomepageSceneIds",
+        "summary": "Get homepage scene curation",
+        "description": "Returns the ordered scene ids curated for homepage display.",
         "responses": {
           "200": {
-            "description": "Rendering outputs response.",
+            "description": "Homepage scene ids.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OutputsResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "addRenderingOutput",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OutputDefinitionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering output mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering output request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering output mutation conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/outputs/{outputKey}": {
-      "get": {
-        "operationId": "getRenderingOutput",
-        "parameters": [
-          {
-            "name": "outputKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering output response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutputResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering output not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeRenderingOutput",
-        "parameters": [
-          {
-            "name": "outputKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering output removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering output not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering output removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}": {
-      "get": {
-        "operationId": "getRenderingSegmentState",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment state response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SegmentStateResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -976,502 +2019,84 @@
         }
       },
       "put": {
-        "operationId": "upsertRenderingSegmentState",
-        "responses": {
-          "200": {
-            "description": "Rendering segment state mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state key not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment state conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      },
-      "delete": {
-        "operationId": "removeRenderingSegmentState",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment state removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment state not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment state removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/output-capabilities": {
-      "get": {
-        "operationId": "getRenderingOutputCapabilities",
-        "responses": {
-          "200": {
-            "description": "Output capability catalog.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutputCapabilitiesResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-definitions/{segmentKey}": {
-      "get": {
-        "operationId": "getRenderingSegmentDefinition",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment definition response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SegmentDefinitionResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment definition not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "removeRenderingSegmentDefinition",
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Rendering segment definition removal response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment definition not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment definition removal conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-states": {
-      "get": {
-        "operationId": "getRenderingSegmentStates",
-        "responses": {
-          "200": {
-            "description": "Rendering segment states response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SegmentStatesResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segments/overview": {
-      "get": {
-        "operationId": "getRenderingSegmentsOverview",
-        "responses": {
-          "200": {
-            "description": "Rendering segments overview response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SegmentsOverviewResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/system/global-light/power": {
-      "put": {
-        "operationId": "setSystemGlobalLightPower",
-        "summary": "Set global light power state.",
+        "operationId": "setHomepageSceneIds",
+        "summary": "Set homepage scene curation",
+        "description": "Replaces the ordered homepage scene ids.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GlobalLightPowerRequest"
+                "type": "object",
+                "properties": {
+                  "sceneIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "sceneIds"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Updated global light snapshot.",
+            "description": "Updated homepage scene ids.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GlobalLightSnapshot"
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid global light power request.",
+            "description": "Homepage scene ids were invalid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
           },
           "409": {
-            "description": "Global light power conflict.",
+            "description": "Homepage scene curation could not be persisted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-definitions": {
-      "post": {
-        "operationId": "addRenderingSegmentDefinition",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentDefinitionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment definition mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment definition request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment definition conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rendering/segment-states/{segmentKey}/enabled": {
-      "put": {
-        "operationId": "setRenderingSegmentEnabled",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SegmentEnabledRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Rendering segment enabled mutation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MutationEnvelope"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid rendering segment enabled request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Rendering segment key not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Rendering segment enabled conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "segmentKey",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
-    "/api/palettes/curation/homepage": {
-      "get": {
-        "operationId": "getHomepagePaletteCuration",
-        "summary": "Get homepage palette curation.",
-        "responses": {
-          "200": {
-            "description": "Homepage palette curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepagePaletteCurationResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "setHomepagePaletteCuration",
-        "summary": "Set homepage palette curation.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HomepagePaletteCurationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Homepage palette curation response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HomepagePaletteCurationResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid homepage palette curation request.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Homepage palette curation conflict.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/effects": {
-      "get": {
-        "operationId": "getEffectCatalog",
-        "summary": "Get effect catalog.",
-        "responses": {
-          "200": {
-            "description": "Effect catalog response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EffectCatalogResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/palettes": {
-      "get": {
-        "operationId": "getPaletteCatalog",
-        "summary": "Get palette catalog.",
-        "responses": {
-          "200": {
-            "description": "Palette catalog response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaletteCatalogResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/palettes/library": {
-      "get": {
-        "operationId": "listStoppedPalettes",
-        "summary": "List persisted stopped palettes.",
-        "responses": {
-          "200": {
-            "description": "Stopped palette library response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteListResponse"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
                 }
               }
             }
@@ -1480,1564 +2105,5 @@
       }
     }
   },
-  "components": {
-    "schemas": {
-      "ProblemResponse": {
-        "type": "object",
-        "required": [
-          "code",
-          "message"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        }
-      },
-      "AcceptedEnvelope": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "outcome"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "outcome": {
-            "type": "string",
-            "const": "accepted"
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "previousStateVersion": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      },
-      "MutationEnvelope": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "outcome",
-          "stateVersion"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "created",
-              "updated",
-              "deleted",
-              "applied",
-              "discarded",
-              "noChange"
-            ]
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "previousStateVersion": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      },
-      "ScalarValue": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "integer"
-          },
-          {
-            "type": "number"
-          },
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "object",
-            "additionalProperties": true
-          },
-          {
-            "type": "array",
-            "items": {}
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "NamedValue": {
-        "type": "object",
-        "required": [
-          "id",
-          "value"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "value": {
-            "$ref": "#/components/schemas/ScalarValue"
-          }
-        }
-      },
-      "OutputConfig": {
-        "type": "object",
-        "additionalProperties": true
-      },
-      "OutputDefinition": {
-        "type": "object",
-        "required": [
-          "outputKey",
-          "title",
-          "type",
-          "length",
-          "config"
-        ],
-        "properties": {
-          "outputKey": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "length": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "config": {
-            "$ref": "#/components/schemas/OutputConfig"
-          }
-        }
-      },
-      "OutputDefinitionRequest": {
-        "type": "object",
-        "required": [
-          "output"
-        ],
-        "properties": {
-          "output": {
-            "$ref": "#/components/schemas/OutputDefinition"
-          }
-        }
-      },
-      "OutputsResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "outputs"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "outputs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OutputDefinition"
-            }
-          }
-        }
-      },
-      "OutputResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "output"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "output": {
-            "$ref": "#/components/schemas/OutputDefinition"
-          }
-        }
-      },
-      "SegmentRun": {
-        "type": "object",
-        "required": [
-          "outputKey",
-          "pixelStart",
-          "pixelLength"
-        ],
-        "properties": {
-          "outputKey": {
-            "type": "string"
-          },
-          "pixelStart": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "pixelLength": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
-      "SegmentDefinition": {
-        "type": "object",
-        "required": [
-          "segmentKey",
-          "title",
-          "runs"
-        ],
-        "properties": {
-          "segmentKey": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "curated": {
-            "type": "boolean"
-          },
-          "runs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SegmentRun"
-            }
-          }
-        }
-      },
-      "SegmentDefinitionRequest": {
-        "type": "object",
-        "required": [
-          "segment"
-        ],
-        "properties": {
-          "segment": {
-            "$ref": "#/components/schemas/SegmentDefinition"
-          }
-        }
-      },
-      "SegmentDefinitionResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "segment"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "segment": {
-            "$ref": "#/components/schemas/SegmentDefinition"
-          }
-        }
-      },
-      "ConfiguredRenderEffectStage": {
-        "type": "object",
-        "required": [
-          "effectId",
-          "enabled",
-          "parameters"
-        ],
-        "properties": {
-          "effectId": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "parameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NamedValue"
-            }
-          }
-        }
-      },
-      "SegmentState": {
-        "type": "object",
-        "required": [
-          "segmentKey",
-          "enabled",
-          "renderMode",
-          "paletteSource",
-          "paletteParameters",
-          "effectStages"
-        ],
-        "properties": {
-          "segmentKey": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "renderMode": {
-            "type": "string",
-            "enum": [
-              "off",
-              "effect",
-              "external"
-            ]
-          },
-          "paletteSource": {
-            "type": "string"
-          },
-          "paletteParameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NamedValue"
-            }
-          },
-          "effectStages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConfiguredRenderEffectStage"
-            }
-          }
-        }
-      },
-      "SegmentStateResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "segment"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "segment": {
-            "$ref": "#/components/schemas/SegmentState"
-          }
-        }
-      },
-      "SegmentStatesResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "segments"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "segments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SegmentState"
-            }
-          }
-        }
-      },
-      "SegmentsOverviewItem": {
-        "type": "object",
-        "required": [
-          "segment",
-          "active"
-        ],
-        "properties": {
-          "segment": {
-            "$ref": "#/components/schemas/SegmentDefinition"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "activeState": {
-            "$ref": "#/components/schemas/SegmentState"
-          }
-        }
-      },
-      "SegmentsOverviewResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "segments"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "segments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SegmentsOverviewItem"
-            }
-          }
-        }
-      },
-      "OutputCapability": {
-        "type": "object",
-        "required": [
-          "type",
-          "description",
-          "configSchema",
-          "resourceHints"
-        ],
-        "properties": {
-          "type": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "configSchema": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "resourceHints": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "OutputCapabilitiesResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "capabilityVersion",
-          "capabilities"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "capabilityVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "capabilities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OutputCapability"
-            }
-          }
-        }
-      },
-      "SegmentRenderModeRequest": {
-        "type": "object",
-        "required": [
-          "renderMode"
-        ],
-        "properties": {
-          "renderMode": {
-            "type": "string",
-            "enum": [
-              "off",
-              "effect",
-              "external"
-            ]
-          }
-        }
-      },
-      "SegmentEnabledRequest": {
-        "type": "object",
-        "required": [
-          "enabled"
-        ],
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          }
-        }
-      },
-      "SegmentPaletteRequest": {
-        "type": "object",
-        "required": [
-          "paletteSource",
-          "paletteParameters"
-        ],
-        "properties": {
-          "paletteSource": {
-            "type": "string"
-          },
-          "paletteParameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NamedValue"
-            }
-          }
-        }
-      },
-      "SegmentDisplayRequest": {
-        "type": "object",
-        "required": [
-          "colors"
-        ],
-        "properties": {
-          "colors": {
-            "type": "string"
-          }
-        }
-      },
-      "SegmentEffectStagesRequest": {
-        "type": "object",
-        "required": [
-          "effectStages"
-        ],
-        "properties": {
-          "effectStages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConfiguredRenderEffectStage"
-            }
-          }
-        }
-      },
-      "SegmentEffectStageRequest": {
-        "type": "object",
-        "required": [
-          "effectStage"
-        ],
-        "properties": {
-          "effectStage": {
-            "$ref": "#/components/schemas/ConfiguredRenderEffectStage"
-          }
-        }
-      },
-      "EffectParameterOption": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          }
-        }
-      },
-      "EffectParameterDescriptor": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName",
-          "icon",
-          "valueType",
-          "controlType",
-          "initialValue",
-          "minValue",
-          "maxValue",
-          "options"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string"
-          },
-          "valueType": {
-            "type": "string"
-          },
-          "controlType": {
-            "type": "string"
-          },
-          "initialValue": {
-            "$ref": "#/components/schemas/ScalarValue"
-          },
-          "minValue": {
-            "$ref": "#/components/schemas/ScalarValue"
-          },
-          "maxValue": {
-            "$ref": "#/components/schemas/ScalarValue"
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EffectParameterOption"
-            }
-          },
-          "unit": {
-            "type": "string"
-          }
-        }
-      },
-      "EffectCatalogEntry": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName",
-          "sourceModule",
-          "description",
-          "tags",
-          "parameters"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "sourceModule": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "parameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EffectParameterDescriptor"
-            }
-          }
-        }
-      },
-      "EffectCatalogResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "catalogVersion",
-          "effects"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "catalogVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "effects": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EffectCatalogEntry"
-            }
-          }
-        }
-      },
-      "PaletteCatalogEntry": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName",
-          "parameters"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "parameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EffectParameterDescriptor"
-            }
-          }
-        }
-      },
-      "PaletteCatalogResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "palettes"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "palettes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PaletteCatalogEntry"
-            }
-          }
-        }
-      },
-      "StoppedPaletteRecord": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName",
-          "stops"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "stops": {
-            "type": "string"
-          }
-        }
-      },
-      "StoppedPaletteListResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "palettes"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "palettes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StoppedPaletteRecord"
-            }
-          }
-        }
-      },
-      "StoppedPaletteItemResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "palette"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "palette": {
-            "$ref": "#/components/schemas/StoppedPaletteRecord"
-          }
-        }
-      },
-      "StoppedPaletteMutationRequest": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName",
-          "stops"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "stops": {
-            "type": "string"
-          }
-        }
-      },
-      "StoppedPaletteMutationResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "paletteId"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "paletteId": {
-            "type": "string"
-          }
-        }
-      },
-      "HomepagePaletteCurationRequest": {
-        "type": "object",
-        "required": [
-          "paletteIds"
-        ],
-        "properties": {
-          "paletteIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "HomepagePaletteCurationResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "paletteIds"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "paletteIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "PresetKeysResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "keys"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "keys": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "PresetValueResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "key",
-          "found",
-          "value"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "key": {
-            "type": "string"
-          },
-          "found": {
-            "type": "boolean"
-          },
-          "value": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
-      "PresetMutationRequest": {
-        "type": "object",
-        "required": [
-          "key",
-          "value"
-        ],
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "value": {
-            "$ref": "#/components/schemas/ScalarValue"
-          }
-        }
-      },
-      "PresetMutationResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "key"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "key": {
-            "type": "string"
-          }
-        }
-      },
-      "SceneLookupChoiceValue": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "integer"
-          },
-          {
-            "type": "number"
-          }
-        ]
-      },
-      "SceneLookupChoice": {
-        "type": "object",
-        "required": [
-          "displayName",
-          "value"
-        ],
-        "properties": {
-          "displayName": {
-            "type": "string"
-          },
-          "value": {
-            "$ref": "#/components/schemas/SceneLookupChoiceValue"
-          }
-        }
-      },
-      "SceneBuiltInLookupDefinition": {
-        "type": "object",
-        "required": [
-          "builtInType",
-          "choices"
-        ],
-        "properties": {
-          "builtInType": {
-            "type": "string"
-          },
-          "choices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneLookupChoice"
-            }
-          }
-        }
-      },
-      "SceneAbstractParameterDescriptor": {
-        "type": "object",
-        "required": [
-          "id",
-          "displayName",
-          "type"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "Slider",
-              "Toggle",
-              "Select",
-              "Lookup"
-            ]
-          },
-          "minValue": {
-            "type": "integer"
-          },
-          "maxValue": {
-            "type": "integer"
-          },
-          "defaultValue": {
-            "type": "integer"
-          },
-          "choices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneLookupChoice"
-            }
-          },
-          "defaultChoice": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "builtInType": {
-            "type": "string"
-          },
-          "unit": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string"
-          }
-        }
-      },
-      "SceneExpressionValue": {
-        "type": "object",
-        "required": [
-          "expr"
-        ],
-        "properties": {
-          "expr": {
-            "type": "string"
-          }
-        }
-      },
-      "SceneReferenceValue": {
-        "type": "object",
-        "required": [
-          "ref"
-        ],
-        "properties": {
-          "ref": {
-            "type": "string"
-          }
-        }
-      },
-      "SceneStageParameterValue": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/ScalarValue"
-          },
-          {
-            "$ref": "#/components/schemas/SceneExpressionValue"
-          },
-          {
-            "$ref": "#/components/schemas/SceneReferenceValue"
-          }
-        ]
-      },
-      "SceneStageParameters": {
-        "type": "object",
-        "additionalProperties": {
-          "$ref": "#/components/schemas/SceneStageParameterValue"
-        }
-      },
-      "SceneStageRecord": {
-        "type": "object",
-        "required": [
-          "stageIndex",
-          "effectId",
-          "parameters"
-        ],
-        "properties": {
-          "stageIndex": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "effectId": {
-            "type": "string"
-          },
-          "parameters": {
-            "$ref": "#/components/schemas/SceneStageParameters"
-          }
-        }
-      },
-      "SceneDefinitionRecord": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "kind",
-          "id",
-          "displayName",
-          "description",
-          "tags",
-          "version",
-          "abstractParameters",
-          "stages"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "kind": {
-            "type": "string",
-            "const": "scene-definition"
-          },
-          "id": {
-            "type": "string"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "abstractParameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneAbstractParameterDescriptor"
-            }
-          },
-          "stages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneStageRecord"
-            }
-          }
-        }
-      },
-      "SceneLibraryListResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "scenes"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "scenes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneDefinitionRecord"
-            }
-          }
-        }
-      },
-      "SceneLibraryItemResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "scene"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "scene": {
-            "$ref": "#/components/schemas/SceneDefinitionRecord"
-          }
-        }
-      },
-      "SceneMutationResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "sceneId"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "sceneId": {
-            "type": "string"
-          }
-        }
-      },
-      "SceneApplyRequest": {
-        "type": "object",
-        "required": [
-          "sceneId",
-          "segmentKeys"
-        ],
-        "properties": {
-          "sceneId": {
-            "type": "string"
-          },
-          "segmentKeys": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string"
-            }
-          },
-          "abstractParameters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NamedValue"
-            }
-          }
-        }
-      },
-      "SceneBuiltInLookupListResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "builtInLookups"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "builtInLookups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneBuiltInLookupDefinition"
-            }
-          }
-        }
-      },
-      "HomepageSceneCurationRequest": {
-        "type": "object",
-        "required": [
-          "sceneIds"
-        ],
-        "properties": {
-          "sceneIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "HomepageSceneCurationResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "sceneIds"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "sceneIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "RuntimeStatusResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "lifecycleState",
-          "ready",
-          "degraded",
-          "millisecondsPerTick",
-          "degradedReasons"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "lifecycleState": {
-            "type": "string"
-          },
-          "ready": {
-            "type": "boolean"
-          },
-          "degraded": {
-            "type": "boolean"
-          },
-          "millisecondsPerTick": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "degradedReasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "BrightnessRange": {
-        "type": "object",
-        "required": [
-          "min",
-          "max"
-        ],
-        "properties": {
-          "min": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "max": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      },
-      "GlobalLightSnapshot": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "power",
-          "brightness",
-          "brightnessRange"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "power": {
-            "type": "string",
-            "enum": [
-              "on",
-              "off"
-            ]
-          },
-          "brightness": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 255
-          },
-          "brightnessRange": {
-            "$ref": "#/components/schemas/BrightnessRange"
-          }
-        }
-      },
-      "GlobalLightPowerRequest": {
-        "type": "object",
-        "required": [
-          "state"
-        ],
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "on",
-              "off"
-            ]
-          }
-        }
-      },
-      "GlobalBrightnessRequest": {
-        "type": "object",
-        "required": [
-          "brightness"
-        ],
-        "properties": {
-          "brightness": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 255
-          }
-        }
-      },
-      "HardwareResourcePool": {
-        "type": "object",
-        "required": [
-          "resourceType",
-          "totalCount",
-          "allocatedCount",
-          "availableCount",
-          "individuallyAddressable"
-        ],
-        "properties": {
-          "resourceType": {
-            "type": "string"
-          },
-          "totalCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "allocatedCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "availableCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "individuallyAddressable": {
-            "type": "boolean"
-          }
-        }
-      },
-      "HardwareAllocation": {
-        "type": "object",
-        "required": [
-          "resourceType",
-          "index",
-          "owner",
-          "ownerKey",
-          "purpose"
-        ],
-        "properties": {
-          "resourceType": {
-            "type": "string"
-          },
-          "index": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "owner": {
-            "type": "string"
-          },
-          "ownerKey": {
-            "type": "string"
-          },
-          "purpose": {
-            "type": "string"
-          }
-        }
-      },
-      "HardwareSnapshotResponse": {
-        "type": "object",
-        "required": [
-          "schemaVersion",
-          "stateVersion",
-          "resourcePools",
-          "allocations"
-        ],
-        "properties": {
-          "schemaVersion": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stateVersion": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "resourcePools": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HardwareResourcePool"
-            }
-          },
-          "allocations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HardwareAllocation"
-            }
-          }
-        }
-      }
-    }
-  }
+  "components": {}
 }

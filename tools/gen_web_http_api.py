@@ -101,74 +101,141 @@ def _literal_type(value) -> str:
     return f"'{escaped}'"
 
 
-def _schema_to_jsdoc_type(schema: dict | None, schemas: dict) -> str:
-    schema_name, resolved = _resolve_schema(schema, schemas)
-    if schema_name:
-        return schema_name
+def _join_union_types(types: list[str]) -> str:
+    unique: list[str] = []
+    for type_name in types:
+        if not type_name or type_name in unique:
+            continue
+        unique.append(type_name)
 
-    if not isinstance(resolved, dict):
+    if not unique:
         return "unknown"
 
-    if "const" in resolved:
-        return _literal_type(resolved["const"])
+    if len(unique) == 1:
+        return unique[0]
 
-    if "enum" in resolved and isinstance(resolved["enum"], list) and resolved["enum"]:
-        return "(" + "|".join(_literal_type(item) for item in resolved["enum"]) + ")"
-
-    union_key = "oneOf" if "oneOf" in resolved else "anyOf" if "anyOf" in resolved else None
-    if union_key:
-        types = [_schema_to_jsdoc_type(item, schemas) for item in resolved.get(union_key, [])]
-        return "(" + "|".join(type_name for type_name in types if type_name) + ")" if types else "unknown"
-
-    if "type" in resolved and isinstance(resolved["type"], list):
-        return "(" + "|".join(_schema_to_jsdoc_type({"type": item}, schemas) for item in resolved["type"]) + ")"
-
-    schema_type = resolved.get("type")
-    if schema_type == "array":
-        return f"Array<{_schema_to_jsdoc_type(resolved.get('items') or {}, schemas)}>"
-
-    if schema_type == "object":
-        additional = resolved.get("additionalProperties")
-        if isinstance(additional, dict):
-            return f"Record<string, {_schema_to_jsdoc_type(additional, schemas)}>"
-        if additional is True:
-            return "Record<string, unknown>"
-        return "object"
-
-    return PRIMITIVE_TYPES.get(schema_type, "unknown")
+    return "(" + "|".join(unique) + ")"
 
 
-def _property_path(name: str, required: bool) -> str:
-    return name if required else f"[{name}]"
+class _TypeRegistry:
+    def __init__(self, schemas: dict):
+        self.schemas = schemas
+        self.component_names = {str(name) for name in schemas.keys()}
+        self.definition_blocks: dict[str, str] = {}
+        self.definition_order: list[str] = []
+
+    def add_definition(self, name: str, block: str) -> str:
+        if name in self.definition_blocks:
+            return name
+
+        self.definition_blocks[name] = block
+        self.definition_order.append(name)
+        return name
+
+    def define_exported_type(self, name: str, schema: dict | None) -> str:
+        if name in self.definition_blocks:
+            return name
+
+        return self.add_definition(name, self._render_named_type(name, schema))
+
+    def define_synthetic_type(self, suggested_name: str, schema: dict | None) -> str:
+        name = self._unique_synthetic_name(suggested_name)
+        return self.add_definition(name, self._render_named_type(name, schema))
+
+    def inline_type_expr(self, schema: dict | None, suggested_name: str) -> str:
+        schema_name, resolved = _resolve_schema(schema, self.schemas)
+        if schema_name:
+            return schema_name
+
+        if not isinstance(resolved, dict):
+            return "unknown"
+
+        if "const" in resolved:
+            return _literal_type(resolved["const"])
+
+        if "enum" in resolved and isinstance(resolved["enum"], list) and resolved["enum"]:
+            return _join_union_types([_literal_type(item) for item in resolved["enum"]])
+
+        union_key = "oneOf" if "oneOf" in resolved else "anyOf" if "anyOf" in resolved else None
+        if union_key:
+            option_types = [
+                self.inline_type_expr(item, f"{suggested_name}Option{index + 1}")
+                for index, item in enumerate(resolved.get(union_key, []))
+            ]
+            return _join_union_types(option_types)
+
+        if "type" in resolved and isinstance(resolved["type"], list):
+            return _join_union_types(
+                [
+                    self.inline_type_expr({"type": item}, f"{suggested_name}{_pascal_identifier(str(item))}")
+                    for item in resolved["type"]
+                ]
+            )
+
+        schema_type = resolved.get("type")
+        if schema_type == "array":
+            item_type = self.inline_type_expr(resolved.get("items") or {}, f"{suggested_name}Item")
+            return f"Array<{item_type}>"
+
+        if schema_type == "object":
+            if isinstance(resolved.get("properties"), dict):
+                return self.define_synthetic_type(suggested_name, resolved)
+
+            additional = resolved.get("additionalProperties")
+            if isinstance(additional, dict):
+                value_type = self.inline_type_expr(additional, f"{suggested_name}Value")
+                return f"Record<string, {value_type}>"
+            if additional is True:
+                return "Record<string, unknown>"
+            return "object"
+
+        return PRIMITIVE_TYPES.get(schema_type, "unknown")
+
+    def render_blocks(self) -> list[str]:
+        return [self.definition_blocks[name] for name in self.definition_order]
+
+    def _render_named_type(self, name: str, schema: dict | None) -> str:
+        schema_name, resolved = _resolve_schema(schema, self.schemas)
+        if schema_name:
+            return f"export type {name} = {schema_name};"
+
+        resolved = resolved or {}
+        if resolved.get("type") == "object" and isinstance(resolved.get("properties"), dict):
+            required = set(resolved.get("required") or [])
+            lines = [f"export interface {name} {{"]
+
+            for property_name, property_schema in resolved.get("properties", {}).items():
+                property_type = self.inline_type_expr(property_schema, f"{name}{_pascal_identifier(property_name)}")
+                optional_marker = "" if property_name in required else "?"
+                lines.append(f"  {property_name}{optional_marker}: {property_type};")
+
+            additional = resolved.get("additionalProperties")
+            if isinstance(additional, dict):
+                additional_type = self.inline_type_expr(additional, f"{name}Value")
+                lines.append(f"  [key: string]: {additional_type};")
+            elif additional is True:
+                lines.append("  [key: string]: unknown;")
+
+            lines.append("}")
+            return "\n".join(lines)
+
+        return f"export type {name} = {self.inline_type_expr(resolved, name)};"
+
+    def _unique_synthetic_name(self, suggested_name: str) -> str:
+        base_name = _pascal_identifier(suggested_name)
+        candidate = base_name
+        suffix = 2
+
+        while candidate in self.component_names or candidate in self.definition_blocks:
+            candidate = f"{base_name}{suffix}"
+            suffix += 1
+
+        return candidate
 
 
-def _emit_typedef(name: str, schema: dict | None, schemas: dict) -> str:
-    _, resolved = _resolve_schema(schema, schemas)
-    resolved = resolved or {}
-
-    if resolved.get("type") == "object" and isinstance(resolved.get("properties"), dict):
-        required = set(resolved.get("required") or [])
-        lines = [f"export interface {name} {{"]
-
-        for property_name, property_schema in resolved.get("properties", {}).items():
-            property_type = _schema_to_jsdoc_type(property_schema, schemas)
-            optional_marker = "" if property_name in required else "?"
-            lines.append(f"  {property_name}{optional_marker}: {property_type};")
-
-        additional = resolved.get("additionalProperties")
-        if isinstance(additional, dict):
-            additional_type = _schema_to_jsdoc_type(additional, schemas)
-            lines.append(f"  [key: string]: {additional_type};")
-        elif additional is True:
-            lines.append("  [key: string]: unknown;")
-
-        lines.append("}")
-        return "\n".join(lines)
-
-    return f"export type {name} = {_schema_to_jsdoc_type(resolved, schemas)};"
-
-
-def _resolve_parameters(path_item: dict, operation: dict, components: dict, schemas: dict) -> list[dict]:
+def _resolve_parameters(
+    path_item: dict, operation: dict, components: dict, type_registry: _TypeRegistry, request_typedef: str
+) -> list[dict]:
     resolved = []
     for parameter in [*(path_item.get("parameters", []) or []), *(operation.get("parameters", []) or [])]:
         item = _resolve_parameter(parameter, components)
@@ -186,34 +253,34 @@ def _resolve_parameters(path_item: dict, operation: dict, components: dict, sche
             "payloadField": name,
             "required": bool(item.get("required")),
             "schema": item.get("schema") or {},
-            "jsdocType": _schema_to_jsdoc_type(item.get("schema") or {}, schemas),
+            "jsdocType": type_registry.inline_type_expr(
+                item.get("schema") or {}, f"{request_typedef}{_pascal_identifier(name)}"
+            ),
         })
 
     return resolved
 
 
-def _resolve_request_body(operation: dict, schemas: dict) -> dict | None:
+def _resolve_request_body(operation: dict) -> dict | None:
     request_body = operation.get("requestBody")
     if not isinstance(request_body, dict):
         return None
 
     content = request_body.get("content") or {}
     media_type = content.get("application/json") or {}
-    schema_name, schema = _resolve_schema(media_type.get("schema") or {}, schemas)
+    schema = media_type.get("schema") or {}
     body_fields = []
     if isinstance(schema, dict) and schema.get("type") == "object" and isinstance(schema.get("properties"), dict):
         body_fields = list(schema.get("properties", {}).keys())
 
     return {
         "required": bool(request_body.get("required")),
-        "schemaName": schema_name,
         "schema": schema or {},
-        "jsdocType": _schema_to_jsdoc_type(media_type.get("schema") or {}, schemas),
         "bodyFields": body_fields,
     }
 
 
-def _resolve_success_response(operation: dict, schemas: dict) -> dict:
+def _resolve_success_response(operation: dict) -> dict:
     responses = operation.get("responses") or {}
     for status_code in sorted((str(code) for code in responses.keys()), key=lambda value: (len(value), value)):
         if not status_code.startswith("2"):
@@ -222,32 +289,29 @@ def _resolve_success_response(operation: dict, schemas: dict) -> dict:
         response = responses.get(status_code) or {}
         content = response.get("content") or {}
         media_type = content.get("application/json") or {}
-        schema_name, schema = _resolve_schema(media_type.get("schema") or {}, schemas)
         return {
             "statusCode": status_code,
-            "schemaName": schema_name,
-            "schema": schema,
-            "jsdocType": _schema_to_jsdoc_type(media_type.get("schema") or {}, schemas) if media_type else "null",
+            "schema": (media_type.get("schema") or {}) if media_type else None,
         }
 
     return {
         "statusCode": None,
-        "schemaName": None,
         "schema": None,
-        "jsdocType": "null",
     }
 
 
-def _build_operation(path: str, path_item: dict, method: str, operation: dict, components: dict, schemas: dict) -> dict:
+def _build_operation(
+    path: str, path_item: dict, method: str, operation: dict, components: dict, type_registry: _TypeRegistry
+) -> dict:
     operation_id = operation.get("operationId") or f"{method}_{path}"
     message_id = ((operation.get("x-picoled-derived-from") or {}).get("messageId")) or ""
     proxy_path = _message_id_to_proxy_path(message_id) if message_id else _fallback_proxy_path(operation_id)
-    parameters = _resolve_parameters(path_item, operation, components, schemas)
-    request_body = _resolve_request_body(operation, schemas)
-    success_response = _resolve_success_response(operation, schemas)
 
     request_typedef = f"{_pascal_identifier(operation_id)}Request"
     response_typedef = f"{_pascal_identifier(operation_id)}Response"
+    parameters = _resolve_parameters(path_item, operation, components, type_registry, request_typedef)
+    request_body = _resolve_request_body(operation)
+    success_response = _resolve_success_response(operation)
     has_payload = bool(parameters or request_body)
     body_fields = request_body.get("bodyFields") if request_body else []
     required_fields = {item["payloadField"] for item in parameters if item.get("required")}
@@ -273,10 +337,9 @@ def _build_operation(path: str, path_item: dict, method: str, operation: dict, c
     }
 
 
-def _build_operations(spec: dict) -> list[dict]:
+def _build_operations(spec: dict, type_registry: _TypeRegistry) -> list[dict]:
     components = spec.get("components") or {}
     parameter_components = components.get("parameters") or {}
-    schemas = components.get("schemas") or {}
     operations = []
 
     for path, path_item in (spec.get("paths") or {}).items():
@@ -288,24 +351,28 @@ def _build_operations(spec: dict) -> list[dict]:
             if not isinstance(operation, dict):
                 continue
 
-            operations.append(_build_operation(path, path_item, method, operation, parameter_components, schemas))
+            operations.append(_build_operation(path, path_item, method, operation, parameter_components, type_registry))
 
     return operations
 
 
-def _emit_operation_request_typedef(operation: dict, schemas: dict) -> str:
+def _register_operation_request_typedef(operation: dict, type_registry: _TypeRegistry) -> None:
     parameters = operation["parameters"]
     request_body = operation["requestBody"]
     typedef_name = operation["requestTypedef"]
 
     if not operation["hasPayload"]:
-        return f"export type {typedef_name} = undefined;"
-
-    if not parameters and request_body and request_body.get("schemaName"):
-        return f"export type {typedef_name} = {request_body['schemaName']};"
+        type_registry.add_definition(typedef_name, f"export type {typedef_name} = undefined;")
+        return
 
     if not parameters and request_body:
-        return f"export type {typedef_name} = {request_body['jsdocType']};"
+        schema_name, _ = _resolve_schema(request_body.get("schema"), type_registry.schemas)
+        if schema_name:
+            type_registry.add_definition(typedef_name, f"export type {typedef_name} = {schema_name};")
+            return
+
+        type_registry.define_exported_type(typedef_name, request_body.get("schema"))
+        return
 
     lines = [f"export interface {typedef_name} {{"]
     for parameter in parameters:
@@ -317,23 +384,33 @@ def _emit_operation_request_typedef(operation: dict, schemas: dict) -> str:
         if schema.get("type") == "object" and isinstance(schema.get("properties"), dict):
             required = set(schema.get("required") or [])
             for property_name, property_schema in schema.get("properties", {}).items():
-                property_type = _schema_to_jsdoc_type(property_schema, schemas)
+                property_type = type_registry.inline_type_expr(
+                    property_schema, f"{typedef_name}{_pascal_identifier(property_name)}"
+                )
                 optional_marker = "" if property_name in required else "?"
                 lines.append(f"  {property_name}{optional_marker}: {property_type};")
         else:
-            lines.append(f"  body: {request_body['jsdocType']};")
+            body_type = type_registry.inline_type_expr(schema, f"{typedef_name}Body")
+            lines.append(f"  body: {body_type};")
 
     lines.append("}")
-    return "\n".join(lines)
+    type_registry.add_definition(typedef_name, "\n".join(lines))
 
 
-def _emit_operation_response_typedef(operation: dict) -> str:
+def _register_operation_response_typedef(operation: dict, type_registry: _TypeRegistry) -> None:
     response = operation["successResponse"]
     typedef_name = operation["responseTypedef"]
-    if response.get("schemaName"):
-        return f"export type {typedef_name} = {response['schemaName']};"
+    schema = response.get("schema")
+    if not isinstance(schema, dict):
+        type_registry.add_definition(typedef_name, f"export type {typedef_name} = null;")
+        return
 
-    return f"export type {typedef_name} = {response['jsdocType']};"
+    schema_name, _ = _resolve_schema(schema, type_registry.schemas)
+    if schema_name:
+        type_registry.add_definition(typedef_name, f"export type {typedef_name} = {schema_name};")
+        return
+
+    type_registry.define_exported_type(typedef_name, schema)
 
 
 def _json_literal(value) -> str:
@@ -365,15 +442,15 @@ def _emit_operation_method(operation: dict) -> str:
 
 def _build_client_module(spec: dict) -> str:
     schemas = ((spec.get("components") or {}).get("schemas")) or {}
-    operations = _build_operations(spec)
+    type_registry = _TypeRegistry(schemas)
+    operations = _build_operations(spec, type_registry)
 
-    typedef_blocks = []
     for schema_name, schema in schemas.items():
-        typedef_blocks.append(_emit_typedef(schema_name, schema, schemas))
+        type_registry.define_exported_type(schema_name, schema)
 
     for operation in operations:
-        typedef_blocks.append(_emit_operation_request_typedef(operation, schemas))
-        typedef_blocks.append(_emit_operation_response_typedef(operation))
+        _register_operation_request_typedef(operation, type_registry)
+        _register_operation_response_typedef(operation, type_registry)
 
     operation_catalog = {}
     for operation in operations:
@@ -394,7 +471,7 @@ def _build_client_module(spec: dict) -> str:
         }
 
     methods = "\n\n".join(_emit_operation_method(operation) for operation in operations)
-    typedef_section = "\n\n".join(typedef_blocks)
+    typedef_section = "\n\n".join(type_registry.render_blocks())
 
     return (
         "// AUTO-GENERATED API CLIENT. DO NOT EDIT.\n"

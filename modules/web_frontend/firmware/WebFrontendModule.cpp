@@ -12,8 +12,6 @@ namespace lumalink
 namespace
 {
 
-constexpr uint16_t WebFrontendModuleRank = 12;
-
 bool shouldServeSpaFallback(std::string_view requestPath)
 {
     const std::size_t queryIndex = requestPath.find('?');
@@ -39,7 +37,7 @@ bool shouldServeSpaFallback(std::string_view requestPath)
 
 } // namespace
 
-WebFrontendModule::WebFrontendModule() : Module(ModuleName, WebFrontendModuleRank, false)
+WebFrontendModule::WebFrontendModule() : Module(ModuleName, false)
 {
 }
 
@@ -61,8 +59,7 @@ bool WebFrontendModule::configure(ServiceRegistry& services)
 
     if (filesystem_ == nullptr)
     {
-        filesystem_ =
-            services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
+        filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     }
 
     if (server_ == nullptr)

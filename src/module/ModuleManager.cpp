@@ -1,7 +1,5 @@
 #include "module/ModuleManager.h"
 
-#include <algorithm>
-
 namespace lumalink
 {
 
@@ -98,17 +96,8 @@ void ModuleManager::ensureModulesSorted()
         return;
     }
 
-    std::sort(registrations_.begin(), registrations_.end(),
-              [](const ModuleRegistration& left, const ModuleRegistration& right)
-              {
-                  if (left.rank() == right.rank())
-                  {
-                      return left.get()->name() < right.get()->name();
-                  }
-
-                  return left.rank() < right.rank();
-              });
-
+    // Registrations are inserted in dependency-safe order by tools/gen_module_list.py.
+    // Do not reorder them here or dependents may run before their providers.
     modulesSorted_ = true;
 }
 

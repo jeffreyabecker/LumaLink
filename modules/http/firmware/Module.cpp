@@ -36,7 +36,6 @@ namespace lumalink::module::http
 namespace
 {
 
-constexpr uint16_t ModuleRank = 50;
 constexpr std::string_view ServerTaskName = "http.server";
 constexpr std::string_view ServerTaskOwner = "http";
 
@@ -52,7 +51,7 @@ static constexpr uint32_t ServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORIT
 
 } // namespace
 
-Module::Module() : lumalink::Module(ModuleName, ModuleRank, false)
+Module::Module() : lumalink::Module(ModuleName, false)
 {
 }
 

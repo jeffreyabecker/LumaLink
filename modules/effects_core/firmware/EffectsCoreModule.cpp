@@ -449,7 +449,7 @@ render::EffectRegistration makeComplementOverlayRegistration()
 
 } // namespace
 
-EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, 20, false)
+EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, false)
 {
 }
 

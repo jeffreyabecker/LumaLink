@@ -29,7 +29,6 @@ namespace lumalink
 namespace
 {
 
-constexpr uint16_t RenderStreamModuleRank = 11;
 constexpr std::string_view RenderStreamPath = "/api/ws/render-state";
 constexpr std::string_view RenderStreamTaskName = "render-stream.broadcast";
 constexpr std::string_view RenderStreamTaskOwner = "render-stream";
@@ -70,7 +69,7 @@ void pauseBroadcastLoop()
 
 } // namespace
 
-RenderStreamModule::RenderStreamModule() : Module(ModuleName, RenderStreamModuleRank, false)
+RenderStreamModule::RenderStreamModule() : Module(ModuleName, false)
 {
 }
 

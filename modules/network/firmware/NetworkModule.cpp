@@ -3,14 +3,7 @@
 namespace lumalink
 {
 
-namespace
-{
-
-constexpr uint16_t NetworkModuleRank = 9;
-
-} // namespace
-
-NetworkModule::NetworkModule() : Module(ModuleName, NetworkModuleRank, true)
+NetworkModule::NetworkModule() : Module(ModuleName, true)
 {
 }
 

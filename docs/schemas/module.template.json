@@ -3,7 +3,6 @@
   "name": "example_module",
   "displayName": "Example Module",
   "description": "Describe the module's responsibility.",
-  "rank": 50,
   "dependencies": [],
   "firmware": {
     "header": "ExampleModule.h",

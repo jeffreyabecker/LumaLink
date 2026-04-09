@@ -11,12 +11,7 @@ namespace lumalink
 class Module
 {
   public:
-    static constexpr uint16_t StartupRequiredRank = 0;
-
-    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
-        : name_(name), rank_(rank), critical_(critical)
-    {
-    }
+    explicit Module(std::string_view name, bool critical = false) : name_(name), critical_(critical) {}
 
     virtual ~Module() = default;
 
@@ -25,9 +20,7 @@ class Module
 
     [[nodiscard]] std::string_view name() const { return name_; }
 
-    [[nodiscard]] uint16_t rank() const { return rank_; }
-
-    [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
+    [[nodiscard]] bool isCritical() const { return critical_; }
 
     virtual bool initialize(ServiceRegistry& services)
     {
@@ -51,7 +44,6 @@ class Module
 
   private:
     std::string_view name_;
-    uint16_t rank_ = 100;
     bool critical_ = false;
 };
 

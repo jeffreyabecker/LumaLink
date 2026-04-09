@@ -18,7 +18,7 @@ Module enablement and registration are config-driven.
 
 Per-module `module.json` metadata defines:
 
-- `name`, `displayName`, `description`, `rank`
+- `name`, `displayName`, `description`
 - `dependencies` for dependency ordering and validation
 - `firmware` metadata (`header`, `className`, `namespace`) when firmware code exists
 - `web` metadata (`navigation`) for shell-facing navigation contributions when needed
@@ -47,7 +47,7 @@ Module selection is entirely a **build-time concern**. One of the primary target
 ## Design Goals
 
 1. **First-class lifecycle** — Modules have well-defined stages: initialize, configure, start, shutdown.
-2. **Rank-ordered execution** — Modules declare a rank; lifecycle hooks execute in ascending order (shutdown in reverse).
+2. **Dependency-ordered execution** — Modules declare dependencies; lifecycle hooks execute in dependency-safe order (shutdown in reverse).
 3. **Service-mediated communication** — Modules interact through kernel-owned services and the message bus rather than tight coupling.
 4. **Self-contained configuration** — Each module owns its config schema and persistence.
 5. **Web UI participation** — Modules declare their routes and UI contributions through lifecycle hooks and build-time metadata.
@@ -57,7 +57,7 @@ Module selection is entirely a **build-time concern**. One of the primary target
 
 ## Module Base Class
 
-The module base class defines identity, rank, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by `modules.json` and `LUMALINK_ENABLE_MODULE_*` flags.
+The module base class defines identity, criticality, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by `modules.json` and `LUMALINK_ENABLE_MODULE_*` flags.
 
 ```cpp
 namespace PicoLED
@@ -66,10 +66,8 @@ namespace PicoLED
 class Module
 {
 public:
-    static constexpr uint16_t StartupRequiredRank = 0;
-
-    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
-        : name_(name), rank_(rank), critical_(critical)
+    explicit Module(std::string_view name, bool critical = false)
+        : name_(name), critical_(critical)
     {}
 
     virtual ~Module() = default;
@@ -80,8 +78,7 @@ public:
 
     // ─── Identity ──────────────────────────────────────────────
     [[nodiscard]] std::string_view name() const { return name_; }
-    [[nodiscard]] uint16_t rank() const { return rank_; }
-    [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
+    [[nodiscard]] bool isCritical() const { return critical_; }
 
     // ─── Lifecycle Hooks ───────────────────────────────────────
 
@@ -102,7 +99,6 @@ public:
 
 private:
     std::string_view name_;
-    uint16_t rank_ = 100;
     bool critical_ = false;
 };
 

@@ -3,7 +3,6 @@
   "name": "web_frontend",
   "displayName": "Web Frontend",
   "description": "Static web asset serving configuration for the browser frontend.",
-  "rank": 12,
   "dependencies": ["http"],
   "firmware": {
     "header": "WebFrontendModule.h",

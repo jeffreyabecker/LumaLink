@@ -6,7 +6,7 @@
 namespace lumalink
 {
 
-OutputsModule::OutputsModule() : Module(ModuleName, StartupRequiredRank, true)
+OutputsModule::OutputsModule() : Module(ModuleName, true)
 {
     descriptors_ = outputs_registration::makeBuiltInOutputTypeDescriptors();
 }
