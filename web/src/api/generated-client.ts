@@ -72,7 +72,7 @@ export const operationCatalog = {
     "operationId": "getHomepageSceneIds",
     "proxyPath": "getHomepageSceneIds",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/scenes/curation/homepage",
+    "addressTemplate": "/api/scenes/homepage",
     "parameters": [],
     "bodyFields": []
   },
@@ -80,7 +80,7 @@ export const operationCatalog = {
     "operationId": "setHomepageSceneIds",
     "proxyPath": "setHomepageSceneIds",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/scenes/curation/homepage",
+    "addressTemplate": "/api/scenes/homepage",
     "parameters": [],
     "bodyFields": [
       "sceneIds"
@@ -126,7 +126,7 @@ export const operationCatalog = {
     "operationId": "listScenes",
     "proxyPath": "listScenes",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/scenes/library",
+    "addressTemplate": "/api/scenes/saved",
     "parameters": [],
     "bodyFields": []
   },
@@ -233,10 +233,10 @@ export const operationCatalog = {
     "operationId": "getSceneDefinition",
     "proxyPath": "getSceneDefinition",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/scenes/library/item",
+    "addressTemplate": "/api/scenes/saved/{sceneId}",
     "parameters": [
       {
-        "sourceKind": "query",
+        "sourceKind": "path",
         "sourceName": "sceneId",
         "payloadField": "sceneId"
       }
@@ -247,8 +247,14 @@ export const operationCatalog = {
     "operationId": "upsertSceneDefinition",
     "proxyPath": "upsertSceneDefinition",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/scenes/library/item",
-    "parameters": [],
+    "addressTemplate": "/api/scenes/saved/{sceneId}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "sceneId",
+        "payloadField": "id"
+      }
+    ],
     "bodyFields": [
       "schemaVersion",
       "kind",
@@ -265,10 +271,10 @@ export const operationCatalog = {
     "operationId": "removeSceneDefinition",
     "proxyPath": "removeSceneDefinition",
     "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/scenes/library/item",
+    "addressTemplate": "/api/scenes/saved/{sceneId}",
     "parameters": [
       {
-        "sourceKind": "query",
+        "sourceKind": "path",
         "sourceName": "sceneId",
         "payloadField": "sceneId"
       }

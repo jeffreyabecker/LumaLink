@@ -103,16 +103,16 @@ HandlerResult SceneController::listScenes(HttpRequestContext& context) const
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult SceneController::getScene(HttpRequestContext& context) const
+HandlerResult SceneController::getScene(HttpRequestContext& context, RouteParameters&& params) const
 {
-    const std::string sceneId = queryValue(context, "sceneId");
-    if (sceneId.empty())
+    (void)context;
+    const auto sceneId = routeParam(params, "sceneId");
+    if (!sceneId.has_value())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Query parameter 'sceneId' is required");
+        return problemResponse(sceneId.error().first, sceneId.error().second);
     }
 
-    const std::optional<SceneDefinitionRecord> record = sceneManager_.findScene(sceneId);
+    const std::optional<SceneDefinitionRecord> record = sceneManager_.findScene(*sceneId);
     if (!record.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found",
@@ -168,15 +168,33 @@ HandlerResult SceneController::applyScene(HttpRequestContext& context, JsonDocum
     return sceneApplyMutationResponse(sceneApplicationService_.applyScene(request));
 }
 
-HandlerResult SceneController::upsertScene(HttpRequestContext& context, JsonDocument&& body) const
+HandlerResult SceneController::upsertScene(HttpRequestContext& context, RouteParameters&& params, JsonDocument&& body) const
 {
     (void)context;
+    const auto sceneId = routeParam(params, "sceneId");
+    if (!sceneId.has_value())
+    {
+        return problemResponse(sceneId.error().first, sceneId.error().second);
+    }
+
     SceneDefinitionRecord record;
     if (!SceneManager::parseSceneDocument(body, record))
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Request body must be a valid scene-definition document");
     }
+
+    if (record.id.empty())
+    {
+        record.id = *sceneId;
+    }
+    else if (record.id != *sceneId)
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
+                               "Body field 'id' must match route parameter 'sceneId'");
+    }
+
+    const std::string persistedSceneId = record.id;
 
     if (!sceneManager_.upsertScene(std::move(record)))
     {
@@ -185,7 +203,7 @@ HandlerResult SceneController::upsertScene(HttpRequestContext& context, JsonDocu
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<SceneIdSpec>(record.id, response);
+    const auto encoded = lumalink::json::serialize<SceneIdSpec>(persistedSceneId, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -195,29 +213,29 @@ HandlerResult SceneController::upsertScene(HttpRequestContext& context, JsonDocu
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult SceneController::removeScene(HttpRequestContext& context) const
+HandlerResult SceneController::removeScene(HttpRequestContext& context, RouteParameters&& params) const
 {
-    const std::string sceneId = queryValue(context, "sceneId");
-    if (sceneId.empty())
+    (void)context;
+    const auto sceneId = routeParam(params, "sceneId");
+    if (!sceneId.has_value())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Query parameter 'sceneId' is required");
+        return problemResponse(sceneId.error().first, sceneId.error().second);
     }
 
-    if (!sceneManager_.findScene(sceneId).has_value())
+    if (!sceneManager_.findScene(*sceneId).has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found",
                                "Scene definition was not found");
     }
 
-    if (!sceneManager_.removeScene(sceneId))
+    if (!sceneManager_.removeScene(*sceneId))
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                "Scene definition could not be removed");
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<SceneIdSpec>(std::string(sceneId), response);
+    const auto encoded = lumalink::json::serialize<SceneIdSpec>(*sceneId, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -274,14 +292,15 @@ bool SceneController::registerRoutes(lumalink::http::server::WebServerConfig& ht
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/scenes/library",
+            "/api/scenes/saved",
             WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listScenes(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/scenes/library/item",
-            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getScene(context); }})
+            ParameterizedUri("/api/scenes/saved/:sceneId"),
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return getScene(context, std::move(params)); }})
         .allowMethods("GET");
 
     httpConfig
@@ -299,26 +318,27 @@ bool SceneController::registerRoutes(lumalink::http::server::WebServerConfig& ht
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
-            "/api/scenes/library/item",
-            BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                              { return upsertScene(context, std::move(body)); }})
+            ParameterizedUri("/api/scenes/saved/:sceneId"),
+            BodyWithParams{[this](HttpRequestContext& context, RouteParameters&& params, JsonDocument&& body) -> HandlerResult
+                           { return upsertScene(context, std::move(params), std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/scenes/library/item",
-            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return removeScene(context); }})
+            ParameterizedUri("/api/scenes/saved/:sceneId"),
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return removeScene(context, std::move(params)); }})
         .allowMethods("DELETE");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/scenes/curation/homepage",
+        .on<lumalink::http::handlers::GetRequest>("/api/scenes/homepage",
                                                   WithoutParams{[this](HttpRequestContext& context) -> HandlerResult
                                                                 { return getHomepageSceneIds(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
-            "/api/scenes/curation/homepage",
+            "/api/scenes/homepage",
             BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
                               { return setHomepageSceneIds(context, std::move(body)); }})
         .allowMethods("PUT");
@@ -328,7 +348,81 @@ bool SceneController::registerRoutes(lumalink::http::server::WebServerConfig& ht
 
 bool SceneController::registerOpenApi(openapi::OpenApiBuilder* accessor) const
 {
-    (void)accessor;
+    if (accessor == nullptr)
+    {
+        return true;
+    }
+
+    accessor->addRoute(
+        "/api/scenes/saved",
+        [](openapi::RouteBuilder& builder)
+        {
+            builder.get()
+                .operationId("listScenes")
+                .summary("List saved scenes")
+                .description("Lists persisted scene-definition records.")
+                .jsonResponse<SceneLibrarySpec>(lumalink::http::core::HttpStatus::Ok(), "Saved scenes.");
+        });
+
+    accessor->addRoute(
+        "/api/scenes/saved/{sceneId}",
+        [](openapi::RouteBuilder& builder)
+        {
+            builder.get()
+                .operationId("getSceneDefinition")
+                .summary("Get a saved scene")
+                .description("Returns a persisted scene definition by id.")
+                .parameter("sceneId", "path", "string", true, "Saved scene id.")
+                .jsonResponse<SceneDefinitionDocumentSpec>(lumalink::http::core::HttpStatus::Ok(), "Saved scene.")
+                .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::NotFound(),
+                                                   "Saved scene was not found.");
+
+            builder.put()
+                .operationId("upsertSceneDefinition")
+                .summary("Store a saved scene")
+                .description("Creates or updates a persisted scene definition at the provided id.")
+                .parameter("sceneId", "path", "string", true, "Saved scene id.")
+                .jsonRequestBody<SceneDefinitionDocumentSpec>()
+                .jsonResponse<SceneIdSpec>(lumalink::http::core::HttpStatus::Ok(), "Stored scene id.")
+                .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
+                                                   "Saved scene request was invalid.")
+                .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::Conflict(),
+                                                   "Saved scene could not be persisted.");
+
+            builder.del()
+                .operationId("removeSceneDefinition")
+                .summary("Remove a saved scene")
+                .description("Removes a persisted scene definition by id.")
+                .parameter("sceneId", "path", "string", true, "Saved scene id.")
+                .jsonResponse<SceneIdSpec>(lumalink::http::core::HttpStatus::Ok(), "Removed scene id.")
+                .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::NotFound(),
+                                                   "Saved scene was not found.");
+        });
+
+    accessor->addRoute(
+        "/api/scenes/homepage",
+        [](openapi::RouteBuilder& builder)
+        {
+            builder.get()
+                .operationId("getHomepageSceneIds")
+                .summary("Get homepage scene curation")
+                .description("Returns the ordered scene ids curated for homepage display.")
+                .jsonResponse<HomepageSceneCurationSpec>(lumalink::http::core::HttpStatus::Ok(),
+                                                         "Homepage scene ids.");
+
+            builder.put()
+                .operationId("setHomepageSceneIds")
+                .summary("Set homepage scene curation")
+                .description("Replaces the ordered homepage scene ids.")
+                .jsonRequestBody<HomepageSceneCurationRequestSpec>()
+                .jsonResponse<HomepageSceneCurationSpec>(lumalink::http::core::HttpStatus::Ok(),
+                                                         "Updated homepage scene ids.")
+                .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
+                                                   "Homepage scene ids were invalid.")
+                .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::Conflict(),
+                                                   "Homepage scene curation could not be persisted.");
+        });
+
     return true;
 }
 

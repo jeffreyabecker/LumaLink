@@ -155,14 +155,14 @@ Preset note:
 | `DELETE` | `/api/palettes/saved/{paletteId}` | Remove one persisted saved palette |
 | `GET` | `/api/palettes/homepage` | Read homepage palette curation ids |
 | `PUT` | `/api/palettes/homepage` | Replace homepage palette curation ids |
-| `GET` | `/api/scenes/library` | List persisted Scene-definition library records |
-| `GET` | `/api/scenes/library/item` | Read one persisted Scene definition by id |
-| `PUT` | `/api/scenes/library/item` | Create or update one persisted Scene definition |
-| `DELETE` | `/api/scenes/library/item` | Remove one persisted Scene definition |
+| `GET` | `/api/scenes/saved` | List persisted Scene-definition library records |
+| `GET` | `/api/scenes/saved/{sceneId}` | Read one persisted Scene definition by id |
+| `PUT` | `/api/scenes/saved/{sceneId}` | Create or update one persisted Scene definition |
+| `DELETE` | `/api/scenes/saved/{sceneId}` | Remove one persisted Scene definition |
 | `GET` | `/api/scenes/lookups` | List built-in Scene lookup types and their concrete choices |
 | `POST` | `/api/scenes/apply` | Apply one Scene definition to one or more render segments |
-| `GET` | `/api/scenes/curation/homepage` | Read homepage Scene curation ids |
-| `PUT` | `/api/scenes/curation/homepage` | Replace homepage Scene curation ids |
+| `GET` | `/api/scenes/homepage` | Read homepage Scene curation ids |
+| `PUT` | `/api/scenes/homepage` | Replace homepage Scene curation ids |
 | `GET` | `/api/presets/keys` | List persisted preset-store keys |
 | `GET` | `/api/presets/value` | Read a preset-store value by key |
 | `PUT` | `/api/presets/value` | Create or update a preset-store value |
