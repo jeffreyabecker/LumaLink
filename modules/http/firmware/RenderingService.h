@@ -2,10 +2,12 @@
 
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
 #include "kernel/RenderingManager.h"
+#include "module/OutputTypeDescriptor.h"
 #include "render/OutputFactory.h"
 
 namespace lumalink::module::http
@@ -53,27 +55,26 @@ struct RenderingMutationResult
     std::optional<uint32_t> previousStateVersion = std::nullopt;
 };
 
-class RenderingReadService
+struct RenderingOutputCapabilitiesView
+{
+        std::vector<OutputCapability> capabilities{};
+        std::vector<JsonDocument> configSchemas{};
+};
+
+class RenderingService
 {
   public:
-    RenderingReadService(const RenderingManager& renderingManager, const OutputFactory& outputFactory);
+    RenderingService(RenderingManager& renderingManager, const OutputFactory& outputFactory);
 
-    [[nodiscard]] const OutputFactory& outputFactory() const;
+        [[nodiscard]] uint32_t effectiveStateVersion() const;
     [[nodiscard]] RenderingOutputsView listOutputs() const;
+        [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;
     [[nodiscard]] RenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;
     [[nodiscard]] RenderingLookupResult<SegmentDefinitionConfig>
     findSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] RenderingSegmentDefinitionsView listSegmentDefinitions() const;
-
-  private:
-    const RenderingManager& renderingManager_;
-    const OutputFactory& outputFactory_;
-};
-
-class RenderingMutationService
-{
-  public:
-    explicit RenderingMutationService(RenderingManager& renderingManager);
+        [[nodiscard]] const ConfiguredRenderSegmentState* findEffectiveSegment(std::string_view segmentKey) const;
+        [[nodiscard]] bool isSegmentKeyAllowed(std::string_view segmentKey) const;
 
     [[nodiscard]] RenderingMutationResult deleteOutput(std::string_view outputKey) const;
     [[nodiscard]] RenderingMutationResult upsertOutput(OutputDefinition output) const;
@@ -81,7 +82,11 @@ class RenderingMutationService
     [[nodiscard]] RenderingMutationResult upsertSegmentDefinition(SegmentDefinitionConfig segment) const;
 
   private:
+        [[nodiscard]] const OutputDefinition* findOutputDefinition(std::string_view outputKey) const;
+        [[nodiscard]] const SegmentDefinitionConfig* findSegmentDefinitionConfig(std::string_view segmentKey) const;
+
     RenderingManager& renderingManager_;
+    const OutputFactory& outputFactory_;
 };
 
 } // namespace lumalink::module::http

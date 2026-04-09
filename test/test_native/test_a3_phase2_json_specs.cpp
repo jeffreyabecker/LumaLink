@@ -9,7 +9,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "module/OutputTypeDescriptorJsonSpecs.h"
+#include "module/OutputTypeDescriptor.h"
 
 namespace
 {

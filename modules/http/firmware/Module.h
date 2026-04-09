@@ -29,10 +29,8 @@ class IRuntimeControlSurface;
 
 namespace lumalink::module::http
 {
-class RenderingReadService;
-class RenderingMutationService;
-class RenderingReadController;
-class RenderingMutationController;
+class RenderingService;
+class RenderingController;
 
 class SystemController;
 class CatalogController;
@@ -78,10 +76,8 @@ class Module : public lumalink::Module
     lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
-    std::unique_ptr<RenderingReadService> renderingReadService_{};
-    std::unique_ptr<RenderingMutationService> renderingMutationService_{};
-    std::unique_ptr<RenderingReadController> renderingReadController_{};
-    std::unique_ptr<RenderingMutationController> renderingMutationController_{};
+    std::unique_ptr<RenderingService> renderingService_{};
+    std::unique_ptr<RenderingController> renderingController_{};
     std::unique_ptr<openapi::OpenApiBuilder> openApiBuilder_{};
     std::unique_ptr<SystemController> systemController_{};
     std::unique_ptr<CatalogController> catalogController_{};

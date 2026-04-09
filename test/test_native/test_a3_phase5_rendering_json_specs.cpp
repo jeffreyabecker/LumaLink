@@ -11,7 +11,7 @@
 #include <LumaLinkJson.h>
 
 #include "config/RenderingConfigJsonSpecs.h"
-#include "module/OutputTypeDescriptorJsonSpecs.h"
+#include "module/OutputTypeDescriptor.h"
 #include "modules/outputs/firmware/OutputConfigJsonSpecs.h"
 
 namespace

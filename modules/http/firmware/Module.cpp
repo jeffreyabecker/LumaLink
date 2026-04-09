@@ -16,10 +16,8 @@
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/CatalogController.h"
 #include "modules/http/firmware/PresetController.h"
-#include "modules/http/firmware/RenderingMutationController.h"
-#include "modules/http/firmware/RenderingRoutes.h"
-#include "modules/http/firmware/RenderingReadController.h"
-#include "modules/http/firmware/RenderingServices.h"
+#include "modules/http/firmware/RenderingController.h"
+#include "modules/http/firmware/RenderingService.h"
 #include "modules/http/firmware/SceneController.h"
 #include "modules/http/firmware/SystemController.h"
 #include "observability/Logger.h"
@@ -141,10 +139,8 @@ void Module::shutdown(ServiceRegistry& services)
         serverStarted_ = false;
     }
 
-    renderingMutationController_.reset();
-    renderingReadController_.reset();
-    renderingMutationService_.reset();
-    renderingReadService_.reset();
+    renderingController_.reset();
+    renderingService_.reset();
     presetController_.reset();
     catalogController_.reset();
     sceneController_.reset();
@@ -197,54 +193,37 @@ bool Module::ensureRenderingRoutes(ServiceRegistry& services)
         return false;
     }
 
-    if (renderingReadService_ == nullptr)
+    if (renderingService_ == nullptr)
     {
-        renderingReadService_ = std::make_unique<RenderingReadService>(*renderingManager_, *outputFactory_);
+        renderingService_ = std::make_unique<RenderingService>(*renderingManager_, *outputFactory_);
     }
 
-    if (renderingMutationService_ == nullptr)
+    if (renderingController_ == nullptr)
     {
-        renderingMutationService_ = std::make_unique<RenderingMutationService>(*renderingManager_);
+        renderingController_ = std::make_unique<RenderingController>(*renderingService_);
     }
 
-    if (renderingReadController_ == nullptr)
-    {
-        renderingReadController_ = std::make_unique<RenderingReadController>(*renderingReadService_);
-    }
-
-    if (renderingMutationController_ == nullptr)
-    {
-        renderingMutationController_ = std::make_unique<RenderingMutationController>(*renderingMutationService_);
-    }
-
-    if (!registerRenderingRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
-    {
-        return false;
-    }
-
-    renderingRoutesRegistered_ = true;
 #if LUMALINK_ENABLE_HTTP_OPENAPI
     if (openApiBuilder_ == nullptr)
     {
         openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
         server_->use(lumalink::http::openapi::OpenApi(*openApiBuilder_));
     }
+#endif
 
-    if (renderingReadController_ != nullptr)
+    if (!renderingController_->setup(server_->cfg(),
+#if LUMALINK_ENABLE_HTTP_OPENAPI
+                                     openApiBuilder_.get()
+#else
+                                     nullptr
+#endif
+                                         ))
     {
-        if (!renderingReadController_->registerOpenApi(openApiBuilder_.get()))
-        {
-            return false;
-        }
+        return false;
     }
 
-    if (renderingMutationController_ != nullptr)
-    {
-        if (!renderingMutationController_->registerOpenApi(openApiBuilder_.get()))
-        {
-            return false;
-        }
-    }
+    renderingRoutesRegistered_ = true;
+#if LUMALINK_ENABLE_HTTP_OPENAPI
 #endif
     return true;
 }

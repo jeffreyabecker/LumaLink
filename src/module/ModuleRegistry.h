@@ -8,7 +8,7 @@
 #include "modules/network/firmware/NetworkModule.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
-#include "modules/http/firmware/HttpModule.h"
+#include "modules/http/firmware/Module.h"
 #include "modules/web_frontend/firmware/WebFrontendModule.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 #include "modules/outputs/firmware/OutputsModule.h"
@@ -33,7 +33,7 @@ namespace lumalink
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::HttpModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>()))
     {
         return false;
     }

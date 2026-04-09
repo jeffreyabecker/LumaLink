@@ -12,7 +12,7 @@
 
 #include "kernel/EffectRegistration.h"
 #include "kernel/SceneJsonSpecs.h"
-#include "module/OutputTypeDescriptorJsonSpecs.h"
+#include "module/OutputTypeDescriptor.h"
 #include "modules/http/firmware/Common.h"
 #include "platform/HttpFoundationTypes.h"
 #include "render/RenderStateTypesJsonSpecs.h"

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -7,6 +8,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include <LumaLinkJson.h>
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
@@ -35,6 +38,18 @@ enum class OutputTypePropertyKind : uint8_t
     Array,
 };
 
+template <> struct json::traits::enum_strings<OutputTypePropertyKind>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<OutputTypePropertyKind>, 5> values{
+        {
+            {"boolean", OutputTypePropertyKind::Boolean},
+            {"integer", OutputTypePropertyKind::Integer},
+            {"string", OutputTypePropertyKind::String},
+            {"object", OutputTypePropertyKind::Object},
+            {"array", OutputTypePropertyKind::Array},
+        }};
+};
+
 struct OutputTypePropertyMetadata
 {
     std::string key;
@@ -60,6 +75,41 @@ struct OutputTypeMetadata
 
     [[nodiscard]] bool operator==(const OutputTypeMetadata& other) const = default;
 };
+
+struct OutputCapability
+{
+        std::string type;
+        std::string description;
+        JsonVariantConst configSchema{};
+        std::vector<std::string> resourceHints{};
+};
+
+using OutputTypePropertyKindSpec = lumalink::json::spec::enum_string<OutputTypePropertyKind>;
+
+using OutputTypePropertyMetadataSpec = lumalink::json::spec::object<
+        lumalink::json::spec::field<"key", lumalink::json::spec::string<>>,
+        lumalink::json::spec::field<"kind", OutputTypePropertyKindSpec>,
+        lumalink::json::spec::field<"required", lumalink::json::spec::boolean<>>,
+        lumalink::json::spec::field<"title", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
+        lumalink::json::spec::field<"description", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
+        lumalink::json::spec::field<"minimum", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
+        lumalink::json::spec::field<"maximum", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
+        lumalink::json::spec::field<"enumValues", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,
+        lumalink::json::spec::field<"constValue", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
+        lumalink::json::spec::field<"schemaOverride", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
+
+using OutputTypeMetadataSpec = lumalink::json::spec::object<
+        lumalink::json::spec::field<"type", lumalink::json::spec::string<>>,
+        lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
+        lumalink::json::spec::field<"properties", lumalink::json::spec::array_of<OutputTypePropertyMetadataSpec>>,
+        lumalink::json::spec::field<"resourceHints", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+
+using OutputCapabilitySpec = lumalink::json::spec::object<
+        lumalink::json::spec::field<"type", lumalink::json::spec::string<>>,
+        lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
+        lumalink::json::spec::field<"configSchema", lumalink::json::spec::any<>>,
+        lumalink::json::spec::field<"resourceHints", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+using OutputCapabilitiesSpec = lumalink::json::spec::array_of<OutputCapabilitySpec>;
 
 class OutputTypeDescriptor
 {

@@ -10,9 +10,8 @@
 #include "LumaLinkBuild.h"
 #include "App.h"
 #include "HostFsFixture.h"
-#include "modules/http/firmware/RenderingMutationController.h"
-#include "modules/http/firmware/RenderingReadController.h"
-#include "modules/http/firmware/RenderingServices.h"
+#include "modules/http/firmware/RenderingController.h"
+#include "modules/http/firmware/RenderingService.h"
 #include "modules/http/firmware/SceneController.h"
 #include "observability/Logger.h"
 #include "platform/native/NativeTaskRuntime.h"
@@ -32,10 +31,8 @@ using lumalink::SceneStageParameter;
 using lumalink::SceneStageRecord;
 using lumalink::SegmentDefinitionConfig;
 using lumalink::SegmentRunConfig;
-using lumalink::module::http::RenderingMutationController;
-using lumalink::module::http::RenderingMutationService;
-using lumalink::module::http::RenderingReadController;
-using lumalink::module::http::RenderingReadService;
+using lumalink::module::http::RenderingController;
+using lumalink::module::http::RenderingService;
 using lumalink::module::http::SceneController;
 using lumalink::test::HostFsFixture;
 using lumalink::test::StripOutputOptions;
@@ -57,8 +54,7 @@ class HttpRenderingTestFixture
     HttpRenderingTestFixture()
         : logger_(),
           app_(AppDependencies{logger_, hostFs_.filesystem(), hostFs_.configRoot().c_str(), &taskRuntime_, nullptr, 0}),
-          readService_(nullptr), mutationService_(nullptr), readController_(nullptr), mutationController_(nullptr),
-          sceneController_(nullptr)
+          renderingService_(nullptr), renderingController_(nullptr), sceneController_(nullptr)
     {
         logger_.setSink(lumalink::nilLogSink);
     }
@@ -68,32 +64,22 @@ class HttpRenderingTestFixture
         TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
         app_.setUp();
         seedRenderingTopology();
-        readService_ = std::make_unique<RenderingReadService>(app_.renderingManager(), app_.outputFactory());
-        mutationService_ = std::make_unique<RenderingMutationService>(app_.renderingManager());
-        readController_ = std::make_unique<RenderingReadController>(*readService_);
-        mutationController_ = std::make_unique<RenderingMutationController>(*mutationService_);
+        renderingService_ = std::make_unique<RenderingService>(app_.renderingManager(), app_.outputFactory());
+        renderingController_ = std::make_unique<RenderingController>(*renderingService_);
         sceneController_ = std::make_unique<SceneController>(app_.scenes(), app_.sceneApplicationService());
     }
 
     void tearDown()
     {
         sceneController_.reset();
-        mutationController_.reset();
-        readController_.reset();
-        mutationService_.reset();
-        readService_.reset();
+        renderingController_.reset();
+        renderingService_.reset();
     }
 
-    [[nodiscard]] RenderingReadController& readController() const
+    [[nodiscard]] RenderingController& renderingController() const
     {
-        TEST_ASSERT_NOT_NULL(readController_.get());
-        return *readController_;
-    }
-
-    [[nodiscard]] RenderingMutationController& mutationController() const
-    {
-        TEST_ASSERT_NOT_NULL(mutationController_.get());
-        return *mutationController_;
+        TEST_ASSERT_NOT_NULL(renderingController_.get());
+        return *renderingController_;
     }
 
     [[nodiscard]] SceneController& sceneController() const
@@ -176,10 +162,8 @@ class HttpRenderingTestFixture
     HostFsFixture hostFs_;
     NativeTaskRuntime taskRuntime_{};
     App app_;
-    std::unique_ptr<RenderingReadService> readService_;
-    std::unique_ptr<RenderingMutationService> mutationService_;
-    std::unique_ptr<RenderingReadController> readController_;
-    std::unique_ptr<RenderingMutationController> mutationController_;
+    std::unique_ptr<RenderingService> renderingService_;
+    std::unique_ptr<RenderingController> renderingController_;
     std::unique_ptr<SceneController> sceneController_;
 };
 

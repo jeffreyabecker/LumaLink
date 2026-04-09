@@ -6,8 +6,8 @@
   "rank": 50,
   "dependencies": ["network"],
   "firmware": {
-    "header": "HttpModule.h",
-    "className": "HttpModule",
-    "namespace": "lumalink"
+    "header": "Module.h",
+    "className": "Module",
+    "namespace": "lumalink::module::http"
   }
 }

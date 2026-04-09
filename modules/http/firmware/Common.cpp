@@ -16,6 +16,12 @@ HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::stri
         .message = std::move(message),
     };
 
+    return problemResponse(status, problem);
+}
+
+HandlerResult problemResponse(lumalink::http::core::HttpStatus status, const ProblemResponse& problem)
+{
+
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<ProblemResponseSpec>(problem, response);
     if (!encoded.has_value())
