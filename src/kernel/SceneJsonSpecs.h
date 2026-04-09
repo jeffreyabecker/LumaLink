@@ -74,12 +74,13 @@ using SceneDefinitionDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"abstractParameters",
                                 lumalink::json::spec::array_of<SceneAbstractParameterDescriptorSpec>>,
     lumalink::json::spec::field<"stages", lumalink::json::spec::array_of<SceneStageRecordSpec>>>;
-using SceneAbstractParameterInputValueSpec =
-    lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::boolean<>,
-                                 lumalink::json::spec::string<>>;
+using SceneLibrarySpec = lumalink::json::spec::array_of<SceneDefinitionDocumentSpec>;
+using SceneIdSpec = lumalink::json::spec::string<>;
+using SceneBuiltInLookupListSpec = lumalink::json::spec::array_of<SceneBuiltInLookupDefinitionSpec>;
 using HomepageSceneCurationDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
     lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"sceneIds", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+using HomepageSceneCurationSpec = lumalink::json::spec::array_of<lumalink::json::spec::string<>>;
 
 } // namespace lumalink

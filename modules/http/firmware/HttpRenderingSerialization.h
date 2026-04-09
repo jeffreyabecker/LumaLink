@@ -3,9 +3,9 @@
 #include <string>
 #include <string_view>
 
-#include "modules/http/firmware/HttpRenderingJsonSpecs.h"
 #include "kernel/RenderingManager.h"
 #include "module/OutputTypeDescriptor.h"
+#include "module/OutputTypeDescriptorJsonSpecs.h"
 #include <LumaLinkHttp.h>
 #include "render/OutputFactory.h"
 

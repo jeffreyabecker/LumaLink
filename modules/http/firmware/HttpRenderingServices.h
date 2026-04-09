@@ -22,9 +22,6 @@ enum class HttpRenderingMutationOutcome
     Created,
     Updated,
     Deleted,
-    Applied,
-    Discarded,
-    NoChange,
     InvalidRequest,
     NotFound,
     Conflict
@@ -82,16 +79,6 @@ class HttpRenderingMutationService
     [[nodiscard]] HttpRenderingMutationResult upsertOutput(OutputDefinition output) const;
     [[nodiscard]] HttpRenderingMutationResult deleteSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] HttpRenderingMutationResult upsertSegmentDefinition(SegmentDefinitionConfig segment) const;
-    [[nodiscard]] HttpRenderingMutationResult upsertSegmentState(std::string_view segmentKey) const;
-    [[nodiscard]] HttpRenderingMutationResult deleteSegmentState(std::string_view segmentKey) const;
-    [[nodiscard]] HttpRenderingMutationResult updateSegmentRenderMode(std::string_view segmentKey,
-                                                                      SegmentRenderMode renderMode) const;
-    [[nodiscard]] HttpRenderingMutationResult updateSegmentEnabled(std::string_view segmentKey, bool enabled) const;
-    [[nodiscard]] HttpRenderingMutationResult
-    updateSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                         std::vector<RenderPaletteParameterDto> paletteParameters) const;
-    [[nodiscard]] HttpRenderingMutationResult applyDraft() const;
-    [[nodiscard]] HttpRenderingMutationResult discardDraft() const;
 
   private:
     RenderingManager& renderingManager_;

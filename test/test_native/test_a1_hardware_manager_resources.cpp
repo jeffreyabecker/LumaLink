@@ -9,8 +9,6 @@
 using lumalink::ConfigurationManager;
 using lumalink::HardwareClaimRequest;
 using lumalink::HardwareManager;
-using lumalink::HardwareOwner;
-using lumalink::HardwareResourceType;
 using lumalink::test::HostFsFixture;
 
 static void localSetUp()
@@ -31,11 +29,13 @@ void test_hardware_manager_exposes_platform_resource_inventory()
     TEST_ASSERT_TRUE(hardwareManager.begin());
     TEST_ASSERT_TRUE(hardwareManager.ready());
     TEST_ASSERT_GREATER_THAN_UINT32(0, hardwareManager.resourcePools().size());
-    TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, hardwareManager.resourcePools().front().type);
+    TEST_ASSERT_EQUAL_STRING("gpioPin", hardwareManager.resourcePools().front().resourceType.c_str());
     TEST_ASSERT_EQUAL(lumalink::GpioPinCount, hardwareManager.resourcePools().front().totalCount);
-    TEST_ASSERT_EQUAL(lumalink::GpioPinCount, hardwareManager.totalCount(HardwareResourceType::GpioPin));
-    TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.allocatedCount(HardwareResourceType::GpioPin));
-    TEST_ASSERT_EQUAL(lumalink::GpioPinCount, hardwareManager.availableCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.resourcePools().front().allocatedCount);
+    TEST_ASSERT_EQUAL_UINT32(lumalink::GpioPinCount, hardwareManager.resourcePools().front().availableCount);
+    TEST_ASSERT_EQUAL(lumalink::GpioPinCount, hardwareManager.totalCount("gpioPin"));
+    TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.allocatedCount("gpioPin"));
+    TEST_ASSERT_EQUAL(lumalink::GpioPinCount, hardwareManager.availableCount("gpioPin"));
 }
 
 void test_hardware_manager_prevents_conflicting_claims()
@@ -48,25 +48,27 @@ void test_hardware_manager_prevents_conflicting_claims()
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::GpioPin,
+        .resourceType = "gpioPin",
         .index = 2,
-        .owner = HardwareOwner::OutputInstance,
+        .owner = "outputInstance",
         .ownerKey = "output.primary",
         .purpose = "ws2812-data",
     }));
 
     TEST_ASSERT_FALSE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::GpioPin,
+        .resourceType = "gpioPin",
         .index = 2,
-        .owner = HardwareOwner::ModuleInstance,
+        .owner = "moduleInstance",
         .ownerKey = "buttons",
         .purpose = "button-input",
     }));
 
-    TEST_ASSERT_TRUE(hardwareManager.isAllocated(HardwareResourceType::GpioPin, 2));
+    TEST_ASSERT_TRUE(hardwareManager.isAllocated("gpioPin", 2));
     TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocations().size());
-    TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocatedCount(HardwareResourceType::GpioPin));
-    TEST_ASSERT_EQUAL(lumalink::GpioPinCount - 1, hardwareManager.availableCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.resourcePools().front().allocatedCount);
+    TEST_ASSERT_EQUAL_UINT32(lumalink::GpioPinCount - 1, hardwareManager.resourcePools().front().availableCount);
+    TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocatedCount("gpioPin"));
+    TEST_ASSERT_EQUAL(lumalink::GpioPinCount - 1, hardwareManager.availableCount("gpioPin"));
 }
 
 void test_hardware_manager_releases_by_owner()
@@ -79,29 +81,27 @@ void test_hardware_manager_releases_by_owner()
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::GpioPin,
+        .resourceType = "gpioPin",
         .index = 3,
-        .owner = HardwareOwner::ModuleInstance,
+        .owner = "moduleInstance",
         .ownerKey = "buttons",
         .purpose = "button-a",
     }));
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::PioStateMachine,
+        .resourceType = "pioStateMachine",
         .index = 1,
-        .owner = HardwareOwner::OutputInstance,
+        .owner = "outputInstance",
         .ownerKey = "output.primary",
         .purpose = "ws2812-transport",
     }));
 
-    TEST_ASSERT_FALSE(
-        hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "other"));
-    TEST_ASSERT_TRUE(
-        hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "buttons"));
-    TEST_ASSERT_FALSE(hardwareManager.isAllocated(HardwareResourceType::GpioPin, 3));
-    TEST_ASSERT_TRUE(hardwareManager.isAllocated(HardwareResourceType::PioStateMachine, 1));
+    TEST_ASSERT_FALSE(hardwareManager.release("gpioPin", 3, "moduleInstance", "other"));
+    TEST_ASSERT_TRUE(hardwareManager.release("gpioPin", 3, "moduleInstance", "buttons"));
+    TEST_ASSERT_FALSE(hardwareManager.isAllocated("gpioPin", 3));
+    TEST_ASSERT_TRUE(hardwareManager.isAllocated("pioStateMachine", 1));
 
-    hardwareManager.releaseAll(HardwareOwner::OutputInstance, "output.primary");
+    hardwareManager.releaseAll("outputInstance", "output.primary");
     TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.allocations().size());
 }
 
@@ -115,39 +115,40 @@ void test_hardware_manager_can_query_allocations_for_specific_owner()
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::GpioPin,
+        .resourceType = "gpioPin",
         .index = 5,
-        .owner = HardwareOwner::ModuleInstance,
+        .owner = "moduleInstance",
         .ownerKey = "buttons",
         .purpose = "button-a",
     }));
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::GpioPin,
+        .resourceType = "gpioPin",
         .index = 6,
-        .owner = HardwareOwner::ModuleInstance,
+        .owner = "moduleInstance",
         .ownerKey = "buttons",
         .purpose = "button-b",
     }));
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::PioStateMachine,
+        .resourceType = "pioStateMachine",
         .index = 0,
-        .owner = HardwareOwner::OutputInstance,
+        .owner = "outputInstance",
         .ownerKey = "output.primary",
         .purpose = "transport",
     }));
 
     std::array<lumalink::HardwareAllocation, 4> ownerAllocations{};
     const std::size_t copiedCount = hardwareManager.allocationsFor(
-        HardwareOwner::ModuleInstance, "buttons", std::span<lumalink::HardwareAllocation>(ownerAllocations));
+        "moduleInstance", "buttons", std::span<lumalink::HardwareAllocation>(ownerAllocations));
 
-    TEST_ASSERT_EQUAL_UINT32(2, hardwareManager.allocationCountFor(HardwareOwner::ModuleInstance, "buttons"));
+    TEST_ASSERT_EQUAL_UINT32(2, hardwareManager.allocationCountFor("moduleInstance", "buttons"));
     TEST_ASSERT_EQUAL_UINT32(2, copiedCount);
-    TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, ownerAllocations[0].type);
-    TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, ownerAllocations[1].type);
+    TEST_ASSERT_EQUAL_STRING("gpioPin", ownerAllocations[0].resourceType.c_str());
+    TEST_ASSERT_EQUAL_STRING("gpioPin", ownerAllocations[1].resourceType.c_str());
     TEST_ASSERT_EQUAL_STRING("buttons", ownerAllocations[0].ownerKey.data());
     TEST_ASSERT_EQUAL_STRING("buttons", ownerAllocations[1].ownerKey.data());
+    TEST_ASSERT_EQUAL_STRING("moduleInstance", ownerAllocations[0].owner.c_str());
 }
 
 static int runUnitySuite()

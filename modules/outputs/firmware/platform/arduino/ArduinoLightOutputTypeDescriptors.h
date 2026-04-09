@@ -85,7 +85,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
          std::nullopt,
          {},
          {},
-         ChannelPinsSchema},
+         std::string(ChannelPinsSchema)},
     }};
 };
 

@@ -28,7 +28,7 @@ class HttpRenderingReadService;
 class HttpRenderingMutationService;
 class HttpRenderingReadController;
 class HttpRenderingMutationController;
-class OpenApiController;
+
 class HttpSystemController;
 class HttpCatalogController;
 class HttpPresetController;
@@ -77,8 +77,7 @@ class HttpModule : public Module
     std::unique_ptr<HttpRenderingMutationService> renderingMutationService_{};
     std::unique_ptr<HttpRenderingReadController> renderingReadController_{};
     std::unique_ptr<HttpRenderingMutationController> renderingMutationController_{};
-    std::unique_ptr<OpenApiController> openApiController_{};
-    std::unique_ptr<http::openapi::OpenApiBuilder> openApiBuilder_{};
+    std::unique_ptr<http::openapi::ModuleOpenApiBuilder> openApiBuilder_{};
     std::unique_ptr<HttpSystemController> systemController_{};
     std::unique_ptr<HttpCatalogController> catalogController_{};
     std::unique_ptr<HttpPresetController> presetController_{};

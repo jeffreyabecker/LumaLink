@@ -20,15 +20,21 @@ SystemControlService::SystemControlService(RenderingManager& renderingManager, c
 {
 }
 
-RuntimeControlSnapshot SystemControlService::getRuntimeStatus() const
+SystemStatus SystemControlService::getSystemStatus() const
 {
-    return runtimeControl_ == nullptr ? RuntimeControlSnapshot{} : runtimeControl_->getRuntimeControlSnapshot();
-}
+    auto runtimeStatus =
+        runtimeControl_ == nullptr ? RuntimeControlSnapshot{} : runtimeControl_->getRuntimeControlSnapshot();
+    SystemStatus status{};
+    status.power = renderingManager_.globalLightEnabled();
+    status.brightness = renderingManager_.globalBrightness();
+    status.maxBrightness = lw::Color::MaxComponent;
+    status.lifecycleState = runtimeStatus.lifecycleState;
+    status.ready = runtimeStatus.ready;
+    status.degraded = runtimeStatus.degraded;
+    status.millisecondsPerTick = runtimeStatus.millisecondsPerTick;
+    status.degradedReasons = runtimeStatus.degradedReasons;
 
-SystemGlobalLightView SystemControlService::getGlobalLight() const
-{
-    return SystemGlobalLightView{renderingManager_.globalLightStateVersion(), renderingManager_.globalLightEnabled(),
-                                 renderingManager_.globalBrightness()};
+    return status;
 }
 
 std::span<const HardwareResourcePool> SystemControlService::resourcePools() const
@@ -41,14 +47,14 @@ std::span<const HardwareAllocation> SystemControlService::allocations() const
     return hardwareManager_.allocations();
 }
 
-uint16_t SystemControlService::allocatedCount(const HardwareResourceType type) const
+uint16_t SystemControlService::allocatedCount(const HardwareResourceType& resourceType) const
 {
-    return hardwareManager_.allocatedCount(type);
+    return hardwareManager_.allocatedCount(resourceType);
 }
 
-uint16_t SystemControlService::availableCount(const HardwareResourceType type) const
+uint16_t SystemControlService::availableCount(const HardwareResourceType& resourceType) const
 {
-    return hardwareManager_.availableCount(type);
+    return hardwareManager_.availableCount(resourceType);
 }
 
 SystemControlMutationResult SystemControlService::setGlobalLightPower(const bool enabled) const

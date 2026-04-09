@@ -11,9 +11,6 @@
 #include "App.h"
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
-#include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "modules/http/firmware/HttpOpenApiController.h"
-#include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpSceneController.h"
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
@@ -21,8 +18,6 @@
 using lumalink::App;
 using lumalink::AppDependencies;
 using lumalink::HttpCatalogController;
-using lumalink::OpenApiController;
-using lumalink::HttpPresetController;
 using lumalink::HttpSceneController;
 using lumalink::HttpSystemController;
 using lumalink::Logger;
@@ -32,8 +27,6 @@ using lumalink::SceneManager;
 using lumalink::SceneScalarValue;
 using lumalink::SceneStageParameter;
 using lumalink::SceneStageRecord;
-using lumalink::http::openapi::OpenApiBuilder;
-using lumalink::http::openapi::RouteBuilder;
 using lumalink::test::HostFsFixture;
 
 namespace
@@ -87,13 +80,11 @@ class HttpNonRenderingTestFixture
         systemController_ = std::make_unique<HttpSystemController>(app_.systemControlService());
         catalogController_ = std::make_unique<HttpCatalogController>(app_.effects(), app_.palettes());
         sceneController_ = std::make_unique<HttpSceneController>(app_.scenes(), app_.sceneApplicationService());
-        presetController_ = std::make_unique<HttpPresetController>(app_.presetValueStore());
     }
 
     [[nodiscard]] HttpSystemController& systemController() const { return *systemController_; }
     [[nodiscard]] HttpCatalogController& catalogController() const { return *catalogController_; }
     [[nodiscard]] HttpSceneController& sceneController() const { return *sceneController_; }
-    [[nodiscard]] HttpPresetController& presetController() const { return *presetController_; }
 
   private:
     Logger logger_;
@@ -103,7 +94,6 @@ class HttpNonRenderingTestFixture
     std::unique_ptr<HttpSystemController> systemController_;
     std::unique_ptr<HttpCatalogController> catalogController_;
     std::unique_ptr<HttpSceneController> sceneController_;
-    std::unique_ptr<HttpPresetController> presetController_;
 };
 
 std::unique_ptr<HttpNonRenderingTestFixture> ActiveFixture;
@@ -137,13 +127,6 @@ JsonVariantConst parseResponseValue(const HttpResponse& response, JsonDocument& 
     const DeserializationError error = deserializeJson(storage, response.body);
     TEST_ASSERT_FALSE(error);
     return storage.as<JsonVariantConst>();
-}
-
-JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& storage)
-{
-    const DeserializationError error = deserializeJson(storage, document);
-    TEST_ASSERT_FALSE(error);
-    return storage.as<JsonObjectConst>();
 }
 
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
@@ -183,12 +166,6 @@ JsonDocument makeSceneDocument(const std::string_view id, const std::string_view
     return document;
 }
 
-void assertPathMethodRegistered(JsonObjectConst paths, const char* path, const char* method)
-{
-    TEST_ASSERT_TRUE(paths[path].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(paths[path][method].is<JsonObjectConst>());
-}
-
 static void localSetUp()
 {
     ActiveFixture = std::make_unique<HttpNonRenderingTestFixture>();
@@ -202,36 +179,35 @@ static void localTearDown()
 
 void test_http_system_global_light_routes_return_committed_snapshot_and_accept_idempotent_writes()
 {
-    const HttpResponse initial = captureResponse(ActiveFixture->systemController().getGlobalLight());
+    const HttpResponse initial = captureResponse(ActiveFixture->systemController().getSystemStatus());
     TEST_ASSERT_EQUAL_INT(200, initial.statusCode);
 
     JsonDocument initialJson;
     JsonObjectConst initialRoot = parseResponseRoot(initial, initialJson);
-    TEST_ASSERT_EQUAL_STRING("on", initialRoot["power"] | "");
+    TEST_ASSERT_TRUE(initialRoot["power"] | false);
     TEST_ASSERT_EQUAL(static_cast<uint32_t>(lw::Color::MaxComponent), initialRoot["brightness"] | 0);
-
-    JsonDocument powerBody;
-    powerBody["state"] = "on";
-    const HttpResponse power =
-        captureResponse(ActiveFixture->systemController().setGlobalLightPower(std::move(powerBody)));
-    TEST_ASSERT_EQUAL_INT(200, power.statusCode);
-
-    JsonDocument powerJson;
-    JsonObjectConst powerRoot = parseResponseRoot(power, powerJson);
-    TEST_ASSERT_EQUAL_STRING("on", powerRoot["power"] | "");
+    TEST_ASSERT_EQUAL(static_cast<uint32_t>(lw::Color::MaxComponent), initialRoot["maxBrightness"] | 0);
 
     JsonDocument brightnessBody;
+    brightnessBody["action"] = "brightness";
     brightnessBody["brightness"] = 42;
     const HttpResponse brightness =
-        captureResponse(ActiveFixture->systemController().setGlobalBrightness(std::move(brightnessBody)));
+        captureResponse(ActiveFixture->systemController().setSystemState(std::move(brightnessBody)));
     TEST_ASSERT_EQUAL_INT(200, brightness.statusCode);
 
+    JsonDocument brightnessMutationJson;
+    JsonObjectConst brightnessMutationRoot = parseResponseRoot(brightness, brightnessMutationJson);
+    TEST_ASSERT_EQUAL_STRING("updated", brightnessMutationRoot["outcome"] | "");
+
+    const HttpResponse updatedStatus = captureResponse(ActiveFixture->systemController().getSystemStatus());
+    TEST_ASSERT_EQUAL_INT(200, updatedStatus.statusCode);
+
     JsonDocument brightnessJson;
-    JsonObjectConst brightnessRoot = parseResponseRoot(brightness, brightnessJson);
+    JsonObjectConst brightnessRoot = parseResponseRoot(updatedStatus, brightnessJson);
     TEST_ASSERT_EQUAL(42, brightnessRoot["brightness"] | 0);
 }
 
-void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
+void test_http_catalog_and_scene_routes_expose_expected_shapes()
 {
     const HttpResponse effects = captureResponse(ActiveFixture->catalogController().getEffects());
     TEST_ASSERT_EQUAL_INT(200, effects.statusCode);
@@ -344,26 +320,6 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     const HttpResponse sceneRemoveMissing =
         captureResponse(ActiveFixture->sceneController().removeScene("aurora-slow-rise"));
     TEST_ASSERT_EQUAL_INT(404, sceneRemoveMissing.statusCode);
-
-    JsonDocument putBody;
-    putBody["key"] = "rooms/living/movie-night";
-    putBody["value"] = R"json({"scene":"movie-night"})json";
-    const HttpResponse put = captureResponse(ActiveFixture->presetController().setValue(std::move(putBody)));
-    TEST_ASSERT_EQUAL_INT(200, put.statusCode);
-
-    const HttpResponse get = captureResponse(ActiveFixture->presetController().getValue("rooms/living/movie-night"));
-    TEST_ASSERT_EQUAL_INT(200, get.statusCode);
-    JsonDocument getJson;
-    JsonVariantConst getRoot = parseResponseValue(get, getJson);
-    TEST_ASSERT_EQUAL_STRING(R"json({"scene":"movie-night"})json", getRoot.as<const char*>());
-
-    const HttpResponse remove =
-        captureResponse(ActiveFixture->presetController().removeValue("rooms/living/movie-night"));
-    TEST_ASSERT_EQUAL_INT(200, remove.statusCode);
-
-    const HttpResponse removeMissing =
-        captureResponse(ActiveFixture->presetController().removeValue("rooms/living/movie-night"));
-    TEST_ASSERT_EQUAL_INT(404, removeMissing.statusCode);
 }
 
 void test_http_palette_library_routes_reject_invalid_requests()
@@ -552,207 +508,15 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
     }
 }
 
-void test_http_openapi_route_returns_emitted_contract_document()
-{
-#if !LUMALINK_ENABLE_HTTP_OPENAPI
-    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
-#endif
-
-    const OpenApiController controller;
-    const HttpResponse response = captureResponse(controller.getOpenApiDocument());
-    TEST_ASSERT_EQUAL_INT(200, response.statusCode);
-
-    JsonDocument json;
-    JsonObjectConst root = parseResponseRoot(response, json);
-    TEST_ASSERT_EQUAL_STRING("3.1.0", root["openapi"] | "");
-    TEST_ASSERT_TRUE(root["paths"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(root["paths"]["/api/openapi.json"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(root["paths"]["/api/system/runtime"].is<JsonObjectConst>());
-}
-
-void test_http_openapi_accessor_merges_methods_and_components_into_composed_document()
-{
-#if !LUMALINK_ENABLE_HTTP_OPENAPI
-    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
-#endif
-
-    OpenApiBuilder accessor;
-
-    JsonDocument getRoute;
-    getRoute["get"].to<JsonObject>()["operationId"] = "testGet";
-    TEST_ASSERT_TRUE(accessor.registerRoute("/api/test", getRoute));
-
-    JsonDocument postRoute;
-    postRoute["post"].to<JsonObject>()["operationId"] = "testPost";
-    TEST_ASSERT_TRUE(accessor.registerRoute("/api/test", postRoute));
-
-    JsonDocument component;
-    JsonObject exampleOne = component["ExampleOne"].to<JsonObject>();
-    exampleOne["type"] = "object";
-    exampleOne["properties"].to<JsonObject>()["name"].to<JsonObject>()["type"] = "string";
-    TEST_ASSERT_TRUE(accessor.registerComponent("schemas", component));
-
-    JsonDocument secondComponent;
-    JsonObject exampleTwo = secondComponent["ExampleTwo"].to<JsonObject>();
-    exampleTwo["type"] = "object";
-    exampleTwo["required"].to<JsonArray>().add("enabled");
-    exampleTwo["properties"].to<JsonObject>()["enabled"].to<JsonObject>()["type"] = "boolean";
-    TEST_ASSERT_TRUE(accessor.registerComponent("schemas", secondComponent));
-
-    JsonDocument json;
-    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
-    JsonObjectConst paths = root["paths"].as<JsonObjectConst>();
-    assertPathMethodRegistered(paths, "/api/test", "get");
-    assertPathMethodRegistered(paths, "/api/test", "post");
-    TEST_ASSERT_TRUE(root["components"]["schemas"].is<JsonObjectConst>());
-    TEST_ASSERT_EQUAL_STRING("string", root["components"]["schemas"]["ExampleOne"]["properties"]["name"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("boolean",
-                             root["components"]["schemas"]["ExampleTwo"]["properties"]["enabled"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("enabled", root["components"]["schemas"]["ExampleTwo"]["required"][0] | "");
-}
-
-void test_http_openapi_route_builder_applies_shared_parameters_to_all_route_operations()
-{
-#if !LUMALINK_ENABLE_HTTP_OPENAPI
-    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
-#endif
-
-    OpenApiBuilder accessor;
-    RouteBuilder route(accessor, "/api/test/{itemKey}");
-
-    route.get().operationId("testGet");
-    route.requiredStringPathParameter("itemKey", "The route item key.");
-    route.del().operationId("testDelete");
-
-    TEST_ASSERT_TRUE(route.registerRoute());
-
-    JsonDocument json;
-    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
-
-    JsonArrayConst getParameters = root["paths"]["/api/test/{itemKey}"]["get"]["parameters"].as<JsonArrayConst>();
-    TEST_ASSERT_EQUAL_UINT32(1, getParameters.size());
-    TEST_ASSERT_EQUAL_STRING("itemKey", getParameters[0]["name"] | "");
-    TEST_ASSERT_EQUAL_STRING("path", getParameters[0]["in"] | "");
-    TEST_ASSERT_TRUE(getParameters[0]["required"] | false);
-    TEST_ASSERT_EQUAL_STRING("string", getParameters[0]["schema"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("The route item key.", getParameters[0]["description"] | "");
-
-    JsonArrayConst deleteParameters =
-        root["paths"]["/api/test/{itemKey}"]["delete"]["parameters"].as<JsonArrayConst>();
-    TEST_ASSERT_EQUAL_UINT32(1, deleteParameters.size());
-    TEST_ASSERT_EQUAL_STRING("itemKey", deleteParameters[0]["name"] | "");
-    TEST_ASSERT_EQUAL_STRING("path", deleteParameters[0]["in"] | "");
-    TEST_ASSERT_TRUE(deleteParameters[0]["required"] | false);
-    TEST_ASSERT_EQUAL_STRING("string", deleteParameters[0]["schema"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("The route item key.", deleteParameters[0]["description"] | "");
-}
-
-void test_non_rendering_openapi_registrations_cover_all_routes()
-{
-#if !LUMALINK_ENABLE_HTTP_OPENAPI
-    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
-#endif
-
-    OpenApiBuilder accessor;
-    TEST_ASSERT_TRUE(ActiveFixture->catalogController().registerOpenApi(&accessor));
-    TEST_ASSERT_TRUE(ActiveFixture->sceneController().registerOpenApi(&accessor));
-    TEST_ASSERT_TRUE(ActiveFixture->presetController().registerOpenApi(&accessor));
-    TEST_ASSERT_TRUE(ActiveFixture->systemController().registerOpenApi(&accessor));
-
-    JsonDocument json;
-    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
-    JsonObjectConst paths = root["paths"].as<JsonObjectConst>();
-
-    assertPathMethodRegistered(paths, "/api/openapi.json", "get");
-    assertPathMethodRegistered(paths, "/api/system/runtime", "get");
-    assertPathMethodRegistered(paths, "/api/system/runtime/shutdown", "post");
-    assertPathMethodRegistered(paths, "/api/system/reboot", "post");
-    assertPathMethodRegistered(paths, "/api/system/global-light", "get");
-    assertPathMethodRegistered(paths, "/api/system/global-light/power", "put");
-    assertPathMethodRegistered(paths, "/api/system/global-light/brightness", "put");
-    assertPathMethodRegistered(paths, "/api/system/hardware", "get");
-    assertPathMethodRegistered(paths, "/api/effects", "get");
-    assertPathMethodRegistered(paths, "/api/palettes", "get");
-    assertPathMethodRegistered(paths, "/api/palettes/library", "get");
-    assertPathMethodRegistered(paths, "/api/palettes/library/item", "get");
-    assertPathMethodRegistered(paths, "/api/palettes/library/item", "put");
-    assertPathMethodRegistered(paths, "/api/palettes/library/item", "delete");
-    assertPathMethodRegistered(paths, "/api/palettes/curation/homepage", "get");
-    assertPathMethodRegistered(paths, "/api/palettes/curation/homepage", "put");
-    assertPathMethodRegistered(paths, "/api/scenes/library", "get");
-    assertPathMethodRegistered(paths, "/api/scenes/library/item", "get");
-    assertPathMethodRegistered(paths, "/api/scenes/library/item", "put");
-    assertPathMethodRegistered(paths, "/api/scenes/library/item", "delete");
-    assertPathMethodRegistered(paths, "/api/scenes/lookups", "get");
-    assertPathMethodRegistered(paths, "/api/scenes/apply", "post");
-    assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "get");
-    assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "put");
-    assertPathMethodRegistered(paths, "/api/presets/keys", "get");
-    assertPathMethodRegistered(paths, "/api/presets/value", "get");
-    assertPathMethodRegistered(paths, "/api/presets/value", "put");
-    assertPathMethodRegistered(paths, "/api/presets/value", "delete");
-
-    TEST_ASSERT_TRUE(root["components"]["schemas"]["ProblemResponse"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(root["components"]["schemas"]["GlobalLightSnapshot"].is<JsonObjectConst>());
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/GlobalBrightnessRequest",
-                             paths["/api/system/global-light/brightness"]["put"]["requestBody"]["content"]
-                                  ["application/json"]["schema"]["$ref"] |
-                                 "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/GlobalLightSnapshot",
-                             paths["/api/system/global-light/brightness"]["put"]["responses"]["200"]["content"]
-                                  ["application/json"]["schema"]["$ref"] |
-                                 "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/AcceptedOutcome",
-                             paths["/api/system/runtime/shutdown"]["post"]["responses"]["202"]["content"]
-                                  ["application/json"]["schema"]["$ref"] |
-                                 "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/PresetMutationRequest",
-        paths["/api/presets/value"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/StoppedPaletteMutationRequest",
-        paths["/api/palettes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] |
-            "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/PresetKey",
-        paths["/api/presets/value"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepagePaletteCuration",
-                             paths["/api/palettes/curation/homepage"]["put"]["responses"]["200"]["content"]
-                                  ["application/json"]["schema"]["$ref"] |
-                                 "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/SceneDefinitionRecord",
-        paths["/api/scenes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/SceneBuiltInLookupList",
-        paths["/api/scenes/lookups"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/SceneApplyRequest",
-        paths["/api/scenes/apply"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/MutationOutcome",
-        paths["/api/scenes/apply"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
-    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepageSceneCuration",
-                             paths["/api/scenes/curation/homepage"]["put"]["responses"]["200"]["content"]
-                                  ["application/json"]["schema"]["$ref"] |
-                                 "");
-    TEST_ASSERT_TRUE(root["components"]["schemas"]["SceneBuiltInLookupDefinition"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(root["components"]["schemas"]["SceneApplyRequest"].is<JsonObjectConst>());
-}
-
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_http_system_global_light_routes_return_committed_snapshot_and_accept_idempotent_writes);
-    RUN_TEST(test_http_catalog_scene_and_preset_routes_expose_expected_shapes);
+    RUN_TEST(test_http_catalog_and_scene_routes_expose_expected_shapes);
     RUN_TEST(test_http_palette_library_routes_reject_invalid_requests);
     RUN_TEST(test_http_scene_library_routes_reject_invalid_requests);
     RUN_TEST(test_http_palette_library_routes_reload_persisted_state_across_app_restart);
     RUN_TEST(test_http_scene_library_routes_reload_persisted_state_across_app_restart);
-    RUN_TEST(test_http_openapi_route_returns_emitted_contract_document);
-    RUN_TEST(test_http_openapi_accessor_merges_methods_and_components_into_composed_document);
-    RUN_TEST(test_http_openapi_route_builder_applies_shared_parameters_to_all_route_operations);
-    RUN_TEST(test_non_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }
 

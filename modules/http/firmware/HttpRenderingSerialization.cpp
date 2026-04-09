@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <initializer_list>
 
-#include "modules/http/firmware/HttpRenderingJsonSpecs.h"
 #include "render/OutputJson.h"
 #include "render/RenderingJsonSupport.h"
 #include "util/Json.h"
@@ -200,7 +199,7 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_rendering_json::OutputCapabilitiesSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<OutputCapabilitiesSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return JsonDocument();

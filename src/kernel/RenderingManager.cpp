@@ -169,39 +169,39 @@ template <typename TConfig>
 readOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
                           const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
 {
-    return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
+    return RenderingManagerSerialization::PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
 [[nodiscard]] inline bool writeOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                      const lumalink::OutputsConfig& config)
 {
-    return PersistenceDetail::writeConfigDocument(configurationManager, config);
+    return RenderingManagerSerialization::PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
 [[nodiscard]] inline lumalink::SegmentConfig
 readSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
                           const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
 {
-    return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
+    return RenderingManagerSerialization::PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
 [[nodiscard]] inline bool writeSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                      const lumalink::SegmentConfig& config)
 {
-    return PersistenceDetail::writeConfigDocument(configurationManager, config);
+    return RenderingManagerSerialization::PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
 [[nodiscard]] inline lumalink::RenderStateConfig
 readRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
                               const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
 {
-    return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
+    return RenderingManagerSerialization::PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
 [[nodiscard]] inline bool writeRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                          const lumalink::RenderStateConfig& config)
 {
-    return PersistenceDetail::writeConfigDocument(configurationManager, config);
+    return RenderingManagerSerialization::PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
 } // namespace RenderingManagerSerialization

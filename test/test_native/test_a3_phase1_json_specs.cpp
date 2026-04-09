@@ -13,7 +13,8 @@
 #include "kernel/EffectRegistration.h"
 #include "kernel/SceneJsonSpecs.h"
 #include "module/OutputTypeDescriptorJsonSpecs.h"
-#include "modules/http/firmware/HttpFoundationJsonSpecs.h"
+#include "modules/http/firmware/HttpCommon.h"
+#include "platform/HttpFoundationTypes.h"
 #include "render/RenderStateTypesJsonSpecs.h"
 
 namespace
@@ -52,10 +53,10 @@ static void localTearDown()
 
 void test_http_foundation_specs_round_trip_problem_and_envelopes()
 {
+    using lumalink::AcceptedOutcomeSpec;
+    using lumalink::MutationOutcomeSpec;
+    using lumalink::ProblemResponseSpec;
     using lumalink::http_foundation::ProblemResponse;
-    using lumalink::http_foundation_json::AcceptedOutcomeSpec;
-    using lumalink::http_foundation_json::MutationOutcomeSpec;
-    using lumalink::http_foundation_json::ProblemResponseSpec;
 
     const ProblemResponse problem =
         deserializeOrFail<ProblemResponse, ProblemResponseSpec>(R"({"code":"invalid_request","message":"Bad input"})");
@@ -78,7 +79,7 @@ void test_http_foundation_specs_support_scalar_any_and_named_values()
     source["payload"]["nested"] = true;
     source["payload"]["count"] = 3;
 
-    const auto scalar = lumalink::json::deserialize<JsonVariantConst, lumalink::http_foundation_json::ScalarValueSpec>(
+    const auto scalar = lumalink::json::deserialize<JsonVariantConst, lumalink::ScalarValueSpec>(
         source["payload"].as<JsonVariantConst>());
     TEST_ASSERT_TRUE(scalar.has_value());
     TEST_ASSERT_TRUE((*scalar).is<JsonObjectConst>());
@@ -86,13 +87,13 @@ void test_http_foundation_specs_support_scalar_any_and_named_values()
     TEST_ASSERT_EQUAL_INT(3, (*scalar)["count"] | 0);
 
     using NamedIntValue = lumalink::NamedValue<lumalink::render::EffectParameterValue>;
-    const NamedIntValue named =
-        deserializeOrFail<NamedIntValue, lumalink::NamedValueSpec>(R"({"id":"speed","value":42})");
+    using NamedIntValueSpec = lumalink::NamedValueSpec<lumalink::render::EffectParameterValueSpec>;
+    const NamedIntValue named = deserializeOrFail<NamedIntValue, NamedIntValueSpec>(R"({"id":"speed","value":42})");
     TEST_ASSERT_EQUAL_STRING("speed", named.id.c_str());
     TEST_ASSERT_TRUE(std::holds_alternative<int32_t>(named.value));
     TEST_ASSERT_EQUAL_INT32(42, std::get<int32_t>(named.value));
 
-    JsonDocument namedJson = serializeOrFail<lumalink::NamedValueSpec>(NamedIntValue{
+    JsonDocument namedJson = serializeOrFail<NamedIntValueSpec>(NamedIntValue{
         .id = "enabled",
         .value = lumalink::render::EffectParameterValue{true},
     });
@@ -154,15 +155,15 @@ void test_render_and_output_phase1_specs_cover_enum_shapes()
 
 void test_phase1_specs_generate_expected_schema_fragments()
 {
-    JsonDocument problemSchema = generateSchemaOrFail<lumalink::http_foundation_json::ProblemResponseSpec>();
+    JsonDocument problemSchema = generateSchemaOrFail<lumalink::ProblemResponseSpec>();
     TEST_ASSERT_EQUAL_STRING("object", problemSchema["type"] | "");
     TEST_ASSERT_TRUE(problemSchema["properties"]["code"].is<JsonObjectConst>());
     TEST_ASSERT_TRUE(problemSchema["properties"]["message"].is<JsonObjectConst>());
 
-    JsonDocument acceptedSchema = generateSchemaOrFail<lumalink::http_foundation_json::AcceptedOutcomeSpec>();
+    JsonDocument acceptedSchema = generateSchemaOrFail<lumalink::AcceptedOutcomeSpec>();
     TEST_ASSERT_EQUAL_STRING("string", acceptedSchema["type"] | "");
 
-    JsonDocument scalarSchema = generateSchemaOrFail<lumalink::http_foundation_json::ScalarValueSpec>();
+    JsonDocument scalarSchema = generateSchemaOrFail<lumalink::ScalarValueSpec>();
     TEST_ASSERT_TRUE(scalarSchema.is<JsonObjectConst>());
 
     JsonDocument valueTypeSchema = generateSchemaOrFail<lumalink::render::EffectParameterValueTypeSpec>();

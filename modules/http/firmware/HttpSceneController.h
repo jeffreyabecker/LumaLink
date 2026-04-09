@@ -2,12 +2,28 @@
 
 #include <LumaLinkHttp.h>
 
+#include <string>
+#include <vector>
+
+#include <LumaLinkJson.h>
+
 #include "kernel/SceneApplicationService.h"
+#include "kernel/SceneJsonSpecs.h"
 #include "kernel/SceneManager.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 
 namespace lumalink
 {
+
+struct HomepageSceneCurationRequest
+{
+    std::vector<std::string> sceneIds;
+
+    [[nodiscard]] bool operator==(const HomepageSceneCurationRequest& other) const = default;
+};
+
+using HomepageSceneCurationRequestSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"sceneIds", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
 
 class HttpSceneController
 {
@@ -24,7 +40,7 @@ class HttpSceneController
     [[nodiscard]] lumalink::http::handlers::HandlerResult setHomepageSceneIds(JsonDocument&& body) const;
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(http::openapi::OpenApiBuilder* accessor) const;
+    [[nodiscard]] bool registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const;
 
   private:
     SceneManager& sceneManager_;

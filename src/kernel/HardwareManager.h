@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 
 #include "kernel/ConfigurationManager.h"
@@ -10,58 +11,37 @@
 namespace lumalink
 {
 
-enum class HardwareResourceType : uint8_t
-{
-    GpioPin,
-    PioUnit,
-    PioStateMachine,
-    DmaChannel,
-    SpiBus,
-    I2cBus,
-    Uart,
-    PwmSlice,
-};
-
-enum class HardwareOwner : uint8_t
-{
-    ConfigurationManager,
-    HardwareManager,
-    App,
-    PaletteCatalogStore,
-    RenderingManager,
-    RenderPipeline,
-    SerialAdapter,
-    HttpAdapter,
-    DdpAdapter,
-    Cyw43WifiStack,
-    ModuleInstance,
-    OutputInstance,
-    SystemComponent,
-};
+using HardwareResourceType = std::string;
 
 struct HardwareResourcePool
 {
-    HardwareResourceType type;
+    HardwareResourceType resourceType;
     uint16_t totalCount;
+    uint16_t allocatedCount = 0;
+    uint16_t availableCount = 0;
     bool individuallyAddressable;
+
+    [[nodiscard]] bool operator==(const HardwareResourcePool& other) const = default;
 };
 
 struct HardwareAllocation
 {
-    HardwareResourceType type;
+    HardwareResourceType resourceType;
     uint16_t index;
-    HardwareOwner owner;
-    std::array<char, 32> ownerKey;
-    std::array<char, 32> purpose;
+    std::string owner;
+    std::string ownerKey;
+    std::string purpose;
+
+    [[nodiscard]] bool operator==(const HardwareAllocation& other) const = default;
 };
 
 struct HardwareClaimRequest
 {
-    HardwareResourceType type;
+    HardwareResourceType resourceType;
     uint16_t index;
-    HardwareOwner owner;
-    std::string_view ownerKey;
-    std::string_view purpose;
+    std::string owner;
+    std::string ownerKey;
+    std::string purpose;
 };
 
 #ifndef LUMALINK_GPIO_PIN_COUNT
@@ -130,28 +110,29 @@ class HardwareManager
 
     [[nodiscard]] std::span<const HardwareResourcePool> resourcePools() const;
     [[nodiscard]] std::span<const HardwareAllocation> allocations() const;
-    [[nodiscard]] uint16_t totalCount(HardwareResourceType type) const;
-    [[nodiscard]] uint16_t allocatedCount(HardwareResourceType type) const;
-    [[nodiscard]] uint16_t availableCount(HardwareResourceType type) const;
-    [[nodiscard]] std::size_t allocationCountFor(HardwareOwner owner, std::string_view ownerKey) const;
-    [[nodiscard]] std::size_t allocationsFor(HardwareOwner owner, std::string_view ownerKey,
+    [[nodiscard]] uint16_t totalCount(HardwareResourceType resourceType) const;
+    [[nodiscard]] uint16_t allocatedCount(HardwareResourceType resourceType) const;
+    [[nodiscard]] uint16_t availableCount(HardwareResourceType resourceType) const;
+    [[nodiscard]] std::size_t allocationCountFor(std::string_view owner, std::string_view ownerKey) const;
+    [[nodiscard]] std::size_t allocationsFor(std::string_view owner, std::string_view ownerKey,
                                              std::span<HardwareAllocation> destination) const;
-    [[nodiscard]] bool isAllocated(HardwareResourceType type, uint16_t index) const;
+    [[nodiscard]] bool isAllocated(HardwareResourceType resourceType, uint16_t index) const;
     [[nodiscard]] bool allocate(const HardwareClaimRequest& request);
-    [[nodiscard]] bool release(HardwareResourceType type, uint16_t index, HardwareOwner owner,
+    [[nodiscard]] bool release(HardwareResourceType resourceType, uint16_t index, std::string_view owner,
                                std::string_view ownerKey);
-    void releaseAll(HardwareOwner owner, std::string_view ownerKey);
+    void releaseAll(std::string_view owner, std::string_view ownerKey);
 
   private:
     static constexpr std::size_t MaxResourcePools = 8;
     static constexpr std::size_t MaxAllocations = 64;
 
     void reservePlatformResources();
-    [[nodiscard]] bool isOwnedBy(const HardwareAllocation& allocation, HardwareOwner owner,
+    void refreshResourcePoolAvailability();
+    [[nodiscard]] bool isOwnedBy(const HardwareAllocation& allocation, std::string_view owner,
                                  std::string_view ownerKey) const;
-    [[nodiscard]] bool supports(HardwareResourceType type, uint16_t index) const;
-    [[nodiscard]] int findAllocation(HardwareResourceType type, uint16_t index) const;
-    static void copyLabel(std::array<char, 32>& destination, std::string_view source);
+    [[nodiscard]] bool supports(HardwareResourceType resourceType, uint16_t index) const;
+    [[nodiscard]] int findAllocation(HardwareResourceType resourceType, uint16_t index) const;
+    static void copyLabel(std::string& destination, std::string_view source);
 
     ConfigurationManager& configManager_;
     bool initialized_ = false;

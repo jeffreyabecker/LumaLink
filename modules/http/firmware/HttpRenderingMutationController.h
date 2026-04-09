@@ -17,19 +17,9 @@ class HttpRenderingMutationController
     [[nodiscard]] lumalink::http::handlers::HandlerResult upsertOutput(JsonDocument&& body) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult deleteSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] lumalink::http::handlers::HandlerResult upsertSegmentDefinition(JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult upsertSegmentState(std::string_view segmentKey) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult deleteSegmentState(std::string_view segmentKey) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentRenderMode(std::string_view segmentKey,
-                                                                                  JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentEnabled(std::string_view segmentKey,
-                                                                               JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult updateSegmentPalette(std::string_view segmentKey,
-                                                                               JsonDocument&& body) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult applyDraft() const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult discardDraft() const;
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(http::openapi::OpenApiBuilder* accessor) const;
+    [[nodiscard]] bool registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const;
 
   private:
     const HttpRenderingMutationService& service_;

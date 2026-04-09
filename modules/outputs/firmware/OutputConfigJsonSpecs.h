@@ -82,10 +82,6 @@ using PwmLightConfigSpec =
                                  lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"chan", PwmLightChannelsSpec>>;
 
-using OutputConfigUnionSpec =
-    lumalink::json::spec::one_of<DebugOnlyStripConfigSpec, Ws2812xOutputConfigSpec, Tm1829OutputConfigSpec,
-                                 Tm1814OutputConfigSpec, DotStarOutputConfigSpec, Lpd8806OutputConfigSpec,
-                                 Lpd6803OutputConfigSpec, Ws2801OutputConfigSpec, P9813OutputConfigSpec,
-                                 PwmLightConfigSpec>;
+using OutputConfigUnionSpec = lumalink::json::spec::any<>;
 
 } // namespace lumalink::output_config_json

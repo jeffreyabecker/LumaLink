@@ -23,5 +23,8 @@ using HomepagePaletteCurationDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
     lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"paletteIds", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+using StoppedPaletteListSpec = lumalink::json::spec::array_of<StoppedPaletteRecordSpec>;
+using StoppedPaletteIdSpec = lumalink::json::spec::string<>;
+using HomepagePaletteCurationSpec = lumalink::json::spec::array_of<lumalink::json::spec::string<>>;
 
 } // namespace lumalink

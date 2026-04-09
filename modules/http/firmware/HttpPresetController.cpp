@@ -1,8 +1,6 @@
 #include "modules/http/firmware/HttpPresetController.h"
 
-#include "modules/http/firmware/HttpCommonSerialization.h"
-#include "modules/http/firmware/HttpOpenApiSupport.h"
-#include "modules/http/firmware/HttpPresetJsonSpecs.h"
+#include "modules/http/firmware/HttpCommon.h"
 
 namespace lumalink
 {
@@ -15,31 +13,10 @@ using RouteParameters = lumalink::http::handlers::RouteParameters;
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
-using namespace http_common_serialization;
-
-template <typename TValue, typename TSpec>
-[[nodiscard]] std::optional<TValue> deserializeBody(const JsonVariantConst source)
+[[nodiscard]] bool registerPresetOpenApiSchemas(http::openapi::ModuleOpenApiBuilder& accessor)
 {
-    const auto decoded = lumalink::json::deserialize<TValue, TSpec>(source);
-    if (!decoded.has_value())
-    {
-        return std::nullopt;
-    }
-
-    return *decoded;
-}
-
-constexpr const char* PresetSchemasJson = R"json({
-    "PresetKeys": {"type": "array", "items": {"type": "string"}},
-    "PresetValue": {"type": "string"},
-    "PresetMutationRequest": {"type": "object", "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "#/components/schemas/ScalarValue"}}},
-    "PresetKey": {"type": "string"}
-})json";
-
-[[nodiscard]] bool registerPresetOpenApiSchemas(http::openapi::OpenApiBuilder& accessor)
-{
-    return http_openapi_support::registerCommonSchemas(accessor) &&
-           http_openapi_support::registerSchemaComponents(accessor, PresetSchemasJson);
+    (void)accessor;
+    return true;
 }
 
 enum class HttpPresetMutationOutcome
@@ -115,7 +92,7 @@ lumalink::http::handlers::HandlerResult HttpPresetController::listKeys(std::stri
     const std::vector<std::string> responseView = presetValueStore_.keys(startsWith);
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeysSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<PresetKeysSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -139,7 +116,7 @@ lumalink::http::handlers::HandlerResult HttpPresetController::getValue(std::stri
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_preset_json::PresetValueSpec>(*value, response);
+    const auto encoded = lumalink::json::serialize<PresetValueSpec>(*value, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -151,9 +128,14 @@ lumalink::http::handlers::HandlerResult HttpPresetController::getValue(std::stri
 
 lumalink::http::handlers::HandlerResult HttpPresetController::setValue(JsonDocument&& body) const
 {
-    const auto request = deserializeBody<http_preset_json::PresetMutationRequest,
-                                         http_preset_json::PresetMutationRequestSpec>(body.as<JsonVariantConst>());
-    if (!request.has_value() || request->key.empty() || request->value.isNull())
+    const auto request =
+        lumalink::json::deserialize<PresetMutationRequest, PresetMutationRequestSpec>(body.as<JsonVariantConst>());
+    if (!request.has_value())
+    {
+        return parserErrorResponse(request.error());
+    }
+
+    if (request->key.empty() || request->value.isNull())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                "Fields 'key' and 'value' are required");
@@ -183,7 +165,7 @@ lumalink::http::handlers::HandlerResult HttpPresetController::setValue(JsonDocum
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeySpec>(result.key, response);
+    const auto encoded = lumalink::json::serialize<PresetKeySpec>(result.key, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -214,7 +196,7 @@ lumalink::http::handlers::HandlerResult HttpPresetController::removeValue(std::s
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_preset_json::PresetKeySpec>(result.key, response);
+    const auto encoded = lumalink::json::serialize<PresetKeySpec>(result.key, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -258,68 +240,10 @@ bool HttpPresetController::registerRoutes(lumalink::http::server::WebServerConfi
     return true;
 }
 
-bool HttpPresetController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
+bool HttpPresetController::registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const
 {
-    if (accessor == nullptr)
-    {
-        return false;
-    }
-
-    const bool schemasOk = registerPresetOpenApiSchemas(*accessor);
-
-    JsonDocument keysDoc;
-    JsonObject keysRoot = keysDoc.to<JsonObject>();
-    JsonObject keysGet = keysRoot["get"].to<JsonObject>();
-    keysGet["operationId"] = "getPresetKeys";
-    keysGet["summary"] = "List preset keys.";
-    JsonArray keysParameters = keysGet["parameters"].to<JsonArray>();
-    JsonObject startsWithParam = keysParameters.add<JsonObject>();
-    startsWithParam["name"] = "startsWith";
-    startsWithParam["in"] = "query";
-    startsWithParam["required"] = false;
-    startsWithParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(keysGet, "200", "Preset key list.", "PresetKeys");
-
-    JsonDocument valueDoc;
-    JsonObject valueRoot = valueDoc.to<JsonObject>();
-    JsonObject valueGet = valueRoot["get"].to<JsonObject>();
-    valueGet["operationId"] = "getPresetValue";
-    valueGet["summary"] = "Get a preset value by key.";
-    JsonArray valueGetParameters = valueGet["parameters"].to<JsonArray>();
-    JsonObject presetKeyParam = valueGetParameters.add<JsonObject>();
-    presetKeyParam["name"] = "presetKey";
-    presetKeyParam["in"] = "query";
-    presetKeyParam["required"] = true;
-    presetKeyParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(valueGet, "200", "Preset lookup response.", "PresetValue");
-    http_openapi_support::addProblemResponse(valueGet, "400", "Invalid preset lookup request.");
-    http_openapi_support::addProblemResponse(valueGet, "404", "Preset value not found.");
-
-    JsonObject valuePut = valueRoot["put"].to<JsonObject>();
-    valuePut["operationId"] = "setPresetValue";
-    valuePut["summary"] = "Set a preset value by key.";
-    http_openapi_support::addJsonRequestBody(valuePut, "PresetMutationRequest");
-    http_openapi_support::addJsonResponse(valuePut, "200", "Preset mutation response.", "PresetKey");
-    http_openapi_support::addProblemResponse(valuePut, "400", "Invalid preset mutation request.");
-    http_openapi_support::addProblemResponse(valuePut, "409", "Preset mutation conflict.");
-
-    JsonObject valueDelete = valueRoot["delete"].to<JsonObject>();
-    valueDelete["operationId"] = "removePresetValue";
-    valueDelete["summary"] = "Remove a preset value by key.";
-    JsonArray valueDeleteParameters = valueDelete["parameters"].to<JsonArray>();
-    JsonObject deleteKeyParam = valueDeleteParameters.add<JsonObject>();
-    deleteKeyParam["name"] = "key";
-    deleteKeyParam["in"] = "query";
-    deleteKeyParam["required"] = true;
-    deleteKeyParam["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(valueDelete, "200", "Preset removal response.", "PresetKey");
-    http_openapi_support::addProblemResponse(valueDelete, "400", "Invalid preset removal request.");
-    http_openapi_support::addProblemResponse(valueDelete, "404", "Preset value not found.");
-    http_openapi_support::addProblemResponse(valueDelete, "409", "Preset removal conflict.");
-
-    const bool keysOk = accessor->registerRoute("/api/presets/keys", keysDoc);
-    const bool valueOk = accessor->registerRoute("/api/presets/value", valueDoc);
-    return schemasOk && keysOk && valueOk;
+    (void)accessor;
+    return true;
 }
 
 } // namespace lumalink

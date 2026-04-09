@@ -155,7 +155,7 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
          std::nullopt,
          {},
          {},
-         TimingSchema},
+         std::string(TimingSchema)},
         {"idh", OutputTypePropertyKind::Boolean, false, "Idle High",
          "Whether the line should idle high between frames."},
         {"pin", OutputTypePropertyKind::Integer, true, "Data Pin", "GPIO pin used for one-wire data output.", 0, 255},

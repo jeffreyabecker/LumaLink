@@ -1,5 +1,7 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <optional>
 #include <string>
 #include <variant>
@@ -16,6 +18,10 @@ namespace lumalink
 
 using SceneAbstractParameterInputValue = std::variant<int32_t, bool, std::string>;
 
+using SceneAbstractParameterInputValueSpec =
+    lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::boolean<>,
+                                 lumalink::json::spec::string<>>;
+
 struct SceneAbstractParameterInput
 {
     std::string id;
@@ -31,6 +37,15 @@ struct SceneApplyRequest
     std::vector<SceneAbstractParameterInput> abstractParameters;
     [[nodiscard]] bool operator==(const SceneApplyRequest& other) const = default;
 };
+
+using SceneAbstractParameterInputSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"value", SceneAbstractParameterInputValueSpec>>;
+
+using SceneApplyRequestSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"sceneId", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"segmentKeys", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,
+    lumalink::json::spec::field<"abstractParameters", lumalink::json::spec::array_of<SceneAbstractParameterInputSpec>>>;
 
 enum class SceneApplyMutationOutcome
 {

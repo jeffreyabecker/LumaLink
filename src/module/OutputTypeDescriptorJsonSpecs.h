@@ -57,5 +57,6 @@ using OutputCapabilitySpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"configSchema", lumalink::json::spec::any<>>,
     lumalink::json::spec::field<"resourceHints", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+using OutputCapabilitiesSpec = lumalink::json::spec::array_of<OutputCapabilitySpec>;
 
 } // namespace lumalink

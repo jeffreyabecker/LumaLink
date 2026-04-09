@@ -11,7 +11,7 @@
 #include <LumaLinkJson.h>
 
 #include "config/RenderingConfigJsonSpecs.h"
-#include "modules/http/firmware/HttpRenderingJsonSpecs.h"
+#include "module/OutputTypeDescriptorJsonSpecs.h"
 #include "modules/outputs/firmware/OutputConfigJsonSpecs.h"
 
 namespace
@@ -149,8 +149,7 @@ void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
     std::vector<lumalink::OutputCapability> capabilities;
     capabilities.push_back(capability);
 
-    JsonDocument capabilitiesJson =
-        serializeOrFail<lumalink::http_rendering_json::OutputCapabilitiesSpec>(capabilities);
+    JsonDocument capabilitiesJson = serializeOrFail<lumalink::OutputCapabilitiesSpec>(capabilities);
     TEST_ASSERT_EQUAL_STRING("object", capabilitiesJson[0]["configSchema"]["type"] | "");
 }
 

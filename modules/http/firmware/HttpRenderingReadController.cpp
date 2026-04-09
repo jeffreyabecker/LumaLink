@@ -1,7 +1,6 @@
 #include "modules/http/firmware/HttpRenderingReadController.h"
 
-#include "modules/http/firmware/HttpCommonSerialization.h"
-#include "modules/http/firmware/HttpOpenApiSupport.h"
+#include "modules/http/firmware/HttpCommon.h"
 #include "modules/http/firmware/HttpRenderingOpenApi.h"
 #include "modules/http/firmware/HttpRenderingSerialization.h"
 #include "render/OutputJson.h"
@@ -19,8 +18,6 @@ using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
 using RouteParameters = lumalink::http::handlers::RouteParameters;
 using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
-
-using namespace http_common_serialization;
 
 } // namespace
 
@@ -72,7 +69,7 @@ HttpRenderingReadController::getSegmentDefinition(std::string_view segmentKey) c
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<http_rendering_json::SegmentDefinitionSpec>(*segment.value, response);
+    const auto encoded = lumalink::json::serialize<SegmentDefinitionSpec>(*segment.value, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -92,8 +89,7 @@ lumalink::http::handlers::HandlerResult HttpRenderingReadController::getSegments
     {
         JsonObject item = responseView.add<JsonObject>();
         JsonDocument segmentDocument;
-        const auto encoded = lumalink::json::serialize<http_rendering_json::SegmentDefinitionSpec>(definition,
-                                                                                                    segmentDocument);
+        const auto encoded = lumalink::json::serialize<SegmentDefinitionSpec>(definition, segmentDocument);
         if (!encoded.has_value())
         {
             return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -149,71 +145,10 @@ bool HttpRenderingReadController::registerRoutes(lumalink::http::server::WebServ
     return true;
 }
 
-bool HttpRenderingReadController::registerOpenApi(http::openapi::OpenApiBuilder* accessor) const
+bool HttpRenderingReadController::registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const
 {
-    if (accessor == nullptr)
-    {
-        return false;
-    }
-
-    const bool schemasOk =
-        http_openapi_support::registerCommonSchemas(*accessor) && registerRenderingOpenApiSchemas(*accessor);
-
-    JsonDocument capabilitiesDoc;
-    JsonObject capabilitiesRoot = capabilitiesDoc.to<JsonObject>();
-    JsonObject capabilitiesGet = capabilitiesRoot["get"].to<JsonObject>();
-    capabilitiesGet["operationId"] = "getRenderingOutputCapabilities";
-    http_openapi_support::addJsonResponse(capabilitiesGet, "200", "Output capability catalog.",
-                                          "OutputCapabilities");
-
-    JsonDocument outputsDoc;
-    JsonObject outputsRoot = outputsDoc.to<JsonObject>();
-    JsonObject outputsGet = outputsRoot["get"].to<JsonObject>();
-    outputsGet["operationId"] = "getRenderingOutputs";
-    http_openapi_support::addJsonResponse(outputsGet, "200", "Rendering outputs response.", "OutputDefinitionList");
-
-    JsonDocument outputItemDoc;
-    JsonObject outputItemRoot = outputItemDoc.to<JsonObject>();
-    JsonObject outputItemGet = outputItemRoot["get"].to<JsonObject>();
-    outputItemGet["operationId"] = "getRenderingOutput";
-    JsonArray outputItemParameters = outputItemGet["parameters"].to<JsonArray>();
-    JsonObject outputKeyParameter = outputItemParameters.add<JsonObject>();
-    outputKeyParameter["name"] = "outputKey";
-    outputKeyParameter["in"] = "path";
-    outputKeyParameter["required"] = true;
-    outputKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(outputItemGet, "200", "Rendering output response.", "OutputDefinition");
-    http_openapi_support::addProblemResponse(outputItemGet, "404", "Rendering output not found.");
-
-    JsonDocument segmentDefinitionsItemDoc;
-    JsonObject segmentDefinitionsItemRoot = segmentDefinitionsItemDoc.to<JsonObject>();
-    JsonObject segmentDefinitionsItemGet = segmentDefinitionsItemRoot["get"].to<JsonObject>();
-    segmentDefinitionsItemGet["operationId"] = "getRenderingSegmentDefinition";
-    JsonArray segmentDefinitionParameters = segmentDefinitionsItemGet["parameters"].to<JsonArray>();
-    JsonObject segmentDefinitionKeyParameter = segmentDefinitionParameters.add<JsonObject>();
-    segmentDefinitionKeyParameter["name"] = "segmentKey";
-    segmentDefinitionKeyParameter["in"] = "path";
-    segmentDefinitionKeyParameter["required"] = true;
-    segmentDefinitionKeyParameter["schema"].to<JsonObject>()["type"] = "string";
-    http_openapi_support::addJsonResponse(segmentDefinitionsItemGet, "200", "Rendering segment definition response.",
-                                          "SegmentDefinition");
-    http_openapi_support::addProblemResponse(segmentDefinitionsItemGet, "404",
-                                             "Rendering segment definition not found.");
-
-    JsonDocument segmentsOverviewDoc;
-    JsonObject segmentsOverviewRoot = segmentsOverviewDoc.to<JsonObject>();
-    JsonObject segmentsOverviewGet = segmentsOverviewRoot["get"].to<JsonObject>();
-    segmentsOverviewGet["operationId"] = "getRenderingSegmentsOverview";
-    http_openapi_support::addJsonResponse(segmentsOverviewGet, "200", "Rendering segments overview response.",
-                                          "SegmentsOverview");
-
-    const bool capabilitiesOk = accessor->registerRoute("/api/rendering/output-capabilities", capabilitiesDoc);
-    const bool outputsOk = accessor->registerRoute("/api/rendering/outputs", outputsDoc);
-    const bool outputItemOk = accessor->registerRoute("/api/rendering/outputs/{outputKey}", outputItemDoc);
-    const bool segmentDefinitionsItemOk =
-        accessor->registerRoute("/api/rendering/segment-definitions/{segmentKey}", segmentDefinitionsItemDoc);
-    const bool segmentsOverviewOk = accessor->registerRoute("/api/rendering/segments/overview", segmentsOverviewDoc);
-    return schemasOk && capabilitiesOk && outputsOk && outputItemOk && segmentDefinitionsItemOk && segmentsOverviewOk;
+    (void)accessor;
+    return true;
 }
 
 } // namespace lumalink

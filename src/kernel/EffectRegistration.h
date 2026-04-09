@@ -361,6 +361,27 @@ struct EffectRegistration
     }
 };
 
+struct EffectCatalogEntry
+{
+    std::string id{};
+    std::string displayName{};
+    std::string sourceModule{};
+    std::string description{};
+    std::string tags{};
+    std::vector<EffectParameterDescriptor> parameters{};
+
+    [[nodiscard]] bool operator==(const EffectCatalogEntry& other) const = default;
+};
+
+using EffectCatalogEntrySpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"sourceModule", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"tags", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"parameters", lumalink::json::spec::array_of<EffectParameterDescriptorSpec>>>;
+using EffectCatalogSpec = lumalink::json::spec::array_of<EffectCatalogEntrySpec>;
+
 } // namespace lumalink::render
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::render::EffectParameterValueType>
@@ -410,3 +431,11 @@ template <> struct lumalink::json::traits::object_fields<lumalink::render::Effec
 namespace lumalink::render
 {
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectCatalogEntry>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::EffectCatalogEntry::id, &lumalink::render::EffectCatalogEntry::displayName,
+        &lumalink::render::EffectCatalogEntry::sourceModule, &lumalink::render::EffectCatalogEntry::description,
+        &lumalink::render::EffectCatalogEntry::tags, &lumalink::render::EffectCatalogEntry::parameters);
+};

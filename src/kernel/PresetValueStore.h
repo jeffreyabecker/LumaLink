@@ -7,6 +7,8 @@
 #include <string_view>
 #include <vector>
 
+#include <LumaLinkJson.h>
+
 #include "kernel/ConfigurationManager.h"
 
 #ifndef LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH
@@ -53,5 +55,9 @@ class PresetValueStore
     bool initialized_ = false;
     uint32_t stateVersion_ = 0;
 };
+
+using PresetKeysSpec = lumalink::json::spec::array_of<lumalink::json::spec::string<>>;
+using PresetValueSpec = lumalink::json::spec::string<>;
+using PresetKeySpec = lumalink::json::spec::string<>;
 
 } // namespace lumalink

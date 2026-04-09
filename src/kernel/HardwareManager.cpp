@@ -8,15 +8,15 @@ namespace lumalink
 namespace
 {
 
-constexpr std::array<HardwareResourcePool, 8> DefaultResourcePools = {{
-    {HardwareResourceType::GpioPin, GpioPinCount, true},
-    {HardwareResourceType::PioUnit, PioUnitCount, true},
-    {HardwareResourceType::PioStateMachine, PioStateMachineCount, true},
-    {HardwareResourceType::DmaChannel, DmaChannelCount, true},
-    {HardwareResourceType::SpiBus, SpiBusCount, true},
-    {HardwareResourceType::I2cBus, I2cBusCount, true},
-    {HardwareResourceType::Uart, UartCount, true},
-    {HardwareResourceType::PwmSlice, PwmSliceCount, true},
+const std::array<HardwareResourcePool, 8> DefaultResourcePools = {{
+    {"gpioPin", GpioPinCount, 0, GpioPinCount, true},
+    {"pioUnit", PioUnitCount, 0, PioUnitCount, true},
+    {"pioStateMachine", PioStateMachineCount, 0, PioStateMachineCount, true},
+    {"dmaChannel", DmaChannelCount, 0, DmaChannelCount, true},
+    {"spiBus", SpiBusCount, 0, SpiBusCount, true},
+    {"i2cBus", I2cBusCount, 0, I2cBusCount, true},
+    {"uart", UartCount, 0, UartCount, true},
+    {"pwmSlice", PwmSliceCount, 0, PwmSliceCount, true},
 }};
 
 } // namespace
@@ -41,6 +41,7 @@ bool HardwareManager::begin()
     std::copy(DefaultResourcePools.begin(), DefaultResourcePools.end(), resourcePools_.begin());
     allocationCount_ = 0;
     reservePlatformResources();
+    refreshResourcePoolAvailability();
     initialized_ = true;
     return true;
 }
@@ -60,11 +61,11 @@ std::span<const HardwareAllocation> HardwareManager::allocations() const
     return std::span<const HardwareAllocation>(allocations_.data(), allocationCount_);
 }
 
-uint16_t HardwareManager::totalCount(HardwareResourceType type) const
+uint16_t HardwareManager::totalCount(HardwareResourceType resourceType) const
 {
     for (const HardwareResourcePool& pool : resourcePools())
     {
-        if (pool.type == type)
+        if (pool.resourceType == resourceType)
         {
             return pool.totalCount;
         }
@@ -73,28 +74,33 @@ uint16_t HardwareManager::totalCount(HardwareResourceType type) const
     return 0;
 }
 
-uint16_t HardwareManager::allocatedCount(HardwareResourceType type) const
+uint16_t HardwareManager::allocatedCount(HardwareResourceType resourceType) const
 {
-    uint16_t count = 0;
-    for (const HardwareAllocation& allocation : allocations())
+    for (const HardwareResourcePool& pool : resourcePools())
     {
-        if (allocation.type == type)
+        if (pool.resourceType == resourceType)
         {
-            count += 1;
+            return pool.allocatedCount;
         }
     }
 
-    return count;
+    return 0;
 }
 
-uint16_t HardwareManager::availableCount(HardwareResourceType type) const
+uint16_t HardwareManager::availableCount(HardwareResourceType resourceType) const
 {
-    const uint16_t total = totalCount(type);
-    const uint16_t allocated = allocatedCount(type);
-    return allocated <= total ? static_cast<uint16_t>(total - allocated) : 0;
+    for (const HardwareResourcePool& pool : resourcePools())
+    {
+        if (pool.resourceType == resourceType)
+        {
+            return pool.availableCount;
+        }
+    }
+
+    return 0;
 }
 
-std::size_t HardwareManager::allocationCountFor(HardwareOwner owner, std::string_view ownerKey) const
+std::size_t HardwareManager::allocationCountFor(std::string_view owner, std::string_view ownerKey) const
 {
     std::size_t count = 0;
     for (const HardwareAllocation& allocation : allocations())
@@ -108,7 +114,7 @@ std::size_t HardwareManager::allocationCountFor(HardwareOwner owner, std::string
     return count;
 }
 
-std::size_t HardwareManager::allocationsFor(HardwareOwner owner, std::string_view ownerKey,
+std::size_t HardwareManager::allocationsFor(std::string_view owner, std::string_view ownerKey,
                                             std::span<HardwareAllocation> destination) const
 {
     std::size_t writeCount = 0;
@@ -130,9 +136,9 @@ std::size_t HardwareManager::allocationsFor(HardwareOwner owner, std::string_vie
     return writeCount;
 }
 
-bool HardwareManager::isAllocated(HardwareResourceType type, uint16_t index) const
+bool HardwareManager::isAllocated(HardwareResourceType resourceType, uint16_t index) const
 {
-    return findAllocation(type, index) >= 0;
+    return findAllocation(resourceType, index) >= 0;
 }
 
 bool HardwareManager::allocate(const HardwareClaimRequest& request)
@@ -142,7 +148,7 @@ bool HardwareManager::allocate(const HardwareClaimRequest& request)
         return false;
     }
 
-    if (!supports(request.type, request.index) || isAllocated(request.type, request.index))
+    if (!supports(request.resourceType, request.index) || isAllocated(request.resourceType, request.index))
     {
         return false;
     }
@@ -153,23 +159,25 @@ bool HardwareManager::allocate(const HardwareClaimRequest& request)
     }
 
     HardwareAllocation& allocation = allocations_[allocationCount_];
-    allocation.type = request.type;
+    allocation.resourceType = request.resourceType;
     allocation.index = request.index;
-    allocation.owner = request.owner;
+    allocation.owner = std::move(request.owner);
     copyLabel(allocation.ownerKey, request.ownerKey);
     copyLabel(allocation.purpose, request.purpose);
     allocationCount_ += 1;
+    refreshResourcePoolAvailability();
     return true;
 }
 
-bool HardwareManager::release(HardwareResourceType type, uint16_t index, HardwareOwner owner, std::string_view ownerKey)
+bool HardwareManager::release(HardwareResourceType resourceType, uint16_t index, std::string_view owner,
+                              std::string_view ownerKey)
 {
     if (!initialized_)
     {
         return false;
     }
 
-    const int allocationIndex = findAllocation(type, index);
+    const int allocationIndex = findAllocation(resourceType, index);
     if (allocationIndex < 0)
     {
         return false;
@@ -188,10 +196,11 @@ bool HardwareManager::release(HardwareResourceType type, uint16_t index, Hardwar
     }
 
     allocationCount_ -= 1;
+    refreshResourcePoolAvailability();
     return true;
 }
 
-void HardwareManager::releaseAll(HardwareOwner owner, std::string_view ownerKey)
+void HardwareManager::releaseAll(std::string_view owner, std::string_view ownerKey)
 {
     std::size_t writeIndex = 0;
     for (std::size_t readIndex = 0; readIndex < allocationCount_; ++readIndex)
@@ -211,54 +220,74 @@ void HardwareManager::releaseAll(HardwareOwner owner, std::string_view ownerKey)
     }
 
     allocationCount_ = writeIndex;
+    refreshResourcePoolAvailability();
 }
 
 void HardwareManager::reservePlatformResources()
 {
 #if defined(PICO_W) || defined(PICO2_W) || defined(WIFI_ENABLED)
     (void)allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::PioUnit,
+        .resourceType = "pioUnit",
         .index = WifiReservedPioUnit,
-        .owner = HardwareOwner::Cyw43WifiStack,
+        .owner = "cyw43WifiStack",
         .ownerKey = "cyw43",
         .purpose = "wifi-pio",
     });
 
     (void)allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::DmaChannel,
+        .resourceType = "dmaChannel",
         .index = WifiReservedDmaChannelA,
-        .owner = HardwareOwner::Cyw43WifiStack,
+        .owner = "cyw43WifiStack",
         .ownerKey = "cyw43",
         .purpose = "wifi-dma-a",
     });
 
     (void)allocate(HardwareClaimRequest{
-        .type = HardwareResourceType::DmaChannel,
+        .resourceType = "dmaChannel",
         .index = WifiReservedDmaChannelB,
-        .owner = HardwareOwner::Cyw43WifiStack,
+        .owner = "cyw43WifiStack",
         .ownerKey = "cyw43",
         .purpose = "wifi-dma-b",
     });
 #endif
 }
 
-bool HardwareManager::isOwnedBy(const HardwareAllocation& allocation, HardwareOwner owner,
+void HardwareManager::refreshResourcePoolAvailability()
+{
+    for (std::size_t poolIndex = 0; poolIndex < resourcePoolCount_; ++poolIndex)
+    {
+        HardwareResourcePool& pool = resourcePools_[poolIndex];
+        uint16_t allocated = 0;
+        for (std::size_t allocationIndex = 0; allocationIndex < allocationCount_; ++allocationIndex)
+        {
+            if (allocations_[allocationIndex].resourceType == pool.resourceType)
+            {
+                allocated += 1;
+            }
+        }
+
+        pool.allocatedCount = allocated;
+        pool.availableCount = allocated <= pool.totalCount ? static_cast<uint16_t>(pool.totalCount - allocated) : 0;
+    }
+}
+
+bool HardwareManager::isOwnedBy(const HardwareAllocation& allocation, std::string_view owner,
                                 std::string_view ownerKey) const
 {
     return allocation.owner == owner && std::string_view(allocation.ownerKey.data()) == ownerKey;
 }
 
-bool HardwareManager::supports(HardwareResourceType type, uint16_t index) const
+bool HardwareManager::supports(HardwareResourceType resourceType, uint16_t index) const
 {
-    return index < totalCount(type);
+    return index < totalCount(resourceType);
 }
 
-int HardwareManager::findAllocation(HardwareResourceType type, uint16_t index) const
+int HardwareManager::findAllocation(HardwareResourceType resourceType, uint16_t index) const
 {
     for (std::size_t allocationIndex = 0; allocationIndex < allocationCount_; ++allocationIndex)
     {
         const HardwareAllocation& allocation = allocations_[allocationIndex];
-        if (allocation.type == type && allocation.index == index)
+        if (allocation.resourceType == resourceType && allocation.index == index)
         {
             return static_cast<int>(allocationIndex);
         }
@@ -267,15 +296,9 @@ int HardwareManager::findAllocation(HardwareResourceType type, uint16_t index) c
     return -1;
 }
 
-void HardwareManager::copyLabel(std::array<char, 32>& destination, std::string_view source)
+void HardwareManager::copyLabel(std::string& destination, std::string_view source)
 {
-    destination.fill('\0');
-
-    const std::size_t copyLength = std::min(destination.size() - 1, source.size());
-    for (std::size_t index = 0; index < copyLength; ++index)
-    {
-        destination[index] = source[index];
-    }
+    destination.assign(source);
 }
 
 } // namespace lumalink

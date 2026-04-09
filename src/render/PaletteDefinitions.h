@@ -4,6 +4,8 @@
 #include <string_view>
 #include <vector>
 
+#include <LumaLinkJson.h>
+
 #include "kernel/EffectRegistration.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -31,4 +33,17 @@ struct PaletteCatalogEntry
     [[nodiscard]] bool operator==(const PaletteCatalogEntry& other) const = default;
 };
 
+using PaletteCatalogEntrySpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"parameters", lumalink::json::spec::array_of<render::EffectParameterDescriptorSpec>>>;
+using PaletteCatalogSpec = lumalink::json::spec::array_of<PaletteCatalogEntrySpec>;
+
 } // namespace lumalink
+
+template <> struct lumalink::json::traits::object_fields<lumalink::PaletteCatalogEntry>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::PaletteCatalogEntry::id, &lumalink::PaletteCatalogEntry::displayName,
+                        &lumalink::PaletteCatalogEntry::parameters);
+};
