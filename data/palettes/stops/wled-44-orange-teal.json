@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-44-orange-teal",
+  "displayName": "Orange & Teal",
+  "stops": "0,00965C|55,00965C|200,FF4800|255,FF4800"
+}

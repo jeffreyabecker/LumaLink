@@ -1,0 +1,16 @@
+{
+  "segs": [
+    {
+      "ttl": "seg0",
+      "id": "seg0",
+      "cur": true,
+      "runs": [
+        {
+          "out": "out0",
+          "ps": 0,
+          "pl": 600
+        }
+      ]
+    }
+  ]
+}

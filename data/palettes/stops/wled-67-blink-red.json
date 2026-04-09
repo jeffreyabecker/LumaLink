@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-67-blink-red",
+  "displayName": "Blink Red",
+  "stops": "0,010101|43,04010B|76,0A0103|109,A1041D|127,FF567B|165,7D10A0|204,230DDF|255,120212"
+}

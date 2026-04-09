@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-15-breeze",
+  "displayName": "Breeze",
+  "stops": "0,010607|89,01636F|153,90D1FF|255,004952"
+}

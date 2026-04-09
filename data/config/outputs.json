@@ -1,0 +1,29 @@
+{
+  "outs": [
+    {
+      "kd": 0,
+      "id": "out0",
+      "en": true,
+      "tp": "debug-only",
+      "len": 600,
+      "rev": false,
+      "inv": false,
+      "igm": false,
+      "gam": "none",
+      "awl": "none",
+      "ord": "GRB",
+      "pcm": "rgb",
+      "tim": {
+        "tah": 350,
+        "tal": 800,
+        "tbh": 700,
+        "tbl": 600,
+        "rst": 50000,
+        "cad": 3
+      },
+      "idh": false,
+      "pio": 0,
+      "pin": 0
+    }
+  ]
+}

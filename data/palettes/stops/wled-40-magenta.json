@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-40-magenta",
+  "displayName": "Magenta",
+  "stops": "0,000000|42,00002D|84,0000FF|127,2A00FF|170,FF00FF|212,FF37FF|255,FFFFFF"
+}
