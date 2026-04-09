@@ -69,7 +69,8 @@ Current generated typing note:
 
 Important emitted system constraint:
 
-- The emitted API still does not expose a dedicated power-mutation action, but shell power is effectively writable through `setSystemState`: brightness `0` maps to power-off semantics and non-zero brightness maps to powered-on brightness control.
+- The emitted API still does not expose a dedicated power-mutation action.
+- Although brightness `0` and non-zero brightness could be interpreted as off and on semantics, the current shell does not model power writes that way; it only issues brightness mutations through `setSystemState` and keeps the power toggle disabled or unsupported.
 
 ### 3. Rendering topology and output management
 
@@ -192,11 +193,13 @@ Current emitted support:
 
 Constraint:
 
-- shell brightness writes are supported, and shell power can be modeled through the same mutation path by treating brightness `0` as off and non-zero brightness as on
+- shell brightness writes are supported through `setSystemState`
+- shell power is currently read-only in the shared chrome because there is no dedicated emitted power action and the shell does not collapse power writes into brightness writes
 
 Implication:
 
 - The shell can stay active on the emitted API and no longer needs a route-hiding policy.
+- Any future writable shell power control needs either a dedicated emitted power action or an explicit product decision to map power toggles onto brightness writes.
 
 ### Palettes tool
 

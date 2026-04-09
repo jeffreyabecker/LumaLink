@@ -7,7 +7,7 @@
 
 #include <functional>
 
-#include "module/OutputTypeDescriptor.h"
+#include "config/RenderingConfigs.h"
 
 namespace lumalink
 {

@@ -4,7 +4,7 @@
 #include <functional>
 #include <utility>
 
-#include "config/RenderingConfigJsonSpecs.h"
+#include "config/RenderingConfigs.h"
 #include "kernel/EffectManager.h"
 #include "render/OutputConfigJson.h"
 #include "render/OutputFactory.h"

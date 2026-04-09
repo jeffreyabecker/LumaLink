@@ -2,7 +2,7 @@
   "contractVersion": 1,
   "$schema": "../../../docs/schemas/modules.schema.json",
   "generatedBy": "tools/gen_web_module_aliases.py",
-  "target": "native_app",
+  "target": "pico2w",
   "aliases": {
     "effects_core": "modules/effects_core/web",
     "fire": "modules/fire/web",

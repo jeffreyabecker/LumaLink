@@ -34,6 +34,19 @@ struct HardwareAllocation
 
     [[nodiscard]] bool operator==(const HardwareAllocation& other) const = default;
 };
+using HardwareResourcePoolSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"resourceType", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"totalCount", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"allocatedCount", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"availableCount", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"individuallyAddressable", lumalink::json::spec::boolean<>>>;
+
+using HardwareAllocationSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"resourceType", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"index", lumalink::json::spec::integer<>>,
+                                 lumalink::json::spec::field<"owner", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"ownerKey", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"purpose", lumalink::json::spec::string<>>>;
 
 struct HardwareClaimRequest
 {
