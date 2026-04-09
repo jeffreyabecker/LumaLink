@@ -72,7 +72,7 @@ This means:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ASSIGN-01 | blocked | Verify the facade backlog is complete and browser workflows depend only on the simplified contract | `003-rendering-scene-facade-backlog.md` | The frontend has no supported dependency on granular palette, effect-stage, render-mode, or display mutation endpoints |
+| ASSIGN-01 | done | Verify the facade backlog is complete and browser workflows depend only on the simplified contract | `003-rendering-scene-facade-backlog.md` | The frontend has no supported dependency on granular palette, effect-stage, render-mode, or display mutation endpoints |
 | ASSIGN-02 | todo | Define explicit exit criteria for replacing persisted render state with assignments and removing `SegmentRenderMode` | ASSIGN-01 | The backlog states the persistence, runtime, migration, and test outcomes required to call the refactor complete |
 
 ## Phase 1 - Assignment Model and Persistence Shape

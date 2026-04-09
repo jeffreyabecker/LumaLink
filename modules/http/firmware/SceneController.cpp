@@ -288,7 +288,7 @@ HandlerResult SceneController::setHomepageSceneIds(HttpRequestContext& context, 
     return getHomepageSceneIds(context);
 }
 
-bool SceneController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
+bool SceneController::setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
@@ -343,11 +343,6 @@ bool SceneController::registerRoutes(lumalink::http::server::WebServerConfig& ht
                               { return setHomepageSceneIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
-    return true;
-}
-
-bool SceneController::registerOpenApi(openapi::OpenApiBuilder* accessor) const
-{
     if (accessor == nullptr)
     {
         return true;

@@ -233,7 +233,7 @@ HandlerResult CatalogController::setHomepagePaletteIds(HttpRequestContext& conte
     return getHomepagePaletteIds(context);
 }
 
-bool CatalogController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
+bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
@@ -288,11 +288,6 @@ bool CatalogController::registerRoutes(lumalink::http::server::WebServerConfig& 
                               { return this->setHomepagePaletteIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
-    return true;
-}
-
-bool CatalogController::registerOpenApi(openapi::OpenApiBuilder* accessor) const
-{
     if (accessor == nullptr)
     {
         return true;

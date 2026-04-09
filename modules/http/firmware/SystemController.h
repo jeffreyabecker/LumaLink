@@ -8,7 +8,7 @@
 
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/Common.h"
-#include "modules/http/firmware/OpenApiAccessor.h"
+#include "modules/http/firmware/OpenApiBuilder.h"
 
 namespace lumalink::module::http
 {

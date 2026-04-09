@@ -11,7 +11,7 @@
 #include "kernel/SceneJsonSpecs.h"
 #include "kernel/SceneManager.h"
 #include "modules/http/firmware/Common.h"
-#include "modules/http/firmware/OpenApiAccessor.h"
+#include "modules/http/firmware/OpenApiBuilder.h"
 
 namespace lumalink::module::http
 {
@@ -40,8 +40,7 @@ class SceneController
     [[nodiscard]] HandlerResult getHomepageSceneIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepageSceneIds(HttpRequestContext& context, JsonDocument&& body) const;
 
-    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(openapi::OpenApiBuilder* accessor) const;
+    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
 
   private:
     SceneManager& sceneManager_;

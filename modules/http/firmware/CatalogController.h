@@ -11,7 +11,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PaletteCatalogStoreJsonSpecs.h"
 #include "modules/http/firmware/Common.h"
-#include "modules/http/firmware/OpenApiAccessor.h"
+#include "modules/http/firmware/OpenApiBuilder.h"
 
 namespace lumalink::module::http
 {
@@ -41,8 +41,7 @@ class CatalogController
     [[nodiscard]] HandlerResult getHomepagePaletteIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const;
 
-    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(openapi::OpenApiBuilder* accessor) const;
+    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
 
   private:
     const EffectManager& effectManager_;

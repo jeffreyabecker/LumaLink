@@ -277,7 +277,14 @@ bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
                                   nullptr
 #endif
                                       ) ||
-        !catalogController_->registerRoutes(server_->cfg()) ||
+        !catalogController_->setup(
+            server_->cfg(),
+#if LUMALINK_ENABLE_HTTP_OPENAPI
+            openApiBuilder_.get()
+#else
+            nullptr
+#endif
+            ) ||
         !presetController_->setup(
             server_->cfg(),
 #if LUMALINK_ENABLE_HTTP_OPENAPI
@@ -286,30 +293,17 @@ bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
             nullptr
 #endif
             ) ||
-        !sceneController_->registerRoutes(server_->cfg()))
+        !sceneController_->setup(
+            server_->cfg(),
+#if LUMALINK_ENABLE_HTTP_OPENAPI
+            openApiBuilder_.get()
+#else
+            nullptr
+#endif
+            ))
     {
         return false;
     }
-
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-    // Let controllers register their OpenAPI fragments with the accessor.
-    if (catalogController_ != nullptr)
-    {
-        if (!catalogController_->registerOpenApi(openApiBuilder_.get()))
-        {
-            return false;
-        }
-    }
-
-    if (sceneController_ != nullptr)
-    {
-        if (!sceneController_->registerOpenApi(openApiBuilder_.get()))
-        {
-            return false;
-        }
-    }
-
-#endif
 
     nonRenderingRoutesRegistered_ = true;
     return true;

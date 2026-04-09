@@ -7,7 +7,7 @@
 #include <LumaLinkPlatform.h>
 
 #include "module/Module.h"
-#include "modules/http/firmware/OpenApiAccessor.h"
+#include "modules/http/firmware/OpenApiBuilder.h"
 
 namespace lumalink
 {
