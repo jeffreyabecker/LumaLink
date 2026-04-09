@@ -8,6 +8,8 @@ namespace lumalink::module::http
 namespace
 {
 
+constexpr const char* EffectCatalogComponentName = "EffectCatalog";
+constexpr const char* PaletteCatalogComponentName = "PaletteCatalog";
 constexpr const char* StoppedPaletteListComponentName = "StoppedPaletteList";
 constexpr const char* StoppedPaletteRecordComponentName = "StoppedPaletteRecord";
 constexpr const char* StoppedPaletteIdComponentName = "StoppedPaletteId";
@@ -296,7 +298,9 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
         return true;
     }
 
-    if (!accessor->registerSchemaComponent<StoppedPaletteListSpec>(StoppedPaletteListComponentName) ||
+    if (!accessor->registerSchemaComponent<render::EffectCatalogSpec>(EffectCatalogComponentName) ||
+        !accessor->registerSchemaComponent<PaletteCatalogSpec>(PaletteCatalogComponentName) ||
+        !accessor->registerSchemaComponent<StoppedPaletteListSpec>(StoppedPaletteListComponentName) ||
         !accessor->registerSchemaComponent<StoppedPaletteRecordSpec>(StoppedPaletteRecordComponentName) ||
         !accessor->registerSchemaComponent<StoppedPaletteIdSpec>(StoppedPaletteIdComponentName) ||
         !accessor->registerSchemaComponent<HomepagePaletteCurationSpec>(HomepagePaletteCurationComponentName) ||
@@ -305,6 +309,28 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
     {
         return false;
     }
+
+    accessor->addRoute("/api/effects",
+                       [](openapi::RouteBuilder& builder)
+                       {
+                           builder.get()
+                               .operationId("getEffectCatalog")
+                               .summary("List effect catalog entries")
+                               .description("Returns the registered effect catalog exposed by the runtime.")
+                               .jsonComponentResponse(HttpStatus::Ok(), EffectCatalogComponentName,
+                                                      "Effect catalog entries.");
+                       });
+
+    accessor->addRoute("/api/palettes",
+                       [](openapi::RouteBuilder& builder)
+                       {
+                           builder.get()
+                               .operationId("getPaletteCatalog")
+                               .summary("List palette catalog entries")
+                               .description("Returns the palette catalog exposed by the runtime.")
+                               .jsonComponentResponse(HttpStatus::Ok(), PaletteCatalogComponentName,
+                                                      "Palette catalog entries.");
+                       });
 
     accessor->addRoute("/api/palettes/saved",
                        [](openapi::RouteBuilder& builder)

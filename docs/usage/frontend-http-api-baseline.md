@@ -17,9 +17,15 @@ Primary source inputs:
 - `web/build-generated/http-openapi.json`
 - `web/src/api/generated-client.ts`
 
+Current schema-emission note:
+
+- The emitted OpenAPI document now centralizes many request and response schemas under `components.schemas` and references them from operations via `$ref`.
+- The generated client now exposes shared named transport types such as `OutputDefinition`, `SegmentDefinition`, `SystemRequest`, `SystemStatus`, `StoppedPaletteRecord`, and `SceneDefinitionDocument` instead of repeating many inline per-operation types.
+- The generated `operationCatalog.bodyFields` metadata is no longer a reliable source of request-body field inventories for component-backed request bodies; for those operations it currently emits empty arrays even though the request types themselves are still defined.
+
 ## Emitted Operation Baseline
 
-The current emitted client exposes 29 operations across six areas.
+The current emitted client exposes 31 operations across seven areas.
 
 ### 1. OpenAPI document
 
@@ -47,15 +53,23 @@ Current emitted `setSystemState` request shape:
 - `action: 'brightness' | 'shutdown' | 'reboot'`
 - `brightness?: number | null`
 
+Current generated typing note:
+
+- The request is now surfaced through the shared generated type `SystemRequest`.
+
 Current emitted `setSystemState` response shape:
 
 - `outcome: 'updated' | 'accepted' | 'invalid_request' | 'conflict'`
 - `stateVersion: number`
 - `previousStateVersion?: number | null`
 
+Current generated typing note:
+
+- The response is now surfaced through the shared generated type `SystemControlMutationResult`.
+
 Important emitted system constraint:
 
-- The emitted API still does not expose a dedicated power-mutation action, so shell power remains read-only even though system status reports a power flag.
+- The emitted API still does not expose a dedicated power-mutation action, but shell power is effectively writable through `setSystemState`: brightness `0` maps to power-off semantics and non-zero brightness maps to powered-on brightness control.
 
 ### 3. Rendering topology and output management
 
@@ -72,13 +86,26 @@ Important emitted system constraint:
 Important emitted rendering constraints:
 
 - Output definitions now emit a typed compact firmware DTO using raw persisted keys such as `id`, `ttl`, `en`, `tp`, `drv`, `len`, `pin`, `pins`, `tim`, and `chan`.
+- Segment definitions now emit the core persisted keys `ttl`, `id`, `cur`, and `runs[].out/ps/pl` instead of the former HTTP-local names `title`, `segmentKey`, `curated`, and `runs[].outputKey/pixelStart/pixelLength`.
 - Output definitions do not emit the older browser-normalized shape `{ outputKey, title, type, length, config }`.
-- Output and segment mutations currently return plain string outcomes such as `created`, `updated`, and `deleted`.
+- Output and segment mutations currently return plain string outcomes such as `created`, `updated`, and `deleted`, exposed through the shared generated type `MutationOutcome`.
 - Segment overview and definition CRUD are present and typed.
-- The emitted API still does not expose a dedicated segment activation mutation such as `setRenderingSegmentEnabled`.
-- Segment homepage visibility is already carried by `SegmentDefinition.curated` and travels with normal segment-definition CRUD.
+- The emitted API does not preserve the older dedicated segment-activation endpoint such as `setRenderingSegmentEnabled`; segment settings should be modeled around definition CRUD and existing curation semantics instead of reviving that legacy route.
+- Segment homepage visibility is already carried by `SegmentDefinition.cur` and travels with normal segment-definition CRUD.
+- Rendering request and response bodies are now largely component-backed in OpenAPI and surface as shared generated types such as `OutputDefinition`, `OutputDefinitionList`, `SegmentDefinition`, and `SegmentsOverview`.
+- Frontend code must not treat an empty `operationCatalog.bodyFields` array as proof that rendering write operations are body-less; those arrays are currently empty because the request bodies are `$ref`-backed.
 
-### 4. Saved palettes and homepage curation
+### 4. Runtime catalogs
+
+- `getEffectCatalog` -> `GET /api/effects`
+- `getPaletteCatalog` -> `GET /api/palettes`
+
+Important emitted catalog constraints:
+
+- The generated client now exposes effect and palette catalog reads through shared generated types `EffectCatalog` and `PaletteCatalog`.
+- The emitted API still does not expose scene built-in lookup reads.
+
+### 5. Saved palettes and homepage curation
 
 - `listStoppedPalettes` -> `GET /api/palettes/saved`
 - `getStoppedPalette` -> `GET /api/palettes/saved/{paletteId}`
@@ -90,17 +117,17 @@ Important emitted rendering constraints:
 Important emitted palette constraints:
 
 - Saved palette `stops` are still encoded as a serialized string, not as a typed stop array.
-- The emitted API currently exposes saved palettes only.
-- The emitted API does not currently expose a separate built-in or animated palette catalog.
+- The emitted API document and generated client now expose both palette catalog reads and saved palette persistence flows.
+- Palette request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `StoppedPaletteRecord`, `StoppedPaletteList`, `StoppedPaletteId`, `HomepagePaletteCuration`, and `HomepagePaletteCurationRequest`.
 
-### 5. Presets
+### 6. Presets
 
 - `listPresetKeys` -> `GET /api/presets`
 - `getPresetValue` -> `GET /api/presets/{key}`
 - `setPresetValue` -> `PUT /api/presets/{key}`
 - `removePresetValue` -> `DELETE /api/presets/{key}`
 
-### 6. Saved scenes and homepage curation
+### 7. Saved scenes and homepage curation
 
 - `listScenes` -> `GET /api/scenes/saved`
 - `getSceneDefinition` -> `GET /api/scenes/saved/{sceneId}`
@@ -113,22 +140,27 @@ Important emitted scene constraints:
 
 - Scene stages now serialize parameters as an array of `{ parameterId, value }` entries.
 - Scene records still support CRUD and homepage curation.
-- The emitted API does not currently expose effect catalog, palette catalog, or built-in lookup reads.
+- The emitted OpenAPI document and generated client now expose effect catalog and palette catalog reads, but still do not expose built-in lookup reads.
+- Scene request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `SceneLibrary`, `SceneDefinitionDocument`, `SceneId`, `HomepageSceneCuration`, and `HomepageSceneCurationRequest`.
 
 ## Missing Legacy Browser Contracts
 
-The current emitted surface still does not expose several routes or contract shapes that the browser previously assumed.
+The current emitted surface still does not expose several legacy route names or contract shapes that the browser previously assumed.
 
-### Missing shell contracts
+### Replaced shell contracts
 
 - `getSystemRuntimeStatus`
 - `getSystemGlobalLight`
 - `setSystemGlobalLightPower`
 - `setSystemGlobalBrightness`
 
-### Missing settings-page mutation endpoints
+These legacy shell endpoints are gone as separate operations, but their underlying data and control semantics were folded into `getSystemStatus` and `setSystemState`.
+
+### Removed legacy settings-page mutation endpoints
 
 - `setRenderingSegmentEnabled`
+
+This older dedicated activation route is no longer the target contract for the Segments settings page and should be treated as a stale frontend assumption rather than a backend gap to restore.
 
 ### Missing settings-page browser-normalized DTO shapes
 
@@ -137,15 +169,17 @@ The current emitted surface still does not expose several routes or contract sha
 - output mutation request wrappers shaped like `{ output: ... }`
 - segment mutation request wrappers shaped like `{ segment: ... }`
 
-### Missing tool-support contracts
+### Still-missing tool-support contracts
 
-- `getPaletteCatalog`
-- `getEffectCatalog`
 - `listSceneBuiltInLookups`
 
 ## Frontend Dependency Classification
 
 This section classifies current browser areas as `supported`, `needs remap`, or `partially supported` against the emitted client.
+
+Cross-cutting generated-client constraint:
+
+- Request-body field introspection via `operationCatalog.bodyFields` is currently incomplete for component-backed request schemas, so page code should derive request typing from the generated shared types instead of those arrays.
 
 ### Shell shared chrome
 
@@ -158,7 +192,7 @@ Current emitted support:
 
 Constraint:
 
-- shell brightness writes are supported, but shell power must remain read-only until the backend exposes a power mutation action
+- shell brightness writes are supported, and shell power can be modeled through the same mutation path by treating brightness `0` as off and non-zero brightness as on
 
 Implication:
 
@@ -174,12 +208,13 @@ Current browser dependency:
 
 Current emitted support:
 
+- palette catalog read
 - saved palette CRUD
 - homepage curation
 
 Gap:
 
-- no emitted built-in or animated palette catalog
+- current palette composables still need remap onto the emitted generated-client palette catalog plus saved-palette surfaces
 
 Implication:
 
@@ -196,13 +231,13 @@ Current browser dependency:
 
 Current emitted support:
 
+- effect catalog read
+- palette catalog read
 - saved Scene CRUD
 - homepage curation
 
 Gap:
 
-- no emitted effect catalog
-- no emitted palette catalog
 - no emitted built-in lookup list
 
 Implication:
@@ -224,6 +259,10 @@ Current emitted support:
 - output capability schema reads
 - hardware snapshot
 
+Current generated typing note:
+
+- Shared generated rendering types now exist, but the write-operation `bodyFields` arrays are currently empty for ref-backed request bodies.
+
 Gap:
 
 - output DTOs are compact raw transport objects rather than the older browser-normalized output model
@@ -236,11 +275,11 @@ Implication:
 
 ### Segments settings page
 
-Status: `partially supported`
+Status: `needs remap`
 
 Current browser dependency:
 
-- `modules/web_frontend/web/composables/useSegments.ts` depends on segments overview, segment-definition CRUD, output list, and a separate activation mutation that is not emitted.
+- `modules/web_frontend/web/composables/useSegments.ts` depends on segments overview, segment-definition CRUD, output list, and a stale separate activation mutation that is no longer part of the intended contract.
 
 Current emitted support:
 
@@ -249,15 +288,18 @@ Current emitted support:
 - output list for run selection
 - homepage visibility through `segment.curated`
 
+Current generated typing note:
+
+- The shared generated `SegmentDefinition` and `SegmentsOverview` types are usable, but request-body field introspection cannot currently rely on `operationCatalog.bodyFields`.
+
 Gap:
 
-- no emitted dedicated segment activation mutation endpoint
-- current composables still expect wrapper DTOs and normalized output records
+- current composables still expect wrapper DTOs, normalized output records, the deleted dedicated activation workflow, and the former segment field names instead of the emitted core keys
 
 Implication:
 
 - Segment definition CRUD, overview reads, and show-on-home curation are supportable now.
-- Only the separate active or enabled toggle must remain disabled, removed, or reworked until the backend exposes a supported mutation contract.
+- The remaining work is frontend remap: drop the stale activation call path and consume the emitted segment contracts directly.
 
 ### Shell-owned overview and navigation surfaces
 
@@ -270,7 +312,7 @@ Current browser dependency:
 Implication:
 
 - Navigation policy should promote Outputs again once the page is remapped.
-- Segments can remain visible, with homepage curation supported through `segment.curated` and any unsupported activation workflow made explicit.
+- Segments can remain visible, with homepage curation supported through `segment.cur` once the page stops depending on the deleted activation route.
 
 ## Updated Short-Term Policy Decisions
 
@@ -278,7 +320,7 @@ Implication:
 
 - Keep the shell active.
 - Continue to use `getSystemStatus` and `setSystemState`.
-- Keep power-toggle UI disabled until a power mutation route exists.
+- Model shell power through `setSystemState` brightness semantics, with `0` meaning off and non-zero brightness meaning on.
 
 ### Decision 2. Outputs return to active frontend scope
 
@@ -288,14 +330,14 @@ Implication:
 ### Decision 3. Segments remain visible with limited scope
 
 - Keep segment overview and definition CRUD in scope.
-- Keep show-on-home behavior on the existing `segment.curated` field.
-- Do not imply support for a separate runtime activation toggle until a dedicated mutation route exists.
+- Keep show-on-home behavior on the existing `segment.cur` field.
+- Remove the stale dedicated activation call path from the frontend instead of treating it as a backend contract gap.
 
 ### Decision 4. Palettes and Scenes remain browser-visible
 
 - Keep Palettes and Scenes visible as browser tools.
-- Narrow both pages to the emitted saved-record contracts they actually have.
-- Do not imply built-in catalogs or metadata-driven editing support that the emitted API does not currently provide.
+- Use the emitted generated-client catalog reads where they now exist.
+- Do not imply scene built-in lookup or metadata-driven editing support beyond what the emitted OpenAPI surface currently documents.
 
 ### Decision 5. Hardware stays scoped
 

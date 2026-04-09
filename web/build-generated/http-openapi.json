@@ -702,6 +702,44 @@
         }
       }
     },
+    "/api/effects": {
+      "get": {
+        "operationId": "getEffectCatalog",
+        "summary": "List effect catalog entries",
+        "description": "Returns the registered effect catalog exposed by the runtime.",
+        "responses": {
+          "200": {
+            "description": "Effect catalog entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/palettes": {
+      "get": {
+        "operationId": "getPaletteCatalog",
+        "summary": "List palette catalog entries",
+        "description": "Returns the palette catalog exposed by the runtime.",
+        "responses": {
+          "200": {
+            "description": "Palette catalog entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaletteCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/palettes/saved": {
       "get": {
         "operationId": "listStoppedPalettes",
@@ -2196,13 +2234,13 @@
       "SegmentDefinition": {
         "type": "object",
         "properties": {
-          "title": {
+          "ttl": {
             "type": "string"
           },
-          "segmentKey": {
+          "id": {
             "type": "string"
           },
-          "curated": {
+          "cur": {
             "type": "boolean"
           },
           "runs": {
@@ -2210,28 +2248,28 @@
             "items": {
               "type": "object",
               "properties": {
-                "outputKey": {
+                "out": {
                   "type": "string"
                 },
-                "pixelStart": {
+                "ps": {
                   "type": "integer"
                 },
-                "pixelLength": {
+                "pl": {
                   "type": "integer"
                 }
               },
               "required": [
-                "outputKey",
-                "pixelStart",
-                "pixelLength"
+                "out",
+                "ps",
+                "pl"
               ]
             }
           }
         },
         "required": [
-          "title",
-          "segmentKey",
-          "curated",
+          "ttl",
+          "id",
+          "cur",
           "runs"
         ]
       },
@@ -2243,13 +2281,13 @@
             "segment": {
               "type": "object",
               "properties": {
-                "title": {
+                "ttl": {
                   "type": "string"
                 },
-                "segmentKey": {
+                "id": {
                   "type": "string"
                 },
-                "curated": {
+                "cur": {
                   "type": "boolean"
                 },
                 "runs": {
@@ -2257,28 +2295,28 @@
                   "items": {
                     "type": "object",
                     "properties": {
-                      "outputKey": {
+                      "out": {
                         "type": "string"
                       },
-                      "pixelStart": {
+                      "ps": {
                         "type": "integer"
                       },
-                      "pixelLength": {
+                      "pl": {
                         "type": "integer"
                       }
                     },
                     "required": [
-                      "outputKey",
-                      "pixelStart",
-                      "pixelLength"
+                      "out",
+                      "ps",
+                      "pl"
                     ]
                   }
                 }
               },
               "required": [
-                "title",
-                "segmentKey",
-                "curated",
+                "ttl",
+                "id",
+                "cur",
                 "runs"
               ]
             },
@@ -2459,6 +2497,282 @@
         "required": [
           "action"
         ]
+      },
+      "EffectCatalog": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "sourceModule": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "integer",
+                      "float",
+                      "boolean",
+                      "enum",
+                      "color"
+                    ]
+                  },
+                  "controlType": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "slider",
+                      "numeric",
+                      "color-picker",
+                      "radio",
+                      "select"
+                    ]
+                  },
+                  "initialValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "maxValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    }
+                  },
+                  "unit": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "displayName",
+                  "icon",
+                  "valueType",
+                  "controlType",
+                  "initialValue",
+                  "minValue",
+                  "maxValue",
+                  "options"
+                ]
+              }
+            }
+          },
+          "required": [
+            "id",
+            "displayName",
+            "sourceModule",
+            "description",
+            "tags",
+            "parameters"
+          ]
+        }
+      },
+      "PaletteCatalog": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "valueType": {
+                    "type": "string",
+                    "enum": [
+                      "integer",
+                      "float",
+                      "boolean",
+                      "enum",
+                      "color"
+                    ]
+                  },
+                  "controlType": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "slider",
+                      "numeric",
+                      "color-picker",
+                      "radio",
+                      "select"
+                    ]
+                  },
+                  "initialValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "maxValue": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "displayName"
+                      ]
+                    }
+                  },
+                  "unit": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "displayName",
+                  "icon",
+                  "valueType",
+                  "controlType",
+                  "initialValue",
+                  "minValue",
+                  "maxValue",
+                  "options"
+                ]
+              }
+            }
+          },
+          "required": [
+            "id",
+            "displayName",
+            "parameters"
+          ]
+        }
       },
       "StoppedPaletteList": {
         "type": "array",

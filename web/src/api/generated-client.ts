@@ -154,6 +154,22 @@ export const operationCatalog = {
     "parameters": [],
     "bodyFields": []
   },
+  "getEffectCatalog": {
+    "operationId": "getEffectCatalog",
+    "proxyPath": "getEffectCatalog",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/effects",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "getPaletteCatalog": {
+    "operationId": "getPaletteCatalog",
+    "proxyPath": "getPaletteCatalog",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/palettes",
+    "parameters": [],
+    "bodyFields": []
+  },
   "listStoppedPalettes": {
     "operationId": "listStoppedPalettes",
     "proxyPath": "listStoppedPalettes",
@@ -442,28 +458,28 @@ export interface OutputDefinition {
 export type MutationOutcome = string;
 
 export interface SegmentDefinitionRunsItem {
-  outputKey: string;
-  pixelStart: number;
-  pixelLength: number;
+  out: string;
+  ps: number;
+  pl: number;
 }
 
 export interface SegmentDefinition {
-  title: string;
-  segmentKey: string;
-  curated: boolean;
+  ttl: string;
+  id: string;
+  cur: boolean;
   runs: Array<SegmentDefinitionRunsItem>;
 }
 
 export interface SegmentsOverviewItemSegmentRunsItem {
-  outputKey: string;
-  pixelStart: number;
-  pixelLength: number;
+  out: string;
+  ps: number;
+  pl: number;
 }
 
 export interface SegmentsOverviewItemSegment {
-  title: string;
-  segmentKey: string;
-  curated: boolean;
+  ttl: string;
+  id: string;
+  cur: boolean;
   runs: Array<SegmentsOverviewItemSegmentRunsItem>;
 }
 
@@ -516,6 +532,61 @@ export interface SystemRequest {
   action: ('brightness'|'shutdown'|'reboot');
   brightness?: (number|null);
 }
+
+export interface EffectCatalogItemParametersItemOptionsItem {
+  id: string;
+  displayName: string;
+}
+
+export interface EffectCatalogItemParametersItem {
+  id: string;
+  displayName: string;
+  icon: string;
+  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
+  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
+  initialValue: (number|boolean|string);
+  minValue: number;
+  maxValue: number;
+  options: Array<EffectCatalogItemParametersItemOptionsItem>;
+  unit?: (string|null);
+}
+
+export interface EffectCatalogItem {
+  id: string;
+  displayName: string;
+  sourceModule: string;
+  description: string;
+  tags: string;
+  parameters: Array<EffectCatalogItemParametersItem>;
+}
+
+export type EffectCatalog = Array<EffectCatalogItem>;
+
+export interface PaletteCatalogItemParametersItemOptionsItem {
+  id: string;
+  displayName: string;
+}
+
+export interface PaletteCatalogItemParametersItem {
+  id: string;
+  displayName: string;
+  icon: string;
+  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
+  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
+  initialValue: (number|boolean|string);
+  minValue: number;
+  maxValue: number;
+  options: Array<PaletteCatalogItemParametersItemOptionsItem>;
+  unit?: (string|null);
+}
+
+export interface PaletteCatalogItem {
+  id: string;
+  displayName: string;
+  parameters: Array<PaletteCatalogItemParametersItem>;
+}
+
+export type PaletteCatalog = Array<PaletteCatalogItem>;
 
 export interface StoppedPaletteListItem {
   id: string;
@@ -708,6 +779,14 @@ export type SetSystemStateResponse = SystemControlMutationResult;
 export type GetHardwareSnapshotRequest = undefined;
 
 export type GetHardwareSnapshotResponse = HardwareSnapshot;
+
+export type GetEffectCatalogRequest = undefined;
+
+export type GetEffectCatalogResponse = EffectCatalog;
+
+export type GetPaletteCatalogRequest = undefined;
+
+export type GetPaletteCatalogResponse = PaletteCatalog;
 
 export type ListStoppedPalettesRequest = undefined;
 
@@ -1010,6 +1089,16 @@ export class GeneratedApiClient
   async getHardwareSnapshot()
   {
     return this._invokeOperation<GetHardwareSnapshotResponse>(operationCatalog.getHardwareSnapshot);
+  }
+
+  async getEffectCatalog()
+  {
+    return this._invokeOperation<GetEffectCatalogResponse>(operationCatalog.getEffectCatalog);
+  }
+
+  async getPaletteCatalog()
+  {
+    return this._invokeOperation<GetPaletteCatalogResponse>(operationCatalog.getPaletteCatalog);
   }
 
   async listStoppedPalettes()

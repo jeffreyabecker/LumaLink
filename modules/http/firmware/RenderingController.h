@@ -3,6 +3,7 @@
 #include <LumaLinkHttp.h>
 #include <LumaLinkJson.h>
 
+#include "config/RenderingConfigJsonSpecs.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/RenderingService.h"
@@ -50,19 +51,8 @@ using OutputDefinitionSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"px", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>>;
 using OutputDefinitionListSpec = lumalink::json::spec::array_of<OutputDefinitionSpec>;
 
-using SegmentRunSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"outputKey", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"pixelStart", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"pixelLength", lumalink::json::spec::integer<>>>;
-
-using SegmentDefinitionSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"title", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"segmentKey", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"curated", lumalink::json::spec::boolean<>>,
-                                 lumalink::json::spec::field<"runs", lumalink::json::spec::array_of<SegmentRunSpec>>>;
-
 using SegmentsOverviewItemSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"segment", SegmentDefinitionSpec>,
+    lumalink::json::spec::object<lumalink::json::spec::field<"segment", lumalink::SegmentDefinitionConfigSpec>,
                                  lumalink::json::spec::field<"active", lumalink::json::spec::boolean<>>>;
 
 using SegmentsOverviewSpec = lumalink::json::spec::array_of<SegmentsOverviewItemSpec>;

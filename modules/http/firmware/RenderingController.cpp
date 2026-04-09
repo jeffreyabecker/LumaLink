@@ -129,7 +129,7 @@ HandlerResult RenderingController::getSegmentDefinition(HttpRequestContext& cont
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<SegmentDefinitionSpec>(*segment.value, response);
+    const auto encoded = lumalink::json::serialize<SegmentDefinitionConfigSpec>(*segment.value, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict",
@@ -157,7 +157,7 @@ HandlerResult RenderingController::upsertSegmentDefinition(HttpRequestContext& c
 {
     (void)context;
     const auto request =
-        lumalink::json::deserialize<SegmentDefinitionConfig, SegmentDefinitionSpec>(body.as<JsonVariantConst>());
+        lumalink::json::deserialize<SegmentDefinitionConfig, SegmentDefinitionConfigSpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return parserErrorResponse(request.error());
@@ -186,7 +186,7 @@ HandlerResult RenderingController::getSegmentsOverview(HttpRequestContext& conte
     {
         JsonObject item = responseView.add<JsonObject>();
         JsonDocument segmentDocument;
-        const auto encoded = lumalink::json::serialize<SegmentDefinitionSpec>(definition, segmentDocument);
+        const auto encoded = lumalink::json::serialize<SegmentDefinitionConfigSpec>(definition, segmentDocument);
         if (!encoded.has_value())
         {
             return problemResponse(HttpStatus::Conflict(), "conflict",
@@ -295,7 +295,7 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
         !accessor->registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName) ||
         !accessor->registerSchemaComponent<OutputDefinitionSpec>(OutputDefinitionComponentName) ||
         !accessor->registerSchemaComponent<MutationOutcomeSpec>(MutationOutcomeComponentName) ||
-        !accessor->registerSchemaComponent<SegmentDefinitionSpec>(SegmentDefinitionComponentName) ||
+        !accessor->registerSchemaComponent<SegmentDefinitionConfigSpec>(SegmentDefinitionComponentName) ||
         !accessor->registerSchemaComponent<SegmentsOverviewSpec>(SegmentsOverviewComponentName))
     {
         return false;

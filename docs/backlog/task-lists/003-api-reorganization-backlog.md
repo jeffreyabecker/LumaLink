@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 0 complete. Phase 1 shell reset complete. Page remap phases not started.
+Current status: Phase 0 complete. Phase 1 shell reset complete. Backend OpenAPI emission now uses reusable component-backed request and response schemas for major HTTP controllers. Page remap phases are still not started.
 
 ## Scope
 
@@ -32,38 +32,43 @@ This backlog covers:
 
 ## Current Generated API Inventory
 
-The current emitted OpenAPI surface exposes 29 operations across these areas:
+The current emitted OpenAPI surface exposes 31 operations across these areas:
 
 - `GET /api/openapi.json`
 - `GET /api/system/`
 - `POST /api/system/`
 - `GET /api/system/hardware`
 - rendering topology: output capabilities, output list and item CRUD, segment-definition item CRUD, segments overview
+- runtime catalogs: effect catalog and palette catalog reads
 - saved palettes: list, get, upsert, delete, homepage curation
 - presets: list keys, get value, set value, delete value
 - saved scenes: list, get, upsert, delete, homepage curation
 
 The current emitted surface still does **not** expose several browser-facing contracts, including:
 
-- `/api/system/runtime`
-- `/api/system/global-light`
-- a system power mutation action
-- a dedicated segment activation mutation route such as `setRenderingSegmentEnabled`
-- palette catalog, effect catalog, or scene built-in lookup endpoints
+- the legacy route names `/api/system/runtime` and `/api/system/global-light` as separate endpoints; their data is now folded into `/api/system/`
+- a dedicated system power mutation action separate from brightness control
+- the legacy dedicated segment activation route such as `setRenderingSegmentEnabled`, which the frontend should stop expecting
+- emitted generated-client operations for scene built-in lookup reads
 
 The current emitted rendering output contract is now present, but it is a compact transport DTO using raw firmware keys such as `id`, `ttl`, `tp`, `drv`, `len`, `pin`, `pins`, `tim`, and `chan` instead of the older browser-normalized `{ outputKey, title, type, length, config }` shape.
+
+The current emitted segment-definition contract now also uses the core persisted keys `ttl`, `id`, `cur`, and `runs[].out/ps/pl` instead of the former HTTP-local names `title`, `segmentKey`, `curated`, and `runs[].outputKey/pixelStart/pixelLength`.
+
+The emitted OpenAPI document now also centralizes many request and response bodies under `components.schemas` and references them from operations with `$ref`. The generated client emits shared reusable TypeScript types for those schemas, but its `operationCatalog.bodyFields` metadata currently collapses to empty arrays for `$ref`-backed request bodies.
 
 ## Frontend Drift Summary
 
 The highest-risk browser drift is no longer missing routes. It is now contract-shape drift.
 
-- Shell work is already rebased onto the emitted system endpoints, but power remains read-only because the emitted system mutation contract still has no power action.
+- Shell work is already rebased onto the emitted system endpoints, and power can now be modeled through brightness writes even though there is still no dedicated power action.
+- Generated request-body metadata is now partially drifting from the emitted spec because `operationCatalog.bodyFields` does not currently expand `$ref`-backed request bodies.
 - Outputs and Segments pages still assume normalized DTOs, list envelopes, and request-wrapper shapes that no longer match the generated client.
 - Segments still assume normalized DTOs and a dedicated activation mutation that the emitted API does not currently expose.
-- Segment homepage visibility itself is already present through `SegmentDefinition.curated`.
-- Palettes still assume a built-in palette catalog alongside saved stopped palettes.
-- Scenes still assume effect catalog, palette catalog, and built-in lookup reads in addition to Scene CRUD.
-- Navigation and overview copy still need to reflect the fact that Outputs are supportable again after remap work and Segments are only partially supported.
+- Segment homepage visibility itself is already present through `SegmentDefinition.cur`.
+- Palettes now have an emitted generated-client palette catalog operation, but the page still needs remap work to consume it alongside saved stopped palettes.
+- Scenes now have emitted generated-client effect and palette catalog operations, but still assume built-in lookup reads in addition to Scene CRUD.
+- Navigation and overview copy still need to reflect the fact that Outputs and Segments are both supportable after remap work.
 
 ## Phase 0 - Baseline and Contract Snapshot
 
@@ -78,7 +83,7 @@ The highest-risk browser drift is no longer missing routes. It is now contract-s
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FACADE-10 | done | Replace the shell's legacy runtime plus global-light split with one system-status read model derived from `GET /api/system/` | FACADE-02 | Shell hydration uses emitted `getSystemStatus` data only and no longer references deleted runtime or global-light client methods |
-| FACADE-11 | done | Rework shell control mutations around `POST /api/system/` and its `action` plus `outcome` envelope instead of dedicated global-light endpoints; keep power read-only until a power mutation route exists | FACADE-10 | Brightness writes call the emitted system mutation route, the shell no longer calls deleted power or brightness endpoints, and power-toggle UI is disabled until the backend exposes a supported power mutation |
+| FACADE-11 | done | Rework shell control mutations around `POST /api/system/` and its `action` plus `outcome` envelope instead of dedicated global-light endpoints; model power semantics through brightness writes because no dedicated power action exists | FACADE-10 | Brightness writes call the emitted system mutation route, the shell no longer calls deleted power or brightness endpoints, and shell power semantics are expressed through brightness `0` for off and non-zero brightness for on |
 | FACADE-12 | done | Update shell freshness, status-pill, and degraded-state composition to use the emitted `ready`, `degraded`, `lifecycleState`, `millisecondsPerTick`, and `degradedReasons` fields | FACADE-10 | Shell summary text, attention states, and notifications are computed from the emitted system payload rather than old field names |
 | FACADE-13 | done | Decide whether `/api/system/hardware` belongs in always-on shell hydration or only in settings and diagnostics flows | FACADE-10 | Hardware snapshot usage is intentionally scoped instead of being opportunistically fetched everywhere |
 | FACADE-14 | done | Rewrite shell unit tests around the emitted client operations and current response shapes | FACADE-10, FACADE-11, FACADE-12 | Shell tests no longer mock deleted client methods or deleted types |
@@ -91,6 +96,7 @@ The highest-risk browser drift is no longer missing routes. It is now contract-s
 | FACADE-21 | todo | Normalize compact rendering output DTOs into the browser editor model `{ outputKey, title, type, length, config }` and translate outgoing drafts back into compact emitted request DTOs | FACADE-20 | Outputs and Segments pages can consume stable browser models while the transport layer stays aligned with the emitted compact contract |
 | FACADE-22 | todo | Normalize saved-scene stage parameters and saved-palette stop data at one boundary so page components consume stable browser view models instead of raw emitted arrays or encoded stop strings | FACADE-20 | Scenes and palettes pages each have one explicit translation seam from emitted DTOs into browser editing models |
 | FACADE-23 | todo | Add an API drift check for the frontend that fails fast when `http-openapi.json` changes in a way that invalidates browser assumptions | FACADE-20 | The frontend has a repeatable check or test that highlights generated API drift before manual smoke testing |
+| FACADE-24 | todo | Fix or work around generated-client request-body metadata so `$ref`-backed request schemas do not emit empty `operationCatalog.bodyFields` arrays | FACADE-20 | Frontend code that inspects generated operation metadata can recover request-body field inventories for component-backed request bodies, or a replacement metadata path is documented and adopted |
 
 ## Phase 3 - Pages Backed by the Current API
 
@@ -98,10 +104,10 @@ The highest-risk browser drift is no longer missing routes. It is now contract-s
 |---|---|---|---|---|
 | FACADE-30 | todo | Rebuild the Outputs tool around emitted output CRUD, output capabilities, and hardware snapshot using the new rendering normalization seam | FACADE-20, FACADE-21 | The page loads, edits, deletes, and creates outputs through the emitted rendering contract without assuming legacy wrapper DTOs |
 | FACADE-31 | todo | Rebuild the Segments tool around emitted segments overview and segment-definition CRUD while using normalized output records for run editing | FACADE-20, FACADE-21 | The page supports segment definition reads and CRUD through the emitted routes and no longer depends on deleted wrapper DTOs |
-| FACADE-32 | todo | Decide the short-term UX for the separate segment activation toggle while keeping show-on-home behavior on `SegmentDefinition.curated` | FACADE-31 | The Segments page preserves definition-owned homepage curation and either disables, removes, or clearly fences off only the unsupported activation behavior |
-| FACADE-33 | todo | Rebuild the Palettes tool around saved stopped palettes plus homepage curation only, without assuming a separate emitted built-in palette catalog | FACADE-20, FACADE-22 | The page loads, edits, deletes, duplicates, and curates saved palettes using only emitted palette operations |
-| FACADE-34 | todo | Decide the short-term UX for non-editable generated or built-in palettes while the emitted API lacks a palette-catalog read | FACADE-33 | The Palettes page no longer implies support for animated or built-in palette data that the emitted API does not provide |
-| FACADE-35 | todo | Rebuild the Scenes tool around saved scene CRUD plus homepage curation only, without assuming emitted effect catalog, palette catalog, or built-in lookup support | FACADE-20, FACADE-22 | The page uses only emitted scene operations and its editor behavior matches what can be expressed through current Scene records |
+| FACADE-32 | todo | Remove the stale dedicated segment-activation call path from the frontend while keeping show-on-home behavior on `SegmentDefinition.cur` | FACADE-31 | The Segments page preserves definition-owned homepage curation and no longer treats the deleted dedicated activation route as a required backend contract |
+| FACADE-33 | todo | Rebuild the Palettes tool around the emitted palette catalog, saved stopped palettes, and homepage curation surface | FACADE-20, FACADE-22 | The page consumes the generated-client palette catalog and saved-palette operations without falling back to deleted client names or ad-hoc transport assumptions |
+| FACADE-34 | todo | Decide the short-term UX for non-editable generated or built-in palettes while the emitted API still lacks richer palette metadata beyond the catalog read | FACADE-33 | The Palettes page no longer implies palette-editing capabilities beyond what the emitted catalog and saved-palette contracts actually provide |
+| FACADE-35 | todo | Rebuild the Scenes tool around saved scene CRUD, homepage curation, and the emitted effect and palette catalog reads while narrowing behavior that still depends on built-in lookup support | FACADE-20, FACADE-22 | The page uses the generated-client catalog reads that now exist and narrows only the workflows that still depend on missing lookup data |
 | FACADE-36 | todo | Decide whether the Scenes editor should temporarily narrow to raw record management, limited structural editing, or read-only inspection until missing supporting catalogs are restored | FACADE-35 | The supported Scenes UX is explicitly chosen and documented instead of half-preserving broken editor affordances |
 | FACADE-37 | todo | Evaluate whether presets should remain an internal persistence surface or become a first-class browser tool now that presets are part of the emitted API | FACADE-01 | There is an explicit decision to either add a Presets page in a later backlog or keep presets out of navigation for now |
 
@@ -109,8 +115,8 @@ The highest-risk browser drift is no longer missing routes. It is now contract-s
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FACADE-40 | todo | Update shell-owned Settings and Tools overview pages so they advertise Outputs as supported-after-remap and Segments as supporting curation but limited by the missing activation mutation | FACADE-03, FACADE-30, FACADE-32 | Navigation, overview cards, and page promotion match the real emitted support level |
-| FACADE-41 | todo | Remove or disable only the unsupported rendering actions inside Outputs or Segments flows rather than hiding the entire route when the underlying read and CRUD APIs exist | FACADE-30, FACADE-31, FACADE-32 | Unsupported behavior is explicit and localized instead of forcing full-route suppression |
+| FACADE-40 | todo | Update shell-owned Settings and Tools overview pages so they advertise Outputs and Segments as supported-after-remap without implying the deleted dedicated activation route still exists | FACADE-03, FACADE-30, FACADE-32 | Navigation, overview cards, and page promotion match the real emitted support level |
+| FACADE-41 | todo | Remove stale rendering actions inside Outputs or Segments flows rather than hiding the entire route when the underlying read and CRUD APIs exist | FACADE-30, FACADE-31, FACADE-32 | Obsolete frontend-only actions are removed and the remaining route behavior matches the emitted API |
 | FACADE-42 | todo | Update Home-page quick links and launch language so the landing experience reflects supported rendering tools and known unsupported actions instead of historical feature inventory | FACADE-40 | Home no longer points users toward workflows the current API cannot complete |
 
 ## Phase 5 - Verification and Documentation
@@ -126,9 +132,10 @@ The highest-risk browser drift is no longer missing routes. It is now contract-s
 
 - Finish the shell reset before rebuilding page-level browser flows so the shared chrome stops anchoring to deleted contracts.
 - Treat the generated client as the source of truth even when the browser needs a local normalization seam on top of it.
+- Treat shared generated schema types as authoritative for request and response payloads, but do not rely on `operationCatalog.bodyFields` for ref-backed request bodies until FACADE-24 is resolved.
 - Outputs are no longer unsupported; the main work is remapping compact DTOs into the browser editor model.
-- Segments are partially supported; keep definition CRUD, overview reads, and `segment.curated` homepage curation work moving while fencing off only the separate activation flow until the backend exposes a mutation route.
-- Rebuild Scenes and Palettes around the contracts that actually exist now, even if that means temporarily narrowing editor capabilities.
+- Segments are supportable after remap; keep definition CRUD, overview reads, and `segment.cur` homepage curation work moving while removing the stale dedicated activation expectation from the frontend.
+- Rebuild Scenes and Palettes around the contracts that actually exist now, using the newly emitted catalog reads while still narrowing editor capabilities that depend on missing built-in lookup data.
 
 ## Source References
 
