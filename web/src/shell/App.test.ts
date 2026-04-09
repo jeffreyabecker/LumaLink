@@ -26,6 +26,7 @@ const shellStateMock = {
   currentPage: ref('home'),
   navRoot: ref('root.home'),
   power: ref<'on' | 'off' | 'unknown'>('on'),
+  powerControlEnabled: ref(false),
   brightness: ref(128),
   brightnessRange: ref({ min: 0, max: 255 }),
   brightnessEnabled: ref(true),

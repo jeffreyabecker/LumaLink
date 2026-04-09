@@ -1,7 +1,20 @@
 import { readonly, ref } from 'vue';
 
 import { createApi, type ApiClient } from '@src/api';
-import type { BrightnessRange, GlobalLightSnapshot } from '@src/api/generated-client';
+import type { GetSystemStatusResponse } from '@src/api/generated-client';
+
+export interface BrightnessRange
+{
+    min: number;
+    max: number;
+}
+
+export interface GlobalLightSnapshot
+{
+    power: 'on' | 'off';
+    brightness: number;
+    brightnessRange: BrightnessRange;
+}
 
 export type GlobalLightPowerState = GlobalLightSnapshot['power'] | 'unknown';
 export type GlobalLightSource = 'live' | 'cache' | 'none';
@@ -24,6 +37,7 @@ const power = ref<GlobalLightPowerState>('unknown');
 const brightness = ref(0);
 const brightnessRange = ref<BrightnessRange>({ ...DefaultBrightnessRange });
 const brightnessEnabled = ref(false);
+const powerControlEnabled = ref(false);
 const loading = ref(false);
 const hydrated = ref(false);
 const lastError = ref<unknown>(null);
@@ -57,6 +71,7 @@ function applySnapshot(snapshot: GlobalLightSnapshot, source: Exclude<GlobalLigh
     brightness.value = snapshot.brightness;
     brightnessRange.value = { ...snapshot.brightnessRange };
     brightnessEnabled.value = true;
+    powerControlEnabled.value = false;
     hydrated.value = true;
     lastSource.value = source;
     lastUpdatedAt.value = Date.now();
@@ -68,7 +83,20 @@ function clearState(source: GlobalLightSource = 'none')
     brightness.value = 0;
     brightnessRange.value = { ...DefaultBrightnessRange };
     brightnessEnabled.value = false;
+    powerControlEnabled.value = false;
     lastSource.value = source;
+}
+
+function normalizeSystemStatus(status: GetSystemStatusResponse): GlobalLightSnapshot
+{
+    return {
+        power: status.power ? 'on' : 'off',
+        brightness: status.brightness,
+        brightnessRange: {
+            min: 0,
+            max: Math.max(0, status.maxBrightness),
+        },
+    };
 }
 
 function readCachedSnapshot()
@@ -132,7 +160,8 @@ function writeCachedSnapshot(snapshot: GlobalLightSnapshot)
 async function fetchLiveSnapshot()
 {
     const api = await getApiClient();
-    return api.getSystemGlobalLight();
+    const status = await api.getSystemStatus();
+    return normalizeSystemStatus(status);
 }
 
 async function refresh()
@@ -183,29 +212,11 @@ function ensureHydrated()
     return hydrationPromise ?? Promise.resolve();
 }
 
-async function setPower(nextPowerState: GlobalLightSnapshot['power'])
+async function setPower(_nextPowerState: GlobalLightSnapshot['power'])
 {
-    loading.value = true;
-
-    try
-    {
-        const api = await getApiClient();
-        const snapshot = await api.setSystemGlobalLightPower({ state: nextPowerState });
-        applySnapshot(snapshot, 'live');
-        writeCachedSnapshot(snapshot);
-        lastError.value = null;
-        await refresh();
-        return snapshot;
-    }
-    catch (error)
-    {
-        lastError.value = error;
-        throw error;
-    }
-    finally
-    {
-        loading.value = false;
-    }
+    const error = new Error('System power mutation is not exposed by the current HTTP API.');
+    lastError.value = error;
+    throw error;
 }
 
 async function setBrightness(nextBrightness: number)
@@ -215,12 +226,12 @@ async function setBrightness(nextBrightness: number)
     try
     {
         const api = await getApiClient();
-        const snapshot = await api.setSystemGlobalBrightness({ brightness: nextBrightness });
-        applySnapshot(snapshot, 'live');
-        writeCachedSnapshot(snapshot);
+        await api.setSystemState({
+            action: 'brightness',
+            brightness: nextBrightness,
+        });
         lastError.value = null;
-        await refresh();
-        return snapshot;
+        return refresh();
     }
     catch (error)
     {
@@ -233,15 +244,19 @@ async function setBrightness(nextBrightness: number)
     }
 }
 
-export function useGlobalLight()
+export function useGlobalLight(options: { autoHydrate?: boolean } = {})
 {
-    void ensureHydrated();
+    if (options.autoHydrate !== false)
+    {
+        void ensureHydrated();
+    }
 
     return {
         power: readonly(power),
         brightness: readonly(brightness),
         brightnessRange: readonly(brightnessRange),
         brightnessEnabled: readonly(brightnessEnabled),
+        powerControlEnabled: readonly(powerControlEnabled),
         loading: readonly(loading),
         hydrated: readonly(hydrated),
         lastError: readonly(lastError),
@@ -262,6 +277,7 @@ export function resetGlobalLightStateForTests()
     brightness.value = 0;
     brightnessRange.value = { ...DefaultBrightnessRange };
     brightnessEnabled.value = false;
+    powerControlEnabled.value = false;
     loading.value = false;
     hydrated.value = false;
     lastError.value = null;

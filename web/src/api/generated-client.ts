@@ -34,6 +34,130 @@ export const operationCatalog = {
     "parameters": [],
     "bodyFields": []
   },
+  "getRenderingOutputCapabilities": {
+    "operationId": "getRenderingOutputCapabilities",
+    "proxyPath": "getRenderingOutputCapabilities",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/output-capabilities",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "getRenderingOutputs": {
+    "operationId": "getRenderingOutputs",
+    "proxyPath": "getRenderingOutputs",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/outputs",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "addRenderingOutput": {
+    "operationId": "addRenderingOutput",
+    "proxyPath": "addRenderingOutput",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/outputs",
+    "parameters": [],
+    "bodyFields": [
+      "id",
+      "ttl",
+      "en",
+      "tp",
+      "drv",
+      "len",
+      "rev",
+      "inv",
+      "igm",
+      "gam",
+      "awl",
+      "ord",
+      "pcm",
+      "tim",
+      "idh",
+      "pin",
+      "pins",
+      "pio",
+      "freq",
+      "prov",
+      "chan",
+      "px"
+    ]
+  },
+  "getRenderingOutput": {
+    "operationId": "getRenderingOutput",
+    "proxyPath": "getRenderingOutput",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "outputKey",
+        "payloadField": "outputKey"
+      }
+    ],
+    "bodyFields": []
+  },
+  "removeRenderingOutput": {
+    "operationId": "removeRenderingOutput",
+    "proxyPath": "removeRenderingOutput",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "outputKey",
+        "payloadField": "outputKey"
+      }
+    ],
+    "bodyFields": []
+  },
+  "getRenderingSegmentDefinition": {
+    "operationId": "getRenderingSegmentDefinition",
+    "proxyPath": "getRenderingSegmentDefinition",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "bodyFields": []
+  },
+  "removeRenderingSegmentDefinition": {
+    "operationId": "removeRenderingSegmentDefinition",
+    "proxyPath": "removeRenderingSegmentDefinition",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "bodyFields": []
+  },
+  "addRenderingSegmentDefinition": {
+    "operationId": "addRenderingSegmentDefinition",
+    "proxyPath": "addRenderingSegmentDefinition",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/segment-definitions",
+    "parameters": [],
+    "bodyFields": [
+      "title",
+      "segmentKey",
+      "curated",
+      "runs"
+    ]
+  },
+  "getRenderingSegmentsOverview": {
+    "operationId": "getRenderingSegmentsOverview",
+    "proxyPath": "getRenderingSegmentsOverview",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segments/overview",
+    "parameters": [],
+    "bodyFields": []
+  },
   "getSystemStatus": {
     "operationId": "getSystemStatus",
     "proxyPath": "getSystemStatus",
@@ -272,6 +396,219 @@ export const operationCatalog = {
 export type GetOpenApiDocumentRequest = undefined;
 
 export type GetOpenApiDocumentResponse = null;
+
+export type GetRenderingOutputCapabilitiesRequest = undefined;
+
+export interface GetRenderingOutputCapabilitiesResponseItem {
+  type: string;
+  description: string;
+  configSchema: unknown;
+  resourceHints: Array<string>;
+}
+
+export type GetRenderingOutputCapabilitiesResponse = Array<GetRenderingOutputCapabilitiesResponseItem>;
+
+export type GetRenderingOutputsRequest = undefined;
+
+export interface GetRenderingOutputsResponseItemTimOption1 {
+  tah: number;
+  tal: number;
+  tbh: number;
+  tbl: number;
+  rst: number;
+  cad: number;
+}
+
+export interface GetRenderingOutputsResponseItemChanOption1 {
+  r?: (number|null);
+  g?: (number|null);
+  b?: (number|null);
+  w?: (number|null);
+  c?: (number|null);
+}
+
+export interface GetRenderingOutputsResponseItem {
+  id: string;
+  ttl?: (string|null);
+  en?: (boolean|null);
+  tp?: (string|null);
+  drv?: (string|null);
+  len?: (number|null);
+  rev?: (boolean|null);
+  inv?: (boolean|null);
+  igm?: (boolean|null);
+  gam?: (string|null);
+  awl?: (boolean|null);
+  ord?: (string|null);
+  pcm?: (string|null);
+  tim?: (GetRenderingOutputsResponseItemTimOption1|null);
+  idh?: (boolean|null);
+  pin?: (number|null);
+  pins?: (Array<number>|null);
+  pio?: (number|null);
+  freq?: (number|null);
+  prov?: (string|null);
+  chan?: (GetRenderingOutputsResponseItemChanOption1|null);
+  px?: (boolean|null);
+}
+
+export type GetRenderingOutputsResponse = Array<GetRenderingOutputsResponseItem>;
+
+export interface AddRenderingOutputRequestTimOption1 {
+  tah: number;
+  tal: number;
+  tbh: number;
+  tbl: number;
+  rst: number;
+  cad: number;
+}
+
+export interface AddRenderingOutputRequestChanOption1 {
+  r?: (number|null);
+  g?: (number|null);
+  b?: (number|null);
+  w?: (number|null);
+  c?: (number|null);
+}
+
+export interface AddRenderingOutputRequest {
+  id: string;
+  ttl?: (string|null);
+  en?: (boolean|null);
+  tp?: (string|null);
+  drv?: (string|null);
+  len?: (number|null);
+  rev?: (boolean|null);
+  inv?: (boolean|null);
+  igm?: (boolean|null);
+  gam?: (string|null);
+  awl?: (boolean|null);
+  ord?: (string|null);
+  pcm?: (string|null);
+  tim?: (AddRenderingOutputRequestTimOption1|null);
+  idh?: (boolean|null);
+  pin?: (number|null);
+  pins?: (Array<number>|null);
+  pio?: (number|null);
+  freq?: (number|null);
+  prov?: (string|null);
+  chan?: (AddRenderingOutputRequestChanOption1|null);
+  px?: (boolean|null);
+}
+
+export type AddRenderingOutputResponse = string;
+
+export interface GetRenderingOutputRequest {
+  outputKey: string;
+}
+
+export interface GetRenderingOutputResponseTimOption1 {
+  tah: number;
+  tal: number;
+  tbh: number;
+  tbl: number;
+  rst: number;
+  cad: number;
+}
+
+export interface GetRenderingOutputResponseChanOption1 {
+  r?: (number|null);
+  g?: (number|null);
+  b?: (number|null);
+  w?: (number|null);
+  c?: (number|null);
+}
+
+export interface GetRenderingOutputResponse {
+  id: string;
+  ttl?: (string|null);
+  en?: (boolean|null);
+  tp?: (string|null);
+  drv?: (string|null);
+  len?: (number|null);
+  rev?: (boolean|null);
+  inv?: (boolean|null);
+  igm?: (boolean|null);
+  gam?: (string|null);
+  awl?: (boolean|null);
+  ord?: (string|null);
+  pcm?: (string|null);
+  tim?: (GetRenderingOutputResponseTimOption1|null);
+  idh?: (boolean|null);
+  pin?: (number|null);
+  pins?: (Array<number>|null);
+  pio?: (number|null);
+  freq?: (number|null);
+  prov?: (string|null);
+  chan?: (GetRenderingOutputResponseChanOption1|null);
+  px?: (boolean|null);
+}
+
+export interface RemoveRenderingOutputRequest {
+  outputKey: string;
+}
+
+export type RemoveRenderingOutputResponse = string;
+
+export interface GetRenderingSegmentDefinitionRequest {
+  segmentKey: string;
+}
+
+export interface GetRenderingSegmentDefinitionResponseRunsItem {
+  outputKey: string;
+  pixelStart: number;
+  pixelLength: number;
+}
+
+export interface GetRenderingSegmentDefinitionResponse {
+  title: string;
+  segmentKey: string;
+  curated: boolean;
+  runs: Array<GetRenderingSegmentDefinitionResponseRunsItem>;
+}
+
+export interface RemoveRenderingSegmentDefinitionRequest {
+  segmentKey: string;
+}
+
+export type RemoveRenderingSegmentDefinitionResponse = string;
+
+export interface AddRenderingSegmentDefinitionRequestRunsItem {
+  outputKey: string;
+  pixelStart: number;
+  pixelLength: number;
+}
+
+export interface AddRenderingSegmentDefinitionRequest {
+  title: string;
+  segmentKey: string;
+  curated: boolean;
+  runs: Array<AddRenderingSegmentDefinitionRequestRunsItem>;
+}
+
+export type AddRenderingSegmentDefinitionResponse = string;
+
+export type GetRenderingSegmentsOverviewRequest = undefined;
+
+export interface GetRenderingSegmentsOverviewResponseItemSegmentRunsItem {
+  outputKey: string;
+  pixelStart: number;
+  pixelLength: number;
+}
+
+export interface GetRenderingSegmentsOverviewResponseItemSegment {
+  title: string;
+  segmentKey: string;
+  curated: boolean;
+  runs: Array<GetRenderingSegmentsOverviewResponseItemSegmentRunsItem>;
+}
+
+export interface GetRenderingSegmentsOverviewResponseItem {
+  segment: GetRenderingSegmentsOverviewResponseItemSegment;
+  active: boolean;
+}
+
+export type GetRenderingSegmentsOverviewResponse = Array<GetRenderingSegmentsOverviewResponseItem>;
 
 export type GetSystemStatusRequest = undefined;
 
@@ -721,6 +1058,51 @@ export class GeneratedApiClient
   async getOpenApiDocument()
   {
     return this._invokeOperation<GetOpenApiDocumentResponse>(operationCatalog.getOpenApiDocument);
+  }
+
+  async getRenderingOutputCapabilities()
+  {
+    return this._invokeOperation<GetRenderingOutputCapabilitiesResponse>(operationCatalog.getRenderingOutputCapabilities);
+  }
+
+  async getRenderingOutputs()
+  {
+    return this._invokeOperation<GetRenderingOutputsResponse>(operationCatalog.getRenderingOutputs);
+  }
+
+  async addRenderingOutput(payload: AddRenderingOutputRequest)
+  {
+    return this._invokeOperation<AddRenderingOutputResponse, AddRenderingOutputRequest>(operationCatalog.addRenderingOutput, payload);
+  }
+
+  async getRenderingOutput(payload: GetRenderingOutputRequest)
+  {
+    return this._invokeOperation<GetRenderingOutputResponse, GetRenderingOutputRequest>(operationCatalog.getRenderingOutput, payload);
+  }
+
+  async removeRenderingOutput(payload: RemoveRenderingOutputRequest)
+  {
+    return this._invokeOperation<RemoveRenderingOutputResponse, RemoveRenderingOutputRequest>(operationCatalog.removeRenderingOutput, payload);
+  }
+
+  async getRenderingSegmentDefinition(payload: GetRenderingSegmentDefinitionRequest)
+  {
+    return this._invokeOperation<GetRenderingSegmentDefinitionResponse, GetRenderingSegmentDefinitionRequest>(operationCatalog.getRenderingSegmentDefinition, payload);
+  }
+
+  async removeRenderingSegmentDefinition(payload: RemoveRenderingSegmentDefinitionRequest)
+  {
+    return this._invokeOperation<RemoveRenderingSegmentDefinitionResponse, RemoveRenderingSegmentDefinitionRequest>(operationCatalog.removeRenderingSegmentDefinition, payload);
+  }
+
+  async addRenderingSegmentDefinition(payload: AddRenderingSegmentDefinitionRequest)
+  {
+    return this._invokeOperation<AddRenderingSegmentDefinitionResponse, AddRenderingSegmentDefinitionRequest>(operationCatalog.addRenderingSegmentDefinition, payload);
+  }
+
+  async getRenderingSegmentsOverview()
+  {
+    return this._invokeOperation<GetRenderingSegmentsOverviewResponse>(operationCatalog.getRenderingSegmentsOverview);
   }
 
   async getSystemStatus()

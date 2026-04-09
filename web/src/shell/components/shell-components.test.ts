@@ -83,6 +83,7 @@ describe('ControlStrip', () => {
         authorityLabel: 'Local control',
         authorityTone: 'success',
         power: 'on',
+        powerControlEnabled: true,
         brightness: 128,
         brightnessMin: 0,
         brightnessMax: 255,
@@ -158,6 +159,7 @@ describe('MobileDock', () => {
       props: {
         frameMode: 'status',
         power: 'on',
+        powerControlEnabled: true,
         brightness: 120,
         brightnessMin: 0,
         brightnessMax: 255,
@@ -233,6 +235,7 @@ describe('MobileDock', () => {
       props: {
         frameMode: 'nav',
         power: 'on',
+        powerControlEnabled: true,
         brightness: 120,
         brightnessMin: 0,
         brightnessMax: 255,
@@ -287,6 +290,7 @@ describe('MobileDock', () => {
       props: {
         frameMode: 'brightness',
         power: 'on',
+        powerControlEnabled: true,
         brightness: 64,
         brightnessMin: 0,
         brightnessMax: 255,

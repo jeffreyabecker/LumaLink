@@ -150,24 +150,17 @@ describe('useShellState', () => {
     it('hydrates runtime and global light state into a healthy shell summary', async () => {
         installDomEnvironment('desktop');
         const api = {
-            getSystemRuntimeStatus: vi.fn(async () => ({
-                schemaVersion: 1,
-                stateVersion: 3,
+            getSystemStatus: vi.fn(async () => ({
+                power: true,
+                brightness: 128,
+                maxBrightness: 255,
                 lifecycleState: 'running',
                 ready: true,
                 degraded: false,
                 millisecondsPerTick: 25,
                 degradedReasons: [],
             })),
-            getSystemGlobalLight: vi.fn(async () => ({
-                schemaVersion: 1,
-                stateVersion: 5,
-                power: 'on',
-                brightness: 128,
-                brightnessRange: { min: 0, max: 255 },
-            })),
-            setSystemGlobalLightPower: vi.fn(),
-            setSystemGlobalBrightness: vi.fn(),
+            setSystemState: vi.fn(),
         };
 
         vi.doMock('@src/api', () => ({
@@ -178,6 +171,8 @@ describe('useShellState', () => {
         resetShellStateForTests();
         const scope = effectScope();
         const shellState = scope.run(() => useShellState());
+        await flushMicrotasks();
+        await shellState?.refresh();
         await flushMicrotasks();
 
         expect(shellState?.connectionLabel.value).toBe('Connected');
@@ -194,16 +189,18 @@ describe('useShellState', () => {
         let runtimeCallCount = 0;
         let globalLightCallCount = 0;
         const api = {
-            getSystemRuntimeStatus: vi.fn(async () => {
+            getSystemStatus: vi.fn(async () => {
                 runtimeCallCount += 1;
-                if (runtimeCallCount > 1)
+                globalLightCallCount += 1;
+                if (runtimeCallCount > 1 || globalLightCallCount > 1)
                 {
-                    throw new Error('runtime offline');
+                    throw new Error('system offline');
                 }
 
                 return {
-                    schemaVersion: 1,
-                    stateVersion: 3,
+                    power: false,
+                    brightness: 0,
+                    maxBrightness: 255,
                     lifecycleState: 'running',
                     ready: true,
                     degraded: false,
@@ -211,23 +208,7 @@ describe('useShellState', () => {
                     degradedReasons: [],
                 };
             }),
-            getSystemGlobalLight: vi.fn(async () => {
-                globalLightCallCount += 1;
-                if (globalLightCallCount > 1)
-                {
-                    throw new Error('light offline');
-                }
-
-                return {
-                    schemaVersion: 1,
-                    stateVersion: 5,
-                    power: 'off',
-                    brightness: 0,
-                    brightnessRange: { min: 0, max: 255 },
-                };
-            }),
-            setSystemGlobalLightPower: vi.fn(),
-            setSystemGlobalBrightness: vi.fn(),
+            setSystemState: vi.fn(),
         };
 
         vi.doMock('@src/api', () => ({
@@ -267,30 +248,50 @@ describe('useShellState', () => {
         vi.stubGlobal('sessionStorage', storage);
 
         const api = {
-            getSystemRuntimeStatus: vi.fn(async () => ({
-                schemaVersion: 1,
-                stateVersion: 3,
+            getSystemStatus: vi.fn(async () => ({
+                power: true,
+                brightness: 64,
+                maxBrightness: 255,
                 lifecycleState: 'running',
                 ready: true,
                 degraded: false,
                 millisecondsPerTick: 25,
                 degradedReasons: [],
             })),
-            getSystemGlobalLight: vi.fn(async () => {
-                throw new Error('offline');
-            }),
-            setSystemGlobalLightPower: vi.fn(),
-            setSystemGlobalBrightness: vi.fn(),
+            setSystemState: vi.fn(),
         };
 
+        let globalLightCallCount = 0;
+
         vi.doMock('@src/api', () => ({
-            createApi: vi.fn(async () => api),
+            createApi: vi.fn(async () => ({
+                getSystemStatus: vi.fn(async () => {
+                    globalLightCallCount += 1;
+                    if (globalLightCallCount > 1)
+                    {
+                        throw new Error('offline');
+                    }
+
+                    return {
+                        power: true,
+                        brightness: 64,
+                        maxBrightness: 255,
+                        lifecycleState: 'running',
+                        ready: true,
+                        degraded: false,
+                        millisecondsPerTick: 25,
+                        degradedReasons: [],
+                    };
+                }),
+                setSystemState: vi.fn(),
+            })),
         }));
 
         const { resetShellStateForTests, useShellState } = await import('./useShellState');
         resetShellStateForTests();
         const scope = effectScope();
         const shellState = scope.run(() => useShellState());
+        await flushMicrotasks();
         await flushMicrotasks();
 
         expect(shellState?.overrideVisible.value).toBe(true);

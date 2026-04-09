@@ -14,6 +14,7 @@ const props = defineProps<{
   authorityLabel: string;
   authorityTone: 'success' | 'warning' | 'danger' | 'loading';
   power: 'on' | 'off' | 'unknown';
+  powerControlEnabled: boolean;
   brightness: number;
   brightnessMin: number;
   brightnessMax: number;
@@ -65,7 +66,7 @@ function commitBrightness()
       <button
         class="power-toggle"
         type="button"
-        :disabled="loading || power === 'unknown'"
+        :disabled="loading || power === 'unknown' || !powerControlEnabled"
         :aria-label="power === 'on' ? 'Turn global light off' : 'Turn global light on'"
         :data-active="power === 'on'"
         @click="emit('togglePower')"

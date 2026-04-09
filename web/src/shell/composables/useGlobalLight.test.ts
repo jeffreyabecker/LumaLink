@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 let currentApi: {
-    getSystemGlobalLight: ReturnType<typeof vi.fn>;
-    setSystemGlobalLightPower: ReturnType<typeof vi.fn>;
-    setSystemGlobalBrightness: ReturnType<typeof vi.fn>;
+    getSystemStatus: ReturnType<typeof vi.fn>;
+    setSystemState: ReturnType<typeof vi.fn>;
 } | null = null;
 
 vi.mock('@src/api', () => ({
@@ -57,15 +56,17 @@ async function flushMicrotasks()
 describe('useGlobalLight', () => {
     it('hydrates from the API when the composable is called', async () => {
         const api = {
-            getSystemGlobalLight: vi.fn(async () => ({
-                schemaVersion: 1,
-                stateVersion: 1,
-                power: 'on',
+            getSystemStatus: vi.fn(async () => ({
+                power: true,
                 brightness: 144,
-                brightnessRange: { min: 0, max: 255 },
+                maxBrightness: 255,
+                lifecycleState: 'running',
+                ready: true,
+                degraded: false,
+                millisecondsPerTick: 25,
+                degradedReasons: [],
             })),
-            setSystemGlobalLightPower: vi.fn(),
-            setSystemGlobalBrightness: vi.fn(),
+            setSystemState: vi.fn(),
         };
         currentApi = api;
 
@@ -76,39 +77,43 @@ describe('useGlobalLight', () => {
         const globalLight = useGlobalLight();
         await globalLight.ensureHydrated();
 
-        expect(api.getSystemGlobalLight).toHaveBeenCalledTimes(1);
+        expect(api.getSystemStatus).toHaveBeenCalledTimes(1);
         expect(globalLight.power.value).toBe('on');
         expect(globalLight.brightness.value).toBe(144);
         expect(globalLight.lastSource.value).toBe('live');
+        expect(globalLight.powerControlEnabled.value).toBe(false);
     });
 
-    it('round-trips power mutations and refreshes the live snapshot', async () => {
+    it('round-trips brightness mutations through the system-state endpoint', async () => {
         const snapshots = [
             {
-                schemaVersion: 1,
-                stateVersion: 1,
-                power: 'off',
+                power: false,
                 brightness: 0,
-                brightnessRange: { min: 0, max: 255 },
+                maxBrightness: 255,
+                lifecycleState: 'running',
+                ready: true,
+                degraded: false,
+                millisecondsPerTick: 25,
+                degradedReasons: [],
             },
             {
-                schemaVersion: 1,
-                stateVersion: 2,
-                power: 'on',
+                power: true,
                 brightness: 200,
-                brightnessRange: { min: 0, max: 255 },
+                maxBrightness: 255,
+                lifecycleState: 'running',
+                ready: true,
+                degraded: false,
+                millisecondsPerTick: 25,
+                degradedReasons: [],
             },
         ];
         const api = {
-            getSystemGlobalLight: vi.fn(async () => snapshots.shift() ?? snapshots[0]),
-            setSystemGlobalLightPower: vi.fn(async () => ({
-                schemaVersion: 1,
+            getSystemStatus: vi.fn(async () => snapshots.shift() ?? snapshots[0]),
+            setSystemState: vi.fn(async () => ({
+                outcome: 'updated',
                 stateVersion: 2,
-                power: 'on',
-                brightness: 200,
-                brightnessRange: { min: 0, max: 255 },
+                previousStateVersion: 1,
             })),
-            setSystemGlobalBrightness: vi.fn(),
         };
         currentApi = api;
 
@@ -118,12 +123,39 @@ describe('useGlobalLight', () => {
         resetGlobalLightStateForTests();
         const globalLight = useGlobalLight();
         await globalLight.ensureHydrated();
-        await globalLight.setPower('on');
+        await globalLight.setBrightness(200);
 
-        expect(api.setSystemGlobalLightPower).toHaveBeenCalledWith({ state: 'on' });
-        expect(api.getSystemGlobalLight).toHaveBeenCalledTimes(2);
+        expect(api.setSystemState).toHaveBeenCalledWith({ action: 'brightness', brightness: 200 });
+        expect(api.getSystemStatus).toHaveBeenCalledTimes(2);
         expect(globalLight.power.value).toBe('on');
         expect(globalLight.brightness.value).toBe(200);
+    });
+
+    it('reports power control as unsupported when asked to toggle power', async () => {
+        const api = {
+            getSystemStatus: vi.fn(async () => ({
+                power: true,
+                brightness: 120,
+                maxBrightness: 255,
+                lifecycleState: 'running',
+                ready: true,
+                degraded: false,
+                millisecondsPerTick: 25,
+                degradedReasons: [],
+            })),
+            setSystemState: vi.fn(),
+        };
+        currentApi = api;
+
+        vi.stubGlobal('sessionStorage', createStorage());
+
+        const { resetGlobalLightStateForTests, useGlobalLight } = await import('./useGlobalLight');
+        resetGlobalLightStateForTests();
+        const globalLight = useGlobalLight();
+        await globalLight.ensureHydrated();
+
+        await expect(globalLight.setPower('off')).rejects.toThrow('System power mutation is not exposed');
+        expect(api.setSystemState).not.toHaveBeenCalled();
     });
 
     it('falls back to the session cache when the live fetch fails', async () => {
@@ -143,11 +175,10 @@ describe('useGlobalLight', () => {
         }));
 
         const api = {
-            getSystemGlobalLight: vi.fn(async () => {
+            getSystemStatus: vi.fn(async () => {
                 throw new Error('offline');
             }),
-            setSystemGlobalLightPower: vi.fn(),
-            setSystemGlobalBrightness: vi.fn(),
+            setSystemState: vi.fn(),
         };
         currentApi = api;
 

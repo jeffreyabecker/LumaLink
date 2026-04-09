@@ -1,6 +1,6 @@
 # Scene Assignment Render-State Refactor Backlog
 
-Purpose: sequence the deeper render-state refactor that replaces persisted per-property segment render state with Scene assignments, assuming the facade work in `003-rendering-scene-facade-backlog.md` has already landed and stabilized the frontend contract.
+Purpose: sequence the deeper render-state refactor that replaces persisted per-property segment render state with Scene assignments, assuming the frontend contract work in `003-api-reorganization-backlog.md` has already landed and stabilized the browser surface.
 
 Status legend:
 - `todo`: not started
@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: blocked on completion of `003-rendering-scene-facade-backlog.md`.
+Current status: blocked on completion of `003-api-reorganization-backlog.md`.
 
 ## Scope
 
@@ -38,7 +38,7 @@ This backlog covers:
 
 ## Preconditions
 
-- `003-rendering-scene-facade-backlog.md` is complete and the browser no longer depends on granular segment render-state mutation endpoints.
+- `003-api-reorganization-backlog.md` is complete and the browser no longer depends on granular segment render-state mutation endpoints.
 - `SceneApplicationService` is already the stable frontend-facing creative-assignment path.
 - Ownership documentation has been updated to reflect the Option A facade boundary.
 
@@ -72,7 +72,7 @@ This means:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ASSIGN-01 | done | Verify the facade backlog is complete and browser workflows depend only on the simplified contract | `003-rendering-scene-facade-backlog.md` | The frontend has no supported dependency on granular palette, effect-stage, render-mode, or display mutation endpoints |
+| ASSIGN-01 | done | Verify the API reorganization backlog is complete and browser workflows depend only on the simplified contract | `003-api-reorganization-backlog.md` | The frontend has no supported dependency on granular palette, effect-stage, render-mode, or display mutation endpoints |
 | ASSIGN-02 | todo | Define explicit exit criteria for replacing persisted render state with assignments and removing `SegmentRenderMode` | ASSIGN-01 | The backlog states the persistence, runtime, migration, and test outcomes required to call the refactor complete |
 
 ## Phase 1 - Assignment Model and Persistence Shape
@@ -146,7 +146,7 @@ With system scenes handling `off` and `external` natively, the render pipeline n
 
 ## Sequencing Notes
 
-- Do not start this backlog until the facade work is complete and stable.
+- Do not start this backlog until the API reorganization work is complete and stable.
 - Land the persistence shape and migration plan before deleting old control-side state concepts.
 - Remove `SegmentRenderMode` only after synthetic system Scenes are fully defined and resolvable.
 - Keep system Scenes implementation-owned and out of normal Scene browsing and homepage curation.
@@ -157,6 +157,6 @@ With system scenes handling `off` and `external` natively, the render pipeline n
 ## Source References
 
 - [../plan/pipeline-simplification-options.md](../plan/pipeline-simplification-options.md)
-- [../task-lists/003-rendering-scene-facade-backlog.md](../task-lists/003-rendering-scene-facade-backlog.md)
+- [../task-lists/003-api-reorganization-backlog.md](../task-lists/003-api-reorganization-backlog.md)
 - [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md)
 - [../../usage/render-runtime-rewrite-boundary.md](../../usage/render-runtime-rewrite-boundary.md)

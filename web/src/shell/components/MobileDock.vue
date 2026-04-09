@@ -12,6 +12,7 @@ import { getEntryHref, getRootHref } from '@shell/navigation';
 const props = defineProps<{
   frameMode: 'closed' | 'nav' | 'brightness' | 'status';
   power: 'on' | 'off' | 'unknown';
+  powerControlEnabled: boolean;
   brightness: number;
   brightnessMin: number;
   brightnessMax: number;
@@ -148,7 +149,7 @@ onBeforeUnmount(() => {
         class="dock-button"
         :title="power === 'on' ? 'Power on' : power === 'off' ? 'Power off' : 'Power unavailable'"
         :data-active="power === 'on'"
-        :disabled="loading || power === 'unknown'"
+        :disabled="loading || power === 'unknown' || !powerControlEnabled"
         @click="emit('togglePower')"
       >
         <span class="dock-button-icon" aria-hidden="true">⏻</span>

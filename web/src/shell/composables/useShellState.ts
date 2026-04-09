@@ -1,7 +1,7 @@
 import { computed, effectScope, onScopeDispose, readonly, ref, type EffectScope } from 'vue';
 
 import { createApi, type ApiClient } from '@src/api';
-import type { RuntimeStatusResponse } from '@src/api/generated-client';
+import type { GetSystemStatusResponse } from '@src/api/generated-client';
 import { router } from '@src/router';
 
 import { useBreakpoint, type ShellBreakpoint } from './useBreakpoint';
@@ -41,10 +41,11 @@ interface ShellStateComposable
     brightness: ReturnType<typeof useGlobalLight>['brightness'];
     brightnessRange: ReturnType<typeof useGlobalLight>['brightnessRange'];
     brightnessEnabled: ReturnType<typeof useGlobalLight>['brightnessEnabled'];
+    powerControlEnabled: ReturnType<typeof useGlobalLight>['powerControlEnabled'];
     globalLightLoading: ReturnType<typeof useGlobalLight>['loading'];
     notifications: ReturnType<typeof useNotifications>['notifications'];
     refresh: () => Promise<void>;
-    refreshRuntime: () => Promise<RuntimeStatusResponse>;
+    refreshRuntime: () => Promise<GetSystemStatusResponse>;
     setPower: (state: 'on' | 'off') => Promise<void>;
     setBrightness: (brightness: number) => Promise<void>;
     setFrameMode: (nextFrameMode: ShellFrameMode) => void;
@@ -105,7 +106,7 @@ function createShellStateSingleton()
     shellStateScope = effectScope(true);
     shellStateSingleton = shellStateScope.run(() => {
         const frameMode = ref<ShellFrameMode>('closed');
-        const runtimeStatus = ref<RuntimeStatusResponse | null>(null);
+        const runtimeStatus = ref<GetSystemStatusResponse | null>(null);
         const runtimeLoading = ref(false);
         const runtimeError = ref<unknown>(null);
         const lastSuccessfulRefreshAt = ref<number | null>(null);
@@ -113,7 +114,7 @@ function createShellStateSingleton()
         const freshnessClock = ref(Date.now());
         const currentPage = computed(() => readRouteMetaString('pageId', 'home'));
         const navRoot = computed(() => readRouteMetaString('navRoot', 'root.home'));
-        const globalLight = useGlobalLight();
+        const globalLight = useGlobalLight({ autoHydrate: false });
         const notifications = useNotifications();
         const breakpoint = useBreakpoint({
             onAutoClose: () => {
@@ -131,7 +132,7 @@ function createShellStateSingleton()
             try
             {
                 const api = await getApiClient();
-                const nextRuntimeStatus = await api.getSystemRuntimeStatus();
+                const nextRuntimeStatus = await api.getSystemStatus();
                 runtimeStatus.value = nextRuntimeStatus;
                 runtimeError.value = null;
                 return nextRuntimeStatus;
@@ -149,13 +150,29 @@ function createShellStateSingleton()
 
         async function refresh()
         {
-            const [runtimeResult, globalLightResult] = await Promise.allSettled([
-                refreshRuntime(),
-                globalLight.refresh(),
-            ]);
+            let runtimeSucceeded = false;
+            let globalLightSucceeded = false;
 
-            const runtimeSucceeded = runtimeResult.status === 'fulfilled';
-            const globalLightSucceeded = globalLightResult.status === 'fulfilled' && globalLight.lastSource.value === 'live';
+            try
+            {
+                await refreshRuntime();
+                runtimeSucceeded = true;
+            }
+            catch
+            {
+                runtimeSucceeded = false;
+            }
+
+            try
+            {
+                await globalLight.refresh();
+                globalLightSucceeded = globalLight.lastSource.value === 'live';
+            }
+            catch
+            {
+                globalLightSucceeded = false;
+            }
+
             lastRefreshHadFailure.value = !(runtimeSucceeded && globalLightSucceeded);
 
             if (!lastRefreshHadFailure.value)
@@ -446,6 +463,7 @@ function createShellStateSingleton()
             brightness: globalLight.brightness,
             brightnessRange: globalLight.brightnessRange,
             brightnessEnabled: globalLight.brightnessEnabled,
+            powerControlEnabled: globalLight.powerControlEnabled,
             globalLightLoading: globalLight.loading,
             notifications: notifications.notifications,
             refresh,
