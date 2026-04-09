@@ -5,6 +5,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "modules/outputs/firmware/registration/OutputsRegistration.h"
 #include "colors/palette/Generators.h"
+#include "colors/palette/Sampling.h"
 #include "render/OutputFactory.h"
 
 namespace lumalink

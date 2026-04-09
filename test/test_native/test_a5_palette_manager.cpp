@@ -512,7 +512,7 @@ void test_palette_manager_persists_homepage_curation_updates_across_reload()
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(reloadedConfigManager.begin());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
-    TEST_ASSERT_TRUE(reloadedManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(reloadedManager));
     TEST_ASSERT_EQUAL_UINT32(2, reloadedManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", reloadedManager.homepagePaletteIds()[0].c_str());
     TEST_ASSERT_EQUAL_STRING("custom-dawn", reloadedManager.homepagePaletteIds()[1].c_str());
@@ -540,7 +540,7 @@ void test_palette_manager_persists_reordered_homepage_curation_through_set_and_g
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(reloadedConfigManager.begin());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
-    TEST_ASSERT_TRUE(reloadedManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(reloadedManager));
     TEST_ASSERT_EQUAL_UINT32(3, reloadedManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("custom-dusk", reloadedManager.homepagePaletteIds()[0].c_str());
     TEST_ASSERT_EQUAL_STRING("custom-dawn", reloadedManager.homepagePaletteIds()[1].c_str());
@@ -567,7 +567,7 @@ void test_palette_manager_remove_prunes_homepage_curation_and_persists_result()
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(reloadedConfigManager.begin());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
-    TEST_ASSERT_TRUE(reloadedManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(reloadedManager));
     TEST_ASSERT_FALSE(reloadedManager.findStoppedPalette("custom-dusk").has_value());
     TEST_ASSERT_EQUAL_UINT32(1, reloadedManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", reloadedManager.homepagePaletteIds()[0].c_str());

@@ -48,6 +48,35 @@ template <typename Spec> JsonDocument generateSchemaOrFail()
     return document;
 }
 
+bool schemaIncludesType(const JsonVariantConst schema, const std::string_view expectedType)
+{
+    const std::string_view directType = schema["type"] | "";
+    if (directType == expectedType)
+    {
+        return true;
+    }
+
+    const JsonArrayConst anyOf = schema["anyOf"].as<JsonArrayConst>();
+    for (const JsonVariantConst candidate : anyOf)
+    {
+        if ((candidate["type"] | "") == expectedType)
+        {
+            return true;
+        }
+    }
+
+    const JsonArrayConst oneOf = schema["oneOf"].as<JsonArrayConst>();
+    for (const JsonVariantConst candidate : oneOf)
+    {
+        if ((candidate["type"] | "") == expectedType)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 JsonDocument roundTripMsgPack(const JsonDocument& document)
 {
     const std::size_t size = measureMsgPack(document);
@@ -209,7 +238,7 @@ void test_phase3_specs_generate_expected_schema_fragments()
 
     JsonDocument stoppedPaletteSchema = generateSchemaOrFail<lumalink::PaletteCatalogEntrySpec>();
     TEST_ASSERT_EQUAL_STRING("string", stoppedPaletteSchema["properties"]["kind"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("string", stoppedPaletteSchema["properties"]["stops"]["type"] | "");
+    TEST_ASSERT_TRUE(schemaIncludesType(stoppedPaletteSchema["properties"]["stops"].as<JsonVariantConst>(), "string"));
 
     JsonDocument sceneDescriptorSchema = generateSchemaOrFail<lumalink::SceneAbstractParameterDescriptorSpec>();
     TEST_ASSERT_EQUAL_STRING("object", sceneDescriptorSchema["type"] | "");

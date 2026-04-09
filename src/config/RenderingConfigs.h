@@ -23,9 +23,6 @@
 namespace lumalink
 {
 
-namespace output_json
-{
-
 struct OutputTimingDocument
 {
     std::optional<uint32_t> t0hNs = std::nullopt;
@@ -111,22 +108,20 @@ struct UnknownOutputDefinitionDocument
 using OutputDefinitionVariant =
     std::variant<UnknownOutputDefinitionDocument, StripOutputDefinitionDocument, PwmLightOutputDefinitionDocument>;
 
-} // namespace output_json
-
 struct OutputDefinition
 {
-    output_json::OutputDefinitionVariant value{};
+    OutputDefinitionVariant value{};
 
     OutputDefinition() = default;
-    explicit OutputDefinition(output_json::UnknownOutputDefinitionDocument documentValue)
+    explicit OutputDefinition(UnknownOutputDefinitionDocument documentValue)
         : value(std::move(documentValue))
     {
     }
-    explicit OutputDefinition(output_json::StripOutputDefinitionDocument documentValue)
+    explicit OutputDefinition(StripOutputDefinitionDocument documentValue)
         : value(std::move(documentValue))
     {
     }
-    explicit OutputDefinition(output_json::PwmLightOutputDefinitionDocument documentValue)
+    explicit OutputDefinition(PwmLightOutputDefinitionDocument documentValue)
         : value(std::move(documentValue))
     {
     }
@@ -147,13 +142,7 @@ struct OutputsConfig
     [[nodiscard]] bool operator==(const OutputsConfig& other) const = default;
 };
 
-using OutputsConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"outs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
-
-namespace output_json
-{
-
-namespace keys
+namespace OutputConfigKeys
 {
 static constexpr const char* Key = "id";
 static constexpr const char* Title = "ttl";
@@ -183,7 +172,7 @@ static constexpr const char* T1hNs = "tbh";
 static constexpr const char* T1lNs = "tbl";
 static constexpr const char* ResetNs = "rst";
 static constexpr const char* Cadence = "cad";
-} // namespace keys
+} // namespace OutputConfigKeys
 
 using OutputTimingSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"tah", lumalink::json::spec::integer<>>,
@@ -225,7 +214,10 @@ using OutputDefinitionSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"chan", lumalink::json::spec::optional<OutputChannelPinsSpec>>,
     lumalink::json::spec::field<"px", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>>;
 
-namespace detail
+using OutputsConfigDocumentSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"outs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
+
+namespace output_config_detail
 {
 
 [[nodiscard]] inline std::optional<std::string> optionalString(const JsonObjectConst source, const char* key)
@@ -273,25 +265,25 @@ inline void writeOptional(JsonObject destination, const char* key, const std::op
 
 [[nodiscard]] inline std::optional<OutputTimingDocument> decodeTiming(const JsonObjectConst source)
 {
-    const JsonObjectConst timing = source[keys::Timing].as<JsonObjectConst>();
+    const JsonObjectConst timing = source[OutputConfigKeys::Timing].as<JsonObjectConst>();
     if (timing.isNull())
     {
         return std::nullopt;
     }
 
     OutputTimingDocument document;
-    document.t0hNs = optionalUnsigned<uint32_t>(timing, keys::T0hNs);
-    document.t0lNs = optionalUnsigned<uint32_t>(timing, keys::T0lNs);
-    document.t1hNs = optionalUnsigned<uint32_t>(timing, keys::T1hNs);
-    document.t1lNs = optionalUnsigned<uint32_t>(timing, keys::T1lNs);
-    document.resetNs = optionalUnsigned<uint32_t>(timing, keys::ResetNs);
-    document.cadence = optionalUnsigned<uint8_t>(timing, keys::Cadence);
+    document.t0hNs = optionalUnsigned<uint32_t>(timing, OutputConfigKeys::T0hNs);
+    document.t0lNs = optionalUnsigned<uint32_t>(timing, OutputConfigKeys::T0lNs);
+    document.t1hNs = optionalUnsigned<uint32_t>(timing, OutputConfigKeys::T1hNs);
+    document.t1lNs = optionalUnsigned<uint32_t>(timing, OutputConfigKeys::T1lNs);
+    document.resetNs = optionalUnsigned<uint32_t>(timing, OutputConfigKeys::ResetNs);
+    document.cadence = optionalUnsigned<uint8_t>(timing, OutputConfigKeys::Cadence);
     return document;
 }
 
 [[nodiscard]] inline std::optional<OutputChannelPinsDocument> decodeChannelPins(const JsonObjectConst source)
 {
-    const JsonObjectConst channelPins = source[keys::ChannelPins].as<JsonObjectConst>();
+    const JsonObjectConst channelPins = source[OutputConfigKeys::ChannelPins].as<JsonObjectConst>();
     if (channelPins.isNull())
     {
         return std::nullopt;
@@ -319,12 +311,12 @@ inline void writeOptional(JsonObject destination, const char* key, const std::op
 
 inline void encodeTiming(const OutputTimingDocument& timing, JsonObject destination)
 {
-    writeOptional(destination, keys::T0hNs, timing.t0hNs);
-    writeOptional(destination, keys::T0lNs, timing.t0lNs);
-    writeOptional(destination, keys::T1hNs, timing.t1hNs);
-    writeOptional(destination, keys::T1lNs, timing.t1lNs);
-    writeOptional(destination, keys::ResetNs, timing.resetNs);
-    writeOptional(destination, keys::Cadence, timing.cadence);
+    writeOptional(destination, OutputConfigKeys::T0hNs, timing.t0hNs);
+    writeOptional(destination, OutputConfigKeys::T0lNs, timing.t0lNs);
+    writeOptional(destination, OutputConfigKeys::T1hNs, timing.t1hNs);
+    writeOptional(destination, OutputConfigKeys::T1lNs, timing.t1lNs);
+    writeOptional(destination, OutputConfigKeys::ResetNs, timing.resetNs);
+    writeOptional(destination, OutputConfigKeys::Cadence, timing.cadence);
 }
 
 inline void encodeChannelPins(const OutputChannelPinsDocument& channelPins, JsonObject destination)
@@ -336,70 +328,66 @@ inline void encodeChannelPins(const OutputChannelPinsDocument& channelPins, Json
     writeOptional(destination, "c", channelPins.c);
 }
 
-} // namespace detail
-
-} // namespace output_json
-
-using OutputDefinitionSpec = output_json::OutputDefinitionSpec;
+} // namespace output_config_detail
 
 [[nodiscard]] inline std::string_view outputKey(const JsonObjectConst outputConfig)
 {
-    return outputConfig[output_json::keys::Key] | "";
+    return outputConfig[OutputConfigKeys::Key] | "";
 }
 
 [[nodiscard]] inline std::string_view outputTitle(const JsonObjectConst outputConfig)
 {
-    return outputConfig[output_json::keys::Title] | "";
+    return outputConfig[OutputConfigKeys::Title] | "";
 }
 
 [[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)
 {
-    if (const auto* strip = std::get_if<output_json::StripOutputDefinitionDocument>(&output.value))
+    if (const auto* strip = std::get_if<StripOutputDefinitionDocument>(&output.value))
     {
         return strip->key;
     }
 
-    if (const auto* pwm = std::get_if<output_json::PwmLightOutputDefinitionDocument>(&output.value))
+    if (const auto* pwm = std::get_if<PwmLightOutputDefinitionDocument>(&output.value))
     {
         return pwm->key;
     }
 
-    const auto* unknown = std::get_if<output_json::UnknownOutputDefinitionDocument>(&output.value);
+    const auto* unknown = std::get_if<UnknownOutputDefinitionDocument>(&output.value);
     return unknown == nullptr ? std::string_view{} : outputKey(unknown->document.as<JsonObjectConst>());
 }
 
 [[nodiscard]] inline std::string_view outputTitle(const OutputDefinition& output)
 {
-    if (const auto* strip = std::get_if<output_json::StripOutputDefinitionDocument>(&output.value))
+    if (const auto* strip = std::get_if<StripOutputDefinitionDocument>(&output.value))
     {
         return strip->title.has_value() ? std::string_view(*strip->title) : std::string_view{};
     }
 
-    if (const auto* pwm = std::get_if<output_json::PwmLightOutputDefinitionDocument>(&output.value))
+    if (const auto* pwm = std::get_if<PwmLightOutputDefinitionDocument>(&output.value))
     {
         return pwm->title.has_value() ? std::string_view(*pwm->title) : std::string_view{};
     }
 
-    const auto* unknown = std::get_if<output_json::UnknownOutputDefinitionDocument>(&output.value);
+    const auto* unknown = std::get_if<UnknownOutputDefinitionDocument>(&output.value);
     return unknown == nullptr ? std::string_view{} : outputTitle(unknown->document.as<JsonObjectConst>());
 }
 
 [[nodiscard]] inline uint32_t outputLength(const OutputDefinition& output)
 {
-    if (const auto* strip = std::get_if<output_json::StripOutputDefinitionDocument>(&output.value))
+    if (const auto* strip = std::get_if<StripOutputDefinitionDocument>(&output.value))
     {
         return strip->length.value_or(0U);
     }
 
-    if (std::holds_alternative<output_json::PwmLightOutputDefinitionDocument>(output.value))
+    if (std::holds_alternative<PwmLightOutputDefinitionDocument>(output.value))
     {
         return 0U;
     }
 
-    const auto* unknown = std::get_if<output_json::UnknownOutputDefinitionDocument>(&output.value);
+    const auto* unknown = std::get_if<UnknownOutputDefinitionDocument>(&output.value);
     return unknown == nullptr
                ? 0U
-               : unknown->document.as<JsonObjectConst>()[output_json::keys::Length] | 0U;
+               : unknown->document.as<JsonObjectConst>()[OutputConfigKeys::Length] | 0U;
 }
 
 inline OutputDefinition::OutputDefinition(JsonDocument documentValue)
@@ -411,7 +399,7 @@ inline OutputDefinition::OutputDefinition(JsonDocument documentValue)
         return;
     }
 
-    value = output_json::UnknownOutputDefinitionDocument(std::move(documentValue));
+    value = UnknownOutputDefinitionDocument(std::move(documentValue));
 }
 
 inline OutputDefinition::OutputDefinition(const JsonObjectConst json)
@@ -426,7 +414,7 @@ inline OutputDefinition::OutputDefinition(const JsonObjectConst json)
         return;
     }
 
-    value = output_json::UnknownOutputDefinitionDocument(json);
+    value = UnknownOutputDefinitionDocument(json);
 }
 
 enum class OutputTypePropertyKind : uint8_t
@@ -680,59 +668,59 @@ struct decoder<lumalink::OutputDefinitionSpec, lumalink::OutputDefinition>
         }
 
         const JsonObjectConst object = source.as<JsonObjectConst>();
-        const std::string key = object[lumalink::output_json::keys::Key] | "";
+        const std::string key = object[lumalink::OutputConfigKeys::Key] | "";
         const std::optional<std::string> title =
-            lumalink::output_json::detail::optionalString(object, lumalink::output_json::keys::Title);
+            lumalink::output_config_detail::optionalString(object, lumalink::OutputConfigKeys::Title);
         const std::optional<bool> enabled =
-            lumalink::output_json::detail::optionalBool(object, lumalink::output_json::keys::Enabled);
+            lumalink::output_config_detail::optionalBool(object, lumalink::OutputConfigKeys::Enabled);
 
-        const std::string driver = object[lumalink::output_json::keys::Driver] | "";
+        const std::string driver = object[lumalink::OutputConfigKeys::Driver] | "";
         if (!driver.empty())
         {
-            lumalink::output_json::PwmLightOutputDefinitionDocument document;
+            lumalink::PwmLightOutputDefinitionDocument document;
             document.key = key;
             document.title = title;
             document.enabled = enabled;
             document.driver = driver;
-            document.channelPins = lumalink::output_json::detail::decodeChannelPins(object);
-            document.providerId = lumalink::output_json::detail::optionalString(
-                object, lumalink::output_json::keys::ProviderId);
-            document.pixelBacked = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::PixelBacked);
+            document.channelPins = lumalink::output_config_detail::decodeChannelPins(object);
+            document.providerId = lumalink::output_config_detail::optionalString(
+                object, lumalink::OutputConfigKeys::ProviderId);
+            document.pixelBacked = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::PixelBacked);
             return lumalink::OutputDefinition(std::move(document));
         }
 
-        const std::string type = object[lumalink::output_json::keys::Type] | "";
+        const std::string type = object[lumalink::OutputConfigKeys::Type] | "";
         if (!type.empty())
         {
-            lumalink::output_json::StripOutputDefinitionDocument document;
+            lumalink::StripOutputDefinitionDocument document;
             document.key = key;
             document.title = title;
             document.enabled = enabled;
             document.type = type;
-            document.length = lumalink::output_json::detail::optionalUnsigned<uint32_t>(
-                object, lumalink::output_json::keys::Length);
-            document.reversed = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::Reversed);
-            document.invertedOutput = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::InvertedOutput);
-            document.invertGamma = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::InvertGamma);
-            document.gammaMethod = lumalink::output_json::detail::optionalString(
-                object, lumalink::output_json::keys::GammaMethod);
-            document.autoWhiteLevel = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::AutoWhiteLevel);
-            document.colorOrder = lumalink::output_json::detail::optionalString(
-                object, lumalink::output_json::keys::ColorOrder);
-            document.protocolColorModel = lumalink::output_json::detail::optionalString(
-                object, lumalink::output_json::keys::ProtocolColorModel);
-            document.timing = lumalink::output_json::detail::decodeTiming(object);
-            document.idleHigh = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::IdleHigh);
-            document.pin = lumalink::output_json::detail::optionalUnsigned<uint8_t>(
-                object, lumalink::output_json::keys::Pin);
+            document.length = lumalink::output_config_detail::optionalUnsigned<uint32_t>(
+                object, lumalink::OutputConfigKeys::Length);
+            document.reversed = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::Reversed);
+            document.invertedOutput = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::InvertedOutput);
+            document.invertGamma = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::InvertGamma);
+            document.gammaMethod = lumalink::output_config_detail::optionalString(
+                object, lumalink::OutputConfigKeys::GammaMethod);
+            document.autoWhiteLevel = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::AutoWhiteLevel);
+            document.colorOrder = lumalink::output_config_detail::optionalString(
+                object, lumalink::OutputConfigKeys::ColorOrder);
+            document.protocolColorModel = lumalink::output_config_detail::optionalString(
+                object, lumalink::OutputConfigKeys::ProtocolColorModel);
+            document.timing = lumalink::output_config_detail::decodeTiming(object);
+            document.idleHigh = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::IdleHigh);
+            document.pin = lumalink::output_config_detail::optionalUnsigned<uint8_t>(
+                object, lumalink::OutputConfigKeys::Pin);
 
-            const JsonArrayConst pins = object[lumalink::output_json::keys::Pins].as<JsonArrayConst>();
+            const JsonArrayConst pins = object[lumalink::OutputConfigKeys::Pins].as<JsonArrayConst>();
             if (!pins.isNull())
             {
                 document.pins.reserve(pins.size());
@@ -742,20 +730,20 @@ struct decoder<lumalink::OutputDefinitionSpec, lumalink::OutputDefinition>
                 }
             }
 
-            document.pioUnit = lumalink::output_json::detail::optionalUnsigned<uint8_t>(
-                object, lumalink::output_json::keys::PioUnit);
-            document.frequencyKHz = lumalink::output_json::detail::optionalUnsigned<uint32_t>(
-                object, lumalink::output_json::keys::FrequencyKHz);
-            document.providerId = lumalink::output_json::detail::optionalString(
-                object, lumalink::output_json::keys::ProviderId);
-            document.pixelBacked = lumalink::output_json::detail::optionalBool(
-                object, lumalink::output_json::keys::PixelBacked);
+            document.pioUnit = lumalink::output_config_detail::optionalUnsigned<uint8_t>(
+                object, lumalink::OutputConfigKeys::PioUnit);
+            document.frequencyKHz = lumalink::output_config_detail::optionalUnsigned<uint32_t>(
+                object, lumalink::OutputConfigKeys::FrequencyKHz);
+            document.providerId = lumalink::output_config_detail::optionalString(
+                object, lumalink::OutputConfigKeys::ProviderId);
+            document.pixelBacked = lumalink::output_config_detail::optionalBool(
+                object, lumalink::OutputConfigKeys::PixelBacked);
             return lumalink::OutputDefinition(std::move(document));
         }
 
         JsonDocument document;
         document.set(object);
-        return lumalink::OutputDefinition(lumalink::output_json::UnknownOutputDefinitionDocument(std::move(document)));
+        return lumalink::OutputDefinition(lumalink::UnknownOutputDefinitionDocument(std::move(document)));
     }
 };
 
@@ -766,82 +754,82 @@ struct encoder<lumalink::OutputDefinitionSpec, lumalink::OutputDefinition>
                                 const encode_state& /*state*/)
     {
         JsonObject object = destination.to<JsonObject>();
-        if (const auto* unknown = std::get_if<lumalink::output_json::UnknownOutputDefinitionDocument>(&value.value))
+        if (const auto* unknown = std::get_if<lumalink::UnknownOutputDefinitionDocument>(&value.value))
         {
             object.set(unknown->document.as<JsonVariantConst>());
             return {};
         }
 
-        if (const auto* strip = std::get_if<lumalink::output_json::StripOutputDefinitionDocument>(&value.value))
+        if (const auto* strip = std::get_if<lumalink::StripOutputDefinitionDocument>(&value.value))
         {
-            object[lumalink::output_json::keys::Key] = strip->key;
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Title, strip->title);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Enabled, strip->enabled);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::ProviderId, strip->providerId);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::PixelBacked, strip->pixelBacked);
-            object[lumalink::output_json::keys::Type] = strip->type;
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Length, strip->length);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Reversed, strip->reversed);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::InvertedOutput, strip->invertedOutput);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::InvertGamma, strip->invertGamma);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::GammaMethod, strip->gammaMethod);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::AutoWhiteLevel, strip->autoWhiteLevel);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::ColorOrder, strip->colorOrder);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::ProtocolColorModel,
+            object[lumalink::OutputConfigKeys::Key] = strip->key;
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Title, strip->title);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Enabled, strip->enabled);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::ProviderId, strip->providerId);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::PixelBacked, strip->pixelBacked);
+            object[lumalink::OutputConfigKeys::Type] = strip->type;
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Length, strip->length);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Reversed, strip->reversed);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::InvertedOutput, strip->invertedOutput);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::InvertGamma, strip->invertGamma);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::GammaMethod, strip->gammaMethod);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::AutoWhiteLevel, strip->autoWhiteLevel);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::ColorOrder, strip->colorOrder);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::ProtocolColorModel,
                 strip->protocolColorModel);
             if (strip->timing.has_value())
             {
-                JsonObject timing = object[lumalink::output_json::keys::Timing].to<JsonObject>();
-                lumalink::output_json::detail::encodeTiming(*strip->timing, timing);
+                JsonObject timing = object[lumalink::OutputConfigKeys::Timing].to<JsonObject>();
+                lumalink::output_config_detail::encodeTiming(*strip->timing, timing);
             }
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::IdleHigh, strip->idleHigh);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Pin, strip->pin);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::IdleHigh, strip->idleHigh);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Pin, strip->pin);
             if (!strip->pins.empty())
             {
-                JsonArray pins = object[lumalink::output_json::keys::Pins].to<JsonArray>();
+                JsonArray pins = object[lumalink::OutputConfigKeys::Pins].to<JsonArray>();
                 for (const uint8_t pin : strip->pins)
                 {
                     pins.add(pin);
                 }
             }
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::PioUnit, strip->pioUnit);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::FrequencyKHz, strip->frequencyKHz);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::PioUnit, strip->pioUnit);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::FrequencyKHz, strip->frequencyKHz);
             return {};
         }
 
-        const auto* pwm = std::get_if<lumalink::output_json::PwmLightOutputDefinitionDocument>(&value.value);
+        const auto* pwm = std::get_if<lumalink::PwmLightOutputDefinitionDocument>(&value.value);
         if (pwm != nullptr)
         {
-            object[lumalink::output_json::keys::Key] = pwm->key;
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Title, pwm->title);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::Enabled, pwm->enabled);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::ProviderId, pwm->providerId);
-            lumalink::output_json::detail::writeOptional(
-                object, lumalink::output_json::keys::PixelBacked, pwm->pixelBacked);
-            object[lumalink::output_json::keys::Driver] = pwm->driver;
+            object[lumalink::OutputConfigKeys::Key] = pwm->key;
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Title, pwm->title);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::Enabled, pwm->enabled);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::ProviderId, pwm->providerId);
+            lumalink::output_config_detail::writeOptional(
+                object, lumalink::OutputConfigKeys::PixelBacked, pwm->pixelBacked);
+            object[lumalink::OutputConfigKeys::Driver] = pwm->driver;
             if (pwm->channelPins.has_value())
             {
-                JsonObject channelPins = object[lumalink::output_json::keys::ChannelPins].to<JsonObject>();
-                lumalink::output_json::detail::encodeChannelPins(*pwm->channelPins, channelPins);
+                JsonObject channelPins = object[lumalink::OutputConfigKeys::ChannelPins].to<JsonObject>();
+                lumalink::output_config_detail::encodeChannelPins(*pwm->channelPins, channelPins);
             }
         }
 

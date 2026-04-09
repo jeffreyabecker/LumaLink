@@ -15,7 +15,7 @@ namespace lumalink
 {
 
 #ifndef LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT
-#define LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT (0)
+#define LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT (1)
 #endif
 
 struct ConfigDocument
@@ -54,6 +54,12 @@ class ConfigurationManager
         const std::string baseKey = baseDocumentKey(documentKey);
         if constexpr (PreferredDocumentFormat == DocumentFormat::MessagePack)
         {
+            if (const auto document =
+                    readDocumentModelAtPath<TDocument, TDocumentSpec>(baseKey, DocumentFormat::MessagePack))
+            {
+                return document;
+            }
+
             if (const auto document = readDocumentModelAtPath<TDocument, TDocumentSpec>(
                     withExtension(baseKey, DocumentFormat::MessagePack)))
             {
@@ -67,6 +73,11 @@ class ConfigurationManager
             }
 
             return readDocumentModelAtPath<TDocument, TDocumentSpec>(withExtension(baseKey, DocumentFormat::Json));
+        }
+
+        if (const auto document = readDocumentModelAtPath<TDocument, TDocumentSpec>(baseKey, DocumentFormat::Json))
+        {
+            return document;
         }
 
         if (const auto document =
@@ -100,7 +111,7 @@ class ConfigurationManager
         const DocumentFormat targetFormat =
             explicitExtension ? formatForDocumentKey(documentKey) : PreferredDocumentFormat;
         const std::string targetPath =
-            explicitExtension ? std::string(documentKey) : withExtension(baseKey, targetFormat);
+            explicitExtension ? std::string(documentKey) : baseKey;
 
         const std::optional<std::vector<uint8_t>> content = serializeDocument(jsonDocument, targetFormat);
         if (!content.has_value())
@@ -121,8 +132,8 @@ class ConfigurationManager
     {
         const std::string baseKey = baseDocumentKey(documentKey);
         const std::string explicitPath(documentKey);
+        bool removed = removeDocument(explicitPath);
 
-        bool removed = true;
         const auto removeIfNeeded = [this, &removed, &explicitPath](const std::string& path)
         {
             if (path == explicitPath)
@@ -132,12 +143,7 @@ class ConfigurationManager
 
             removed = removeDocument(path) && removed;
         };
-
-        if (hasKnownExtension(documentKey))
-        {
-            removed = removeDocument(explicitPath) && removed;
-        }
-
+        removeIfNeeded(baseKey);
         removeIfNeeded(withExtension(baseKey, DocumentFormat::Json));
         removeIfNeeded(withExtension(baseKey, DocumentFormat::MessagePack));
         removeIfNeeded(withLegacyMessagePackExtension(baseKey));
@@ -196,13 +202,36 @@ class ConfigurationManager
     template <typename TDocument, typename TDocumentSpec>
     [[nodiscard]] std::optional<TDocument> readDocumentModelAtPath(std::string_view documentPath)
     {
+        return readDocumentModelAtPath<TDocument, TDocumentSpec>(documentPath, formatForDocumentKey(documentPath));
+    }
+
+    template <typename TDocument, typename TDocumentSpec>
+    [[nodiscard]] std::optional<TDocument> readDocumentModelAtPath(std::string_view documentPath,
+                                                                   const DocumentFormat format)
+    {
         const ConfigDocument configDocument = readDocument(documentPath);
         if (!configDocument.exists)
         {
             return std::nullopt;
         }
 
-        return lumalink::json::deserialize<TDocument, TDocumentSpec>(configDocument.content);
+        if (format == DocumentFormat::Json)
+        {
+            const auto source = std::string_view(reinterpret_cast<const char*>(configDocument.content.data()),
+                                                configDocument.content.size());
+            const auto decoded = lumalink::json::deserialize<TDocument, TDocumentSpec>(source);
+            return decoded.has_value() ? std::optional<TDocument>(std::move(decoded.value())) : std::nullopt;
+        }
+
+        JsonDocument document;
+        if (deserializeMsgPack(document, configDocument.content.data(), configDocument.content.size()) !=
+            DeserializationError::Ok)
+        {
+            return std::nullopt;
+        }
+
+        const auto decoded = lumalink::json::deserialize<TDocument, TDocumentSpec>(document);
+        return decoded.has_value() ? std::optional<TDocument>(std::move(decoded.value())) : std::nullopt;
     }
 
     [[nodiscard]] static std::optional<std::vector<uint8_t>> serializeDocument(const JsonDocument& document,
@@ -243,6 +272,7 @@ class ConfigurationManager
             removed = removeDocument(path) && removed;
         };
 
+        removeIfNeeded(baseKey);
         removeIfNeeded(withExtension(baseKey, DocumentFormat::Json));
         removeIfNeeded(withExtension(baseKey, DocumentFormat::MessagePack));
         removeIfNeeded(withLegacyMessagePackExtension(baseKey));
