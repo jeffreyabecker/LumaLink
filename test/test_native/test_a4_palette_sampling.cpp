@@ -15,6 +15,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderPipeline.h"
+#include "BuiltInPaletteModuleSupport.h"
 #include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 #include "RenderPipelineTestAccess.h"
@@ -143,7 +144,7 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
 void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
 {
     TEST_ASSERT_TRUE(fixture.configurationManager.begin());
-    TEST_ASSERT_TRUE(fixture.paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(fixture.paletteManager, fixture.outputFactory));
     TEST_ASSERT_TRUE(fixture.renderingManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(length);

@@ -10,8 +10,8 @@ namespace
 
 constexpr const char* EffectCatalogComponentName = "EffectCatalog";
 constexpr const char* PaletteCatalogComponentName = "PaletteCatalog";
+constexpr const char* PaletteCatalogEntryComponentName = "PaletteCatalogEntry";
 constexpr const char* StoppedPaletteListComponentName = "StoppedPaletteList";
-constexpr const char* StoppedPaletteRecordComponentName = "StoppedPaletteRecord";
 constexpr const char* StoppedPaletteIdComponentName = "StoppedPaletteId";
 constexpr const char* HomepagePaletteCurationComponentName = "HomepagePaletteCuration";
 constexpr const char* HomepagePaletteCurationRequestComponentName = "HomepagePaletteCurationRequest";
@@ -55,16 +55,7 @@ HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 HandlerResult CatalogController::getPalettes(HttpRequestContext& context) const
 {
     (void)context;
-    std::vector<PaletteCatalogEntry> responseView;
-    responseView.reserve(paletteCatalogStore_.palettes().size());
-    for (const PaletteCatalogEntry& entry : paletteCatalogStore_.palettes())
-    {
-        responseView.push_back(PaletteCatalogEntry{
-            .id = entry.id,
-            .displayName = entry.displayName,
-            .parameters = entry.parameters,
-        });
-    }
+    const std::vector<PaletteCatalogEntry> responseView = paletteCatalogStore_.palettes();
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<PaletteCatalogSpec>(responseView, response);
@@ -79,7 +70,7 @@ HandlerResult CatalogController::getPalettes(HttpRequestContext& context) const
 HandlerResult CatalogController::listStoppedPalettes(HttpRequestContext& context) const
 {
     (void)context;
-    const std::vector<StoppedPaletteRecord> responseView = paletteCatalogStore_.stoppedPalettes();
+    const std::vector<PaletteCatalogEntry> responseView = paletteCatalogStore_.stoppedPalettes();
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<StoppedPaletteListSpec>(responseView, response);
@@ -101,14 +92,14 @@ HandlerResult CatalogController::getStoppedPalette(HttpRequestContext& context, 
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const std::optional<StoppedPaletteRecord> record = paletteCatalogStore_.findStoppedPalette(*paletteId);
+    const std::optional<PaletteCatalogEntry> record = paletteCatalogStore_.findStoppedPalette(*paletteId);
     if (!record.has_value())
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<StoppedPaletteRecordSpec>(*record, response);
+    const auto encoded = lumalink::json::serialize<PaletteCatalogEntrySpec>(*record, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Stopped palette response could not be serialized");
@@ -127,17 +118,18 @@ HandlerResult CatalogController::upsertStoppedPalette(HttpRequestContext& contex
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const auto request =
-        lumalink::json::deserialize<StoppedPaletteRecord, StoppedPaletteRecordSpec>(body.as<JsonVariantConst>());
+    const auto request = lumalink::json::deserialize<PaletteCatalogEntry, PaletteCatalogEntrySpec>(
+        body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return parserErrorResponse(request.error());
     }
 
-    if (request->displayName.empty() || request->stops.empty())
+    if (request->kind != PaletteKind::Stopped || request->displayName.empty() || !request->stops.has_value() ||
+        request->stops->empty())
     {
         return problemResponse(HttpStatus::BadRequest(), "invalid_request",
-                               "Fields 'displayName' and 'stops' are required");
+                               "Fields 'kind', 'displayName', and 'stops' must describe a stopped palette");
     }
 
     if (!request->id.empty() && request->id != *paletteId)
@@ -146,7 +138,7 @@ HandlerResult CatalogController::upsertStoppedPalette(HttpRequestContext& contex
                                "Body field 'id' must match route parameter 'paletteId'");
     }
 
-    if (!paletteCatalogStore_.upsertStoppedPalette(*paletteId, request->displayName, request->stops))
+    if (!paletteCatalogStore_.upsertStoppedPalette(*paletteId, request->displayName, *request->stops))
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Stopped palette could not be persisted");
     }
@@ -299,9 +291,9 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
     }
 
     if (!accessor->registerSchemaComponent<render::EffectCatalogSpec>(EffectCatalogComponentName) ||
+        !accessor->registerSchemaComponent<PaletteCatalogEntrySpec>(PaletteCatalogEntryComponentName) ||
         !accessor->registerSchemaComponent<PaletteCatalogSpec>(PaletteCatalogComponentName) ||
         !accessor->registerSchemaComponent<StoppedPaletteListSpec>(StoppedPaletteListComponentName) ||
-        !accessor->registerSchemaComponent<StoppedPaletteRecordSpec>(StoppedPaletteRecordComponentName) ||
         !accessor->registerSchemaComponent<StoppedPaletteIdSpec>(StoppedPaletteIdComponentName) ||
         !accessor->registerSchemaComponent<HomepagePaletteCurationSpec>(HomepagePaletteCurationComponentName) ||
         !accessor->registerSchemaComponent<HomepagePaletteCurationRequestSpec>(
@@ -352,7 +344,7 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
                 .summary("Get a saved palette")
                 .description("Returns a persisted saved palette by id.")
                 .parameter("paletteId", "path", "string", true, "Saved palette id.")
-                .jsonComponentResponse(HttpStatus::Ok(), StoppedPaletteRecordComponentName, "Saved palette.")
+                .jsonComponentResponse(HttpStatus::Ok(), PaletteCatalogEntryComponentName, "Saved palette.")
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::NotFound(), "Saved palette was not found.");
 
             builder.put()
@@ -360,7 +352,7 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
                 .summary("Store a saved palette")
                 .description("Creates or updates a persisted saved palette at the provided id.")
                 .parameter("paletteId", "path", "string", true, "Saved palette id.")
-                .jsonComponentRequestBody(StoppedPaletteRecordComponentName)
+                .jsonComponentRequestBody(PaletteCatalogEntryComponentName)
                 .jsonComponentResponse(HttpStatus::Ok(), StoppedPaletteIdComponentName, "Stored palette id.")
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::BadRequest(), "Saved palette request was invalid.")
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(), "Saved palette could not be persisted.");

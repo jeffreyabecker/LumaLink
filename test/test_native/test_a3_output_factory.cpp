@@ -8,7 +8,7 @@
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/OutputFactory.h"
-#include "render/OutputJson.h"
+#include "render/OutputConfigJson.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::MessageDispatchError;

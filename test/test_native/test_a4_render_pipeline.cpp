@@ -26,6 +26,7 @@
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
 #include "render/WaveformEngine.h"
+#include "BuiltInPaletteModuleSupport.h"
 #include "test/support/include/OutputTestBuilders.h"
 #include "TestPaletteFactories.h"
 #include "RenderPipelineTestAccess.h"
@@ -582,7 +583,7 @@ void test_render_pipeline_renders_on_fixed_tick_schedule()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     CountingEffect* countingEffectPtr = nullptr;
@@ -633,7 +634,7 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
@@ -675,7 +676,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(2);
@@ -716,7 +717,7 @@ void test_render_pipeline_skips_rendering_for_disabled_segments()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     CountingEffect* countingEffectPtr = nullptr;
@@ -757,7 +758,7 @@ void test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
@@ -790,7 +791,7 @@ void test_render_pipeline_renders_again_after_segment_transitions_to_enabled()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     CountingEffect* countingEffectPtr = nullptr;
@@ -834,7 +835,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     OutputFactory outputFactory;
@@ -867,7 +868,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(
@@ -904,7 +905,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
@@ -949,7 +950,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     renderingManager.bindEffectManager(effectManager);
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     auto overlayHalf = makeEffectRegistration("overlay-half", []()
@@ -987,7 +988,7 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     PaletteCatalogStore paletteManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "stage-0", []() { return std::make_unique<SolidColorEffect>(lw::Color{1000, 0, 0, 0, 0}, 10); })));
@@ -1067,7 +1068,7 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     renderingManager.bindEffectManager(effectManager);
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     CountingEffect* effectAPtr = nullptr;
@@ -1116,7 +1117,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
@@ -1162,7 +1163,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
@@ -1215,7 +1216,7 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
@@ -1251,7 +1252,7 @@ void test_rendering_manager_publishes_segment_enabled_mutation_as_render_command
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
@@ -1281,7 +1282,7 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "effects.original");
@@ -1334,7 +1335,7 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "effects.custom")));
 
@@ -1374,7 +1375,7 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
@@ -1481,7 +1482,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
@@ -1526,7 +1527,7 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
@@ -1821,7 +1822,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     PaletteCatalogStore paletteManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     std::array<lw::Color, 2> firstPixels{};
     std::array<lw::PixelView<lw::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
@@ -1924,7 +1925,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     // Off mode: pixels cleared on first call, nextEligibleFrameIndex stays 0
     {
@@ -1991,7 +1992,7 @@ void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     std::vector<lw::Color> storage(2);
     std::array<lw::PixelView<lw::Color>::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};

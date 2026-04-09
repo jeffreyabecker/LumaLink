@@ -7,10 +7,9 @@
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/RenderingService.h"
-#include "render/OutputJson.h"
 namespace lumalink::module::http
 {
-using OutputDefinitionSpec = lumalink::output_json::OutputDefinitionSpec;
+using OutputDefinitionSpec = lumalink::OutputDefinitionSpec;
 using OutputDefinitionListSpec = lumalink::json::spec::array_of<OutputDefinitionSpec>;
 
 using SegmentsOverviewItemSpec =

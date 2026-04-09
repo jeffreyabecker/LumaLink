@@ -6,10 +6,8 @@
 #include <type_traits>
 #include <utility>
 
-#include "kernel/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "render/FillEffect.h"
-#include "render/OutputFactory.h"
 
 namespace lumalink
 {
@@ -69,8 +67,8 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 
 } // namespace
 
-RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, OutputFactory& outputFactory,
-                               const EffectManager* effectManager, const PaletteCatalogStore* paletteCatalogStore,
+RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateOutputBusses& outputFactory,
+                               const EffectManager* effectManager, const ICreatePalettes* paletteCatalogStore,
                                Logger* logger)
     : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(effectManager),
       paletteCatalogStore_(paletteCatalogStore), logger_(logger),

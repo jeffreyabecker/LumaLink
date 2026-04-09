@@ -673,7 +673,6 @@ public:
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
-    [[nodiscard]] uint64_t catalogVersion() const;
     bool registerPalette(PaletteDefinitionConfig palette, RuntimePaletteFactory factory);
     [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view paletteId) const;
 };

@@ -25,6 +25,8 @@ class ConfigurationManager
   public:
     explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem, const char* configPath);
 
+        [[nodiscard]] static std::string documentKeyFor(std::string_view rootPath, std::string_view key);
+
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);

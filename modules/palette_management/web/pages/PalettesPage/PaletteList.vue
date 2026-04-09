@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import type { PaletteCatalogEntry, StoppedPaletteRecord } from '@src/api/generated-client';
+import type { PaletteCatalogEntry } from '@src/api/generated-client';
 
 import type { PaletteVisibilityFilter } from '../../composables/usePalettes';
 import { createBuiltinPaletteGradient, createPaletteGradient, parsePaletteStops } from '../../composables/usePalettes';
@@ -15,7 +15,7 @@ type PaletteListItem = {
 };
 
 const props = defineProps<{
-    savedPalettes: ReadonlyArray<StoppedPaletteRecord>;
+    savedPalettes: ReadonlyArray<PaletteCatalogEntry>;
     builtinPalettes: ReadonlyArray<PaletteCatalogEntry>;
     homepagePaletteIds: ReadonlyArray<string>;
     selectedKey: string | null;
@@ -93,7 +93,7 @@ const visiblePalettes = computed<PaletteListItem[]>(() => {
       id: palette.id,
       displayName: palette.displayName,
       kind: 'saved' as const,
-      previewStyle: createPaletteGradient(parsePaletteStops(palette.stops)),
+      previewStyle: createPaletteGradient(parsePaletteStops(palette.stops ?? '')),
       detail: savedPaletteStopCount(palette),
     })));
   }
@@ -140,9 +140,9 @@ const emptyMessage = computed(() => {
     return 'No palettes match the current filters.';
 });
 
-function savedPaletteStopCount(palette: StoppedPaletteRecord)
+function savedPaletteStopCount(palette: PaletteCatalogEntry)
 {
-    return `${parsePaletteStops(palette.stops).length} stops`;
+  return `${parsePaletteStops(palette.stops ?? '').length} stops`;
 }
 
 function builtinPaletteParameterCount(palette: PaletteCatalogEntry)

@@ -1,10 +1,133 @@
 #include "modules/outputs/firmware/OutputsModule.h"
 
+#include <limits>
+
+#include "kernel/PaletteCatalogStore.h"
 #include "modules/outputs/firmware/registration/OutputsRegistration.h"
+#include "colors/palette/Generators.h"
 #include "render/OutputFactory.h"
 
 namespace lumalink
 {
+
+namespace
+{
+
+[[nodiscard]] RuntimePaletteFactory makeRainbowPaletteFactory()
+{
+    return []() -> RuntimePaletteHandle
+    {
+        auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<lw::Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] RuntimePaletteFactory makeTemporalRainbowPaletteFactory()
+{
+    return []() -> RuntimePaletteHandle
+    {
+        auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<lw::Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] RuntimePaletteFactory makeRandomSmoothPaletteFactory()
+{
+    return []() -> RuntimePaletteHandle
+    {
+        auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<lw::Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] RuntimePaletteFactory makeRandomCyclePaletteFactory()
+{
+    return []() -> RuntimePaletteHandle
+    {
+        auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<lw::Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] render::EffectParameterDescriptor
+makeIntegerPaletteParameter(const std::string_view id, const std::string_view displayName,
+                            const render::EffectParameterControlType controlType, const int32_t initialValue,
+                            const int32_t minValue, const int32_t maxValue)
+{
+    render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(id);
+    descriptor.displayName = std::string(displayName);
+    descriptor.valueType = render::EffectParameterValueType::Integer;
+    descriptor.controlType = controlType;
+    descriptor.initialValue = initialValue;
+    descriptor.minValue = minValue;
+    descriptor.maxValue = maxValue;
+    return descriptor;
+}
+
+[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeRainbowPaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 16, 0,
+                                    255),
+        makeIntegerPaletteParameter("saturation", "Saturation", render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("brightness", "Brightness", render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("hue_offset", "Hue Offset", render::EffectParameterControlType::Slider, 0, 0, 255),
+    };
+}
+
+[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeTemporalRainbowPaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 16, 0,
+                                    255),
+        makeIntegerPaletteParameter("saturation", "Saturation", render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("brightness", "Brightness", render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("hue_offset", "Hue Offset", render::EffectParameterControlType::Slider, 0, 0, 255),
+        makeIntegerPaletteParameter("step_index", "Step Index", render::EffectParameterControlType::Numeric, 0, 0,
+                                    std::numeric_limits<int32_t>::max()),
+    };
+}
+
+[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeRandomSmoothPaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 8, 0, 255),
+        makeIntegerPaletteParameter("seed", "Seed", render::EffectParameterControlType::Numeric, 0, 0,
+                                    std::numeric_limits<int32_t>::max()),
+        makeIntegerPaletteParameter("progress_step", "Progress Step", render::EffectParameterControlType::Slider, 12, 0,
+                                    255),
+    };
+}
+
+[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeRandomCyclePaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 8, 0, 255),
+        makeIntegerPaletteParameter("seed", "Seed", render::EffectParameterControlType::Numeric, 0, 0,
+                                    std::numeric_limits<int32_t>::max()),
+        makeIntegerPaletteParameter("cycle_step", "Cycle Step", render::EffectParameterControlType::Slider, 8, 0, 255),
+    };
+}
+
+[[nodiscard]] bool registerBuiltInPalettes(PaletteCatalogStore& paletteCatalogStore)
+{
+    return paletteCatalogStore.registerPalette("lw.random-cycle", "Random Cycle", makeRandomCyclePaletteParameters(),
+                                               makeRandomCyclePaletteFactory()) &&
+           paletteCatalogStore.registerPalette("lw.random-smooth", "Random Smooth", makeRandomSmoothPaletteParameters(),
+                                               makeRandomSmoothPaletteFactory()) &&
+           paletteCatalogStore.registerPalette("lw.rainbow", "Rainbow", makeRainbowPaletteParameters(),
+                                               makeRainbowPaletteFactory()) &&
+           paletteCatalogStore.registerPalette("lw.temporal-rainbow", "Temporal Rainbow",
+                                               makeTemporalRainbowPaletteParameters(),
+                                               makeTemporalRainbowPaletteFactory());
+}
+
+} // namespace
 
 OutputsModule::OutputsModule() : Module(ModuleName, true)
 {
@@ -30,6 +153,13 @@ bool OutputsModule::initialize(ServiceRegistry& services)
     for (const auto& descriptor : descriptors_)
     {
         registered_ = outputFactory->registerOutputType(*descriptor) && registered_;
+    }
+
+    if (PaletteCatalogStore* paletteCatalogStore =
+            services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+        paletteCatalogStore != nullptr)
+    {
+        registered_ = registerBuiltInPalettes(*paletteCatalogStore) && registered_;
     }
 
     return registered_;

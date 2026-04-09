@@ -28,8 +28,10 @@ function createPaletteCatalogResponse(): PaletteCatalogResponse
         stateVersion: 1,
         palettes: [
             {
+                kind: 'generator',
                 id: 'lw.rainbow',
                 displayName: 'Rainbow',
+                stops: null,
                 parameters: [],
             },
         ],
@@ -43,9 +45,11 @@ function createStoppedPaletteResponse(): StoppedPaletteListResponse
         stateVersion: 1,
         palettes: [
             {
+                kind: 'stopped',
                 id: 'custom-dawn',
                 displayName: 'Custom Dawn',
                 stops: '0,010203|255,FDFCFB',
+                parameters: [],
             },
         ],
     };
@@ -78,8 +82,10 @@ describe('usePalettes', () => {
             palettes: [
                 ...createPaletteCatalogResponse().palettes,
                 {
+                    kind: 'stopped',
                     id: 'custom-dawn',
                     displayName: 'Custom Dawn',
+                    stops: '0,010203|255,FDFCFB',
                     parameters: [],
                 },
             ],
@@ -104,7 +110,7 @@ describe('usePalettes', () => {
             .mockResolvedValueOnce({
                 schemaVersion: 1,
                 stateVersion: 2,
-                palettes: [{ id: 'aurora-dream', displayName: 'Aurora Dream', stops: '0,102030|255,F0E0D0' }],
+                palettes: [{ kind: 'stopped', id: 'aurora-dream', displayName: 'Aurora Dream', stops: '0,102030|255,F0E0D0', parameters: [] }],
             });
         apiMock.getHomepagePaletteCuration
             .mockResolvedValueOnce(createHomepageResponse([]))
@@ -124,8 +130,10 @@ describe('usePalettes', () => {
         await store.save();
 
         expect(apiMock.upsertStoppedPalette).toHaveBeenCalledWith({
+            kind: 'stopped',
             id: 'aurora-dream',
             displayName: 'Aurora Dream',
+            parameters: [],
             stops: '0,102030|255,F0E0D0',
         });
         expect(apiMock.setHomepagePaletteCuration).toHaveBeenCalledWith({ paletteIds: ['aurora-dream'] });
@@ -167,14 +175,14 @@ describe('usePalettes', () => {
             schemaVersion: 1,
             stateVersion: 1,
             palettes: [
-                { id: 'lw.rainbow', displayName: 'Rainbow', parameters: [] },
-                { id: 'lw.random-cycle', displayName: 'Random Cycle', parameters: [] },
+                { kind: 'generator', id: 'lw.rainbow', displayName: 'Rainbow', stops: null, parameters: [] },
+                { kind: 'generator', id: 'lw.random-cycle', displayName: 'Random Cycle', stops: null, parameters: [] },
             ],
         });
         apiMock.listStoppedPalettes.mockResolvedValue({
             schemaVersion: 1,
             stateVersion: 1,
-            palettes: [{ id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB' }],
+            palettes: [{ kind: 'stopped', id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB', parameters: [] }],
         });
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn', 'lw.rainbow', 'lw.random-cycle']));
         apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['lw.rainbow', 'custom-dawn', 'lw.random-cycle']));
@@ -195,14 +203,14 @@ describe('usePalettes', () => {
             schemaVersion: 1,
             stateVersion: 1,
             palettes: [
-                { id: 'lw.rainbow', displayName: 'Rainbow', parameters: [] },
-                { id: 'lw.random-cycle', displayName: 'Random Cycle', parameters: [] },
+                { kind: 'generator', id: 'lw.rainbow', displayName: 'Rainbow', stops: null, parameters: [] },
+                { kind: 'generator', id: 'lw.random-cycle', displayName: 'Random Cycle', stops: null, parameters: [] },
             ],
         });
         apiMock.listStoppedPalettes.mockResolvedValue({
             schemaVersion: 1,
             stateVersion: 1,
-            palettes: [{ id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB' }],
+            palettes: [{ kind: 'stopped', id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB', parameters: [] }],
         });
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn', 'lw.rainbow', 'lw.random-cycle']));
         apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['lw.rainbow', 'lw.random-cycle', 'custom-dawn']));

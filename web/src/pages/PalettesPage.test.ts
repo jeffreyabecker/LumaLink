@@ -2,20 +2,24 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { PaletteCatalogEntry, StoppedPaletteRecord } from '@src/api/generated-client';
+import type { PaletteCatalogEntry } from '@src/api/generated-client';
 
 const palettesStateMock = {
-    savedPalettes: ref<Array<StoppedPaletteRecord>>([
+    savedPalettes: ref<Array<PaletteCatalogEntry>>([
         {
+            kind: 'stopped',
             id: 'custom-dawn',
             displayName: 'Custom Dawn',
             stops: '0,010203|255,FDFCFB',
+            parameters: [],
         },
     ]),
     builtinPalettes: ref<Array<PaletteCatalogEntry>>([
         {
+            kind: 'generator',
             id: 'lw.rainbow',
             displayName: 'Rainbow',
+            stops: null,
             parameters: [],
         },
     ]),
@@ -25,10 +29,12 @@ const palettesStateMock = {
     selectedKey: ref<string | null>('custom-dawn'),
     selectedFilters: ref<Array<'saved' | 'animated'>>(['saved', 'animated']),
     selectedVisibilityFilter: ref<'all' | 'curated' | 'hidden'>('all'),
-    selectedSavedPalette: ref<StoppedPaletteRecord | null>({
+    selectedSavedPalette: ref<PaletteCatalogEntry | null>({
+        kind: 'stopped',
         id: 'custom-dawn',
         displayName: 'Custom Dawn',
         stops: '0,010203|255,FDFCFB',
+        parameters: [],
     }),
     selectedBuiltinPalette: ref<PaletteCatalogEntry | null>(null),
     draft: ref({

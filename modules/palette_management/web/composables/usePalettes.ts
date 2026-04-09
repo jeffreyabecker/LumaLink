@@ -5,7 +5,6 @@ import type {
     PaletteCatalogEntry,
     PaletteCatalogResponse,
     StoppedPaletteListResponse,
-    StoppedPaletteRecord,
 } from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
@@ -170,12 +169,12 @@ function createUniquePaletteId(displayName: string, usedIds: ReadonlySet<string>
     return `${base}-${suffix}`;
 }
 
-function createDraftFromSavedPalette(record: StoppedPaletteRecord, curated: boolean): PaletteDraft
+function createDraftFromSavedPalette(record: PaletteCatalogEntry, curated: boolean): PaletteDraft
 {
     return {
         id: record.id,
         displayName: record.displayName,
-        stops: parsePaletteStops(record.stops),
+        stops: parsePaletteStops(record.stops ?? ''),
         curated,
     };
 }
@@ -230,7 +229,7 @@ function moveArrayItem<TValue>(values: ReadonlyArray<TValue>, fromIndex: number,
 
 export function usePalettes()
 {
-    const savedPalettes = ref<Array<StoppedPaletteRecord>>([]);
+    const savedPalettes = ref<Array<PaletteCatalogEntry>>([]);
     const builtinPalettes = ref<Array<PaletteCatalogEntry>>([]);
     const homepagePaletteIds = ref<Array<string>>([]);
     const selectedKey = ref<string | null>(null);
@@ -419,7 +418,7 @@ export function usePalettes()
         baselineDraft.value = null;
     }
 
-    function duplicate(source?: StoppedPaletteRecord | PaletteCatalogEntry)
+    function duplicate(source?: PaletteCatalogEntry)
     {
         const nextSource = source ?? selectedSavedPalette.value ?? selectedBuiltinPalette.value;
         if (!nextSource)
@@ -428,7 +427,7 @@ export function usePalettes()
             return;
         }
 
-        if ('stops' in nextSource)
+        if (nextSource.kind === 'stopped' && nextSource.stops)
         {
             startCreate({
                 displayName: `${nextSource.displayName} Copy`,
@@ -473,8 +472,10 @@ export function usePalettes()
         const paletteId = draft.value.id || createUniquePaletteId(draft.value.displayName, usedIds);
         const api = await useApiClient();
         await api.upsertStoppedPalette({
+            kind: 'stopped',
             id: paletteId,
             displayName: draft.value.displayName.trim(),
+            parameters: [],
             stops: serializePaletteStops(draft.value.stops),
         });
 

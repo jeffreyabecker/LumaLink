@@ -23,17 +23,17 @@
 namespace lumalink
 {
 
-class PaletteCatalogStore;
-class OutputFactory;
+class ICreatePalettes;
+class ICreateOutputBusses;
 
 class RenderPipeline
 {
   public:
     using PostRenderCallback = std::function<void(const RenderPipeline&)>;
 
-    RenderPipeline(IRenderCommandQueue& renderCommandQueue, OutputFactory& outputFactory,
-                   const EffectManager* effectManager = nullptr,
-                   const PaletteCatalogStore* paletteCatalogStore = nullptr, Logger* logger = nullptr);
+    RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateOutputBusses& outputFactory,
+                   const EffectManager* effectManager = nullptr, const ICreatePalettes* paletteCatalogStore = nullptr,
+                   Logger* logger = nullptr);
 
     [[nodiscard]] bool loop();
     [[nodiscard]] bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
@@ -56,9 +56,9 @@ class RenderPipeline
     };
 
     IRenderCommandQueue& renderCommandQueue_;
-    OutputFactory& outputFactory_;
+    ICreateOutputBusses& outputFactory_;
     const EffectManager* effectManager_ = nullptr;
-    const PaletteCatalogStore* paletteCatalogStore_ = nullptr;
+    const ICreatePalettes* paletteCatalogStore_ = nullptr;
     Logger* logger_ = nullptr;
     std::map<std::string, OutputRuntimeState> outputs_{};
     std::map<std::string, RenderSegmentState> runtimeSegments_{};

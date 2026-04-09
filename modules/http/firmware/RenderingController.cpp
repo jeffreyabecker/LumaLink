@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "render/OutputJson.h"
+#include "render/OutputConfigJson.h"
 
 namespace lumalink::module::http
 {

@@ -20,7 +20,7 @@ Primary source inputs:
 Current schema-emission note:
 
 - The emitted OpenAPI document now centralizes many request and response schemas under `components.schemas` and references them from operations via `$ref`.
-- The generated client now exposes shared named transport types such as `OutputDefinition`, `SegmentDefinition`, `SystemRequest`, `SystemStatus`, `StoppedPaletteRecord`, and `SceneDefinitionDocument` instead of repeating many inline per-operation types.
+- The generated client now exposes shared named transport types such as `OutputDefinition`, `SegmentDefinition`, `SystemRequest`, `SystemStatus`, `PaletteCatalogEntry`, and `SceneDefinitionDocument` instead of repeating many inline per-operation types.
 - The generated `operationCatalog.bodyFields` metadata is no longer a reliable source of request-body field inventories for component-backed request bodies; for those operations it currently emits empty arrays even though the request types themselves are still defined.
 
 ## Emitted Operation Baseline
@@ -119,7 +119,7 @@ Important emitted palette constraints:
 
 - Saved palette `stops` are still encoded as a serialized string, not as a typed stop array.
 - The emitted API document and generated client now expose both palette catalog reads and saved palette persistence flows.
-- Palette request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `StoppedPaletteRecord`, `StoppedPaletteList`, `StoppedPaletteId`, `HomepagePaletteCuration`, and `HomepagePaletteCurationRequest`.
+- Palette request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `PaletteCatalogEntry`, `StoppedPaletteList`, `StoppedPaletteId`, `HomepagePaletteCuration`, and `HomepagePaletteCurationRequest`.
 
 ### 6. Presets
 

@@ -72,6 +72,27 @@ ConfigurationManager::ConfigurationManager(lumalink::platform::filesystem::IFile
 {
 }
 
+std::string ConfigurationManager::documentKeyFor(std::string_view rootPath, std::string_view key)
+{
+    std::string documentKey(rootPath.begin(), rootPath.end());
+    while (!documentKey.empty() && documentKey.back() == '/')
+    {
+        documentKey.pop_back();
+    }
+
+    if (!key.empty())
+    {
+        if (!documentKey.empty())
+        {
+            documentKey.push_back('/');
+        }
+
+        documentKey.append(key.begin(), key.end());
+    }
+
+    return documentKey;
+}
+
 bool ConfigurationManager::begin()
 {
     if (initialized_)

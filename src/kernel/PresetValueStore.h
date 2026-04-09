@@ -48,8 +48,6 @@ class PresetValueStore
     static constexpr std::string_view StoreRoot = LUMALINK_PRESET_VALUE_STORE_ROOT;
 
     [[nodiscard]] static bool isAllowedSegmentCharacter(char character);
-    [[nodiscard]] static std::string documentPathFor(std::string_view key);
-    [[nodiscard]] static std::string documentPathFor(std::string_view rootPath, std::string_view key);
 
     ConfigurationManager* configManager_ = nullptr;
     bool initialized_ = false;

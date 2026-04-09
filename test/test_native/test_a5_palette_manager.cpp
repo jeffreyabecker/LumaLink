@@ -10,6 +10,7 @@
 #include <unity.h>
 
 #include "HostFsFixture.h"
+#include "BuiltInPaletteModuleSupport.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PaletteCatalogStore.h"
@@ -179,16 +180,17 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     return content;
 }
 
-[[nodiscard]] std::vector<uint8_t>
-makeStoppedPaletteDocument(const std::string_view id, const std::string_view displayName, const std::string_view stops)
+[[nodiscard]] std::vector<uint8_t> makeStoppedPaletteEntryDocument(const std::string_view id,
+                                                                   const std::string_view displayName,
+                                                                   const std::string_view stops)
 {
     JsonDocument document;
     JsonObject root = document.to<JsonObject>();
-    root["schemaVersion"] = 1;
-    root["kind"] = "stopped-palette";
+    root["kind"] = "stopped";
     root["id"] = id;
     root["displayName"] = displayName;
     root["stops"] = stops;
+    root["parameters"].to<JsonArray>();
     return makeMsgPackDocument(document);
 }
 
@@ -221,7 +223,7 @@ void test_palette_manager_seeds_compiled_core_catalog_on_begin()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.ready());
     TEST_ASSERT_EQUAL_UINT32(4, paletteManager.palettes().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.palettes()[0].id.c_str());
@@ -232,7 +234,7 @@ void test_palette_manager_registers_palette_and_keeps_sorted_result_in_memory()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.registerPalette(
         "twilight", "Twilight", {},
         lumalink::test::makeStopPaletteFactory(lumalink::test::makeFullRangeStopPaletteSource("220044", "FF66AA"))));
@@ -247,7 +249,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     RuntimePaletteHandle fallback = paletteManager.createPalette(
         makeStopsSource(lumalink::test::makeFullRangeStopPaletteSource("000000", "FFFFFF")));
@@ -269,7 +271,7 @@ void test_palette_manager_create_palette_returns_independent_runtime_instances()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     RuntimePaletteHandle first = paletteManager.createPalette(makeCatalogSource("lw.random-cycle"));
     RuntimePaletteHandle second = paletteManager.createPalette(makeCatalogSource("lw.random-cycle"));
     TEST_ASSERT_NOT_NULL(first.get());
@@ -297,7 +299,7 @@ void test_palette_manager_handles_registered_static_and_animated_palettes()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.registerPalette(
         "static-base", "Static Base", {},
         lumalink::test::makeStopPaletteFactory(lumalink::test::makeFullRangeStopPaletteSource("000000", "FFFFFF"))));
@@ -339,7 +341,7 @@ void test_palette_manager_rejects_invalid_palette_registration()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     const std::size_t beforeCount = paletteManager.palettes().size();
 
@@ -361,7 +363,7 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
 {
     PaletteCatalogStore paletteManager;
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
     RuntimePaletteHandle rgb = paletteManager.createPalette(
         makeStopsSource(lumalink::test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
@@ -382,7 +384,7 @@ void test_palette_manager_loads_persisted_stopped_palette_records_on_begin()
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     const std::vector<uint8_t> sunriseDocument =
-        makeStoppedPaletteDocument("custom-sunrise", "Custom Sunrise", "0,112233|255,AABBCC");
+        makeStoppedPaletteEntryDocument("custom-sunrise", "Custom Sunrise", "0,112233|255,AABBCC");
     const std::vector<uint8_t> homepageDocument =
         makeHomepagePaletteCurationDocument({"custom-sunrise", "lw.rainbow", "missing"});
     writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-sunrise"),
@@ -393,7 +395,7 @@ void test_palette_manager_loads_persisted_stopped_palette_records_on_begin()
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_EQUAL_UINT32(5, paletteManager.palettes().size());
     TEST_ASSERT_NOT_NULL(paletteManager.findPalette("custom-sunrise"));
     TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-sunrise").has_value());
@@ -414,12 +416,8 @@ void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_s
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
-    TEST_ASSERT_EQUAL_UINT32(1, paletteManager.catalogVersion());
-    TEST_ASSERT_EQUAL_UINT32(1, paletteManager.libraryVersion());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
-    TEST_ASSERT_EQUAL_UINT32(2, paletteManager.catalogVersion());
-    TEST_ASSERT_EQUAL_UINT32(2, paletteManager.libraryVersion());
     TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-dawn").has_value());
 
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
@@ -428,8 +426,9 @@ void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_s
     TEST_ASSERT_TRUE(reloadedManager.begin());
     const auto record = reloadedManager.findStoppedPalette("custom-dawn");
     TEST_ASSERT_TRUE(record.has_value());
+    TEST_ASSERT_TRUE(record->stops.has_value());
     TEST_ASSERT_EQUAL_STRING("Custom Dawn", record->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", record->stops.c_str());
+    TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", record->stops->c_str());
 }
 
 void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
@@ -440,7 +439,7 @@ void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"lw.rainbow", "custom-dawn"}));
 
@@ -454,7 +453,7 @@ void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
                       DeserializationError::Ok);
     TEST_ASSERT_TRUE(deserializeMsgPack(paletteJson, paletteDocument.data(), paletteDocument.size()) ==
                      DeserializationError::Ok);
-    TEST_ASSERT_EQUAL_STRING("stopped-palette", paletteJson["kind"] | "");
+    TEST_ASSERT_EQUAL_STRING("stopped", paletteJson["kind"] | "");
     TEST_ASSERT_EQUAL_STRING("custom-dawn", paletteJson["id"] | "");
 
     JsonDocument homepageJson;
@@ -472,13 +471,13 @@ void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     const std::vector<uint8_t> msgPackPaletteBytes =
-        makeStoppedPaletteDocument("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA");
+        makeStoppedPaletteEntryDocument("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA");
     const std::vector<uint8_t> msgPackHomepageBytes =
         makeHomepagePaletteCurationDocument({"custom-dusk", "lw.rainbow"});
 
     writeFile(
         fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-sunrise"),
-        R"json({"schemaVersion":1,"kind":"stopped-palette","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC"})json");
+        R"json({"kind":"stopped","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC","parameters":[]})json");
     writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-dusk"),
               std::span<const uint8_t>(msgPackPaletteBytes.data(), msgPackPaletteBytes.size()));
     writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"),
@@ -487,7 +486,7 @@ void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_FALSE(paletteManager.findStoppedPalette("custom-sunrise").has_value());
     TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-dusk").has_value());
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.homepagePaletteIds().size());
@@ -503,7 +502,7 @@ void test_palette_manager_persists_homepage_curation_updates_across_reload()
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"lw.rainbow", "custom-dawn", "lw.rainbow", "missing"}));
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.homepagePaletteIds().size());
@@ -527,7 +526,7 @@ void test_palette_manager_persists_reordered_homepage_curation_through_set_and_g
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA"));
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"custom-dawn", "lw.rainbow", "custom-dusk"}));
@@ -556,7 +555,7 @@ void test_palette_manager_remove_prunes_homepage_curation_and_persists_result()
     TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA"));
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"custom-dusk", "lw.rainbow", "custom-dusk", "missing"}));
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.homepagePaletteIds().size());

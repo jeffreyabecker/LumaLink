@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <initializer_list>
 
-#include "render/OutputJson.h"
 #include "render/RenderingJsonSupport.h"
 #include "util/Json.h"
 
@@ -113,14 +112,15 @@ namespace
 
 } // namespace
 
-RenderingService::RenderingService(RenderingManager& renderingManager, const OutputFactory& outputFactory)
+RenderingService::RenderingService(RenderingManager& renderingManager, const IDescribeOutputTypes& outputFactory)
     : renderingManager_(renderingManager), outputFactory_(outputFactory)
 {
 }
 
 uint32_t RenderingService::effectiveStateVersion() const
 {
-    return renderingManager_.hasStagedSegments() ? renderingManager_.stagedStateVersion() : renderingManager_.stateVersion();
+    return renderingManager_.hasStagedSegments() ? renderingManager_.stagedStateVersion()
+                                                 : renderingManager_.stateVersion();
 }
 
 RenderingOutputsView RenderingService::listOutputs() const
@@ -243,8 +243,9 @@ const OutputDefinition* RenderingService::findOutputDefinition(std::string_view 
 const SegmentDefinitionConfig* RenderingService::findSegmentDefinitionConfig(std::string_view segmentKey) const
 {
     const auto& segments = renderingManager_.segmentConfig().segments;
-    const auto iterator = std::find_if(segments.begin(), segments.end(), [segmentKey](const SegmentDefinitionConfig& segment)
-                                       { return segment.key == segmentKey; });
+    const auto iterator =
+        std::find_if(segments.begin(), segments.end(),
+                     [segmentKey](const SegmentDefinitionConfig& segment) { return segment.key == segmentKey; });
     return iterator == segments.end() ? nullptr : &(*iterator);
 }
 
@@ -256,7 +257,8 @@ RenderingLookupResult<OutputDefinition> RenderingService::findOutput(std::string
                                                    renderingManager_.stateVersion(), output};
 }
 
-RenderingLookupResult<SegmentDefinitionConfig> RenderingService::findSegmentDefinition(std::string_view segmentKey) const
+RenderingLookupResult<SegmentDefinitionConfig>
+RenderingService::findSegmentDefinition(std::string_view segmentKey) const
 {
     const SegmentDefinitionConfig* definition = findSegmentDefinitionConfig(segmentKey);
     return RenderingLookupResult<SegmentDefinitionConfig>{definition == nullptr ? RenderingLookupOutcome::NotFound
@@ -266,14 +268,16 @@ RenderingLookupResult<SegmentDefinitionConfig> RenderingService::findSegmentDefi
 
 RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
 {
-    return RenderingSegmentDefinitionsView{renderingManager_.stateVersion(), renderingManager_.segmentConfig().segments};
+    return RenderingSegmentDefinitionsView{renderingManager_.stateVersion(),
+                                           renderingManager_.segmentConfig().segments};
 }
 
 const ConfiguredRenderSegmentState* RenderingService::findEffectiveSegment(std::string_view segmentKey) const
 {
     const std::span<const ConfiguredRenderSegmentState> segments = renderingManager_.effectiveSegments();
-    const auto iterator = std::find_if(segments.begin(), segments.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
-                                       { return segment.segmentKey == segmentKey; });
+    const auto iterator =
+        std::find_if(segments.begin(), segments.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
+                     { return segment.segmentKey == segmentKey; });
     return iterator == segments.end() ? nullptr : &(*iterator);
 }
 

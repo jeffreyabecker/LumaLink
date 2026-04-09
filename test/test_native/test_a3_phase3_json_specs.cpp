@@ -112,23 +112,25 @@ void test_effect_parameter_option_and_descriptor_specs_round_trip_owner_models()
 
 void test_palette_document_specs_round_trip_and_preserve_msgpack_shapes()
 {
-    const auto record = deserializeOrFail<lumalink::StoppedPaletteRecord, lumalink::StoppedPaletteRecordSpec>(
-        R"({"id":"sunrise","displayName":"Sunrise","stops":"0,000000|255,FFFFFF"})");
+    const auto record = deserializeOrFail<lumalink::PaletteCatalogEntry, lumalink::PaletteCatalogEntrySpec>(
+        R"({"kind":"stopped","id":"sunrise","displayName":"Sunrise","stops":"0,000000|255,FFFFFF","parameters":[]})");
+    TEST_ASSERT_TRUE(record.kind == lumalink::PaletteKind::Stopped);
     TEST_ASSERT_EQUAL_STRING("sunrise", record.id.c_str());
     TEST_ASSERT_EQUAL_STRING("Sunrise", record.displayName.c_str());
+    TEST_ASSERT_TRUE(record.stops.has_value());
 
-    lumalink::StoppedPaletteDocument stoppedPalette{
-        .schemaVersion = 1,
-        .kind = "stopped-palette",
+    lumalink::PaletteCatalogEntry stoppedPalette{
+        .kind = lumalink::PaletteKind::Stopped,
         .id = "custom-sunrise",
         .displayName = "Custom Sunrise",
-        .stops = "0,112233|255,AABBCC",
+        .stops = std::string("0,112233|255,AABBCC"),
+        .parameters = {},
     };
 
-    JsonDocument stoppedPaletteJson = serializeOrFail<lumalink::StoppedPaletteDocumentSpec>(stoppedPalette);
+    JsonDocument stoppedPaletteJson = serializeOrFail<lumalink::PaletteCatalogEntrySpec>(stoppedPalette);
     JsonDocument stoppedPaletteRoundTrip = roundTripMsgPack(stoppedPaletteJson);
     const auto decodedStoppedPalette =
-        deserializeOrFail<lumalink::StoppedPaletteDocument, lumalink::StoppedPaletteDocumentSpec>(
+        deserializeOrFail<lumalink::PaletteCatalogEntry, lumalink::PaletteCatalogEntrySpec>(
             stoppedPaletteRoundTrip.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedStoppedPalette == stoppedPalette);
 
@@ -205,7 +207,7 @@ void test_phase3_specs_generate_expected_schema_fragments()
     TEST_ASSERT_EQUAL_STRING("string", effectSchema["properties"]["id"]["type"] | "");
     TEST_ASSERT_EQUAL_STRING("array", effectSchema["properties"]["options"]["type"] | "");
 
-    JsonDocument stoppedPaletteSchema = generateSchemaOrFail<lumalink::StoppedPaletteDocumentSpec>();
+    JsonDocument stoppedPaletteSchema = generateSchemaOrFail<lumalink::PaletteCatalogEntrySpec>();
     TEST_ASSERT_EQUAL_STRING("string", stoppedPaletteSchema["properties"]["kind"]["type"] | "");
     TEST_ASSERT_EQUAL_STRING("string", stoppedPaletteSchema["properties"]["stops"]["type"] | "");
 

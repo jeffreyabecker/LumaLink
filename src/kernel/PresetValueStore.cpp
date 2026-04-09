@@ -79,7 +79,7 @@ std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view 
         return std::nullopt;
     }
 
-    ConfigDocument document = configManager_->readDocument(documentPathFor(key));
+    ConfigDocument document = configManager_->readDocument(ConfigurationManager::documentKeyFor(StoreRoot, key));
     if (!document.exists)
     {
         return std::nullopt;
@@ -100,7 +100,7 @@ bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>
         return false;
     }
 
-    if (!configManager_->writeDocument(documentPathFor(key), value))
+    if (!configManager_->writeDocument(ConfigurationManager::documentKeyFor(StoreRoot, key), value))
     {
         return false;
     }
@@ -122,7 +122,7 @@ bool PresetValueStore::removeValue(std::string_view key)
     }
 
     const bool existed = getValue(key).has_value();
-    if (existed && !configManager_->removeDocument(documentPathFor(key)))
+    if (existed && !configManager_->removeDocument(ConfigurationManager::documentKeyFor(StoreRoot, key)))
     {
         return false;
     }
@@ -192,32 +192,6 @@ bool PresetValueStore::isAllowedSegmentCharacter(const char character)
 {
     return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
            (character >= '0' && character <= '9') || character == '.' || character == '_' || character == '-';
-}
-
-std::string PresetValueStore::documentPathFor(std::string_view key)
-{
-    return documentPathFor(StoreRoot, key);
-}
-
-std::string PresetValueStore::documentPathFor(std::string_view rootPath, std::string_view key)
-{
-    std::string documentKey(StoreRoot);
-    if (!rootPath.empty())
-    {
-        documentKey.assign(rootPath.begin(), rootPath.end());
-    }
-
-    if (!key.empty())
-    {
-        if (!documentKey.empty() && documentKey.back() != '/')
-        {
-            documentKey += '/';
-        }
-
-        documentKey.append(key.begin(), key.end());
-    }
-
-    return documentKey;
 }
 
 } // namespace lumalink

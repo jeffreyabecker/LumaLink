@@ -9,7 +9,6 @@
 #include "render/OutputConfigJson.h"
 #include "render/OutputFactory.h"
 #include "render/RenderingJsonSupport.h"
-#include "render/OutputJson.h"
 
 namespace
 {

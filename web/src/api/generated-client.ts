@@ -545,27 +545,19 @@ export interface PaletteCatalogItemParametersItem {
   unit?: (string|null);
 }
 
-export interface PaletteCatalogItem {
+export type PaletteKind = ('generator'|'stopped');
+
+export interface PaletteCatalogEntry {
+  kind: PaletteKind;
   id: string;
   displayName: string;
+  stops?: (string|null);
   parameters: Array<PaletteCatalogItemParametersItem>;
 }
 
-export type PaletteCatalog = Array<PaletteCatalogItem>;
+export type PaletteCatalog = Array<PaletteCatalogEntry>;
 
-export interface StoppedPaletteListItem {
-  id: string;
-  displayName: string;
-  stops: string;
-}
-
-export type StoppedPaletteList = Array<StoppedPaletteListItem>;
-
-export interface StoppedPaletteRecord {
-  id: string;
-  displayName: string;
-  stops: string;
-}
+export type StoppedPaletteList = Array<PaletteCatalogEntry>;
 
 export type StoppedPaletteId = string;
 
@@ -761,11 +753,11 @@ export interface GetStoppedPaletteRequest {
   paletteId: string;
 }
 
-export type GetStoppedPaletteResponse = StoppedPaletteRecord;
+export type GetStoppedPaletteResponse = PaletteCatalogEntry;
 
 export interface UpsertStoppedPaletteRequest {
   paletteId: string;
-  body: StoppedPaletteRecord;
+  body: PaletteCatalogEntry;
 }
 
 export type UpsertStoppedPaletteResponse = StoppedPaletteId;
