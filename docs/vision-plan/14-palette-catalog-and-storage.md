@@ -28,7 +28,7 @@ Generator-backed startup registrations remain startup-owned and adapter-read-onl
 
 ## Persisted Stopped-Palette Documents
 
-Persisted stopped palettes live under `palettes/stops/<palette-id>` as one MessagePack document per palette.
+Persisted stopped palettes live under `palettes/<palette-id>` as one MessagePack document per palette.
 
 Logical document shape:
 
@@ -58,7 +58,7 @@ Ownership rules:
 
 ## Homepage Curation State
 
-Homepage-visible palette curation is stored separately from the individual palette records under `palettes/curation/homepage`.
+Homepage-visible palette curation is stored in the same palette-management folder under `palettes/homepage`.
 
 Logical document shape:
 
@@ -239,7 +239,7 @@ PicoLED does not ship a monolithic `palettes.json` catalog file.
 Current runtime behavior:
 
 - The startup catalog ships built-in generator registrations plus optional module startup contributions.
-- App data may seed stopped-palette library records through `data/palettes/stops/`.
+- App data may seed stopped-palette library records through `data/config/palettes/`.
 - The current repo seeds WLED-derived gradient stopped palettes into app data using `tools/seed_wled_stopped_palettes.py`, which writes one stopped-palette record per seeded palette.
 
 1. `PaletteCatalogStore::begin()` registers the built-in generator-backed palettes in RAM.
@@ -302,8 +302,8 @@ Current guidance:
 
 1. Do not maintain a shipped monolithic palette-definition catalog beside the runtime registration model.
 2. Keep built-in and module-contributed generator registration centralized in startup code.
-3. Store manager-owned stopped-palette records under `palettes/stops/` as one MessagePack document per palette.
-4. Store homepage curation under `palettes/curation/homepage` as one ordered MessagePack document of palette ids.
+3. Store manager-owned stopped-palette records under `palettes/` as one MessagePack document per palette.
+4. Store homepage curation under `palettes/homepage` as one ordered MessagePack document of palette ids.
 5. Treat `PaletteCatalogStore` as the sole owner of palette-library validation, migration, and persisted writes.
 6. Treat non-MessagePack palette-library documents as invalid input; `PaletteCatalogStore` reads and writes MessagePack only.
 

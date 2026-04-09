@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = ROOT / "docs" / "vendor" / "wled-builtin-gradient-palettes.md"
-DEFAULT_OUTPUT = ROOT / "data" / "palettes" / "stops"
+DEFAULT_OUTPUT = ROOT / "data" / "config" / "palettes"
 
 TABLE_ROW_PATTERN = re.compile(
     r"^\|\s*(?P<palette_id>\d+)\s*\|\s*(?P<gradient_index>\d+)\s*\|\s*(?P<label>.*?)\s*\|\s*`(?P<symbol>[^`]+)`\s*\|\s*(?P<stops>.*?)\s*\|$"

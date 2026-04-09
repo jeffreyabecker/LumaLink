@@ -269,8 +269,8 @@ Phase F chooses sparse active-set semantics for segments.
 
 Ownership rules:
 
-- `segments.msgpack` is the catalog of possible segments.
-- `render-state.msgpack` is the active render-state set only.
+- `rendering/segments.msgpack` is the catalog of possible segments.
+- `rendering/render-state.msgpack` is the active render-state set only.
 - If a segment definition exists but no configured render-state entry exists for that key, the segment is inactive rather than implicitly active with defaults.
 - Aggregate reads now expose both sides of that split: `rendering.segment-states.get` returns the committed active render-state set only, while `rendering.segments.overview.get` returns segment catalog entries annotated with active or inactive status and an optional committed active-state snapshot.
 

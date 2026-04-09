@@ -20,8 +20,18 @@ namespace
     return makeFullRangeStopPaletteSource("000000", "FFFFFF");
 }
 
-static constexpr std::string_view StoppedPaletteRoot = "palettes/stops";
-static constexpr std::string_view HomepageCurationDocument = "palettes/curation/homepage";
+static constexpr std::string_view PaletteManagementRoot = "palettes";
+static constexpr std::string_view HomepageCurationKey = "homepage";
+
+[[nodiscard]] std::string paletteDocumentKey(std::string_view paletteId)
+{
+    return ConfigurationManager::documentKeyFor(PaletteManagementRoot, paletteId);
+}
+
+[[nodiscard]] std::string homepageCurationDocumentKey()
+{
+    return ConfigurationManager::documentKeyFor(PaletteManagementRoot, HomepageCurationKey);
+}
 
 [[nodiscard]] bool isPaletteIdSeparator(const char value)
 {
@@ -295,7 +305,7 @@ bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
         return false;
     }
 
-    if (!configManager_->removeDocumentModel(ConfigurationManager::documentKeyFor(StoppedPaletteRoot, paletteId)))
+    if (!configManager_->removeDocumentModel(paletteDocumentKey(paletteId)))
     {
         return false;
     }
@@ -374,12 +384,11 @@ bool PaletteCatalogStore::loadStoppedPalettes()
         return true;
     }
 
-    const std::vector<std::string> keys = configManager_->listDocuments(StoppedPaletteRoot);
+    const std::vector<std::string> keys = configManager_->listDocuments(PaletteManagementRoot);
     for (const std::string& key : keys)
     {
         const std::optional<PaletteCatalogEntry> record =
-            configManager_->readDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(
-                ConfigurationManager::documentKeyFor(StoppedPaletteRoot, key));
+            configManager_->readDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(paletteDocumentKey(key));
         if (!record.has_value() || record->kind != PaletteKind::Stopped ||
             validateStoppedPaletteId(record->id).has_value() ||
             validateStoppedPaletteDisplayName(record->displayName).has_value() || !record->stops.has_value() ||
@@ -412,7 +421,7 @@ bool PaletteCatalogStore::loadHomepageCuration()
 
     const std::optional<HomepagePaletteCurationDocument> curationDocument =
         configManager_->readDocumentModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(
-            HomepageCurationDocument);
+            homepageCurationDocumentKey());
     if (!curationDocument.has_value())
     {
         homepagePaletteIds_.clear();
@@ -433,7 +442,7 @@ bool PaletteCatalogStore::writeStoppedPaletteEntry(const PaletteCatalogEntry& re
     }
 
     return configManager_->writeDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(
-        ConfigurationManager::documentKeyFor(StoppedPaletteRoot, record.id), record);
+        paletteDocumentKey(record.id), record);
 }
 
 bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const
@@ -446,7 +455,7 @@ bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::s
     const HomepagePaletteCurationDocument document{1, "palette-homepage-curation", paletteIds};
 
     return configManager_->writeDocumentModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(
-        HomepageCurationDocument, document);
+        homepageCurationDocumentKey(), document);
 }
 
 void PaletteCatalogStore::normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const

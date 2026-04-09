@@ -37,9 +37,9 @@ static constexpr auto SegmentRenderStateReadModelSchema =
         R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
     SegmentRenderStateConfigSchema + StaticSchemaString{R"json(}})json"};
 
-static constexpr const char* OutputsDocumentKey = "outputs.msgpack";
-static constexpr const char* SegmentDocumentKey = "segments.msgpack";
-static constexpr const char* RenderStateDocumentKey = "render-state.msgpack";
+static constexpr const char* OutputsDocumentKey = "rendering/outputs.msgpack";
+static constexpr const char* SegmentDocumentKey = "rendering/segments.msgpack";
+static constexpr const char* RenderStateDocumentKey = "rendering/render-state.msgpack";
 
 namespace SegmentJsonKeys
 {
@@ -426,9 +426,8 @@ inline void writeSegmentRunConfig(JsonObject& json, const SegmentRunConfig& conf
     SegmentDefinitionConfig config;
     config.title = json[SegmentJsonKeys::Title] | "";
     config.key = json[SegmentJsonKeys::Key] | "";
-    config.curated = json[SegmentJsonKeys::Curated].isNull()
-                         ? false
-                         : static_cast<bool>(json[SegmentJsonKeys::Curated] | false);
+    config.curated =
+        json[SegmentJsonKeys::Curated].isNull() ? false : static_cast<bool>(json[SegmentJsonKeys::Curated] | false);
 
     JsonArrayConst runsJson = json[SegmentJsonKeys::Runs].as<JsonArrayConst>();
     config.runs.reserve(runsJson.size());

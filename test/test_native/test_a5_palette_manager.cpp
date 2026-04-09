@@ -387,9 +387,9 @@ void test_palette_manager_loads_persisted_stopped_palette_records_on_begin()
         makeStoppedPaletteEntryDocument("custom-sunrise", "Custom Sunrise", "0,112233|255,AABBCC");
     const std::vector<uint8_t> homepageDocument =
         makeHomepagePaletteCurationDocument({"custom-sunrise", "lw.rainbow", "missing"});
-    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-sunrise"),
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/custom-sunrise"),
               std::span<const uint8_t>(sunriseDocument.data(), sunriseDocument.size()));
-    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"),
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/homepage"),
               std::span<const uint8_t>(homepageDocument.data(), homepageDocument.size()));
 
     TEST_ASSERT_TRUE(configManager.begin());
@@ -444,9 +444,9 @@ void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"lw.rainbow", "custom-dawn"}));
 
     const std::vector<uint8_t> paletteDocument =
-        readFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-dawn"));
+        readFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/custom-dawn"));
     const std::vector<uint8_t> homepageDocument =
-        readFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"));
+        readFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/homepage"));
 
     JsonDocument paletteJson;
     TEST_ASSERT_FALSE(deserializeJson(paletteJson, paletteDocument.data(), paletteDocument.size()) ==
@@ -476,11 +476,11 @@ void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_
         makeHomepagePaletteCurationDocument({"custom-dusk", "lw.rainbow"});
 
     writeFile(
-        fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-sunrise"),
+        fixture.filesystem(), configDocumentPath(fixture, "palettes/custom-sunrise"),
         R"json({"kind":"stopped","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC","parameters":[]})json");
-    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-dusk"),
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/custom-dusk"),
               std::span<const uint8_t>(msgPackPaletteBytes.data(), msgPackPaletteBytes.size()));
-    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"),
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/homepage"),
               std::span<const uint8_t>(msgPackHomepageBytes.data(), msgPackHomepageBytes.size()));
 
     TEST_ASSERT_TRUE(configManager.begin());
