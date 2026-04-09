@@ -3,14 +3,6 @@
 namespace lumalink::module::http
 {
 
-namespace
-{
-
-using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
-using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
-
-} // namespace
-
 HandlerResult SystemController::getSystemStatus(HttpRequestContext& context) const
 {
     (void)context;
@@ -94,8 +86,9 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
-            "/api/system/", JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                              { return setSystemState(context, std::move(body)); }})
+            "/api/system/",
+            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                 { return setSystemState(context, std::move(body)); }})
         .allowMethods("POST");
     if (openApi)
     {

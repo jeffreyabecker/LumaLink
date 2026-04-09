@@ -32,11 +32,11 @@ class SceneController
     SceneController(SceneManager& sceneManager, const SceneApplicationService& sceneApplicationService);
 
     [[nodiscard]] HandlerResult listScenes(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult getScene(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult getScene(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult listBuiltInLookups(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult applyScene(HttpRequestContext& context, JsonDocument&& body) const;
     [[nodiscard]] HandlerResult upsertScene(HttpRequestContext& context, JsonDocument&& body) const;
-    [[nodiscard]] HandlerResult removeScene(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult removeScene(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult getHomepageSceneIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepageSceneIds(HttpRequestContext& context, JsonDocument&& body) const;
 

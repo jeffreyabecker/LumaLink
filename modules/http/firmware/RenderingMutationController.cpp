@@ -16,10 +16,6 @@ namespace lumalink::module::http
 namespace
 {
 
-using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
-using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
-using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
-
 [[nodiscard]] bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
 {
     if (segment.key.empty() || segment.title.empty())
@@ -138,8 +134,8 @@ bool RenderingMutationController::registerRoutes(lumalink::http::server::WebServ
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/rendering/outputs",
-            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                              { return upsertOutput(context, std::move(body)); }})
+            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                 { return upsertOutput(context, std::move(body)); }})
         .allowMethods("POST");
 
     httpConfig
@@ -152,8 +148,8 @@ bool RenderingMutationController::registerRoutes(lumalink::http::server::WebServ
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/rendering/segment-definitions",
-            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                              { return upsertSegmentDefinition(context, std::move(body)); }})
+            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                 { return upsertSegmentDefinition(context, std::move(body)); }})
         .allowMethods("POST");
 
     return true;

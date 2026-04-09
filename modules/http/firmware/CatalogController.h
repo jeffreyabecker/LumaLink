@@ -34,9 +34,9 @@ class CatalogController
     [[nodiscard]] HandlerResult getEffects(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult getPalettes(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult listStoppedPalettes(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult getStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult getStoppedPalette(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult upsertStoppedPalette(HttpRequestContext& context, JsonDocument&& body) const;
-    [[nodiscard]] HandlerResult removeStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult removeStoppedPalette(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult getHomepagePaletteIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const;
 

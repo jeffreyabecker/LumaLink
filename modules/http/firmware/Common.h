@@ -1,10 +1,13 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 
 #include <LumaLinkHttp.h>
 #include <LumaLinkJson.h>
+
+#include <lumalink/http/routing/HandlerMatcher.h>
 
 namespace lumalink::module::http
 {
@@ -12,8 +15,19 @@ namespace lumalink::module::http
 using HttpRequestContext = lumalink::http::core::HttpRequestContext;
 using RouteParameters = lumalink::http::handlers::RouteParameters;
 using HandlerResult = lumalink::http::handlers::HandlerResult;
+using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
+using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
+using PutPostWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
+using PutPostWithParams = lumalink::http::handlers::Json::Invocation;
+using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
 
 static constexpr uint32_t ApiSchemaVersion = 1;
+
+[[nodiscard]] inline std::string queryValue(const HttpRequestContext& context, const std::string_view key)
+{
+    const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
+    return value.value_or(std::string{});
+}
 
 [[nodiscard]] HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body);
 [[nodiscard]] HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,

@@ -5,21 +5,6 @@
 namespace lumalink::module::http
 {
 
-namespace
-{
-
-using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
-using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
-using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
-
-[[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
-{
-    const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
-    return value.value_or(std::string{});
-}
-
-} // namespace
-
 CatalogController::CatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore)
     : effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
 {
@@ -96,9 +81,8 @@ HandlerResult CatalogController::listStoppedPalettes(HttpRequestContext& context
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult CatalogController::getStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const
+HandlerResult CatalogController::getStoppedPalette(HttpRequestContext& context) const
 {
-    (void)params;
     const std::string paletteId = queryValue(context, "paletteId");
     if (paletteId.empty())
     {
@@ -157,9 +141,8 @@ HandlerResult CatalogController::upsertStoppedPalette(HttpRequestContext& contex
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult CatalogController::removeStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const
+HandlerResult CatalogController::removeStoppedPalette(HttpRequestContext& context) const
 {
-    (void)params;
     const std::string paletteId = queryValue(context, "paletteId");
     if (paletteId.empty())
     {
@@ -240,55 +223,53 @@ HandlerResult CatalogController::setHomepagePaletteIds(HttpRequestContext& conte
 bool CatalogController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/effects",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getEffects(context); }})
+        .on<lumalink::http::handlers::GetRequest>("/api/effects",
+                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                   { return this->getEffects(context); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/palettes",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getPalettes(context); }})
+        .on<lumalink::http::handlers::GetRequest>("/api/palettes",
+                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                   { return this->getPalettes(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/palettes/library",
                                                   GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
-                                                                   { return listStoppedPalettes(context); }})
+                                                                   { return this->listStoppedPalettes(context); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/palettes/library/item",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return getStoppedPalette(context, std::move(params)); }})
+        .on<lumalink::http::handlers::GetRequest>("/api/palettes/library/item",
+                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                   { return this->getStoppedPalette(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/palettes/library/item",
-            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                              { return upsertStoppedPalette(context, std::move(body)); }})
+            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                 { return this->upsertStoppedPalette(context, std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/palettes/library/item",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return removeStoppedPalette(context, std::move(params)); }})
+        .on<lumalink::http::handlers::GetRequest>("/api/palettes/library/item",
+                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                   { return this->removeStoppedPalette(context); }})
         .allowMethods("DELETE");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/palettes/curation/homepage",
                                                   GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
-                                                                   { return getHomepagePaletteIds(context); }})
+                                                                   { return this->getHomepagePaletteIds(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/palettes/curation/homepage",
-            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                              { return setHomepagePaletteIds(context, std::move(body)); }})
+            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                 { return this->setHomepagePaletteIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
     return true;

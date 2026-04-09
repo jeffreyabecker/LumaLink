@@ -10,15 +10,6 @@
 namespace lumalink::module::http
 {
 
-namespace
-{
-
-using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
-using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
-using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
-
-} // namespace
-
 RenderingReadController::RenderingReadController(const RenderingReadService& service) : service_(service)
 {
 }

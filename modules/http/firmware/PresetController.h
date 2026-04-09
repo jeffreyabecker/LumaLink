@@ -30,10 +30,10 @@ class PresetController
   public:
     explicit PresetController(PresetValueStore& presetValueStore);
 
-    [[nodiscard]] HandlerResult listKeys(HttpRequestContext& context, RouteParameters&& params) const;
-    [[nodiscard]] HandlerResult getValue(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult listKeys(HttpRequestContext& context) const;
+    [[nodiscard]] HandlerResult getValue(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setValue(HttpRequestContext& context, JsonDocument&& body) const;
-    [[nodiscard]] HandlerResult removeValue(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult removeValue(HttpRequestContext& context) const;
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(openapi::OpenApiBuilder* accessor) const;

@@ -8,9 +8,6 @@ namespace lumalink::module::http
 namespace
 {
 
-using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
-using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
-
 enum class PresetMutationOutcome
 {
     Ok,
@@ -25,12 +22,6 @@ struct PresetMutationResult
     uint32_t stateVersion = 0;
     std::string key{};
 };
-
-[[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
-{
-    const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
-    return value.value_or(std::string{});
-}
 
 [[nodiscard]] PresetMutationResult setPresetValue(PresetValueStore& presetValueStore, std::string_view key,
                                                   std::string_view value)
@@ -76,9 +67,8 @@ PresetController::PresetController(PresetValueStore& presetValueStore) : presetV
 {
 }
 
-HandlerResult PresetController::listKeys(HttpRequestContext& context, RouteParameters&& params) const
+HandlerResult PresetController::listKeys(HttpRequestContext& context) const
 {
-    (void)params;
     const std::string startsWith = queryValue(context, "startsWith");
     const std::vector<std::string> responseView = presetValueStore_.keys(startsWith);
 
@@ -93,9 +83,8 @@ HandlerResult PresetController::listKeys(HttpRequestContext& context, RouteParam
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult PresetController::getValue(HttpRequestContext& context, RouteParameters&& params) const
+HandlerResult PresetController::getValue(HttpRequestContext& context) const
 {
-    (void)params;
     const std::string key = queryValue(context, "presetKey");
     if (const std::optional<std::string> error = PresetValueStore::validateKey(key); error.has_value())
     {
@@ -169,9 +158,8 @@ HandlerResult PresetController::setValue(HttpRequestContext& context, JsonDocume
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult PresetController::removeValue(HttpRequestContext& context, RouteParameters&& params) const
+HandlerResult PresetController::removeValue(HttpRequestContext& context) const
 {
-    (void)params;
     const std::string key = queryValue(context, "key");
     const PresetMutationResult result = removePresetValue(presetValueStore_, key);
     if (result.outcome == PresetMutationOutcome::InvalidRequest)
@@ -207,29 +195,26 @@ bool PresetController::registerRoutes(lumalink::http::server::WebServerConfig& h
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/presets/keys",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return listKeys(context, std::move(params)); }})
+            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listKeys(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/presets/value",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return getValue(context, std::move(params)); }})
+            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getValue(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/presets/value",
-            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                              { return setValue(context, std::move(body)); }})
+            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                 { return setValue(context, std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/presets/value",
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return removeValue(context, std::move(params)); }})
+            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return removeValue(context); }})
         .allowMethods("DELETE");
 
     return true;
