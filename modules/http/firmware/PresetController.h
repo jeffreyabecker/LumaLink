@@ -15,28 +15,18 @@
 namespace lumalink::module::http
 {
 
-struct PresetMutationRequest
-{
-    std::string key;
-    JsonVariantConst value;
-};
-
-using PresetMutationRequestSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"key", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"value", ScalarValueSpec>>;
-
 class PresetController
 {
   public:
     explicit PresetController(PresetValueStore& presetValueStore);
 
     [[nodiscard]] HandlerResult listKeys(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult getValue(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult setValue(HttpRequestContext& context, JsonDocument&& body) const;
-    [[nodiscard]] HandlerResult removeValue(HttpRequestContext& context) const;
+    [[nodiscard]] HandlerResult getValue(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult setValue(HttpRequestContext& context, RouteParameters&& params,
+                                         JsonDocument&& body) const;
+    [[nodiscard]] HandlerResult removeValue(HttpRequestContext& context, RouteParameters&& params) const;
 
-    [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(openapi::OpenApiBuilder* accessor) const;
+    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
 
   private:
     PresetValueStore& presetValueStore_;

@@ -102,34 +102,34 @@ bool RenderingReadController::registerRoutes(lumalink::http::server::WebServerCo
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/rendering/output-capabilities",
-                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
-                                                                   { return getOutputCapabilities(context); }})
+                                                  WithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                { return getOutputCapabilities(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/rendering/outputs",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listOutputs(context); }})
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listOutputs(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             ParameterizedUri("/api/rendering/outputs/:outputKey"),
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return getOutput(context, std::move(params)); }})
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return getOutput(context, std::move(params)); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return getSegmentDefinition(context, std::move(params)); }})
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return getSegmentDefinition(context, std::move(params)); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/rendering/segments/overview",
-                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
-                                                                   { return getSegmentsOverview(context); }})
+                                                  WithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                { return getSegmentsOverview(context); }})
         .allowMethods("GET");
 
     return true;

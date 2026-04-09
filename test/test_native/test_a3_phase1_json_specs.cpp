@@ -53,9 +53,9 @@ static void localTearDown()
 
 void test_http_foundation_specs_round_trip_problem_and_envelopes()
 {
-    using lumalink::http_foundation::ProblemResponse;
     using lumalink::module::http::AcceptedOutcomeSpec;
     using lumalink::module::http::MutationOutcomeSpec;
+    using lumalink::module::http::ProblemResponse;
     using lumalink::module::http::ProblemResponseSpec;
 
     const ProblemResponse problem =

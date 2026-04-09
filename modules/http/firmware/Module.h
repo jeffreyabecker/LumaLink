@@ -9,7 +9,7 @@
 #include "module/Module.h"
 #include "modules/http/firmware/OpenApiAccessor.h"
 
-namespace lumalink::module::http
+namespace lumalink
 {
 
 class Logger;
@@ -24,6 +24,11 @@ class PresetValueStore;
 class SceneManager;
 class SceneApplicationService;
 class IRuntimeControlSurface;
+
+} // namespace lumalink
+
+namespace lumalink::module::http
+{
 class RenderingReadService;
 class RenderingMutationService;
 class RenderingReadController;
@@ -55,22 +60,22 @@ class Module : public lumalink::Module
     bool ensureServerTask();
     void refreshDependencies(ServiceRegistry& services);
     void publishServices(ServiceRegistry& services);
-    void serviceServer(TaskContext& taskContext);
+    void serviceServer(lumalink::TaskContext& taskContext);
 
-    Logger* logger_ = nullptr;
+    lumalink::Logger* logger_ = nullptr;
     lumalink::platform::transport::ITransportFactory* transportFactory_ = nullptr;
-    Tasks* tasks_ = nullptr;
+    lumalink::Tasks* tasks_ = nullptr;
     uint16_t* listenPort_ = nullptr;
-    RenderingManager* renderingManager_ = nullptr;
-    OutputFactory* outputFactory_ = nullptr;
-    HardwareManager* hardwareManager_ = nullptr;
+    lumalink::RenderingManager* renderingManager_ = nullptr;
+    lumalink::OutputFactory* outputFactory_ = nullptr;
+    lumalink::HardwareManager* hardwareManager_ = nullptr;
     SystemControlService* systemControlService_ = nullptr;
-    EffectManager* effectManager_ = nullptr;
-    PaletteCatalogStore* paletteCatalogStore_ = nullptr;
-    SceneManager* sceneManager_ = nullptr;
-    SceneApplicationService* sceneApplicationService_ = nullptr;
-    PresetValueStore* presetValueStore_ = nullptr;
-    IRuntimeControlSurface* runtimeControl_ = nullptr;
+    lumalink::EffectManager* effectManager_ = nullptr;
+    lumalink::PaletteCatalogStore* paletteCatalogStore_ = nullptr;
+    lumalink::SceneManager* sceneManager_ = nullptr;
+    lumalink::SceneApplicationService* sceneApplicationService_ = nullptr;
+    lumalink::PresetValueStore* presetValueStore_ = nullptr;
+    lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
     std::unique_ptr<RenderingReadService> renderingReadService_{};

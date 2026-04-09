@@ -81,14 +81,13 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/system/",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getSystemStatus(context); }})
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getSystemStatus(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
-            "/api/system/",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return setSystemState(context, std::move(body)); }})
+            "/api/system/", BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                                              { return setSystemState(context, std::move(body)); }})
         .allowMethods("POST");
     if (openApi)
     {
@@ -125,7 +124,7 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/system/hardware",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getHardware(context); }})
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getHardware(context); }})
         .allowMethods("GET");
     if (openApi)
     {

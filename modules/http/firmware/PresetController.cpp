@@ -5,224 +5,169 @@
 namespace lumalink::module::http
 {
 
-namespace
-{
-
-enum class PresetMutationOutcome
-{
-    Ok,
-    InvalidRequest,
-    NotFound,
-    Conflict,
-};
-
-struct PresetMutationResult
-{
-    PresetMutationOutcome outcome = PresetMutationOutcome::Conflict;
-    uint32_t stateVersion = 0;
-    std::string key{};
-};
-
-[[nodiscard]] PresetMutationResult setPresetValue(PresetValueStore& presetValueStore, std::string_view key,
-                                                  std::string_view value)
-{
-    if (PresetValueStore::validateKey(key).has_value() || value.size() > PresetValueStore::MaxValueBytes)
-    {
-        return PresetMutationResult{PresetMutationOutcome::InvalidRequest, presetValueStore.stateVersion(),
-                                    std::string(key)};
-    }
-
-    if (!presetValueStore.setValue(key, value))
-    {
-        return PresetMutationResult{PresetMutationOutcome::Conflict, presetValueStore.stateVersion(), std::string(key)};
-    }
-
-    return PresetMutationResult{PresetMutationOutcome::Ok, presetValueStore.stateVersion(), std::string(key)};
-}
-
-[[nodiscard]] PresetMutationResult removePresetValue(PresetValueStore& presetValueStore, std::string_view key)
-{
-    if (PresetValueStore::validateKey(key).has_value())
-    {
-        return PresetMutationResult{PresetMutationOutcome::InvalidRequest, presetValueStore.stateVersion(),
-                                    std::string(key)};
-    }
-
-    if (!presetValueStore.getValue(key).has_value())
-    {
-        return PresetMutationResult{PresetMutationOutcome::NotFound, presetValueStore.stateVersion(), std::string(key)};
-    }
-
-    if (!presetValueStore.removeValue(key))
-    {
-        return PresetMutationResult{PresetMutationOutcome::Conflict, presetValueStore.stateVersion(), std::string(key)};
-    }
-
-    return PresetMutationResult{PresetMutationOutcome::Ok, presetValueStore.stateVersion(), std::string(key)};
-}
-
-} // namespace
-
 PresetController::PresetController(PresetValueStore& presetValueStore) : presetValueStore_(presetValueStore)
 {
 }
 
 HandlerResult PresetController::listKeys(HttpRequestContext& context) const
 {
-    const std::string startsWith = queryValue(context, "startsWith");
+    const std::string startsWith = context.uriView().queryView().get(std::string("prefix")).value_or(std::string{});
     const std::vector<std::string> responseView = presetValueStore_.keys(startsWith);
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PresetKeysSpec>(responseView, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Preset key list response could not be serialized");
-    }
-
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
+    return jsonResponse<std::vector<std::string>, PresetKeysSpec>(lumalink::http::core::HttpStatus::Ok(), responseView);
 }
 
-HandlerResult PresetController::getValue(HttpRequestContext& context) const
+HandlerResult PresetController::getValue(HttpRequestContext& context, RouteParameters&& params) const
 {
-    const std::string key = queryValue(context, "presetKey");
-    if (const std::optional<std::string> error = PresetValueStore::validateKey(key); error.has_value())
+    const auto key = routeParam(params, "key");
+    if (!key.has_value())
+    {
+        return problemResponse(key.error().first, key.error().second);
+    }
+    const std::string keyString = *key;
+
+    if (const std::optional<std::string> error = PresetValueStore::validateKey(keyString); error.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", *error);
     }
 
-    const std::optional<std::string> value = presetValueStore_.getValue(key);
+    const std::optional<std::string> value = presetValueStore_.getValue(keyString);
     if (!value.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found", "Preset value was not found");
     }
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PresetValueSpec>(*value, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Preset value response could not be serialized");
-    }
-
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
+    return jsonResponse<std::string, PresetValueSpec>(lumalink::http::core::HttpStatus::Ok(), *value);
 }
 
-HandlerResult PresetController::setValue(HttpRequestContext& context, JsonDocument&& body) const
+HandlerResult PresetController::setValue(HttpRequestContext& context, RouteParameters&& params,
+                                         JsonDocument&& body) const
 {
     (void)context;
-    const auto request =
-        lumalink::json::deserialize<PresetMutationRequest, PresetMutationRequestSpec>(body.as<JsonVariantConst>());
-    if (!request.has_value())
+    const auto key = routeParam(params, "key");
+    if (!key.has_value())
     {
-        return parserErrorResponse(request.error());
+        return problemResponse(key.error().first, key.error().second);
     }
+    const std::string keyString = *key;
 
-    if (request->key.empty() || request->value.isNull())
+    if (const std::optional<std::string> error = PresetValueStore::validateKey(keyString); error.has_value())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Fields 'key' and 'value' are required");
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", *error);
     }
 
     std::string value;
-    if (request->value.is<const char*>())
-    {
-        value = request->value | "";
-    }
-    else
-    {
-        serializeJson(request->value, value);
-    }
-
-    const PresetMutationResult result = setPresetValue(presetValueStore_, request->key, value);
-    if (result.outcome == PresetMutationOutcome::InvalidRequest)
+    serializeJson(body, value);
+    if (value.size() > PresetValueStore::MaxValueBytes)
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Preset key or value is invalid");
+                               "Preset value exceeds maximum allowed size");
     }
-
-    if (result.outcome == PresetMutationOutcome::Conflict)
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Preset value could not be persisted");
-    }
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PresetKeySpec>(result.key, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Preset mutation response could not be serialized");
-    }
-
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
+    presetValueStore_.setValue(keyString, value);
+    return jsonResponse<std::string, PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), keyString);
 }
 
-HandlerResult PresetController::removeValue(HttpRequestContext& context) const
+HandlerResult PresetController::removeValue(HttpRequestContext& context, RouteParameters&& params) const
 {
-    const std::string key = queryValue(context, "key");
-    const PresetMutationResult result = removePresetValue(presetValueStore_, key);
-    if (result.outcome == PresetMutationOutcome::InvalidRequest)
+    (void)context;
+    const auto key = routeParam(params, "key");
+    if (!key.has_value())
     {
-        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
-                               "Preset key is invalid");
+        return problemResponse(key.error().first, key.error().second);
+    }
+    const std::string keyString = *key;
+
+    if (const std::optional<std::string> error = PresetValueStore::validateKey(keyString); error.has_value())
+    {
+        return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request", *error);
     }
 
-    if (result.outcome == PresetMutationOutcome::NotFound)
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found", "Preset value was not found");
-    }
-
-    if (result.outcome == PresetMutationOutcome::Conflict)
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Preset value could not be removed");
-    }
-
-    JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PresetKeySpec>(result.key, response);
-    if (!encoded.has_value())
-    {
-        return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
-                               "Preset removal response could not be serialized");
-    }
-
-    return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
+    presetValueStore_.removeValue(keyString);
+    return jsonResponse<std::string, PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), keyString);
 }
 
-bool PresetController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
+bool PresetController::setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* openApi)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/presets/keys",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listKeys(context); }})
+            "/api/presets",
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listKeys(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/presets/value",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getValue(context); }})
+            ParameterizedUri("/api/presets/:key"),
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return getValue(context, std::move(params)); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
-            "/api/presets/value",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return setValue(context, std::move(body)); }})
+            ParameterizedUri("/api/presets/:key"),
+            BodyWithParams{
+                [this](HttpRequestContext& context, RouteParameters&& params, JsonDocument&& body) -> HandlerResult
+                { return setValue(context, std::move(params), std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/presets/value",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return removeValue(context); }})
+            ParameterizedUri("/api/presets/:key"),
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return removeValue(context, std::move(params)); }})
         .allowMethods("DELETE");
 
-    return true;
-}
+    if (openApi != nullptr)
+    {
+        openApi->addRoute(
+            "/api/presets",
+            [](openapi::RouteBuilder& builder)
+            {
+                builder.get()
+                    .operationId("listPresetKeys")
+                    .summary("List preset keys")
+                    .description("Lists persisted preset keys, optionally filtered by the prefix query parameter.")
+                    .parameter("prefix", "query", "string", false, "Optional key prefix filter.")
+                    .jsonResponse<PresetKeysSpec>(lumalink::http::core::HttpStatus::Ok(), "Preset key list.");
+            });
 
-bool PresetController::registerOpenApi(openapi::OpenApiBuilder* accessor) const
-{
-    (void)accessor;
+        openApi->addRoute(
+            "/api/presets/{key}",
+            [](openapi::RouteBuilder& builder)
+            {
+                builder.get()
+                    .operationId("getPresetValue")
+                    .summary("Get a preset value")
+                    .description("Returns the stored preset payload for the provided key.")
+                    .parameter("key", "path", "string", true, "Preset key.")
+                    .jsonResponse<PresetValueSpec>(lumalink::http::core::HttpStatus::Ok(), "Stored preset value.")
+                    .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
+                                                       "Preset key was invalid.")
+                    .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::NotFound(),
+                                                       "Preset value was not found.");
+
+                builder.put()
+                    .operationId("setPresetValue")
+                    .summary("Store a preset value")
+                    .description("Stores the entire JSON request body as the value for the provided preset key.")
+                    .parameter("key", "path", "string", true, "Preset key.")
+                    .jsonRequestBody<ScalarValueSpec>()
+                    .jsonResponse<PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), "Stored preset key.")
+                    .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
+                                                       "Preset key or value was invalid.")
+                    .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::Conflict(),
+                                                       "Preset value could not be persisted.");
+
+                builder.del()
+                    .operationId("removePresetValue")
+                    .summary("Remove a preset value")
+                    .description("Removes the stored preset payload for the provided preset key.")
+                    .parameter("key", "path", "string", true, "Preset key.")
+                    .jsonResponse<PresetKeySpec>(lumalink::http::core::HttpStatus::Ok(), "Removed preset key.")
+                    .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::BadRequest(),
+                                                       "Preset key was invalid.")
+                    .jsonResponse<ProblemResponseSpec>(lumalink::http::core::HttpStatus::NotFound(),
+                                                       "Preset value was not found.");
+            });
+    }
+
     return true;
 }
 

@@ -1,7 +1,5 @@
 #include "modules/http/firmware/Common.h"
 
-#include "platform/HttpFoundationTypes.h"
-
 namespace lumalink::module::http
 {
 
@@ -13,7 +11,7 @@ HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument
 
 HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code, std::string message)
 {
-    const http_foundation::ProblemResponse problem{
+    const ProblemResponse problem{
         .code = std::move(code),
         .message = std::move(message),
     };

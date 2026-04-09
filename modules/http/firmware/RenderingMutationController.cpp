@@ -127,29 +127,29 @@ bool RenderingMutationController::registerRoutes(lumalink::http::server::WebServ
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             ParameterizedUri("/api/rendering/outputs/:outputKey"),
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return deleteOutput(context, std::move(params)); }})
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return deleteOutput(context, std::move(params)); }})
         .allowMethods("DELETE");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/rendering/outputs",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return upsertOutput(context, std::move(body)); }})
+            BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return upsertOutput(context, std::move(body)); }})
         .allowMethods("POST");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
-            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
-                          { return deleteSegmentDefinition(context, std::move(params)); }})
+            WithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                       { return deleteSegmentDefinition(context, std::move(params)); }})
         .allowMethods("DELETE");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/rendering/segment-definitions",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return upsertSegmentDefinition(context, std::move(body)); }})
+            BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return upsertSegmentDefinition(context, std::move(body)); }})
         .allowMethods("POST");
 
     return true;

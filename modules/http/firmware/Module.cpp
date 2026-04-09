@@ -298,7 +298,15 @@ bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
                                   nullptr
 #endif
                                       ) ||
-        !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()) ||
+        !catalogController_->registerRoutes(server_->cfg()) ||
+        !presetController_->setup(
+            server_->cfg(),
+#if LUMALINK_ENABLE_HTTP_OPENAPI
+            openApiBuilder_.get()
+#else
+            nullptr
+#endif
+            ) ||
         !sceneController_->registerRoutes(server_->cfg()))
     {
         return false;
@@ -309,14 +317,6 @@ bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
     if (catalogController_ != nullptr)
     {
         if (!catalogController_->registerOpenApi(openApiBuilder_.get()))
-        {
-            return false;
-        }
-    }
-
-    if (presetController_ != nullptr)
-    {
-        if (!presetController_->registerOpenApi(openApiBuilder_.get()))
         {
             return false;
         }
@@ -355,28 +355,29 @@ bool Module::ensureServerTask()
     }
 
     taskRegistered_ = tasks_->registerTask(
-        std::string(ServerTaskName), std::string(ServerTaskOwner), [this](TaskContext& taskContext)
+        std::string(ServerTaskName), std::string(ServerTaskOwner), [this](lumalink::TaskContext& taskContext)
         { serviceServer(taskContext); }, ServerTaskStackSize, ServerTaskPriority, KernelTaskCore::Core0);
     return taskRegistered_;
 }
 
 void Module::refreshDependencies(ServiceRegistry& services)
 {
-    logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
+    logger_ = services.find<lumalink::Logger>(ServiceRegistry::LoggerServiceTag);
     transportFactory_ = services.find<lumalink::platform::transport::ITransportFactory>(
         ServiceRegistry::NetworkTransportFactoryServiceTag);
-    tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+    tasks_ = services.find<lumalink::Tasks>(ServiceRegistry::TasksServiceTag);
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
-    renderingManager_ = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
-    outputFactory_ = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
-    hardwareManager_ = services.find<HardwareManager>(ServiceRegistry::HardwareManagerServiceTag);
+    renderingManager_ = services.find<lumalink::RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
+    outputFactory_ = services.find<lumalink::OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
+    hardwareManager_ = services.find<lumalink::HardwareManager>(ServiceRegistry::HardwareManagerServiceTag);
     systemControlService_ = services.find<SystemControlService>(ServiceRegistry::SystemControlServiceTag);
-    effectManager_ = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
-    paletteCatalogStore_ = services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
-    sceneManager_ = services.find<SceneManager>(ServiceRegistry::SceneManagerServiceTag);
-    sceneApplicationService_ = services.find<SceneApplicationService>(ServiceRegistry::SceneApplicationServiceTag);
-    presetValueStore_ = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
-    runtimeControl_ = services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
+    effectManager_ = services.find<lumalink::EffectManager>(ServiceRegistry::EffectManagerServiceTag);
+    paletteCatalogStore_ = services.find<lumalink::PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+    sceneManager_ = services.find<lumalink::SceneManager>(ServiceRegistry::SceneManagerServiceTag);
+    sceneApplicationService_ =
+        services.find<lumalink::SceneApplicationService>(ServiceRegistry::SceneApplicationServiceTag);
+    presetValueStore_ = services.find<lumalink::PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
+    runtimeControl_ = services.find<lumalink::IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
 
 void Module::publishServices(ServiceRegistry& services)
@@ -390,7 +391,7 @@ void Module::publishServices(ServiceRegistry& services)
                  openApiBuilder_ == nullptr ? static_cast<openapi::OpenApiBuilder*>(nullptr) : openApiBuilder_.get());
 }
 
-void Module::serviceServer(TaskContext& taskContext)
+void Module::serviceServer(lumalink::TaskContext& taskContext)
 {
     while (!taskContext.stopRequested())
     {

@@ -6,7 +6,7 @@
 
 #include <LumaLinkHttp.h>
 #include <LumaLinkJson.h>
-
+#include <expected>
 #include <lumalink/http/routing/HandlerMatcher.h>
 
 namespace lumalink::module::http
@@ -15,11 +15,18 @@ namespace lumalink::module::http
 using HttpRequestContext = lumalink::http::core::HttpRequestContext;
 using RouteParameters = lumalink::http::handlers::RouteParameters;
 using HandlerResult = lumalink::http::handlers::HandlerResult;
-using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
-using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
-using PutPostWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
-using PutPostWithParams = lumalink::http::handlers::Json::Invocation;
+using WithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
+using WithParams = lumalink::http::handlers::GetRequest::Invocation;
+using BodyWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
+using BodyWithParams = lumalink::http::handlers::Json::Invocation;
 using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
+struct ProblemResponse
+{
+    std::string code;
+    std::string message;
+
+    [[nodiscard]] bool operator==(const ProblemResponse& other) const = default;
+};
 
 static constexpr uint32_t ApiSchemaVersion = 1;
 
@@ -29,9 +36,27 @@ static constexpr uint32_t ApiSchemaVersion = 1;
     return value.value_or(std::string{});
 }
 
+[[nodiscard]] inline std::expected<std::string, std::pair<lumalink::http::core::HttpStatus, ProblemResponse>>
+routeParam(const RouteParameters& params, const std::string_view key)
+{
+    const auto iterator = params.find(std::string(key));
+    if (iterator != params.end())
+    {
+        return iterator->second;
+    }
+    else
+    {
+        const std::string keyString(key);
+        return std::unexpected(std::make_pair(
+            lumalink::http::core::HttpStatus::BadRequest(),
+            ProblemResponse{"route_parameter_not_found", "Route parameter '" + keyString + "' was not found"}));
+    }
+}
+
 [[nodiscard]] HandlerResult jsonResponse(lumalink::http::core::HttpStatus status, JsonDocument&& body);
 [[nodiscard]] HandlerResult problemResponse(lumalink::http::core::HttpStatus status, std::string code,
                                             std::string message);
+[[nodiscard]] HandlerResult problemResponse(lumalink::http::core::HttpStatus status, const ProblemResponse& problem);
 [[nodiscard]] HandlerResult internalServerErrorResponse(std::string message = "An internal server error occurred");
 [[nodiscard]] HandlerResult parserErrorResponse(const lumalink::json::error& error);
 [[nodiscard]] HandlerResult acceptedResponse();

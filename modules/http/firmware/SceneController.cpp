@@ -275,52 +275,52 @@ bool SceneController::registerRoutes(lumalink::http::server::WebServerConfig& ht
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/scenes/library",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listScenes(context); }})
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listScenes(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/scenes/library/item",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getScene(context); }})
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getScene(context); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>("/api/scenes/lookups",
-                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
-                                                                   { return listBuiltInLookups(context); }})
+        .on<lumalink::http::handlers::GetRequest>(
+            "/api/scenes/lookups",
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return listBuiltInLookups(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/scenes/apply",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return applyScene(context, std::move(body)); }})
+            BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return applyScene(context, std::move(body)); }})
         .allowMethods("POST");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/scenes/library/item",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return upsertScene(context, std::move(body)); }})
+            BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return upsertScene(context, std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/scenes/library/item",
-            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return removeScene(context); }})
+            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return removeScene(context); }})
         .allowMethods("DELETE");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/scenes/curation/homepage",
-                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
-                                                                   { return getHomepageSceneIds(context); }})
+                                                  WithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                { return getHomepageSceneIds(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/scenes/curation/homepage",
-            PutPostWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
-                                 { return setHomepageSceneIds(context, std::move(body)); }})
+            BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return setHomepageSceneIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
     return true;
