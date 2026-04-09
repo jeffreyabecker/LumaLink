@@ -13,201 +13,57 @@
 namespace
 {
 
-namespace RenderingManagerSerialization
+[[nodiscard]] inline lumalink::OutputsConfig readOutputsConfigDocument(
+    lumalink::ConfigurationManager& configurationManager,
+    const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
 {
-
-namespace PersistenceDetail
-{
-
-template <typename TConfig> struct DocumentTraits;
-
-template <> struct DocumentTraits<lumalink::OutputsConfig>
-{
-    using Item = lumalink::OutputDefinition;
-
-    static constexpr const char* DocumentKey = lumalink::rendering_json::Detail::OutputsDocumentKey;
-    static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::OutputJsonKeys::Outputs;
-
-    [[nodiscard]] static std::vector<Item>& items(lumalink::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static const std::vector<Item>& items(const lumalink::OutputsConfig& config)
-    {
-        return config.outputs;
-    }
-    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return lumalink::OutputDefinition(json); }
-    static void writeItem(JsonObject& json, const Item& item)
-    {
-        JsonDocument document = lumalink::cloneOutputDocument(item);
-        json.set(document.as<JsonVariantConst>());
-    }
-};
-
-template <> struct DocumentTraits<lumalink::SegmentConfig>
-{
-    using Item = lumalink::SegmentDefinitionConfig;
-
-    static constexpr const char* DocumentKey = lumalink::rendering_json::Detail::SegmentDocumentKey;
-    static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::SegmentJsonKeys::Segments;
-
-    [[nodiscard]] static std::vector<Item>& items(lumalink::SegmentConfig& config) { return config.segments; }
-    [[nodiscard]] static const std::vector<Item>& items(const lumalink::SegmentConfig& config)
-    {
-        return config.segments;
-    }
-    [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
-    {
-        JsonDocument document;
-        document.set(json);
-        const auto decoded = lumalink::json::deserialize<Item, lumalink::SegmentDefinitionConfigSpec>(document);
-        return decoded.has_value() ? *decoded : Item{};
-    }
-    static void writeItem(JsonObject& json, const Item& item)
-    {
-        JsonDocument document;
-        const auto encoded = lumalink::json::serialize<lumalink::SegmentDefinitionConfigSpec>(item, document);
-        if (encoded.has_value())
-        {
-            json.set(document.as<JsonVariantConst>());
-        }
-    }
-};
-
-template <> struct DocumentTraits<lumalink::RenderStateConfig>
-{
-    using Item = lumalink::SegmentRenderStateConfig;
-
-    static constexpr const char* DocumentKey = lumalink::rendering_json::Detail::RenderStateDocumentKey;
-    static constexpr const char* CollectionKey = lumalink::rendering_json::Detail::RenderStateJsonKeys::Segments;
-
-    [[nodiscard]] static std::vector<Item>& items(lumalink::RenderStateConfig& config) { return config.segments; }
-    [[nodiscard]] static const std::vector<Item>& items(const lumalink::RenderStateConfig& config)
-    {
-        return config.segments;
-    }
-    [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
-    {
-        JsonDocument document;
-        document.set(json);
-        const auto decoded = lumalink::json::deserialize<Item, lumalink::SegmentRenderStateConfigSpec>(document);
-        return decoded.has_value() ? *decoded : Item{};
-    }
-    static void writeItem(JsonObject& json, const Item& item)
-    {
-        JsonDocument document;
-        const auto encoded = lumalink::json::serialize<lumalink::SegmentRenderStateConfigSpec>(item, document);
-        if (encoded.has_value())
-        {
-            json.set(document.as<JsonVariantConst>());
-        }
-    }
-};
-
-template <typename TConfig>
-[[nodiscard]] inline TConfig readConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                                                const TConfig& defaultValue = TConfig{})
-{
-    using Traits = DocumentTraits<TConfig>;
-
-    const lumalink::ConfigDocument document = configurationManager.readDocument(Traits::DocumentKey);
-    if (!document.exists || document.content.empty())
-    {
-        return defaultValue;
-    }
-
-    JsonDocument jsonDocument;
-    const DeserializationError error =
-        deserializeMsgPack(jsonDocument, document.content.data(), document.content.size());
-    if (error)
-    {
-        return defaultValue;
-    }
-
-    const JsonObjectConst json = jsonDocument.as<JsonObjectConst>();
-    if (json.isNull() || json.size() == 0)
-    {
-        return defaultValue;
-    }
-
-    TConfig config;
-    JsonArrayConst itemsJson = json[Traits::CollectionKey].template as<JsonArrayConst>();
-    std::vector<typename Traits::Item>& items = Traits::items(config);
-    items.reserve(itemsJson.size());
-    for (JsonVariantConst itemValue : itemsJson)
-    {
-        items.push_back(Traits::parseItem(itemValue.as<JsonObjectConst>()));
-    }
-
-    return config;
-}
-
-template <typename TConfig>
-[[nodiscard]] inline bool writeConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                                              const TConfig& config)
-{
-    using Traits = DocumentTraits<TConfig>;
-
-    JsonDocument jsonDocument;
-    JsonObject json = jsonDocument.to<JsonObject>();
-    JsonArray itemsJson = json[Traits::CollectionKey].template to<JsonArray>();
-    for (const typename Traits::Item& item : Traits::items(config))
-    {
-        JsonObject itemJson = itemsJson.add<JsonObject>();
-        Traits::writeItem(itemJson, item);
-    }
-
-    const size_t contentSize = measureMsgPack(jsonDocument);
-    std::vector<uint8_t> content(contentSize);
-    const size_t bytesWritten = serializeMsgPack(jsonDocument, content.data(), content.size());
-    if (bytesWritten != content.size())
-    {
-        return false;
-    }
-
-    return configurationManager.writeDocument(Traits::DocumentKey,
-                                              std::span<const uint8_t>(content.data(), content.size()));
-}
-
-} // namespace PersistenceDetail
-
-[[nodiscard]] inline lumalink::OutputsConfig
-readOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                          const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
-{
-    return RenderingManagerSerialization::PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
+    return configurationManager
+        .readDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(
+            lumalink::rendering_json::Detail::OutputsDocumentKey)
+        .value_or(defaultValue);
 }
 
 [[nodiscard]] inline bool writeOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                      const lumalink::OutputsConfig& config)
 {
-    return RenderingManagerSerialization::PersistenceDetail::writeConfigDocument(configurationManager, config);
+    return configurationManager.writeDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(
+        lumalink::rendering_json::Detail::OutputsDocumentKey, config);
 }
 
-[[nodiscard]] inline lumalink::SegmentConfig
-readSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                          const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
+[[nodiscard]] inline lumalink::SegmentConfig readSegmentConfigDocument(
+    lumalink::ConfigurationManager& configurationManager,
+    const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
 {
-    return RenderingManagerSerialization::PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
+    return configurationManager
+        .readDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(
+            lumalink::rendering_json::Detail::SegmentDocumentKey)
+        .value_or(defaultValue);
 }
 
 [[nodiscard]] inline bool writeSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                      const lumalink::SegmentConfig& config)
 {
-    return RenderingManagerSerialization::PersistenceDetail::writeConfigDocument(configurationManager, config);
+    return configurationManager.writeDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(
+        lumalink::rendering_json::Detail::SegmentDocumentKey, config);
 }
 
-[[nodiscard]] inline lumalink::RenderStateConfig
-readRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                              const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
+[[nodiscard]] inline lumalink::RenderStateConfig readRenderStateConfigDocument(
+    lumalink::ConfigurationManager& configurationManager,
+    const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
 {
-    return RenderingManagerSerialization::PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
+    return configurationManager
+        .readDocumentModel<lumalink::RenderStateConfig, lumalink::RenderStateConfigDocumentSpec>(
+            lumalink::rendering_json::Detail::RenderStateDocumentKey)
+        .value_or(defaultValue);
 }
 
 [[nodiscard]] inline bool writeRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                          const lumalink::RenderStateConfig& config)
 {
-    return RenderingManagerSerialization::PersistenceDetail::writeConfigDocument(configurationManager, config);
+    return configurationManager.writeDocumentModel<lumalink::RenderStateConfig,
+                                                   lumalink::RenderStateConfigDocumentSpec>(
+        lumalink::rendering_json::Detail::RenderStateDocumentKey, config);
 }
-
-} // namespace RenderingManagerSerialization
 
 constexpr std::string_view AllSegmentsWildcard = "*";
 
@@ -410,7 +266,7 @@ bool RenderingManager::begin()
         return false;
     }
 
-    outputsConfig_ = RenderingManagerSerialization::readOutputsConfigDocument(configurationManager_);
+    outputsConfig_ = readOutputsConfigDocument(configurationManager_);
     if (outputFactory_ == nullptr && !outputsConfig_.outputs.empty())
     {
         return false;
@@ -425,9 +281,8 @@ bool RenderingManager::begin()
         }
     }
 
-    segmentConfig_ = RenderingManagerSerialization::readSegmentConfigDocument(configurationManager_);
-    const RenderStateConfig persistedRenderState =
-        RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager_);
+    segmentConfig_ = readSegmentConfigDocument(configurationManager_);
+    const RenderStateConfig persistedRenderState = readRenderStateConfigDocument(configurationManager_);
 
     ConfiguredRenderStateStore candidate;
     if (!segmentConfig_.segments.empty())
@@ -452,7 +307,7 @@ bool RenderingManager::begin()
         buildRenderStateConfig(candidate.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); });
     if (!(normalizedRenderState == persistedRenderState) &&
-        !RenderingManagerSerialization::writeRenderStateConfigDocument(configurationManager_, normalizedRenderState))
+        !writeRenderStateConfigDocument(configurationManager_, normalizedRenderState))
     {
         return false;
     }
@@ -527,7 +382,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         }
     }
 
-    if (!RenderingManagerSerialization::writeOutputsConfigDocument(configurationManager_, nextOutputs))
+    if (!writeOutputsConfigDocument(configurationManager_, nextOutputs))
     {
         return false;
     }
@@ -552,7 +407,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     (void)nextConfiguredState.setTopologyGenerations(configuredState_.outputGeneration() + 1U, nextMappingGeneration);
 
     if (createdSegmentDefinition &&
-        !RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+        !writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -619,13 +474,13 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
         (nextSegmentConfig.segments.size() == segmentConfig_.segments.size() ? 0U : 1U);
     (void)nextConfiguredState.setTopologyGenerations(configuredState_.outputGeneration() + 1U, nextMappingGeneration);
 
-    if (!RenderingManagerSerialization::writeOutputsConfigDocument(configurationManager_, nextOutputs))
+    if (!writeOutputsConfigDocument(configurationManager_, nextOutputs))
     {
         return false;
     }
 
     if (nextSegmentConfig.segments.size() != segmentConfig_.segments.size() &&
-        !RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+        !writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -680,7 +535,7 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
         nextSegmentConfig.segments.push_back(segmentDefinition);
     }
 
-    if (!RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+    if (!writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -736,7 +591,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     std::erase_if(nextSegmentConfig.segments,
                   [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
 
-    if (!RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+    if (!writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -1791,7 +1646,7 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
 
 bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateStore& configuredState)
 {
-    return RenderingManagerSerialization::writeRenderStateConfigDocument(
+    return writeRenderStateConfigDocument(
         configurationManager_,
         buildRenderStateConfig(configuredState.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); }));

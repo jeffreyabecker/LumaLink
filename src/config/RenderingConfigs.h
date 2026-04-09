@@ -143,7 +143,12 @@ struct OutputDefinition
 struct OutputsConfig
 {
     std::vector<OutputDefinition> outputs;
+
+    [[nodiscard]] bool operator==(const OutputsConfig& other) const = default;
 };
+
+using OutputsConfigDocumentSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"outs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
 
 namespace output_json
 {
@@ -645,6 +650,21 @@ class OutputTypeDescriptor
 
 namespace lumalink::json
 {
+
+template <> struct traits::object_fields<lumalink::OutputsConfig>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::OutputsConfig::outputs);
+};
+
+template <> struct traits::object_fields<lumalink::SegmentConfig>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::SegmentConfig::segments);
+};
+
+template <> struct traits::object_fields<lumalink::RenderStateConfig>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::RenderStateConfig::segments);
+};
 
 template <>
 struct decoder<lumalink::OutputDefinitionSpec, lumalink::OutputDefinition>

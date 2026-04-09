@@ -30,7 +30,7 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
 
 [[nodiscard]] bool isValidPaletteId(const std::string_view id)
 {
-    if (id.empty())
+    if (id.empty() || id == "homepage" || id == "default")
     {
         return false;
     }
