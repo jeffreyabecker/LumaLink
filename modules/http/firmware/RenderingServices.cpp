@@ -1,17 +1,17 @@
-#include "modules/http/firmware/HttpRenderingServices.h"
+#include "modules/http/firmware/RenderingServices.h"
 
 #include <algorithm>
 
-#include "modules/http/firmware/HttpRenderingSerialization.h"
+#include "modules/http/firmware/RenderingSerialization.h"
 #include "render/OutputJson.h"
 
-namespace lumalink
+namespace lumalink::module::http
 {
 
 namespace
 {
 
-using namespace http_rendering_serialization;
+using namespace rendering_serialization;
 
 [[nodiscard]] bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
 {
@@ -102,10 +102,10 @@ using namespace http_rendering_serialization;
     return true;
 }
 
-[[nodiscard]] HttpRenderingMutationResult mutationResult(HttpRenderingMutationOutcome outcome, uint32_t stateVersion,
-                                                         std::optional<uint32_t> previousStateVersion = std::nullopt)
+[[nodiscard]] RenderingMutationResult mutationResult(RenderingMutationOutcome outcome, uint32_t stateVersion,
+                                                     std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
-    return HttpRenderingMutationResult{
+    return RenderingMutationResult{
         .outcome = outcome,
         .stateVersion = stateVersion,
         .previousStateVersion = previousStateVersion,
@@ -114,121 +114,118 @@ using namespace http_rendering_serialization;
 
 } // namespace
 
-HttpRenderingReadService::HttpRenderingReadService(const RenderingManager& renderingManager,
-                                                   const OutputFactory& outputFactory)
+RenderingReadService::RenderingReadService(const RenderingManager& renderingManager, const OutputFactory& outputFactory)
     : renderingManager_(renderingManager), outputFactory_(outputFactory)
 {
 }
 
-const OutputFactory& HttpRenderingReadService::outputFactory() const
+const OutputFactory& RenderingReadService::outputFactory() const
 {
     return outputFactory_;
 }
 
-HttpRenderingOutputsView HttpRenderingReadService::listOutputs() const
+RenderingOutputsView RenderingReadService::listOutputs() const
 {
-    return HttpRenderingOutputsView{renderingManager_.stateVersion(), renderingManager_.outputsConfig().outputs};
+    return RenderingOutputsView{renderingManager_.stateVersion(), renderingManager_.outputsConfig().outputs};
 }
 
-HttpRenderingLookupResult<OutputDefinition> HttpRenderingReadService::findOutput(std::string_view outputKey) const
+RenderingLookupResult<OutputDefinition> RenderingReadService::findOutput(std::string_view outputKey) const
 {
-    const OutputDefinition* output = http_rendering_serialization::findOutput(renderingManager_, outputKey);
-    return HttpRenderingLookupResult<OutputDefinition>{output == nullptr ? HttpRenderingLookupOutcome::NotFound
-                                                                         : HttpRenderingLookupOutcome::Ok,
-                                                       renderingManager_.stateVersion(), output};
+    const OutputDefinition* output = rendering_serialization::findOutput(renderingManager_, outputKey);
+    return RenderingLookupResult<OutputDefinition>{output == nullptr ? RenderingLookupOutcome::NotFound
+                                                                     : RenderingLookupOutcome::Ok,
+                                                   renderingManager_.stateVersion(), output};
 }
 
-HttpRenderingLookupResult<SegmentDefinitionConfig>
-HttpRenderingReadService::findSegmentDefinition(std::string_view segmentKey) const
+RenderingLookupResult<SegmentDefinitionConfig>
+RenderingReadService::findSegmentDefinition(std::string_view segmentKey) const
 {
     const SegmentDefinitionConfig* definition =
-        http_rendering_serialization::findSegmentDefinition(renderingManager_, segmentKey);
-    return HttpRenderingLookupResult<SegmentDefinitionConfig>{
-        definition == nullptr ? HttpRenderingLookupOutcome::NotFound : HttpRenderingLookupOutcome::Ok,
-        renderingManager_.stateVersion(), definition};
+        rendering_serialization::findSegmentDefinition(renderingManager_, segmentKey);
+    return RenderingLookupResult<SegmentDefinitionConfig>{definition == nullptr ? RenderingLookupOutcome::NotFound
+                                                                                : RenderingLookupOutcome::Ok,
+                                                          renderingManager_.stateVersion(), definition};
 }
 
-HttpRenderingSegmentDefinitionsView HttpRenderingReadService::listSegmentDefinitions() const
+RenderingSegmentDefinitionsView RenderingReadService::listSegmentDefinitions() const
 {
-    return HttpRenderingSegmentDefinitionsView{renderingManager_.stateVersion(),
-                                               renderingManager_.segmentConfig().segments};
+    return RenderingSegmentDefinitionsView{renderingManager_.stateVersion(),
+                                           renderingManager_.segmentConfig().segments};
 }
 
-HttpRenderingMutationService::HttpRenderingMutationService(RenderingManager& renderingManager)
+RenderingMutationService::RenderingMutationService(RenderingManager& renderingManager)
     : renderingManager_(renderingManager)
 {
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::deleteOutput(std::string_view outputKey) const
+RenderingMutationResult RenderingMutationService::deleteOutput(std::string_view outputKey) const
 {
-    if (http_rendering_serialization::findOutput(renderingManager_, outputKey) == nullptr)
+    if (rendering_serialization::findOutput(renderingManager_, outputKey) == nullptr)
     {
-        return mutationResult(HttpRenderingMutationOutcome::NotFound, renderingManager_.stateVersion());
+        return mutationResult(RenderingMutationOutcome::NotFound, renderingManager_.stateVersion());
     }
 
     const uint32_t previousStateVersion = renderingManager_.stateVersion();
     if (!renderingManager_.removeOutput(outputKey))
     {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
+        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
                               previousStateVersion);
     }
 
-    return mutationResult(HttpRenderingMutationOutcome::Deleted, renderingManager_.stateVersion(),
-                          previousStateVersion);
+    return mutationResult(RenderingMutationOutcome::Deleted, renderingManager_.stateVersion(), previousStateVersion);
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::upsertOutput(OutputDefinition output) const
+RenderingMutationResult RenderingMutationService::upsertOutput(OutputDefinition output) const
 {
     const uint32_t previousStateVersion = renderingManager_.stateVersion();
     const std::string outputKeyValue(outputKey(output));
-    const bool existed = http_rendering_serialization::findOutput(renderingManager_, outputKeyValue) != nullptr;
+    const bool existed = rendering_serialization::findOutput(renderingManager_, outputKeyValue) != nullptr;
     if (!renderingManager_.addOutput(std::move(output)))
     {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
+        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
                               previousStateVersion);
     }
 
-    return mutationResult(existed ? HttpRenderingMutationOutcome::Updated : HttpRenderingMutationOutcome::Created,
+    return mutationResult(existed ? RenderingMutationOutcome::Updated : RenderingMutationOutcome::Created,
                           renderingManager_.stateVersion(), previousStateVersion);
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::deleteSegmentDefinition(std::string_view segmentKey) const
+RenderingMutationResult RenderingMutationService::deleteSegmentDefinition(std::string_view segmentKey) const
 {
-    if (http_rendering_serialization::findSegmentDefinition(renderingManager_, segmentKey) == nullptr)
+    if (rendering_serialization::findSegmentDefinition(renderingManager_, segmentKey) == nullptr)
     {
-        return mutationResult(HttpRenderingMutationOutcome::NotFound, renderingManager_.stateVersion());
+        return mutationResult(RenderingMutationOutcome::NotFound, renderingManager_.stateVersion());
     }
 
     const uint32_t previousStateVersion = renderingManager_.stateVersion();
     if (!renderingManager_.removeSegmentDefinition(segmentKey))
     {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
+        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
                               previousStateVersion);
     }
 
-    return mutationResult(HttpRenderingMutationOutcome::Deleted, renderingManager_.stateVersion(),
-                          previousStateVersion);
+    return mutationResult(RenderingMutationOutcome::Deleted, renderingManager_.stateVersion(), previousStateVersion);
 }
 
-HttpRenderingMutationResult HttpRenderingMutationService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
+RenderingMutationResult RenderingMutationService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
 {
     if (segment.key.empty() || segment.title.empty() ||
         !segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
         !segmentDefinitionFitsOutputBounds(renderingManager_, segment))
     {
-        return mutationResult(HttpRenderingMutationOutcome::InvalidRequest, renderingManager_.stateVersion());
+        return mutationResult(RenderingMutationOutcome::InvalidRequest, renderingManager_.stateVersion());
     }
 
     const uint32_t previousStateVersion = renderingManager_.stateVersion();
-    const bool existed = http_rendering_serialization::findSegmentDefinition(renderingManager_, segment.key) != nullptr;
+    const bool existed = rendering_serialization::findSegmentDefinition(renderingManager_, segment.key) != nullptr;
     if (!renderingManager_.addSegmentDefinition(std::move(segment)))
     {
-        return mutationResult(HttpRenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
+        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.stateVersion(),
                               previousStateVersion);
     }
 
-    return mutationResult(existed ? HttpRenderingMutationOutcome::Updated : HttpRenderingMutationOutcome::Created,
+    return mutationResult(existed ? RenderingMutationOutcome::Updated : RenderingMutationOutcome::Created,
                           renderingManager_.stateVersion(), previousStateVersion);
 }
 
-} // namespace lumalink
+} // namespace lumalink::module::http

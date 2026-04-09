@@ -1,4 +1,4 @@
-#include "modules/http/firmware/HttpRenderingSerialization.h"
+#include "modules/http/firmware/RenderingSerialization.h"
 
 #include <algorithm>
 #include <initializer_list>
@@ -7,7 +7,7 @@
 #include "render/RenderingJsonSupport.h"
 #include "util/Json.h"
 
-namespace lumalink::http_rendering_serialization
+namespace lumalink::module::http::rendering_serialization
 {
 
 namespace
@@ -208,4 +208,4 @@ JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory)
     return response;
 }
 
-} // namespace lumalink::http_rendering_serialization
+} // namespace lumalink::module::http::rendering_serialization

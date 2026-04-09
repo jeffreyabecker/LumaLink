@@ -1,24 +1,16 @@
-#include "modules/http/firmware/HttpCatalogController.h"
+#include "modules/http/firmware/CatalogController.h"
 
-#include "modules/http/firmware/HttpCommon.h"
+#include "modules/http/firmware/Common.h"
 
-namespace lumalink
+namespace lumalink::module::http
 {
 
 namespace
 {
 
-using HttpRequestContext = lumalink::http::core::HttpRequestContext;
-using RouteParameters = lumalink::http::handlers::RouteParameters;
 using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithoutParams;
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
-
-[[nodiscard]] bool registerCatalogOpenApiSchemas(http::openapi::ModuleOpenApiBuilder& accessor)
-{
-    (void)accessor;
-    return true;
-}
 
 [[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
 {
@@ -28,14 +20,14 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 
 } // namespace
 
-HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
-                                             PaletteCatalogStore& paletteCatalogStore)
+CatalogController::CatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore)
     : effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
 {
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() const
+HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 {
+    (void)context;
     const std::span<const render::EffectRegistration> effects = effectManager_.registrations();
     std::vector<render::EffectCatalogEntry> responseView;
     responseView.reserve(effects.size());
@@ -63,8 +55,9 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getEffects() cons
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() const
+HandlerResult CatalogController::getPalettes(HttpRequestContext& context) const
 {
+    (void)context;
     std::vector<PaletteCatalogEntry> responseView;
     responseView.reserve(paletteCatalogStore_.palettes().size());
     for (const PaletteCatalogEntry& entry : paletteCatalogStore_.palettes())
@@ -87,8 +80,9 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getPalettes() con
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::listStoppedPalettes() const
+HandlerResult CatalogController::listStoppedPalettes(HttpRequestContext& context) const
 {
+    (void)context;
     const std::vector<StoppedPaletteRecord> responseView = paletteCatalogStore_.stoppedPalettes();
 
     JsonDocument response;
@@ -102,8 +96,10 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::listStoppedPalett
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::getStoppedPalette(std::string_view paletteId) const
+HandlerResult CatalogController::getStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const
 {
+    (void)params;
+    const std::string paletteId = queryValue(context, "paletteId");
     if (paletteId.empty())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
@@ -128,8 +124,9 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getStoppedPalette
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::upsertStoppedPalette(JsonDocument&& body) const
+HandlerResult CatalogController::upsertStoppedPalette(HttpRequestContext& context, JsonDocument&& body) const
 {
+    (void)context;
     const auto request =
         lumalink::json::deserialize<StoppedPaletteRecord, StoppedPaletteRecordSpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
@@ -160,8 +157,10 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::upsertStoppedPale
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPalette(std::string_view paletteId) const
+HandlerResult CatalogController::removeStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const
 {
+    (void)params;
+    const std::string paletteId = queryValue(context, "paletteId");
     if (paletteId.empty())
     {
         return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
@@ -181,7 +180,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPale
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<StoppedPaletteIdSpec>(std::string(paletteId), response);
+    const auto encoded = lumalink::json::serialize<StoppedPaletteIdSpec>(paletteId, response);
     if (!encoded.has_value())
     {
         return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
@@ -191,8 +190,9 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::removeStoppedPale
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::getHomepagePaletteIds() const
+HandlerResult CatalogController::getHomepagePaletteIds(HttpRequestContext& context) const
 {
+    (void)context;
     std::vector<std::string> responseView;
     const std::span<const std::string> paletteIds = paletteCatalogStore_.homepagePaletteIds();
     responseView.assign(paletteIds.begin(), paletteIds.end());
@@ -208,7 +208,7 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::getHomepagePalett
     return jsonResponse(lumalink::http::core::HttpStatus::Ok(), std::move(response));
 }
 
-lumalink::http::handlers::HandlerResult HttpCatalogController::setHomepagePaletteIds(JsonDocument&& body) const
+HandlerResult CatalogController::setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const
 {
     const auto request =
         lumalink::json::deserialize<HomepagePaletteCurationRequest, HomepagePaletteCurationRequestSpec>(
@@ -234,76 +234,70 @@ lumalink::http::handlers::HandlerResult HttpCatalogController::setHomepagePalett
                                "Homepage palette curation could not be persisted");
     }
 
-    return getHomepagePaletteIds();
+    return getHomepagePaletteIds(context);
 }
 
-bool HttpCatalogController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
+bool CatalogController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/effects", GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                                             { return this->getEffects(); }})
+            "/api/effects",
+            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getEffects(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/palettes", GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                                              { return this->getPalettes(); }})
+            "/api/palettes",
+            GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getPalettes(context); }})
         .allowMethods("GET");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/palettes/library",
-            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                             { return this->listStoppedPalettes(); }})
+        .on<lumalink::http::handlers::GetRequest>("/api/palettes/library",
+                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                   { return listStoppedPalettes(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/palettes/library/item",
-            GetWithParams{
-                [this](HttpRequestContext& context, RouteParameters&&) -> lumalink::http::handlers::HandlerResult
-                { return this->getStoppedPalette(queryValue(context, "paletteId")); }})
+            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                          { return getStoppedPalette(context, std::move(params)); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/palettes/library/item",
-            JsonWithoutParams{
-                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                { return this->upsertStoppedPalette(std::move(body)); }})
+            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return upsertStoppedPalette(context, std::move(body)); }})
         .allowMethods("PUT");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/palettes/library/item",
-            GetWithParams{
-                [this](HttpRequestContext& context, RouteParameters&&) -> lumalink::http::handlers::HandlerResult
-                { return this->removeStoppedPalette(queryValue(context, "paletteId")); }})
+            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                          { return removeStoppedPalette(context, std::move(params)); }})
         .allowMethods("DELETE");
 
     httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/palettes/curation/homepage",
-            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                             { return this->getHomepagePaletteIds(); }})
+        .on<lumalink::http::handlers::GetRequest>("/api/palettes/curation/homepage",
+                                                  GetWithoutParams{[this](HttpRequestContext& context) -> HandlerResult
+                                                                   { return getHomepagePaletteIds(context); }})
         .allowMethods("GET");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/palettes/curation/homepage",
-            JsonWithoutParams{
-                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                { return this->setHomepagePaletteIds(std::move(body)); }})
+            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return setHomepagePaletteIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
     return true;
 }
 
-bool HttpCatalogController::registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const
+bool CatalogController::registerOpenApi(openapi::OpenApiBuilder* accessor) const
 {
     (void)accessor;
     return true;
 }
 
-} // namespace lumalink
+} // namespace lumalink::module::http

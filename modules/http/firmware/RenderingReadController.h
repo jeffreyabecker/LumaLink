@@ -4,11 +4,12 @@
 
 #include <LumaLinkJson.h>
 
-#include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "modules/http/firmware/HttpRenderingServices.h"
+#include "modules/http/firmware/Common.h"
+#include "modules/http/firmware/OpenApiAccessor.h"
+#include "modules/http/firmware/RenderingServices.h"
 #include "modules/outputs/firmware/OutputConfigJsonSpecs.h"
 
-namespace lumalink
+namespace lumalink::module::http
 {
 
 using OutputDefinitionSpec = output_config_json::OutputConfigUnionSpec;
@@ -31,22 +32,22 @@ using SegmentsOverviewItemSpec =
 
 using SegmentsOverviewSpec = lumalink::json::spec::array_of<SegmentsOverviewItemSpec>;
 
-class HttpRenderingReadController
+class RenderingReadController
 {
   public:
-    explicit HttpRenderingReadController(const HttpRenderingReadService& service);
+    explicit RenderingReadController(const RenderingReadService& service);
 
-    [[nodiscard]] lumalink::http::handlers::HandlerResult getOutputCapabilities() const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult listOutputs() const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult getOutput(std::string_view outputKey) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult getSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] lumalink::http::handlers::HandlerResult getSegmentsOverview() const;
+    [[nodiscard]] HandlerResult getOutputCapabilities(HttpRequestContext& context) const;
+    [[nodiscard]] HandlerResult listOutputs(HttpRequestContext& context) const;
+    [[nodiscard]] HandlerResult getOutput(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult getSegmentDefinition(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult getSegmentsOverview(HttpRequestContext& context) const;
 
     [[nodiscard]] bool registerRoutes(lumalink::http::server::WebServerConfig& httpConfig);
-    [[nodiscard]] bool registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const;
+    [[nodiscard]] bool registerOpenApi(openapi::OpenApiBuilder* accessor) const;
 
   private:
-    const HttpRenderingReadService& service_;
+    const RenderingReadService& service_;
 };
 
-} // namespace lumalink
+} // namespace lumalink::module::http

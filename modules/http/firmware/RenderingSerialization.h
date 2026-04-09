@@ -9,10 +9,10 @@
 #include <LumaLinkHttp.h>
 #include "render/OutputFactory.h"
 
-namespace lumalink::http_rendering_serialization
+namespace lumalink::module::http::rendering_serialization
 {
 
-static constexpr uint32_t HttpApiSchemaVersion = 1;
+static constexpr uint32_t ApiSchemaVersion = 1;
 static constexpr uint32_t RenderingCapabilityVersion = 1;
 
 [[nodiscard]] uint32_t effectiveStateVersion(const RenderingManager& renderingManager);
@@ -25,4 +25,4 @@ static constexpr uint32_t RenderingCapabilityVersion = 1;
 
 [[nodiscard]] JsonDocument makeOutputCapabilitiesDocument(const OutputFactory& outputFactory);
 
-} // namespace lumalink::http_rendering_serialization
+} // namespace lumalink::module::http::rendering_serialization

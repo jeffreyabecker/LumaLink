@@ -1,5 +1,5 @@
 #include "LumaLinkBuild.h"
-#include "modules/http/firmware/HttpModule.h"
+#include "modules/http/firmware/Module.h"
 
 #include <chrono>
 #include <string>
@@ -14,14 +14,14 @@
 #include "kernel/SceneApplicationService.h"
 #include "kernel/SceneManager.h"
 #include "kernel/SystemControlService.h"
-#include "modules/http/firmware/HttpCatalogController.h"
-#include "modules/http/firmware/HttpPresetController.h"
-#include "modules/http/firmware/HttpRenderingMutationController.h"
-#include "modules/http/firmware/HttpRenderingRoutes.h"
-#include "modules/http/firmware/HttpRenderingReadController.h"
-#include "modules/http/firmware/HttpSceneController.h"
-#include "modules/http/firmware/HttpRenderingServices.h"
-#include "modules/http/firmware/HttpSystemController.h"
+#include "modules/http/firmware/CatalogController.h"
+#include "modules/http/firmware/PresetController.h"
+#include "modules/http/firmware/RenderingMutationController.h"
+#include "modules/http/firmware/RenderingRoutes.h"
+#include "modules/http/firmware/RenderingReadController.h"
+#include "modules/http/firmware/RenderingServices.h"
+#include "modules/http/firmware/SceneController.h"
+#include "modules/http/firmware/SystemController.h"
 #include "observability/Logger.h"
 #include "platform/IRuntimeControlSurface.h"
 #include "render/OutputFactory.h"
@@ -31,25 +31,25 @@
 #include <task.h>
 #endif
 
-namespace lumalink
+namespace lumalink::module::http
 {
 
 namespace
 {
 
-constexpr uint16_t HttpModuleRank = 50;
-constexpr std::string_view HttpServerTaskName = "http.server";
-constexpr std::string_view HttpServerTaskOwner = "http";
+constexpr uint16_t ModuleRank = 50;
+constexpr std::string_view ServerTaskName = "http.server";
+constexpr std::string_view ServerTaskOwner = "http";
 
 #ifndef LUMALINK_HTTP_SERVER_TASK_STACK_SIZE
 #define LUMALINK_HTTP_SERVER_TASK_STACK_SIZE (4096)
 #endif
-static constexpr uint32_t HttpServerTaskStackSize = LUMALINK_HTTP_SERVER_TASK_STACK_SIZE;
+static constexpr uint32_t ServerTaskStackSize = LUMALINK_HTTP_SERVER_TASK_STACK_SIZE;
 
 #ifndef LUMALINK_HTTP_SERVER_TASK_PRIORITY
 #define LUMALINK_HTTP_SERVER_TASK_PRIORITY (2)
 #endif
-static constexpr uint32_t HttpServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORITY;
+static constexpr uint32_t ServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORITY;
 
 void pauseServerLoop()
 {
@@ -62,13 +62,13 @@ void pauseServerLoop()
 
 } // namespace
 
-HttpModule::HttpModule() : Module(ModuleName, HttpModuleRank, false)
+Module::Module() : lumalink::Module(ModuleName, ModuleRank, false)
 {
 }
 
-HttpModule::~HttpModule() = default;
+Module::~Module() = default;
 
-bool HttpModule::initialize(ServiceRegistry& services)
+bool Module::initialize(ServiceRegistry& services)
 {
     refreshDependencies(services);
     if (!ensureServer(services))
@@ -80,7 +80,7 @@ bool HttpModule::initialize(ServiceRegistry& services)
     return true;
 }
 
-bool HttpModule::configure(ServiceRegistry& services)
+bool Module::configure(ServiceRegistry& services)
 {
     refreshDependencies(services);
     if (!ensureServer(services))
@@ -102,7 +102,7 @@ bool HttpModule::configure(ServiceRegistry& services)
     return true;
 }
 
-bool HttpModule::start(ServiceRegistry& services)
+bool Module::start(ServiceRegistry& services)
 {
     refreshDependencies(services);
     if (!ensureServer(services))
@@ -133,7 +133,7 @@ bool HttpModule::start(ServiceRegistry& services)
     return true;
 }
 
-void HttpModule::shutdown(ServiceRegistry& services)
+void Module::shutdown(ServiceRegistry& services)
 {
     if (serverStarted_ && server_ != nullptr)
     {
@@ -156,7 +156,7 @@ void HttpModule::shutdown(ServiceRegistry& services)
     publishServices(services);
 }
 
-bool HttpModule::ensureServer(ServiceRegistry& services)
+bool Module::ensureServer(ServiceRegistry& services)
 {
     if (server_ != nullptr)
     {
@@ -184,7 +184,7 @@ bool HttpModule::ensureServer(ServiceRegistry& services)
     return true;
 }
 
-bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
+bool Module::ensureRenderingRoutes(ServiceRegistry& services)
 {
     if (renderingRoutesRegistered_)
     {
@@ -199,25 +199,25 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
 
     if (renderingReadService_ == nullptr)
     {
-        renderingReadService_ = std::make_unique<HttpRenderingReadService>(*renderingManager_, *outputFactory_);
+        renderingReadService_ = std::make_unique<RenderingReadService>(*renderingManager_, *outputFactory_);
     }
 
     if (renderingMutationService_ == nullptr)
     {
-        renderingMutationService_ = std::make_unique<HttpRenderingMutationService>(*renderingManager_);
+        renderingMutationService_ = std::make_unique<RenderingMutationService>(*renderingManager_);
     }
 
     if (renderingReadController_ == nullptr)
     {
-        renderingReadController_ = std::make_unique<HttpRenderingReadController>(*renderingReadService_);
+        renderingReadController_ = std::make_unique<RenderingReadController>(*renderingReadService_);
     }
 
     if (renderingMutationController_ == nullptr)
     {
-        renderingMutationController_ = std::make_unique<HttpRenderingMutationController>(*renderingMutationService_);
+        renderingMutationController_ = std::make_unique<RenderingMutationController>(*renderingMutationService_);
     }
 
-    if (!registerRenderingHttpRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
+    if (!registerRenderingRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
     {
         return false;
     }
@@ -226,7 +226,7 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
 #if LUMALINK_ENABLE_HTTP_OPENAPI
     if (openApiBuilder_ == nullptr)
     {
-        openApiBuilder_ = std::make_unique<http::openapi::ModuleOpenApiBuilder>();
+        openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
         server_->use(lumalink::http::openapi::OpenApi(*openApiBuilder_));
     }
 
@@ -249,7 +249,7 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
     return true;
 }
 
-bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
+bool Module::ensureNonRenderingRoutes(ServiceRegistry& services)
 {
     if (nonRenderingRoutesRegistered_)
     {
@@ -266,28 +266,28 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
 
     if (systemController_ == nullptr)
     {
-        systemController_ = std::make_unique<HttpSystemController>(*systemControlService_);
+        systemController_ = std::make_unique<SystemController>(*systemControlService_);
     }
 
     if (catalogController_ == nullptr)
     {
-        catalogController_ = std::make_unique<HttpCatalogController>(*effectManager_, *paletteCatalogStore_);
+        catalogController_ = std::make_unique<CatalogController>(*effectManager_, *paletteCatalogStore_);
     }
 
     if (presetController_ == nullptr)
     {
-        presetController_ = std::make_unique<HttpPresetController>(*presetValueStore_);
+        presetController_ = std::make_unique<PresetController>(*presetValueStore_);
     }
 
     if (sceneController_ == nullptr)
     {
-        sceneController_ = std::make_unique<HttpSceneController>(*sceneManager_, *sceneApplicationService_);
+        sceneController_ = std::make_unique<SceneController>(*sceneManager_, *sceneApplicationService_);
     }
 
 #if LUMALINK_ENABLE_HTTP_OPENAPI
     if (openApiBuilder_ == nullptr)
     {
-        openApiBuilder_ = std::make_unique<http::openapi::ModuleOpenApiBuilder>();
+        openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
     }
 #endif
 
@@ -336,7 +336,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
     return true;
 }
 
-bool HttpModule::ensureServerTask()
+bool Module::ensureServerTask()
 {
     if (taskRegistered_)
     {
@@ -348,19 +348,19 @@ bool HttpModule::ensureServerTask()
         return false;
     }
 
-    if (tasks_->hasTask(HttpServerTaskName))
+    if (tasks_->hasTask(ServerTaskName))
     {
         taskRegistered_ = true;
         return true;
     }
 
     taskRegistered_ = tasks_->registerTask(
-        std::string(HttpServerTaskName), std::string(HttpServerTaskOwner), [this](TaskContext& taskContext)
-        { serviceServer(taskContext); }, HttpServerTaskStackSize, HttpServerTaskPriority, KernelTaskCore::Core0);
+        std::string(ServerTaskName), std::string(ServerTaskOwner), [this](TaskContext& taskContext)
+        { serviceServer(taskContext); }, ServerTaskStackSize, ServerTaskPriority, KernelTaskCore::Core0);
     return taskRegistered_;
 }
 
-void HttpModule::refreshDependencies(ServiceRegistry& services)
+void Module::refreshDependencies(ServiceRegistry& services)
 {
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
     transportFactory_ = services.find<lumalink::platform::transport::ITransportFactory>(
@@ -379,7 +379,7 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
     runtimeControl_ = services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
 
-void HttpModule::publishServices(ServiceRegistry& services)
+void Module::publishServices(ServiceRegistry& services)
 {
     services.set(ServiceRegistry::HttpServerServiceTag,
                  static_cast<lumalink::http::server::HttpServerBase*>(server_.get()));
@@ -387,11 +387,10 @@ void HttpModule::publishServices(ServiceRegistry& services)
                  server_ == nullptr ? static_cast<lumalink::http::server::WebServerConfig*>(nullptr) : &server_->cfg());
     // Publish OpenAPI accessor service if available
     services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
-                 openApiBuilder_ == nullptr ? static_cast<http::openapi::ModuleOpenApiBuilder*>(nullptr)
-                                            : openApiBuilder_.get());
+                 openApiBuilder_ == nullptr ? static_cast<openapi::OpenApiBuilder*>(nullptr) : openApiBuilder_.get());
 }
 
-void HttpModule::serviceServer(TaskContext& taskContext)
+void Module::serviceServer(TaskContext& taskContext)
 {
     while (!taskContext.stopRequested())
     {
@@ -404,4 +403,4 @@ void HttpModule::serviceServer(TaskContext& taskContext)
     }
 }
 
-} // namespace lumalink
+} // namespace lumalink::module::http

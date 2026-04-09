@@ -1,24 +1,22 @@
-#include "modules/http/firmware/HttpRenderingMutationController.h"
+#include "modules/http/firmware/RenderingMutationController.h"
 
 #include <string>
 
-#include "modules/http/firmware/HttpCommon.h"
-#include "modules/http/firmware/HttpRenderingOpenApi.h"
-#include "modules/http/firmware/HttpRenderingReadController.h"
-#include "modules/http/firmware/HttpRenderingSerialization.h"
+#include "modules/http/firmware/Common.h"
+#include "modules/http/firmware/RenderingOpenApi.h"
+#include "modules/http/firmware/RenderingReadController.h"
+#include "modules/http/firmware/RenderingSerialization.h"
 #include "render/OutputJson.h"
 
 #include <lumalink/http/routing/HandlerMatcher.h>
 
-namespace lumalink
+namespace lumalink::module::http
 {
 
 namespace
 {
 
-using HttpRequestContext = lumalink::http::core::HttpRequestContext;
 using ParameterizedUri = lumalink::http::routing::ParameterizedUri;
-using RouteParameters = lumalink::http::handlers::RouteParameters;
 using GetWithParams = lumalink::http::handlers::GetRequest::Invocation;
 using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParams;
 
@@ -42,25 +40,24 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
     return true;
 }
 
-[[nodiscard]] lumalink::http::handlers::HandlerResult serviceMutationResponse(const HttpRenderingMutationResult& result,
-                                                                              std::string_view notFoundMessage,
-                                                                              std::string_view conflictMessage)
+[[nodiscard]] HandlerResult serviceMutationResponse(const RenderingMutationResult& result,
+                                                    std::string_view notFoundMessage, std::string_view conflictMessage)
 {
     switch (result.outcome)
     {
-        case HttpRenderingMutationOutcome::Created:
+        case RenderingMutationOutcome::Created:
             return mutationResponse("created");
-        case HttpRenderingMutationOutcome::Updated:
+        case RenderingMutationOutcome::Updated:
             return mutationResponse("updated");
-        case HttpRenderingMutationOutcome::Deleted:
+        case RenderingMutationOutcome::Deleted:
             return mutationResponse("deleted");
-        case HttpRenderingMutationOutcome::InvalidRequest:
+        case RenderingMutationOutcome::InvalidRequest:
             return problemResponse(lumalink::http::core::HttpStatus::BadRequest(), "invalid_request",
                                    std::string(conflictMessage));
-        case HttpRenderingMutationOutcome::NotFound:
+        case RenderingMutationOutcome::NotFound:
             return problemResponse(lumalink::http::core::HttpStatus::NotFound(), "not_found",
                                    std::string(notFoundMessage));
-        case HttpRenderingMutationOutcome::Conflict:
+        case RenderingMutationOutcome::Conflict:
             return problemResponse(lumalink::http::core::HttpStatus::Conflict(), "conflict",
                                    std::string(conflictMessage));
     }
@@ -70,19 +67,21 @@ using JsonWithoutParams = lumalink::http::handlers::Json::InvocationWithoutParam
 
 } // namespace
 
-HttpRenderingMutationController::HttpRenderingMutationController(const HttpRenderingMutationService& service)
-    : service_(service)
+RenderingMutationController::RenderingMutationController(const RenderingMutationService& service) : service_(service)
 {
 }
 
-lumalink::http::handlers::HandlerResult HttpRenderingMutationController::deleteOutput(std::string_view outputKey) const
+HandlerResult RenderingMutationController::deleteOutput(HttpRequestContext& context, RouteParameters&& params) const
 {
-    return serviceMutationResponse(service_.deleteOutput(outputKey), "Requested output definition was not found",
+    (void)context;
+    return serviceMutationResponse(service_.deleteOutput(params.at("outputKey")),
+                                   "Requested output definition was not found",
                                    "Output definition could not be removed by the rendering manager");
 }
 
-lumalink::http::handlers::HandlerResult HttpRenderingMutationController::upsertOutput(JsonDocument&& body) const
+HandlerResult RenderingMutationController::upsertOutput(HttpRequestContext& context, JsonDocument&& body) const
 {
+    (void)context;
     const JsonObjectConst outputJson = body.as<JsonObjectConst>();
     if (outputJson.isNull())
     {
@@ -96,16 +95,18 @@ lumalink::http::handlers::HandlerResult HttpRenderingMutationController::upsertO
 }
 
 lumalink::http::handlers::HandlerResult
-HttpRenderingMutationController::deleteSegmentDefinition(std::string_view segmentKey) const
+RenderingMutationController::deleteSegmentDefinition(HttpRequestContext& context, RouteParameters&& params) const
 {
-    return serviceMutationResponse(service_.deleteSegmentDefinition(segmentKey),
+    (void)context;
+    return serviceMutationResponse(service_.deleteSegmentDefinition(params.at("segmentKey")),
                                    "Requested segment definition was not found",
                                    "Segment definition could not be removed by the rendering manager");
 }
 
-lumalink::http::handlers::HandlerResult
-HttpRenderingMutationController::upsertSegmentDefinition(JsonDocument&& body) const
+HandlerResult RenderingMutationController::upsertSegmentDefinition(HttpRequestContext& context,
+                                                                   JsonDocument&& body) const
 {
+    (void)context;
     const auto request =
         lumalink::json::deserialize<SegmentDefinitionConfig, SegmentDefinitionSpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
@@ -125,47 +126,43 @@ HttpRenderingMutationController::upsertSegmentDefinition(JsonDocument&& body) co
                                    "avoid overlapping runs, and stay outside the staged render-draft workflow");
 }
 
-bool HttpRenderingMutationController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
+bool RenderingMutationController::registerRoutes(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             ParameterizedUri("/api/rendering/outputs/:outputKey"),
-            GetWithParams{
-                [this](HttpRequestContext&, RouteParameters&& params) -> lumalink::http::handlers::HandlerResult
-                { return this->deleteOutput(params.at("outputKey")); }})
+            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                          { return deleteOutput(context, std::move(params)); }})
         .allowMethods("DELETE");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/rendering/outputs",
-            JsonWithoutParams{
-                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                { return this->upsertOutput(std::move(body)); }})
+            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return upsertOutput(context, std::move(body)); }})
         .allowMethods("POST");
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
-            GetWithParams{
-                [this](HttpRequestContext&, RouteParameters&& params) -> lumalink::http::handlers::HandlerResult
-                { return this->deleteSegmentDefinition(params.at("segmentKey")); }})
+            GetWithParams{[this](HttpRequestContext& context, RouteParameters&& params) -> HandlerResult
+                          { return deleteSegmentDefinition(context, std::move(params)); }})
         .allowMethods("DELETE");
 
     httpConfig
         .on<lumalink::http::handlers::Json>(
             "/api/rendering/segment-definitions",
-            JsonWithoutParams{
-                [this](HttpRequestContext&, JsonDocument&& body) -> lumalink::http::handlers::HandlerResult
-                { return this->upsertSegmentDefinition(std::move(body)); }})
+            JsonWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
+                              { return upsertSegmentDefinition(context, std::move(body)); }})
         .allowMethods("POST");
 
     return true;
 }
 
-bool HttpRenderingMutationController::registerOpenApi(http::openapi::ModuleOpenApiBuilder* accessor) const
+bool RenderingMutationController::registerOpenApi(openapi::OpenApiBuilder* accessor) const
 {
     (void)accessor;
     return true;
 }
 
-} // namespace lumalink
+} // namespace lumalink::module::http

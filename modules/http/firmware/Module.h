@@ -7,9 +7,9 @@
 #include <LumaLinkPlatform.h>
 
 #include "module/Module.h"
-#include "modules/http/firmware/HttpOpenApiAccessor.h"
+#include "modules/http/firmware/OpenApiAccessor.h"
 
-namespace lumalink
+namespace lumalink::module::http
 {
 
 class Logger;
@@ -24,24 +24,24 @@ class PresetValueStore;
 class SceneManager;
 class SceneApplicationService;
 class IRuntimeControlSurface;
-class HttpRenderingReadService;
-class HttpRenderingMutationService;
-class HttpRenderingReadController;
-class HttpRenderingMutationController;
+class RenderingReadService;
+class RenderingMutationService;
+class RenderingReadController;
+class RenderingMutationController;
 
-class HttpSystemController;
-class HttpCatalogController;
-class HttpPresetController;
-class HttpSceneController;
+class SystemController;
+class CatalogController;
+class PresetController;
+class SceneController;
 class SystemControlService;
 
-class HttpModule : public Module
+class Module : public lumalink::Module
 {
   public:
     static constexpr std::string_view ModuleName = "http";
 
-    HttpModule();
-    ~HttpModule() override;
+    Module();
+    ~Module() override;
 
     bool initialize(ServiceRegistry& services) override;
     bool configure(ServiceRegistry& services) override;
@@ -73,19 +73,19 @@ class HttpModule : public Module
     IRuntimeControlSurface* runtimeControl_ = nullptr;
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
-    std::unique_ptr<HttpRenderingReadService> renderingReadService_{};
-    std::unique_ptr<HttpRenderingMutationService> renderingMutationService_{};
-    std::unique_ptr<HttpRenderingReadController> renderingReadController_{};
-    std::unique_ptr<HttpRenderingMutationController> renderingMutationController_{};
-    std::unique_ptr<http::openapi::ModuleOpenApiBuilder> openApiBuilder_{};
-    std::unique_ptr<HttpSystemController> systemController_{};
-    std::unique_ptr<HttpCatalogController> catalogController_{};
-    std::unique_ptr<HttpPresetController> presetController_{};
-    std::unique_ptr<HttpSceneController> sceneController_{};
+    std::unique_ptr<RenderingReadService> renderingReadService_{};
+    std::unique_ptr<RenderingMutationService> renderingMutationService_{};
+    std::unique_ptr<RenderingReadController> renderingReadController_{};
+    std::unique_ptr<RenderingMutationController> renderingMutationController_{};
+    std::unique_ptr<openapi::OpenApiBuilder> openApiBuilder_{};
+    std::unique_ptr<SystemController> systemController_{};
+    std::unique_ptr<CatalogController> catalogController_{};
+    std::unique_ptr<PresetController> presetController_{};
+    std::unique_ptr<SceneController> sceneController_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;
     bool renderingRoutesRegistered_ = false;
     bool nonRenderingRoutesRegistered_ = false;
 };
 
-} // namespace lumalink
+} // namespace lumalink::module::http
