@@ -112,7 +112,7 @@ lumalink/
 │   │   ├── RenderingManager.cpp
 │   │   ├── OutputFactory.h     # Rendering-owned output build path
 │   │   ├── OutputFactory.cpp
-│   │   ├── PaletteDefinitions.h # Render-owned palette source and catalog entry DTOs
+│   │   ├── PaletteCatalogStore.h # Kernel-owned palette source helpers and catalog DTOs
 │   │   ├── OutputSurface.h     # Abstract output surface base
 │   │   ├── DigitalStripOutput.h # LumaWave IPixelBus-backed strip output
 │   │   ├── DigitalStripOutput.cpp

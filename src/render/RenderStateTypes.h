@@ -11,7 +11,7 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "config/ConfigJsonTypes.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "render/BaseEffect.h"
 
 namespace lumalink

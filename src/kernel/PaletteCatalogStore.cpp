@@ -10,11 +10,9 @@
 #include <unordered_set>
 
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteCatalogStoreJsonSpecs.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
-#include "render/PaletteDefinitions.h"
 
 namespace lumalink
 {

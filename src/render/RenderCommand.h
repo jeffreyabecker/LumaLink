@@ -9,7 +9,7 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "config/RenderingConfigs.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "render/RenderStateTypes.h"
 #include "util/Json.h"
 

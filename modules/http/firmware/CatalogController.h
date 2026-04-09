@@ -9,7 +9,6 @@
 
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "kernel/PaletteCatalogStoreJsonSpecs.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 
@@ -36,7 +35,7 @@ class CatalogController
     [[nodiscard]] HandlerResult listStoppedPalettes(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult getStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
     [[nodiscard]] HandlerResult upsertStoppedPalette(HttpRequestContext& context, RouteParameters&& params,
-                             JsonDocument&& body) const;
+                                                     JsonDocument&& body) const;
     [[nodiscard]] HandlerResult removeStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
     [[nodiscard]] HandlerResult getHomepagePaletteIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const;

@@ -13,7 +13,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectParameters.h"
 #include "render/FillEffect.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 
 namespace
 {

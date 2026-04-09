@@ -11,7 +11,7 @@
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
 #include "colors/palette/Generators.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::test

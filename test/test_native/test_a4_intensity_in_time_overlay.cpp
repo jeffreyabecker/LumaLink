@@ -12,7 +12,7 @@
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/IntensityInTimeOverlay.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "render/WaveformEngine.h"
 #include "TestPaletteFactories.h"
 

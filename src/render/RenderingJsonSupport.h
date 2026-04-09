@@ -12,7 +12,7 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "config/RenderingConfigs.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "util/Json.h"
 #include "util/StaticSchemaString.h"
 

@@ -7,48 +7,10 @@
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/RenderingService.h"
+#include "render/OutputJson.h"
 namespace lumalink::module::http
 {
-
-using OutputTimingSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"tah", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"tal", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"tbh", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"tbl", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"rst", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"cad", lumalink::json::spec::integer<>>>;
-
-using OutputChannelPinsSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"r", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"g", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"b", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"w", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"c", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
-
-using OutputDefinitionSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"ttl", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"en", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
-    lumalink::json::spec::field<"tp", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"drv", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"len", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"rev", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
-    lumalink::json::spec::field<"inv", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
-    lumalink::json::spec::field<"igm", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
-    lumalink::json::spec::field<"gam", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"awl", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
-    lumalink::json::spec::field<"ord", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"pcm", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"tim", lumalink::json::spec::optional<OutputTimingSpec>>,
-    lumalink::json::spec::field<"idh", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
-    lumalink::json::spec::field<"pin", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<
-        "pins", lumalink::json::spec::optional<lumalink::json::spec::array_of<lumalink::json::spec::integer<>>>>,
-    lumalink::json::spec::field<"pio", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"freq", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"prov", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
-    lumalink::json::spec::field<"chan", lumalink::json::spec::optional<OutputChannelPinsSpec>>,
-    lumalink::json::spec::field<"px", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>>;
+using OutputDefinitionSpec = lumalink::output_json::OutputDefinitionSpec;
 using OutputDefinitionListSpec = lumalink::json::spec::array_of<OutputDefinitionSpec>;
 
 using SegmentsOverviewItemSpec =

@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"

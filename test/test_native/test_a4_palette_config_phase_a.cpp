@@ -2,7 +2,7 @@
 
 #include <unity.h>
 
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 
 
 

@@ -8,6 +8,7 @@
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/OutputFactory.h"
+#include "render/OutputJson.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::MessageDispatchError;
@@ -50,12 +51,14 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
     lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
-    const auto issue = outputFactory.validateConfig(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
-                                                                                                 .key = "",
-                                                                                                 .type = "debug-only",
-                                                                                                 .length = 4,
-                                                                                             })
-                                                        .document.as<JsonObjectConst>());
+    JsonDocument outputDocument = lumalink::cloneOutputDocument(lumalink::test::makeStripOutputDefinition(
+        StripOutputOptions{
+            .key = "",
+            .type = "debug-only",
+            .length = 4,
+        }));
+
+    const auto issue = outputFactory.validateConfig(outputDocument.as<JsonObjectConst>());
 
     TEST_ASSERT_TRUE(issueContains(issue, DescriptorInvalid));
 }
@@ -63,16 +66,17 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 {
     OutputFactory outputFactory;
-    const auto issue =
-        outputFactory.validateConfig(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
-                                                                                  .key = "ucs",
-                                                                                  .type = "Ucs8903",
-                                                                                  .length = 16,
-                                                                                  .pin = 3,
-                                                                                  .colorOrder = "RGB",
-                                                                                  .protocolColorModel = "rgb",
-                                                                              })
-                                         .document.as<JsonObjectConst>());
+    JsonDocument outputDocument = lumalink::cloneOutputDocument(lumalink::test::makeStripOutputDefinition(
+        StripOutputOptions{
+            .key = "ucs",
+            .type = "Ucs8903",
+            .length = 16,
+            .pin = 3,
+            .colorOrder = "RGB",
+            .protocolColorModel = "rgb",
+        }));
+
+    const auto issue = outputFactory.validateConfig(outputDocument.as<JsonObjectConst>());
 
     TEST_ASSERT_TRUE(issueContains(issue, BuilderNotFound));
 }
@@ -101,10 +105,13 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
     lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
+    JsonDocument stripOutputDocument = lumalink::cloneOutputDocument(stripDocument);
+    JsonDocument lightOutputDocument = lumalink::cloneOutputDocument(lightDocument);
+
     std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus =
-        outputFactory.buildBus(stripDocument.document.as<JsonObjectConst>());
+        outputFactory.buildBus(stripOutputDocument.as<JsonObjectConst>());
     std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus =
-        outputFactory.buildBus(lightDocument.document.as<JsonObjectConst>());
+        outputFactory.buildBus(lightOutputDocument.as<JsonObjectConst>());
 
     TEST_ASSERT_NOT_NULL(stripBus.get());
     TEST_ASSERT_NULL(lightBus.get());
@@ -120,18 +127,19 @@ void test_output_factory_accepts_debug_only_with_protocol_specific_fields_presen
     lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
-    const auto issue =
-        outputFactory.validateConfig(lumalink::test::makeStripOutputDefinition(StripOutputOptions{
-                                                                                  .key = "main",
-                                                                                  .type = "debug-only",
-                                                                                  .length = 8,
-                                                                                  .pin = 2,
-                                                                                  .colorOrder = "WRGB",
-                                                                                  .protocolColorModel = "rgb",
-                                                                                  .cadence = 9,
-                                                                                  .idleHigh = true,
-                                                                              })
-                                         .document.as<JsonObjectConst>());
+    JsonDocument outputDocument = lumalink::cloneOutputDocument(lumalink::test::makeStripOutputDefinition(
+        StripOutputOptions{
+            .key = "main",
+            .type = "debug-only",
+            .length = 8,
+            .pin = 2,
+            .colorOrder = "WRGB",
+            .protocolColorModel = "rgb",
+            .cadence = 9,
+            .idleHigh = true,
+        }));
+
+    const auto issue = outputFactory.validateConfig(outputDocument.as<JsonObjectConst>());
 
     TEST_ASSERT_FALSE(issue.has_value());
 }

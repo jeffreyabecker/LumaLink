@@ -12,7 +12,7 @@
 #include "render/EffectsHelper.h"
 #include "render/FillEffect.h"
 #include "render/OutputFactory.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "TestPaletteFactories.h"

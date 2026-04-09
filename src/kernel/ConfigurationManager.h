@@ -51,7 +51,7 @@ class TypedConfigurationManager
     };
 
 #ifndef LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT
-#define LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT (1)
+#define LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT (0)
 #endif
     static constexpr DocumentFormat PreferredDocumentFormat =
         LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT == 0 ? DocumentFormat::Json : DocumentFormat::MessagePack;
@@ -102,8 +102,8 @@ class TypedConfigurationManager
         const std::string baseKey = baseDocumentKey(documentKey);
         if constexpr (PreferredDocumentFormat == DocumentFormat::MessagePack)
         {
-            if (const auto document = readDocumentAtPath<TDocument, TDocumentSpec>(
-                    withExtension(baseKey, DocumentFormat::MessagePack)))
+            if (const auto document =
+                    readDocumentAtPath<TDocument, TDocumentSpec>(withExtension(baseKey, DocumentFormat::MessagePack)))
             {
                 return document;
             }
@@ -124,8 +124,8 @@ class TypedConfigurationManager
                 return document;
             }
 
-            if (const auto document = readDocumentAtPath<TDocument, TDocumentSpec>(
-                    withExtension(baseKey, DocumentFormat::MessagePack)))
+            if (const auto document =
+                    readDocumentAtPath<TDocument, TDocumentSpec>(withExtension(baseKey, DocumentFormat::MessagePack)))
             {
                 return document;
             }
@@ -148,7 +148,8 @@ class TypedConfigurationManager
         const std::string baseKey = baseDocumentKey(documentKey);
         const DocumentFormat targetFormat =
             explicitExtension ? formatForDocumentKey(documentKey) : PreferredDocumentFormat;
-        const std::string targetPath = explicitExtension ? std::string(documentKey) : withExtension(baseKey, targetFormat);
+        const std::string targetPath =
+            explicitExtension ? std::string(documentKey) : withExtension(baseKey, targetFormat);
 
         const std::optional<std::vector<uint8_t>> content = serializeDocument(jsonDocument, targetFormat);
         if (!content.has_value())
@@ -245,11 +246,11 @@ class TypedConfigurationManager
             format == DocumentFormat::Json ? measureJson(document) : measureMsgPack(document);
         std::vector<uint8_t> content(contentSize);
 
-        const std::size_t bytesWritten = content.empty()
-                                             ? 0
-                                             : (format == DocumentFormat::Json
-                                                    ? serializeJson(document, content.data(), content.size())
-                                                    : serializeMsgPack(document, content.data(), content.size()));
+        const std::size_t bytesWritten =
+            content.empty()
+                ? 0
+                : (format == DocumentFormat::Json ? serializeJson(document, content.data(), content.size())
+                                                  : serializeMsgPack(document, content.data(), content.size()));
         if (bytesWritten != content.size())
         {
             return std::nullopt;

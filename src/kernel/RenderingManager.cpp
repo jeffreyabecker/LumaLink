@@ -35,7 +35,11 @@ template <> struct DocumentTraits<lumalink::OutputsConfig>
         return config.outputs;
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return lumalink::OutputDefinition(json); }
-    static void writeItem(JsonObject& json, const Item& item) { json.set(lumalink::outputJson(item)); }
+    static void writeItem(JsonObject& json, const Item& item)
+    {
+        JsonDocument document = lumalink::cloneOutputDocument(item);
+        json.set(document.as<JsonVariantConst>());
+    }
 };
 
 template <> struct DocumentTraits<lumalink::SegmentConfig>
@@ -282,7 +286,7 @@ findSegmentDefinition(const std::span<const lumalink::SegmentDefinitionConfig> s
 
 [[nodiscard]] uint32_t outputPhysicalLength(const lumalink::OutputDefinition& output)
 {
-    return lumalink::outputJson(output)[lumalink::rendering_json::Detail::OutputJsonKeys::Length] | 0U;
+    return lumalink::outputLength(output);
 }
 
 [[nodiscard]] lumalink::SegmentDefinitionConfig
@@ -415,7 +419,8 @@ bool RenderingManager::begin()
 
     for (const OutputDefinition& output : outputsConfig_.outputs)
     {
-        if (outputFactory_->validateConfig(outputJson(output)).has_value())
+        JsonDocument outputDocument = makeOutputConfigDocument(output);
+        if (outputFactory_->validateConfig(outputDocument.as<JsonObjectConst>()).has_value())
         {
             return false;
         }
@@ -482,7 +487,8 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    const JsonObjectConst outputConfigJson = outputJson(outputConfig);
+    JsonDocument outputConfigDocument = makeOutputConfigDocument(outputConfig);
+    const JsonObjectConst outputConfigJson = outputConfigDocument.as<JsonObjectConst>();
     if (outputFactory_->validateConfig(outputConfigJson).has_value())
     {
         return false;
@@ -515,7 +521,8 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     for (const OutputDefinition& output : nextOutputs.outputs)
     {
-        if (outputFactory_->validateConfig(outputJson(output)).has_value())
+        JsonDocument outputDocument = makeOutputConfigDocument(output);
+        if (outputFactory_->validateConfig(outputDocument.as<JsonObjectConst>()).has_value())
         {
             return false;
         }

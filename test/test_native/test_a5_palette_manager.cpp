@@ -12,7 +12,7 @@
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "render/PaletteDefinitions.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "TestPaletteFactories.h"
 
 using lumalink::ConfigurationManager;

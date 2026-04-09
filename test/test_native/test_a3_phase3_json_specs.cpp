@@ -12,7 +12,7 @@
 #include <LumaLinkJson.h>
 
 #include "kernel/EffectRegistration.h"
-#include "kernel/PaletteCatalogStoreJsonSpecs.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "kernel/SceneJsonSpecs.h"
 
 namespace

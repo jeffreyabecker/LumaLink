@@ -53,7 +53,7 @@ namespace
 }
 [[nodiscard]] uint32_t outputPhysicalLength(const OutputDefinition& output)
 {
-    return outputJson(output)[rendering_json::Detail::OutputJsonKeys::Length] | 0U;
+    return outputLength(output);
 }
 
 [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,

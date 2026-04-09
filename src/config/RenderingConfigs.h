@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 #include "core/IPixelBus.h"
@@ -22,19 +23,77 @@
 namespace lumalink
 {
 
-struct OutputDefinition
+namespace output_json
+{
+
+struct OutputTimingDocument
+{
+    std::optional<uint32_t> t0hNs = std::nullopt;
+    std::optional<uint32_t> t0lNs = std::nullopt;
+    std::optional<uint32_t> t1hNs = std::nullopt;
+    std::optional<uint32_t> t1lNs = std::nullopt;
+    std::optional<uint32_t> resetNs = std::nullopt;
+    std::optional<uint8_t> cadence = std::nullopt;
+};
+
+struct OutputChannelPinsDocument
+{
+    std::optional<int32_t> r = std::nullopt;
+    std::optional<int32_t> g = std::nullopt;
+    std::optional<int32_t> b = std::nullopt;
+    std::optional<int32_t> w = std::nullopt;
+    std::optional<int32_t> c = std::nullopt;
+};
+
+struct StripOutputDefinitionDocument
+{
+    std::string key;
+    std::optional<std::string> title = std::nullopt;
+    std::optional<bool> enabled = std::nullopt;
+    std::string type;
+    std::optional<uint32_t> length = std::nullopt;
+    std::optional<bool> reversed = std::nullopt;
+    std::optional<bool> invertedOutput = std::nullopt;
+    std::optional<bool> invertGamma = std::nullopt;
+    std::optional<std::string> gammaMethod = std::nullopt;
+    std::optional<bool> autoWhiteLevel = std::nullopt;
+    std::optional<std::string> colorOrder = std::nullopt;
+    std::optional<std::string> protocolColorModel = std::nullopt;
+    std::optional<OutputTimingDocument> timing = std::nullopt;
+    std::optional<bool> idleHigh = std::nullopt;
+    std::optional<uint8_t> pin = std::nullopt;
+    std::vector<uint8_t> pins{};
+    std::optional<uint8_t> pioUnit = std::nullopt;
+    std::optional<uint32_t> frequencyKHz = std::nullopt;
+    std::optional<std::string> providerId = std::nullopt;
+    std::optional<bool> pixelBacked = std::nullopt;
+};
+
+struct PwmLightOutputDefinitionDocument
+{
+    std::string key;
+    std::optional<std::string> title = std::nullopt;
+    std::optional<bool> enabled = std::nullopt;
+    std::string driver;
+    std::optional<OutputChannelPinsDocument> channelPins = std::nullopt;
+    std::optional<std::string> providerId = std::nullopt;
+    std::optional<bool> pixelBacked = std::nullopt;
+};
+
+struct UnknownOutputDefinitionDocument
 {
     JsonDocument document{};
 
-    OutputDefinition() = default;
+    UnknownOutputDefinitionDocument() = default;
+    explicit UnknownOutputDefinitionDocument(JsonDocument documentValue) : document(std::move(documentValue)) {}
+    explicit UnknownOutputDefinitionDocument(const JsonObjectConst json) { document.set(json); }
 
-    explicit OutputDefinition(JsonDocument documentValue) : document(std::move(documentValue)) {}
+    UnknownOutputDefinitionDocument(const UnknownOutputDefinitionDocument& other)
+    {
+        document.set(other.document.as<JsonVariantConst>());
+    }
 
-    explicit OutputDefinition(const JsonObjectConst json) { document.set(json); }
-
-    OutputDefinition(const OutputDefinition& other) { document.set(other.document.as<JsonVariantConst>()); }
-
-    OutputDefinition& operator=(const OutputDefinition& other)
+    UnknownOutputDefinitionDocument& operator=(const UnknownOutputDefinitionDocument& other)
     {
         if (this != &other)
         {
@@ -45,6 +104,38 @@ struct OutputDefinition
         return *this;
     }
 
+    UnknownOutputDefinitionDocument(UnknownOutputDefinitionDocument&&) noexcept = default;
+    UnknownOutputDefinitionDocument& operator=(UnknownOutputDefinitionDocument&&) noexcept = default;
+};
+
+using OutputDefinitionVariant =
+    std::variant<UnknownOutputDefinitionDocument, StripOutputDefinitionDocument, PwmLightOutputDefinitionDocument>;
+
+} // namespace output_json
+
+struct OutputDefinition
+{
+    output_json::OutputDefinitionVariant value{};
+
+    OutputDefinition() = default;
+    explicit OutputDefinition(output_json::UnknownOutputDefinitionDocument documentValue)
+        : value(std::move(documentValue))
+    {
+    }
+    explicit OutputDefinition(output_json::StripOutputDefinitionDocument documentValue)
+        : value(std::move(documentValue))
+    {
+    }
+    explicit OutputDefinition(output_json::PwmLightOutputDefinitionDocument documentValue)
+        : value(std::move(documentValue))
+    {
+    }
+
+    explicit OutputDefinition(JsonDocument documentValue);
+    explicit OutputDefinition(const JsonObjectConst json);
+
+    OutputDefinition(const OutputDefinition&) = default;
+    OutputDefinition& operator=(const OutputDefinition&) = default;
     OutputDefinition(OutputDefinition&&) noexcept = default;
     OutputDefinition& operator=(OutputDefinition&&) noexcept = default;
 };
