@@ -187,10 +187,10 @@ export const operationCatalog = {
     "operationId": "getStoppedPalette",
     "proxyPath": "getStoppedPalette",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes/library/item",
+    "addressTemplate": "/api/palettes/saved/{paletteId}",
     "parameters": [
       {
-        "sourceKind": "query",
+        "sourceKind": "path",
         "sourceName": "paletteId",
         "payloadField": "paletteId"
       }
@@ -201,8 +201,14 @@ export const operationCatalog = {
     "operationId": "upsertStoppedPalette",
     "proxyPath": "upsertStoppedPalette",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/palettes/library/item",
-    "parameters": [],
+    "addressTemplate": "/api/palettes/saved/{paletteId}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "paletteId",
+        "payloadField": "id"
+      }
+    ],
     "bodyFields": [
       "id",
       "displayName",
@@ -213,10 +219,10 @@ export const operationCatalog = {
     "operationId": "removeStoppedPalette",
     "proxyPath": "removeStoppedPalette",
     "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/palettes/library/item",
+    "addressTemplate": "/api/palettes/saved/{paletteId}",
     "parameters": [
       {
-        "sourceKind": "query",
+        "sourceKind": "path",
         "sourceName": "paletteId",
         "payloadField": "paletteId"
       }
@@ -449,7 +455,7 @@ export const operationCatalog = {
     "operationId": "getHomepagePaletteCuration",
     "proxyPath": "getHomepagePaletteCuration",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes/curation/homepage",
+    "addressTemplate": "/api/palettes/homepage",
     "parameters": [],
     "bodyFields": []
   },
@@ -457,7 +463,7 @@ export const operationCatalog = {
     "operationId": "setHomepagePaletteCuration",
     "proxyPath": "setHomepagePaletteCuration",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/palettes/curation/homepage",
+    "addressTemplate": "/api/palettes/homepage",
     "parameters": [],
     "bodyFields": [
       "paletteIds"
@@ -483,7 +489,7 @@ export const operationCatalog = {
     "operationId": "listStoppedPalettes",
     "proxyPath": "listStoppedPalettes",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes/library",
+    "addressTemplate": "/api/palettes/saved",
     "parameters": [],
     "bodyFields": []
   }

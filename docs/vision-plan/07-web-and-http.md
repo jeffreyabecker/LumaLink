@@ -149,12 +149,12 @@ Preset note:
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
-| `GET` | `/api/palettes/library` | List persisted stopped-palette library records |
-| `GET` | `/api/palettes/library/item` | Read one persisted stopped palette by id |
-| `PUT` | `/api/palettes/library/item` | Create or update one persisted stopped palette |
-| `DELETE` | `/api/palettes/library/item` | Remove one persisted stopped palette |
-| `GET` | `/api/palettes/curation/homepage` | Read homepage palette curation ids |
-| `PUT` | `/api/palettes/curation/homepage` | Replace homepage palette curation ids |
+| `GET` | `/api/palettes/saved` | List persisted saved palette records |
+| `GET` | `/api/palettes/saved/{paletteId}` | Read one persisted saved palette by id |
+| `PUT` | `/api/palettes/saved/{paletteId}` | Create or update one persisted saved palette |
+| `DELETE` | `/api/palettes/saved/{paletteId}` | Remove one persisted saved palette |
+| `GET` | `/api/palettes/homepage` | Read homepage palette curation ids |
+| `PUT` | `/api/palettes/homepage` | Replace homepage palette curation ids |
 | `GET` | `/api/scenes/library` | List persisted Scene-definition library records |
 | `GET` | `/api/scenes/library/item` | Read one persisted Scene definition by id |
 | `PUT` | `/api/scenes/library/item` | Create or update one persisted Scene definition |
