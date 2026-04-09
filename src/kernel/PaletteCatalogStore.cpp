@@ -1,7 +1,5 @@
 #include "kernel/PaletteCatalogStore.h"
 
-#include <ArduinoJson.h>
-
 #include <algorithm>
 #include <cctype>
 #include <optional>
@@ -89,54 +87,6 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
     std::sort(palettes.begin(), palettes.end(), paletteLess);
 }
 
-[[nodiscard]] bool deserializeStoredDocument(JsonDocument& document, const std::span<const uint8_t> payload)
-{
-    if (payload.empty())
-    {
-        return false;
-    }
-
-    return deserializeMsgPack(document, payload.data(), payload.size()) == DeserializationError::Ok;
-}
-
-[[nodiscard]] std::optional<std::vector<uint8_t>> serializeStoredDocument(const JsonDocument& document)
-{
-    const std::size_t contentSize = measureMsgPack(document);
-    std::vector<uint8_t> content(contentSize);
-    const std::size_t bytesWritten = serializeMsgPack(document, content.data(), content.size());
-    if (bytesWritten != content.size())
-    {
-        return std::nullopt;
-    }
-
-    return content;
-}
-
-template <typename TDocument, typename TSpec>
-[[nodiscard]] std::optional<TDocument> deserializeStoredModel(const JsonDocument& document)
-{
-    const auto decoded = lumalink::json::deserialize<TDocument, TSpec>(document.as<JsonVariantConst>());
-    if (!decoded.has_value())
-    {
-        return std::nullopt;
-    }
-
-    return *decoded;
-}
-
-template <typename TSpec, typename TDocument>
-[[nodiscard]] std::optional<std::vector<uint8_t>> serializeStoredModel(const TDocument& documentModel)
-{
-    JsonDocument document;
-    const auto encoded = lumalink::json::serialize<TSpec>(documentModel, document);
-    if (!encoded.has_value())
-    {
-        return std::nullopt;
-    }
-
-    return serializeStoredDocument(document);
-}
-
 } // namespace
 
 PaletteCatalogStore::PaletteCatalogStore() = default;
@@ -154,10 +104,9 @@ bool PaletteCatalogStore::begin()
         return true;
     }
 
-    paletteEntries_.erase(std::remove_if(paletteEntries_.begin(), paletteEntries_.end(),
-                                         [](const PaletteRecord& record)
+    paletteEntries_.erase(std::remove_if(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& record)
                                          { return record.entry.kind == PaletteKind::Stopped; }),
-                         paletteEntries_.end());
+                          paletteEntries_.end());
     homepagePaletteIds_.clear();
 
     if (configManager_ != nullptr)
@@ -228,8 +177,7 @@ std::span<const std::string> PaletteCatalogStore::homepagePaletteIds() const
 RuntimePaletteHandle PaletteCatalogStore::createRegisteredPalette(const std::string_view paletteId) const
 {
     const auto iterator =
-        std::find_if(paletteEntries_.begin(), paletteEntries_.end(),
-                     [paletteId](const PaletteRecord& record)
+        std::find_if(paletteEntries_.begin(), paletteEntries_.end(), [paletteId](const PaletteRecord& record)
                      { return record.entry.kind == PaletteKind::Generator && record.entry.id == paletteId; });
     if (iterator == paletteEntries_.end() || !iterator->factory)
     {
@@ -319,8 +267,7 @@ bool PaletteCatalogStore::upsertStoppedPalette(std::string id, std::string displ
         paletteEntries_.push_back(PaletteRecord{std::move(record), RuntimePaletteFactory{}});
     }
 
-    std::sort(paletteEntries_.begin(), paletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right)
+    std::sort(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& left, const PaletteRecord& right)
               { return paletteLess(left.entry, right.entry); });
     return true;
 }
@@ -332,12 +279,9 @@ bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
         return false;
     }
 
-    const auto iterator = std::find_if(paletteEntries_.begin(), paletteEntries_.end(),
-                                       [paletteId](const PaletteRecord& record)
-                                       {
-                                           return record.entry.kind == PaletteKind::Stopped &&
-                                                  record.entry.id == paletteId;
-                                       });
+    const auto iterator =
+        std::find_if(paletteEntries_.begin(), paletteEntries_.end(), [paletteId](const PaletteRecord& record)
+                     { return record.entry.kind == PaletteKind::Stopped && record.entry.id == paletteId; });
     if (iterator == paletteEntries_.end())
     {
         return true;
@@ -351,7 +295,7 @@ bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
         return false;
     }
 
-    if (!configManager_->removeDocument(ConfigurationManager::documentKeyFor(StoppedPaletteRoot, paletteId)))
+    if (!configManager_->removeDocumentModel(ConfigurationManager::documentKeyFor(StoppedPaletteRoot, paletteId)))
     {
         return false;
     }
@@ -433,23 +377,9 @@ bool PaletteCatalogStore::loadStoppedPalettes()
     const std::vector<std::string> keys = configManager_->listDocuments(StoppedPaletteRoot);
     for (const std::string& key : keys)
     {
-        ConfigDocument storedDocument =
-            configManager_->readDocument(ConfigurationManager::documentKeyFor(StoppedPaletteRoot, key));
-        if (!storedDocument.exists)
-        {
-            continue;
-        }
-
-        JsonDocument document;
-        if (!deserializeStoredDocument(document,
-                                       std::span<const uint8_t>(storedDocument.content.data(),
-                                                                storedDocument.content.size())))
-        {
-            continue;
-        }
-
         const std::optional<PaletteCatalogEntry> record =
-            deserializeStoredModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(document);
+            configManager_->readDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(
+                ConfigurationManager::documentKeyFor(StoppedPaletteRoot, key));
         if (!record.has_value() || record->kind != PaletteKind::Stopped ||
             validateStoppedPaletteId(record->id).has_value() ||
             validateStoppedPaletteDisplayName(record->displayName).has_value() || !record->stops.has_value() ||
@@ -468,8 +398,7 @@ bool PaletteCatalogStore::loadStoppedPalettes()
         paletteEntries_.push_back(PaletteRecord{std::move(entry), RuntimePaletteFactory{}});
     }
 
-    std::sort(paletteEntries_.begin(), paletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right)
+    std::sort(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& left, const PaletteRecord& right)
               { return paletteLess(left.entry, right.entry); });
     return true;
 }
@@ -481,25 +410,12 @@ bool PaletteCatalogStore::loadHomepageCuration()
         return true;
     }
 
-    ConfigDocument storedDocument = configManager_->readDocument(HomepageCurationDocument);
-    if (!storedDocument.exists)
-    {
-        homepagePaletteIds_.clear();
-        return true;
-    }
-
-    JsonDocument document;
-    if (!deserializeStoredDocument(document,
-                                   std::span<const uint8_t>(storedDocument.content.data(),
-                                                            storedDocument.content.size())))
-    {
-        return true;
-    }
-
     const std::optional<HomepagePaletteCurationDocument> curationDocument =
-        deserializeStoredModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(document);
+        configManager_->readDocumentModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(
+            HomepageCurationDocument);
     if (!curationDocument.has_value())
     {
+        homepagePaletteIds_.clear();
         return true;
     }
 
@@ -516,14 +432,8 @@ bool PaletteCatalogStore::writeStoppedPaletteEntry(const PaletteCatalogEntry& re
         return false;
     }
 
-    const std::optional<std::vector<uint8_t>> payload = serializeStoredModel<PaletteCatalogEntrySpec>(record);
-    if (!payload.has_value())
-    {
-        return false;
-    }
-
-    return configManager_->writeDocument(ConfigurationManager::documentKeyFor(StoppedPaletteRoot, record.id),
-                                         std::span<const uint8_t>(payload->data(), payload->size()));
+    return configManager_->writeDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(
+        ConfigurationManager::documentKeyFor(StoppedPaletteRoot, record.id), record);
 }
 
 bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const
@@ -535,15 +445,8 @@ bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::s
 
     const HomepagePaletteCurationDocument document{1, "palette-homepage-curation", paletteIds};
 
-    const std::optional<std::vector<uint8_t>> payload =
-        serializeStoredModel<HomepagePaletteCurationDocumentSpec>(document);
-    if (!payload.has_value())
-    {
-        return false;
-    }
-
-    return configManager_->writeDocument(HomepageCurationDocument,
-                                         std::span<const uint8_t>(payload->data(), payload->size()));
+    return configManager_->writeDocumentModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(
+        HomepageCurationDocument, document);
 }
 
 void PaletteCatalogStore::normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const
@@ -629,8 +532,7 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
     palette.factory = std::move(factory);
 
     paletteEntries_.push_back(std::move(palette));
-    std::sort(paletteEntries_.begin(), paletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right)
+    std::sort(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& left, const PaletteRecord& right)
               { return paletteLess(left.entry, right.entry); });
     return true;
 }

@@ -112,21 +112,21 @@ class PaletteCatalogStore : public ICreatePalettes
     [[nodiscard]] bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
     void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
     [[nodiscard]] bool paletteIdExists(std::string_view paletteId) const;
-        [[nodiscard]] const PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId) const;
-        [[nodiscard]] PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId);
+    [[nodiscard]] const PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId) const;
+    [[nodiscard]] PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId);
     [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName,
                                                std::vector<render::EffectParameterDescriptor> parameters,
                                                RuntimePaletteFactory factory);
     [[nodiscard]] RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
-        struct PaletteRecord
+    struct PaletteRecord
     {
         PaletteCatalogEntry entry;
         RuntimePaletteFactory factory;
     };
 
     ConfigurationManager* configManager_ = nullptr;
-        std::vector<PaletteRecord> paletteEntries_{};
+    std::vector<PaletteRecord> paletteEntries_{};
     std::vector<std::string> homepagePaletteIds_{};
     bool initialized_ = false;
 };
