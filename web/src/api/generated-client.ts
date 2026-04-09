@@ -275,25 +275,70 @@ export type GetOpenApiDocumentResponse = null;
 
 export type GetSystemStatusRequest = undefined;
 
-export type GetSystemStatusResponse = object;
+export interface GetSystemStatusResponse {
+  power: boolean;
+  brightness: number;
+  maxBrightness: number;
+  lifecycleState: string;
+  ready: boolean;
+  degraded: boolean;
+  millisecondsPerTick: number;
+  degradedReasons: Array<string>;
+}
 
-export type SetSystemStateRequest = object;
+export interface SetSystemStateRequest {
+  action: ('brightness'|'shutdown'|'reboot');
+  brightness?: (number|null);
+}
 
-export type SetSystemStateResponse = object;
+export interface SetSystemStateResponse {
+  outcome: ('updated'|'accepted'|'invalid_request'|'conflict');
+  stateVersion: number;
+  previousStateVersion?: (number|null);
+}
 
 export type GetHardwareSnapshotRequest = undefined;
 
-export type GetHardwareSnapshotResponse = object;
+export interface GetHardwareSnapshotResponseResourcePoolsItem {
+  resourceType: string;
+  totalCount: number;
+  allocatedCount: number;
+  availableCount: number;
+  individuallyAddressable: boolean;
+}
+
+export interface GetHardwareSnapshotResponseAllocationsItem {
+  resourceType: string;
+  index: number;
+  owner: string;
+  ownerKey: string;
+  purpose: string;
+}
+
+export interface GetHardwareSnapshotResponse {
+  resourcePools: Array<GetHardwareSnapshotResponseResourcePoolsItem>;
+  allocations: Array<GetHardwareSnapshotResponseAllocationsItem>;
+}
 
 export type ListStoppedPalettesRequest = undefined;
 
-export type ListStoppedPalettesResponse = Array<object>;
+export interface ListStoppedPalettesResponseItem {
+  id: string;
+  displayName: string;
+  stops: string;
+}
+
+export type ListStoppedPalettesResponse = Array<ListStoppedPalettesResponseItem>;
 
 export interface GetStoppedPaletteRequest {
   paletteId: string;
 }
 
-export type GetStoppedPaletteResponse = object;
+export interface GetStoppedPaletteResponse {
+  id: string;
+  displayName: string;
+  stops: string;
+}
 
 export interface UpsertStoppedPaletteRequest {
   paletteId: string;
@@ -314,7 +359,9 @@ export type GetHomepagePaletteCurationRequest = undefined;
 
 export type GetHomepagePaletteCurationResponse = Array<string>;
 
-export type SetHomepagePaletteCurationRequest = object;
+export interface SetHomepagePaletteCurationRequest {
+  paletteIds: Array<string>;
+}
 
 export type SetHomepagePaletteCurationResponse = Array<string>;
 
@@ -345,13 +392,149 @@ export type RemovePresetValueResponse = string;
 
 export type ListScenesRequest = undefined;
 
-export type ListScenesResponse = Array<object>;
+export interface ListScenesResponseItemAbstractParametersItemChoicesItem {
+  displayName: string;
+  value: (number|string);
+}
+
+export interface ListScenesResponseItemAbstractParametersItem {
+  id: string;
+  displayName: string;
+  type: ('Slider'|'Toggle'|'Select'|'Lookup');
+  minValue?: (number|null);
+  maxValue?: (number|null);
+  defaultValue?: (number|null);
+  choices: Array<ListScenesResponseItemAbstractParametersItemChoicesItem>;
+  defaultChoice?: (number|null);
+  builtInType?: (string|null);
+  unit?: (string|null);
+  icon?: (string|null);
+}
+
+export interface ListScenesResponseItemStagesItemParametersItemValueOption2 {
+  expr: string;
+}
+
+export interface ListScenesResponseItemStagesItemParametersItemValueOption3 {
+  ref: string;
+}
+
+export interface ListScenesResponseItemStagesItemParametersItem {
+  parameterId: string;
+  value: ((number|boolean|string)|ListScenesResponseItemStagesItemParametersItemValueOption2|ListScenesResponseItemStagesItemParametersItemValueOption3);
+}
+
+export interface ListScenesResponseItemStagesItem {
+  stageIndex: number;
+  effectId: string;
+  parameters: Array<ListScenesResponseItemStagesItemParametersItem>;
+}
+
+export interface ListScenesResponseItem {
+  schemaVersion: number;
+  kind: string;
+  id: string;
+  displayName: string;
+  description: string;
+  tags: Array<string>;
+  version: number;
+  abstractParameters: Array<ListScenesResponseItemAbstractParametersItem>;
+  stages: Array<ListScenesResponseItemStagesItem>;
+}
+
+export type ListScenesResponse = Array<ListScenesResponseItem>;
 
 export interface GetSceneDefinitionRequest {
   sceneId: string;
 }
 
-export type GetSceneDefinitionResponse = object;
+export interface GetSceneDefinitionResponseAbstractParametersItemChoicesItem {
+  displayName: string;
+  value: (number|string);
+}
+
+export interface GetSceneDefinitionResponseAbstractParametersItem {
+  id: string;
+  displayName: string;
+  type: ('Slider'|'Toggle'|'Select'|'Lookup');
+  minValue?: (number|null);
+  maxValue?: (number|null);
+  defaultValue?: (number|null);
+  choices: Array<GetSceneDefinitionResponseAbstractParametersItemChoicesItem>;
+  defaultChoice?: (number|null);
+  builtInType?: (string|null);
+  unit?: (string|null);
+  icon?: (string|null);
+}
+
+export interface GetSceneDefinitionResponseStagesItemParametersItemValueOption2 {
+  expr: string;
+}
+
+export interface GetSceneDefinitionResponseStagesItemParametersItemValueOption3 {
+  ref: string;
+}
+
+export interface GetSceneDefinitionResponseStagesItemParametersItem {
+  parameterId: string;
+  value: ((number|boolean|string)|GetSceneDefinitionResponseStagesItemParametersItemValueOption2|GetSceneDefinitionResponseStagesItemParametersItemValueOption3);
+}
+
+export interface GetSceneDefinitionResponseStagesItem {
+  stageIndex: number;
+  effectId: string;
+  parameters: Array<GetSceneDefinitionResponseStagesItemParametersItem>;
+}
+
+export interface GetSceneDefinitionResponse {
+  schemaVersion: number;
+  kind: string;
+  id: string;
+  displayName: string;
+  description: string;
+  tags: Array<string>;
+  version: number;
+  abstractParameters: Array<GetSceneDefinitionResponseAbstractParametersItem>;
+  stages: Array<GetSceneDefinitionResponseStagesItem>;
+}
+
+export interface UpsertSceneDefinitionRequestAbstractParametersItemChoicesItem {
+  displayName: string;
+  value: (number|string);
+}
+
+export interface UpsertSceneDefinitionRequestAbstractParametersItem {
+  id: string;
+  displayName: string;
+  type: ('Slider'|'Toggle'|'Select'|'Lookup');
+  minValue?: (number|null);
+  maxValue?: (number|null);
+  defaultValue?: (number|null);
+  choices: Array<UpsertSceneDefinitionRequestAbstractParametersItemChoicesItem>;
+  defaultChoice?: (number|null);
+  builtInType?: (string|null);
+  unit?: (string|null);
+  icon?: (string|null);
+}
+
+export interface UpsertSceneDefinitionRequestStagesItemParametersItemValueOption2 {
+  expr: string;
+}
+
+export interface UpsertSceneDefinitionRequestStagesItemParametersItemValueOption3 {
+  ref: string;
+}
+
+export interface UpsertSceneDefinitionRequestStagesItemParametersItem {
+  parameterId: string;
+  value: ((number|boolean|string)|UpsertSceneDefinitionRequestStagesItemParametersItemValueOption2|UpsertSceneDefinitionRequestStagesItemParametersItemValueOption3);
+}
+
+export interface UpsertSceneDefinitionRequestStagesItem {
+  stageIndex: number;
+  effectId: string;
+  parameters: Array<UpsertSceneDefinitionRequestStagesItemParametersItem>;
+}
 
 export interface UpsertSceneDefinitionRequest {
   sceneId: string;
@@ -362,8 +545,8 @@ export interface UpsertSceneDefinitionRequest {
   description: string;
   tags: Array<string>;
   version: number;
-  abstractParameters: Array<object>;
-  stages: Array<object>;
+  abstractParameters: Array<UpsertSceneDefinitionRequestAbstractParametersItem>;
+  stages: Array<UpsertSceneDefinitionRequestStagesItem>;
 }
 
 export type UpsertSceneDefinitionResponse = string;
@@ -378,7 +561,9 @@ export type GetHomepageSceneIdsRequest = undefined;
 
 export type GetHomepageSceneIdsResponse = Array<string>;
 
-export type SetHomepageSceneIdsRequest = object;
+export interface SetHomepageSceneIdsRequest {
+  sceneIds: Array<string>;
+}
 
 export type SetHomepageSceneIdsResponse = Array<string>;
 
