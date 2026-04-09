@@ -8,9 +8,12 @@ import json
 from pathlib import Path
 import re
 import sys
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 
-SPEC_PATH = Path("web/build-generated/http-openapi.json")
+DEFAULT_OPENAPI_URL = "http://localhost:6402/api/openapi.json"
+STALE_SPEC_PATH = Path("web/build-generated/http-openapi.json")
 GENERATED_CLIENT_PATH = Path("web/src/api/generated-client.ts")
 LEGACY_MANIFEST_PATH = Path("web/src/api/generated-manifest.js")
 LEGACY_OUTPUT_PATH = Path("web/src/api/catalog.api-spec.js")
@@ -24,6 +27,26 @@ PRIMITIVE_TYPES = {
     "boolean": "boolean",
     "null": "null",
 }
+
+
+def fetch_openapi_spec(url: str) -> dict:
+    request = Request(url, headers={"User-Agent": "picoled-openapi-fetcher/1.0"})
+    with urlopen(request, timeout=10) as response:
+        payload = response.read().decode("utf-8")
+
+    try:
+        return json.loads(payload)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Failed to parse JSON from {url}: {exc}") from exc
+
+
+def load_openapi_spec(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(f"OpenAPI input file not found: {path}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Failed to parse JSON from {path}: {exc}") from exc
 
 
 def _camel_segment(value: str) -> str:
@@ -261,7 +284,7 @@ def _resolve_parameters(
     return resolved
 
 
-def _resolve_request_body(operation: dict) -> dict | None:
+def _resolve_request_body(operation: dict, schemas: dict) -> dict | None:
     request_body = operation.get("requestBody")
     if not isinstance(request_body, dict):
         return None
@@ -270,8 +293,13 @@ def _resolve_request_body(operation: dict) -> dict | None:
     media_type = content.get("application/json") or {}
     schema = media_type.get("schema") or {}
     body_fields = []
-    if isinstance(schema, dict) and schema.get("type") == "object" and isinstance(schema.get("properties"), dict):
-        body_fields = list(schema.get("properties", {}).keys())
+    _, resolved_schema = _resolve_schema(schema, schemas)
+    if (
+        isinstance(resolved_schema, dict)
+        and resolved_schema.get("type") == "object"
+        and isinstance(resolved_schema.get("properties"), dict)
+    ):
+        body_fields = list(resolved_schema.get("properties", {}).keys())
 
     return {
         "required": bool(request_body.get("required")),
@@ -310,7 +338,7 @@ def _build_operation(
     request_typedef = f"{_pascal_identifier(operation_id)}Request"
     response_typedef = f"{_pascal_identifier(operation_id)}Response"
     parameters = _resolve_parameters(path_item, operation, components, type_registry, request_typedef)
-    request_body = _resolve_request_body(operation)
+    request_body = _resolve_request_body(operation, type_registry.schemas)
     success_response = _resolve_success_response(operation)
     has_payload = bool(parameters or request_body)
     body_fields = request_body.get("bodyFields") if request_body else []
@@ -413,8 +441,50 @@ def _register_operation_response_typedef(operation: dict, type_registry: _TypeRe
     type_registry.define_exported_type(typedef_name, schema)
 
 
-def _json_literal(value) -> str:
-    return json.dumps(value, indent=2, ensure_ascii=True)
+def _ts_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=True)
+
+
+def _ts_string_list(values: list[str]) -> str:
+    if not values:
+        return "[]"
+
+    return "[" + ", ".join(_ts_string(value) for value in values) + "]"
+
+
+def _emit_parameter_descriptor(parameter: dict) -> str:
+    source_kind = _ts_string(parameter["sourceKind"])
+    source_name = _ts_string(parameter["sourceName"])
+    payload_field = parameter["payloadField"]
+    if payload_field == parameter["sourceName"]:
+        return f"defineOperationParameter({source_kind}, {source_name})"
+
+    return f"defineOperationParameter({source_kind}, {source_name}, {_ts_string(payload_field)})"
+
+
+def _emit_operation_catalog(operations: list[dict]) -> str:
+    lines = ["export const operationCatalog = {"]
+
+    for operation in operations:
+        lines.append(f"  {operation['operationId']}: defineOperation(")
+        lines.append(f"    {_ts_string(operation['operationId'])},")
+        lines.append(f"    {_ts_string(operation['proxyPath'])},")
+        lines.append(f"    {_ts_string(operation['bindingKind'])},")
+        lines.append(f"    {_ts_string(operation['addressTemplate'])},")
+
+        if operation["parameters"]:
+            lines.append("    [")
+            for parameter in operation["parameters"]:
+                lines.append(f"      {_emit_parameter_descriptor(parameter)},")
+            lines.append("    ],")
+        else:
+            lines.append("    [],")
+
+        lines.append(f"    {_ts_string_list(operation['bodyFields'])},")
+        lines.append("  ),")
+
+    lines.append("} as const satisfies Record<string, OperationDescriptor>;")
+    return "\n".join(lines)
 
 
 def _emit_operation_method(operation: dict) -> str:
@@ -452,30 +522,13 @@ def _build_client_module(spec: dict) -> str:
         _register_operation_request_typedef(operation, type_registry)
         _register_operation_response_typedef(operation, type_registry)
 
-    operation_catalog = {}
-    for operation in operations:
-        operation_catalog[operation["operationId"]] = {
-            "operationId": operation["operationId"],
-            "proxyPath": operation["proxyPath"],
-            "bindingKind": operation["bindingKind"],
-            "addressTemplate": operation["addressTemplate"],
-            "parameters": [
-                {
-                    "sourceKind": parameter["sourceKind"],
-                    "sourceName": parameter["sourceName"],
-                    "payloadField": parameter["payloadField"],
-                }
-                for parameter in operation["parameters"]
-            ],
-            "bodyFields": operation["bodyFields"],
-        }
-
     methods = "\n\n".join(_emit_operation_method(operation) for operation in operations)
     typedef_section = "\n\n".join(type_registry.render_blocks())
+    operation_catalog = _emit_operation_catalog(operations)
 
     return (
         "// AUTO-GENERATED API CLIENT. DO NOT EDIT.\n"
-        "// Generated from web/build-generated/http-openapi.json.\n\n"
+        "// Generated from the emitted runtime OpenAPI document.\n\n"
         "export type OperationParameterSourceKind = 'path' | 'query';\n\n"
         "export interface OperationParameterDescriptor\n"
         "{\n"
@@ -496,7 +549,26 @@ def _build_client_module(spec: dict) -> str:
         "{\n"
         "  fetchImpl?: typeof fetch;\n"
         "}\n\n"
-        f"export const operationCatalog = {_json_literal(operation_catalog)} as const satisfies Record<string, OperationDescriptor>;\n\n"
+        "function defineOperationParameter(\n"
+        "  sourceKind: OperationParameterSourceKind,\n"
+        "  sourceName: string,\n"
+        "  payloadField: string = sourceName\n"
+        ") : OperationParameterDescriptor\n"
+        "{\n"
+        "  return { sourceKind, sourceName, payloadField };\n"
+        "}\n\n"
+        "function defineOperation(\n"
+        "  operationId: string,\n"
+        "  proxyPath: string,\n"
+        "  bindingKind: string,\n"
+        "  addressTemplate: string,\n"
+        "  parameters: OperationParameterDescriptor[],\n"
+        "  bodyFields: string[]\n"
+        ") : OperationDescriptor\n"
+        "{\n"
+        "  return { operationId, proxyPath, bindingKind, addressTemplate, parameters, bodyFields };\n"
+        "}\n\n"
+        f"{operation_catalog}\n\n"
         f"{typedef_section}\n\n"
         "type MutableRecord = Record<string, unknown>;\n"
         "type OperationInvoker = (...args: unknown[]) => Promise<unknown>;\n\n"
@@ -664,8 +736,18 @@ def _delete_if_exists(path: Path, check: bool) -> bool:
     return True
 
 
-def generate_web_http_api(root: Path, check: bool = False) -> None:
-    spec = json.loads((root / SPEC_PATH).read_text(encoding="utf-8"))
+def generate_web_http_api(
+    root: Path,
+    spec: dict | None = None,
+    *,
+    spec_path: Path | None = None,
+    check: bool = False,
+) -> None:
+    if spec is None:
+        input_path = spec_path or root / STALE_SPEC_PATH
+        spec = load_openapi_spec(input_path)
+
+    _delete_if_exists(root / STALE_SPEC_PATH, check)
     _delete_if_exists(root / LEGACY_OUTPUT_PATH, check)
     _delete_if_exists(root / LEGACY_MANIFEST_PATH, check)
 
@@ -673,13 +755,46 @@ def generate_web_http_api(root: Path, check: bool = False) -> None:
     _write_if_changed(root / GENERATED_CLIENT_PATH, client_module, check)
 
 
-def _parse_args() -> argparse.Namespace:
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--url",
+        default=DEFAULT_OPENAPI_URL,
+        help="Runtime OpenAPI URL. Ignored when --input is provided.",
+    )
+    parser.add_argument(
+        "--input",
+        type=Path,
+        default=None,
+        help="Read the OpenAPI document from a file instead of fetching it from the runtime.",
+    )
     parser.add_argument("--check", action="store_true")
-    return parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = _parse_args(argv)
+    root = arguments.root.resolve()
+
+    try:
+        spec = load_openapi_spec(arguments.input.resolve()) if arguments.input is not None else fetch_openapi_spec(arguments.url)
+    except HTTPError as exc:
+        print(f"HTTP error fetching {arguments.url}: {exc}", file=sys.stderr)
+        return 3
+    except URLError as exc:
+        print(f"Network error fetching {arguments.url}: {exc}", file=sys.stderr)
+        return 4
+    except (FileNotFoundError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 6
+    except Exception as exc:
+        print(f"Unexpected error: {exc}", file=sys.stderr)
+        return 5
+
+    generate_web_http_api(root, spec=spec, check=arguments.check)
+    return 0
 
 
 if __name__ == "__main__":
-    arguments = _parse_args()
-    generate_web_http_api(arguments.root.resolve(), check=arguments.check)
+    raise SystemExit(main())

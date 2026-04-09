@@ -127,7 +127,7 @@ def run_watch_build(command: list[str], cwd: Path, build_env: dict[str, str], ou
 
 def run_generation_steps(repo_root: Path, target: str | None) -> None:
     commands = [
-        [sys.executable, str(repo_root / "tools" / "fetch_runtime_openapi.py"), "--root", str(repo_root)],
+        [sys.executable, str(repo_root / "tools" / "gen_web_http_api.py"), "--root", str(repo_root)],
         [sys.executable, str(repo_root / "tools" / "gen_web_module_aliases.py")],
     ]
 

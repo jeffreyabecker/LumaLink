@@ -1,5 +1,5 @@
 // AUTO-GENERATED API CLIENT. DO NOT EDIT.
-// Generated from web/build-generated/http-openapi.json.
+// Generated from the emitted runtime OpenAPI document.
 
 export type OperationParameterSourceKind = 'path' | 'query';
 
@@ -25,339 +25,304 @@ export interface GeneratedApiClientOptions
   fetchImpl?: typeof fetch;
 }
 
+function defineOperationParameter(
+  sourceKind: OperationParameterSourceKind,
+  sourceName: string,
+  payloadField: string = sourceName
+) : OperationParameterDescriptor
+{
+  return { sourceKind, sourceName, payloadField };
+}
+
+function defineOperation(
+  operationId: string,
+  proxyPath: string,
+  bindingKind: string,
+  addressTemplate: string,
+  parameters: OperationParameterDescriptor[],
+  bodyFields: string[]
+) : OperationDescriptor
+{
+  return { operationId, proxyPath, bindingKind, addressTemplate, parameters, bodyFields };
+}
+
 export const operationCatalog = {
-  "getOpenApiDocument": {
-    "operationId": "getOpenApiDocument",
-    "proxyPath": "getOpenApiDocument",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/openapi.json",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingOutputCapabilities": {
-    "operationId": "getRenderingOutputCapabilities",
-    "proxyPath": "getRenderingOutputCapabilities",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/output-capabilities",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingOutputs": {
-    "operationId": "getRenderingOutputs",
-    "proxyPath": "getRenderingOutputs",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/outputs",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "addRenderingOutput": {
-    "operationId": "addRenderingOutput",
-    "proxyPath": "addRenderingOutput",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/outputs",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingOutput": {
-    "operationId": "getRenderingOutput",
-    "proxyPath": "getRenderingOutput",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/outputs/{outputKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "outputKey",
-        "payloadField": "outputKey"
-      }
+  getOpenApiDocument: defineOperation(
+    "getOpenApiDocument",
+    "getOpenApiDocument",
+    "rest.GET",
+    "/api/openapi.json",
+    [],
+    [],
+  ),
+  getRenderingOutputCapabilities: defineOperation(
+    "getRenderingOutputCapabilities",
+    "getRenderingOutputCapabilities",
+    "rest.GET",
+    "/api/rendering/output-capabilities",
+    [],
+    [],
+  ),
+  getRenderingOutputs: defineOperation(
+    "getRenderingOutputs",
+    "getRenderingOutputs",
+    "rest.GET",
+    "/api/rendering/outputs",
+    [],
+    [],
+  ),
+  addRenderingOutput: defineOperation(
+    "addRenderingOutput",
+    "addRenderingOutput",
+    "rest.POST",
+    "/api/rendering/outputs",
+    [],
+    ["id", "ttl", "en", "tp", "drv", "len", "rev", "inv", "igm", "gam", "awl", "ord", "pcm", "tim", "idh", "pin", "pins", "pio", "freq", "prov", "chan", "px"],
+  ),
+  getRenderingOutput: defineOperation(
+    "getRenderingOutput",
+    "getRenderingOutput",
+    "rest.GET",
+    "/api/rendering/outputs/{outputKey}",
+    [
+      defineOperationParameter("path", "outputKey"),
     ],
-    "bodyFields": []
-  },
-  "removeRenderingOutput": {
-    "operationId": "removeRenderingOutput",
-    "proxyPath": "removeRenderingOutput",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/outputs/{outputKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "outputKey",
-        "payloadField": "outputKey"
-      }
+    [],
+  ),
+  removeRenderingOutput: defineOperation(
+    "removeRenderingOutput",
+    "removeRenderingOutput",
+    "rest.DELETE",
+    "/api/rendering/outputs/{outputKey}",
+    [
+      defineOperationParameter("path", "outputKey"),
     ],
-    "bodyFields": []
-  },
-  "getRenderingSegmentDefinition": {
-    "operationId": "getRenderingSegmentDefinition",
-    "proxyPath": "getRenderingSegmentDefinition",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
+    [],
+  ),
+  getRenderingSegmentDefinition: defineOperation(
+    "getRenderingSegmentDefinition",
+    "getRenderingSegmentDefinition",
+    "rest.GET",
+    "/api/rendering/segment-definitions/{segmentKey}",
+    [
+      defineOperationParameter("path", "segmentKey"),
     ],
-    "bodyFields": []
-  },
-  "removeRenderingSegmentDefinition": {
-    "operationId": "removeRenderingSegmentDefinition",
-    "proxyPath": "removeRenderingSegmentDefinition",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
+    [],
+  ),
+  removeRenderingSegmentDefinition: defineOperation(
+    "removeRenderingSegmentDefinition",
+    "removeRenderingSegmentDefinition",
+    "rest.DELETE",
+    "/api/rendering/segment-definitions/{segmentKey}",
+    [
+      defineOperationParameter("path", "segmentKey"),
     ],
-    "bodyFields": []
-  },
-  "addRenderingSegmentDefinition": {
-    "operationId": "addRenderingSegmentDefinition",
-    "proxyPath": "addRenderingSegmentDefinition",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/segment-definitions",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingSegmentsOverview": {
-    "operationId": "getRenderingSegmentsOverview",
-    "proxyPath": "getRenderingSegmentsOverview",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segments/overview",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getSystemStatus": {
-    "operationId": "getSystemStatus",
-    "proxyPath": "getSystemStatus",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/system/",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "setSystemState": {
-    "operationId": "setSystemState",
-    "proxyPath": "setSystemState",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/system/",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getHardwareSnapshot": {
-    "operationId": "getHardwareSnapshot",
-    "proxyPath": "getHardwareSnapshot",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/system/hardware",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getEffectCatalog": {
-    "operationId": "getEffectCatalog",
-    "proxyPath": "getEffectCatalog",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/effects",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getPaletteCatalog": {
-    "operationId": "getPaletteCatalog",
-    "proxyPath": "getPaletteCatalog",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "listStoppedPalettes": {
-    "operationId": "listStoppedPalettes",
-    "proxyPath": "listStoppedPalettes",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes/saved",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getStoppedPalette": {
-    "operationId": "getStoppedPalette",
-    "proxyPath": "getStoppedPalette",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes/saved/{paletteId}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "paletteId",
-        "payloadField": "paletteId"
-      }
+    [],
+  ),
+  addRenderingSegmentDefinition: defineOperation(
+    "addRenderingSegmentDefinition",
+    "addRenderingSegmentDefinition",
+    "rest.POST",
+    "/api/rendering/segment-definitions",
+    [],
+    ["ttl", "id", "cur", "runs"],
+  ),
+  getRenderingSegmentsOverview: defineOperation(
+    "getRenderingSegmentsOverview",
+    "getRenderingSegmentsOverview",
+    "rest.GET",
+    "/api/rendering/segments/overview",
+    [],
+    [],
+  ),
+  getSystemStatus: defineOperation(
+    "getSystemStatus",
+    "getSystemStatus",
+    "rest.GET",
+    "/api/system/",
+    [],
+    [],
+  ),
+  setSystemState: defineOperation(
+    "setSystemState",
+    "setSystemState",
+    "rest.POST",
+    "/api/system/",
+    [],
+    ["action", "brightness"],
+  ),
+  getHardwareSnapshot: defineOperation(
+    "getHardwareSnapshot",
+    "getHardwareSnapshot",
+    "rest.GET",
+    "/api/system/hardware",
+    [],
+    [],
+  ),
+  getEffectCatalog: defineOperation(
+    "getEffectCatalog",
+    "getEffectCatalog",
+    "rest.GET",
+    "/api/effects",
+    [],
+    [],
+  ),
+  getPaletteCatalog: defineOperation(
+    "getPaletteCatalog",
+    "getPaletteCatalog",
+    "rest.GET",
+    "/api/palettes",
+    [],
+    [],
+  ),
+  listStoppedPalettes: defineOperation(
+    "listStoppedPalettes",
+    "listStoppedPalettes",
+    "rest.GET",
+    "/api/palettes/saved",
+    [],
+    [],
+  ),
+  getStoppedPalette: defineOperation(
+    "getStoppedPalette",
+    "getStoppedPalette",
+    "rest.GET",
+    "/api/palettes/saved/{paletteId}",
+    [
+      defineOperationParameter("path", "paletteId"),
     ],
-    "bodyFields": []
-  },
-  "upsertStoppedPalette": {
-    "operationId": "upsertStoppedPalette",
-    "proxyPath": "upsertStoppedPalette",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/palettes/saved/{paletteId}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "paletteId",
-        "payloadField": "paletteId"
-      }
+    [],
+  ),
+  upsertStoppedPalette: defineOperation(
+    "upsertStoppedPalette",
+    "upsertStoppedPalette",
+    "rest.PUT",
+    "/api/palettes/saved/{paletteId}",
+    [
+      defineOperationParameter("path", "paletteId"),
     ],
-    "bodyFields": []
-  },
-  "removeStoppedPalette": {
-    "operationId": "removeStoppedPalette",
-    "proxyPath": "removeStoppedPalette",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/palettes/saved/{paletteId}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "paletteId",
-        "payloadField": "paletteId"
-      }
+    ["id", "displayName", "stops"],
+  ),
+  removeStoppedPalette: defineOperation(
+    "removeStoppedPalette",
+    "removeStoppedPalette",
+    "rest.DELETE",
+    "/api/palettes/saved/{paletteId}",
+    [
+      defineOperationParameter("path", "paletteId"),
     ],
-    "bodyFields": []
-  },
-  "getHomepagePaletteCuration": {
-    "operationId": "getHomepagePaletteCuration",
-    "proxyPath": "getHomepagePaletteCuration",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes-homepage",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "setHomepagePaletteCuration": {
-    "operationId": "setHomepagePaletteCuration",
-    "proxyPath": "setHomepagePaletteCuration",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/palettes-homepage",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "listPresetKeys": {
-    "operationId": "listPresetKeys",
-    "proxyPath": "listPresetKeys",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/presets",
-    "parameters": [
-      {
-        "sourceKind": "query",
-        "sourceName": "prefix",
-        "payloadField": "prefix"
-      }
+    [],
+  ),
+  getHomepagePaletteCuration: defineOperation(
+    "getHomepagePaletteCuration",
+    "getHomepagePaletteCuration",
+    "rest.GET",
+    "/api/palettes-homepage",
+    [],
+    [],
+  ),
+  setHomepagePaletteCuration: defineOperation(
+    "setHomepagePaletteCuration",
+    "setHomepagePaletteCuration",
+    "rest.PUT",
+    "/api/palettes-homepage",
+    [],
+    ["paletteIds"],
+  ),
+  listPresetKeys: defineOperation(
+    "listPresetKeys",
+    "listPresetKeys",
+    "rest.GET",
+    "/api/presets",
+    [
+      defineOperationParameter("query", "prefix"),
     ],
-    "bodyFields": []
-  },
-  "getPresetValue": {
-    "operationId": "getPresetValue",
-    "proxyPath": "getPresetValue",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/presets/{key}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "key",
-        "payloadField": "key"
-      }
+    [],
+  ),
+  getPresetValue: defineOperation(
+    "getPresetValue",
+    "getPresetValue",
+    "rest.GET",
+    "/api/presets/{key}",
+    [
+      defineOperationParameter("path", "key"),
     ],
-    "bodyFields": []
-  },
-  "setPresetValue": {
-    "operationId": "setPresetValue",
-    "proxyPath": "setPresetValue",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/presets/{key}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "key",
-        "payloadField": "key"
-      }
+    [],
+  ),
+  setPresetValue: defineOperation(
+    "setPresetValue",
+    "setPresetValue",
+    "rest.PUT",
+    "/api/presets/{key}",
+    [
+      defineOperationParameter("path", "key"),
     ],
-    "bodyFields": []
-  },
-  "removePresetValue": {
-    "operationId": "removePresetValue",
-    "proxyPath": "removePresetValue",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/presets/{key}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "key",
-        "payloadField": "key"
-      }
+    [],
+  ),
+  removePresetValue: defineOperation(
+    "removePresetValue",
+    "removePresetValue",
+    "rest.DELETE",
+    "/api/presets/{key}",
+    [
+      defineOperationParameter("path", "key"),
     ],
-    "bodyFields": []
-  },
-  "listScenes": {
-    "operationId": "listScenes",
-    "proxyPath": "listScenes",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/scenes/saved",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getSceneDefinition": {
-    "operationId": "getSceneDefinition",
-    "proxyPath": "getSceneDefinition",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/scenes/saved/{sceneId}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "sceneId",
-        "payloadField": "sceneId"
-      }
+    [],
+  ),
+  listScenes: defineOperation(
+    "listScenes",
+    "listScenes",
+    "rest.GET",
+    "/api/scenes/saved",
+    [],
+    [],
+  ),
+  getSceneDefinition: defineOperation(
+    "getSceneDefinition",
+    "getSceneDefinition",
+    "rest.GET",
+    "/api/scenes/saved/{sceneId}",
+    [
+      defineOperationParameter("path", "sceneId"),
     ],
-    "bodyFields": []
-  },
-  "upsertSceneDefinition": {
-    "operationId": "upsertSceneDefinition",
-    "proxyPath": "upsertSceneDefinition",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/scenes/saved/{sceneId}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "sceneId",
-        "payloadField": "sceneId"
-      }
+    [],
+  ),
+  upsertSceneDefinition: defineOperation(
+    "upsertSceneDefinition",
+    "upsertSceneDefinition",
+    "rest.PUT",
+    "/api/scenes/saved/{sceneId}",
+    [
+      defineOperationParameter("path", "sceneId"),
     ],
-    "bodyFields": []
-  },
-  "removeSceneDefinition": {
-    "operationId": "removeSceneDefinition",
-    "proxyPath": "removeSceneDefinition",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/scenes/saved/{sceneId}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "sceneId",
-        "payloadField": "sceneId"
-      }
+    ["schemaVersion", "kind", "id", "displayName", "description", "tags", "version", "abstractParameters", "stages"],
+  ),
+  removeSceneDefinition: defineOperation(
+    "removeSceneDefinition",
+    "removeSceneDefinition",
+    "rest.DELETE",
+    "/api/scenes/saved/{sceneId}",
+    [
+      defineOperationParameter("path", "sceneId"),
     ],
-    "bodyFields": []
-  },
-  "getHomepageSceneIds": {
-    "operationId": "getHomepageSceneIds",
-    "proxyPath": "getHomepageSceneIds",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/scenes/homepage",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "setHomepageSceneIds": {
-    "operationId": "setHomepageSceneIds",
-    "proxyPath": "setHomepageSceneIds",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/scenes/homepage",
-    "parameters": [],
-    "bodyFields": []
-  }
+    [],
+  ),
+  getHomepageSceneIds: defineOperation(
+    "getHomepageSceneIds",
+    "getHomepageSceneIds",
+    "rest.GET",
+    "/api/scenes/homepage",
+    [],
+    [],
+  ),
+  setHomepageSceneIds: defineOperation(
+    "setHomepageSceneIds",
+    "setHomepageSceneIds",
+    "rest.PUT",
+    "/api/scenes/homepage",
+    [],
+    ["sceneIds"],
+  ),
 } as const satisfies Record<string, OperationDescriptor>;
 
 export interface OutputCapabilitiesItem {
