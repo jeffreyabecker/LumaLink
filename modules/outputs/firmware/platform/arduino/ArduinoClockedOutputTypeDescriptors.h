@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "modules/outputs/firmware/OutputConfigJsonSpecs.h"
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
 namespace lumalink
@@ -22,15 +23,41 @@ namespace Detail
 inline constexpr std::array<std::string_view, 2> ClockedResourceHints = {{"gpio-pin", "spi-bus"}};
 
 [[nodiscard]] inline std::expected<BuiltinStripConfig, MessageDispatchError>
-parseClockedStripConfig(JsonObjectConst config, const std::string_view expectedType)
+parseClockedStripConfig(const output_config_json::BuiltinStripOutputDocument& document,
+                        const std::string_view expectedType)
 {
-    auto parsed = parseStripConfig(config, expectedType);
-    if (!parsed.has_value())
+    if (document.type != expectedType)
     {
-        return parsed;
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
+                                                            "No clocked strip descriptor matches the configured type"));
     }
 
-    if (stableColorOrderCString(*parsed) == nullptr)
+    BuiltinStripConfig parsed;
+    parsed.type = document.type;
+    parsed.key = document.key;
+    parsed.length = document.length;
+    parsed.invertedOutput = document.invertedOutput;
+    parsed.colorOrder = document.colorOrder;
+    parsed.protocolColorModel = document.protocolColorModel;
+    parsed.timing = document.timing;
+    parsed.idleHigh = document.idleHigh;
+    parsed.pins = document.pins;
+    parsed.pioUnit = document.pioUnit;
+    parsed.frequencyKHz = document.frequencyKHz;
+
+    if (parsed.key.empty())
+    {
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                                            "Output key must not be empty"));
+    }
+
+    if (parsed.length == 0)
+    {
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                                            "Strip outputs require length > 0"));
+    }
+
+    if (stableColorOrderCString(parsed) == nullptr)
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
                                                             "Strip output requires a valid color order"));
@@ -79,20 +106,65 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
     {
     }
 
-    [[nodiscard]] bool matches(JsonObjectConst config) const override
+    [[nodiscard]] json::expected<OutputDefinition> decode(JsonObjectConst config) const override
     {
-        return (config[lumalink::rendering_json::Detail::OutputJsonKeys::Type] | "") == type();
-    }
-
-    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
-    {
-        const auto parsed = parseClockedStripConfig(config, type());
-        if (!parsed.has_value())
+        const auto decoded = json::deserialize<output_config_json::BuiltinStripOutputDocument,
+                               output_config_json::ClockedStripConfigSpec>(JsonVariantConst(config));
+        if (!decoded.has_value())
         {
-            return parsed.error();
+            return std::unexpected(json::error{json::error_code::validation_failed, {}, {}});
         }
 
-        return validateClockedStripConstraints(*parsed);
+        const auto parsed = parseClockedStripConfig(*decoded, type());
+        if (!parsed.has_value())
+        {
+            return std::unexpected(json::error{json::error_code::validation_failed, {}, {}});
+        }
+
+        OutputDefinition output;
+        output.key = parsed->key;
+        output.title = decoded->title;
+        output.enabled = decoded->enabled;
+        output.length = parsed->length;
+        output.discriminator = parsed->type;
+        output.variant = *parsed;
+        return output;
+    }
+
+    json::expected_void encode(const OutputDefinition& output, JsonVariant destination) const override
+    {
+        const auto* parsed = output.tryAs<BuiltinStripConfig>();
+        if (parsed == nullptr)
+        {
+            return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
+        }
+
+        const output_config_json::BuiltinStripOutputDocument document{
+            .title = output.title,
+            .enabled = output.enabled,
+            .type = parsed->type,
+            .key = output.key,
+            .length = output.length.value_or(parsed->length),
+            .invertedOutput = parsed->invertedOutput,
+            .colorOrder = parsed->colorOrder,
+            .protocolColorModel = parsed->protocolColorModel,
+            .timing = parsed->timing,
+            .idleHigh = parsed->idleHigh,
+            .pins = parsed->pins,
+            .pioUnit = parsed->pioUnit,
+            .frequencyKHz = parsed->frequencyKHz,
+        };
+
+        JsonDocument scratch;
+        const auto serialized =
+            json::serialize<output_config_json::ClockedStripConfigSpec>(document, scratch.to<JsonVariant>());
+        if (!serialized.has_value())
+        {
+            return serialized;
+        }
+
+        destination.set(scratch.as<JsonVariantConst>());
+        return {};
     }
 
   protected:
@@ -117,10 +189,10 @@ class DotStarOutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
   public:
     DotStarOutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("DotStar", "Built-in DotStar strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const override
     {
-        const auto parsed = parseClockedStripConfig(config, type());
-        if (!parsed.has_value())
+        const auto* parsed = output.tryAs<BuiltinStripConfig>();
+        if (parsed == nullptr)
         {
             return nullptr;
         }
@@ -134,10 +206,10 @@ class Lpd8806OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
   public:
     Lpd8806OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("Lpd8806", "Built-in LPD8806 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const override
     {
-        const auto parsed = parseClockedStripConfig(config, type());
-        if (!parsed.has_value())
+        const auto* parsed = output.tryAs<BuiltinStripConfig>();
+        if (parsed == nullptr)
         {
             return nullptr;
         }
@@ -151,10 +223,10 @@ class Lpd6803OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
   public:
     Lpd6803OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("Lpd6803", "Built-in LPD6803 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const override
     {
-        const auto parsed = parseClockedStripConfig(config, type());
-        if (!parsed.has_value())
+        const auto* parsed = output.tryAs<BuiltinStripConfig>();
+        if (parsed == nullptr)
         {
             return nullptr;
         }
@@ -168,10 +240,10 @@ class Ws2801OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
   public:
     Ws2801OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("Ws2801", "Built-in WS2801 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const override
     {
-        const auto parsed = parseClockedStripConfig(config, type());
-        if (!parsed.has_value())
+        const auto* parsed = output.tryAs<BuiltinStripConfig>();
+        if (parsed == nullptr)
         {
             return nullptr;
         }
@@ -185,10 +257,10 @@ class P9813OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
   public:
     P9813OutputTypeDescriptor() : ClockedStripOutputTypeDescriptor("P9813", "Built-in P9813 strip output") {}
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const override
     {
-        const auto parsed = parseClockedStripConfig(config, type());
-        if (!parsed.has_value())
+        const auto* parsed = output.tryAs<BuiltinStripConfig>();
+        if (parsed == nullptr)
         {
             return nullptr;
         }

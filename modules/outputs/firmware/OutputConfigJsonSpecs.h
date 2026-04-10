@@ -7,30 +7,28 @@
 
 #include <LumaLinkJson.h>
 
-#include "modules/outputs/firmware/DebugOnlyOutputTypeDescriptor.h"
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
 namespace lumalink::output_config_json
 {
 
-struct PwmLightChannelsDocument
+struct BuiltinStripOutputDocument
 {
-    std::optional<int32_t> r = std::nullopt;
-    std::optional<int32_t> g = std::nullopt;
-    std::optional<int32_t> b = std::nullopt;
-    std::optional<int32_t> w = std::nullopt;
-    std::optional<int32_t> c = std::nullopt;
-
-    [[nodiscard]] bool operator==(const PwmLightChannelsDocument& other) const = default;
-};
-
-struct PwmLightConfigDocument
-{
-    std::string driver = "pwm";
+    std::optional<std::string> title = std::nullopt;
+    std::optional<bool> enabled = std::nullopt;
+    std::string type;
     std::string key;
-    PwmLightChannelsDocument channels;
+    uint32_t length = 1;
+    bool invertedOutput = false;
+    std::string colorOrder = "GRB";
+    std::string protocolColorModel = "rgb";
+    ArduinoOutputTypeDescriptors::Detail::StripTimingSettings timing{};
+    bool idleHigh = false;
+    std::vector<uint8_t> pins{};
+    uint8_t pioUnit = 0;
+    std::optional<uint32_t> frequencyKHz = std::nullopt;
 
-    [[nodiscard]] bool operator==(const PwmLightConfigDocument& other) const = default;
+    [[nodiscard]] bool operator==(const BuiltinStripOutputDocument& other) const = default;
 };
 
 using StripTimingSpec =
@@ -41,10 +39,20 @@ using StripTimingSpec =
                                  lumalink::json::spec::field<"rst", lumalink::json::spec::integer<>>,
                                  lumalink::json::spec::field<"cad", lumalink::json::spec::integer<>>>;
 
-using DebugOnlyStripConfigSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"tp", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"len", lumalink::json::spec::integer<>>>;
+using BuiltinStripOutputSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"ttl", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
+    lumalink::json::spec::field<"en", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
+    lumalink::json::spec::field<"tp", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"len", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"inv", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"ord", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"pcm", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"tim", StripTimingSpec>,
+    lumalink::json::spec::field<"idh", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"pins", lumalink::json::spec::array_of<lumalink::json::spec::integer<>>>,
+    lumalink::json::spec::field<"pio", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"freq", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
 
 using BuiltinStripConfigBaseSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"tp", lumalink::json::spec::string<>>,
@@ -70,18 +78,40 @@ using Lpd6803OutputConfigSpec = BuiltinStripConfigBaseSpec;
 using Ws2801OutputConfigSpec = BuiltinStripConfigBaseSpec;
 using P9813OutputConfigSpec = BuiltinStripConfigBaseSpec;
 
-using PwmLightChannelsSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"r", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"g", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"b", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"w", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
-    lumalink::json::spec::field<"c", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
-
-using PwmLightConfigSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"drv", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"chan", PwmLightChannelsSpec>>;
-
 using OutputConfigUnionSpec = lumalink::json::spec::any<>;
 
 } // namespace lumalink::output_config_json
+
+namespace lumalink::json::traits
+{
+
+template <> struct object_fields<lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings::t0hNs,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings::t0lNs,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings::t1hNs,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings::t1lNs,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings::resetNs,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::StripTimingSettings::cadence);
+};
+
+template <> struct object_fields<lumalink::output_config_json::BuiltinStripOutputDocument>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::output_config_json::BuiltinStripOutputDocument::title,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::enabled,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::type,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::key,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::length,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::invertedOutput,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::colorOrder,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::protocolColorModel,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::timing,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::idleHigh,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::pins,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::pioUnit,
+                        &lumalink::output_config_json::BuiltinStripOutputDocument::frequencyKHz);
+};
+
+} // namespace lumalink::json::traits

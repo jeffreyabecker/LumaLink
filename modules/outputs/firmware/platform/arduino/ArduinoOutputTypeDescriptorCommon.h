@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cstdint>
 #include <expected>
 #include <limits>
@@ -27,7 +26,6 @@
 #include "protocols/Tm1814Protocol.h"
 #include "protocols/Ws2801Protocol.h"
 #include "protocols/Ws2812xProtocol.h"
-#include "render/RenderingJsonSupport.h"
 #include "transports/Transports.h"
 
 namespace lumalink
@@ -65,7 +63,7 @@ struct StripTimingSettings
     [[nodiscard]] bool operator==(const StripTimingSettings& other) const = default;
 };
 
-struct BuiltinStripConfig
+struct BuiltinStripConfig : OutputDefinitionVariant
 {
     std::string type;
     std::string key;
@@ -82,277 +80,6 @@ struct BuiltinStripConfig
     [[nodiscard]] bool operator==(const BuiltinStripConfig& other) const = default;
 };
 
-struct PwmLightConfig
-{
-    std::string driver = "pwm";
-    std::string key;
-    std::array<int, 5> pins = {-1, -1, -1, -1, -1};
-
-    [[nodiscard]] bool operator==(const PwmLightConfig& other) const = default;
-};
-
-[[nodiscard]] inline const char* stableOrderCString(const std::string_view order,
-                                                    const std::span<const char* const> validOrders)
-{
-    for (const char* candidate : validOrders)
-    {
-        if (order == candidate)
-        {
-            return candidate;
-        }
-    }
-
-    return nullptr;
-}
-
-[[nodiscard]] inline const char* stableColorOrderCString(const BuiltinStripConfig& config)
-{
-    if (config.protocolColorModel == "rgb")
-    {
-        return stableOrderCString(config.colorOrder, std::span<const char* const>{RgbOrders.data(), RgbOrders.size()});
-    }
-
-    if (config.protocolColorModel == "rgbw")
-    {
-        return stableOrderCString(config.colorOrder,
-                                  std::span<const char* const>{RgbwOrders.data(), RgbwOrders.size()});
-    }
-
-    if (config.protocolColorModel == "rgbcw")
-    {
-        return stableOrderCString(config.colorOrder,
-                                  std::span<const char* const>{RgbcwOrders.data(), RgbcwOrders.size()});
-    }
-
-    return nullptr;
-}
-
-template <typename TProtocol>
-[[nodiscard]] inline typename TProtocol::SettingsType
-normalizeProtocolSettings(typename TProtocol::SettingsType settings)
-{
-    using SettingsType = typename TProtocol::SettingsType;
-
-    if constexpr (requires(SettingsType value) { SettingsType::template normalizeForColor<lw::Color>(value); })
-    {
-        return SettingsType::template normalizeForColor<lw::Color>(std::move(settings));
-    }
-
-    return settings;
-}
-
-template <typename TProtocol, typename TTransportSettings>
-[[nodiscard]] inline TTransportSettings
-normalizeTransportSettings(TTransportSettings settings, const uint32_t pixelCount,
-                           const typename TProtocol::SettingsType& protocolSettings)
-{
-    using SettingsType = typename TProtocol::SettingsType;
-    const lw::PixelCount protocolPixelCount =
-        static_cast<lw::PixelCount>(std::min<uint32_t>(pixelCount, std::numeric_limits<lw::PixelCount>::max()));
-
-    if constexpr (requires(const SettingsType& protocol, TTransportSettings& transport) {
-                      TProtocol::normalizeTransportSettings(protocolPixelCount, protocol, transport);
-                  })
-    {
-        TProtocol::normalizeTransportSettings(protocolPixelCount, protocolSettings, settings);
-    }
-
-    if constexpr (requires(const SettingsType& protocol, TTransportSettings& transport) {
-                      SettingsType::applyTransportDefaults(protocol, transport);
-                  })
-    {
-        SettingsType::applyTransportDefaults(protocolSettings, settings);
-    }
-
-    return settings;
-}
-
-template <typename TProtocol, typename TTransport>
-[[nodiscard]] inline std::unique_ptr<lw::protocols::IProtocol<lw::Color>>
-makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType settings, TTransport& transport)
-{
-    const uint16_t protocolPixelCount =
-        static_cast<uint16_t>(std::min<uint32_t>(pixelCount, std::numeric_limits<uint16_t>::max()));
-
-    if constexpr (std::is_constructible_v<TProtocol, uint16_t, typename TProtocol::SettingsType>)
-    {
-        return std::make_unique<TProtocol>(protocolPixelCount, std::move(settings));
-    }
-
-    if constexpr (std::is_constructible_v<TProtocol, uint16_t, typename TProtocol::SettingsType, TTransport&>)
-    {
-        return std::make_unique<TProtocol>(protocolPixelCount, std::move(settings), transport);
-    }
-
-    return nullptr;
-}
-
-[[nodiscard]] inline BuiltinLightDriverSettings normalizeLightDriverSettings(BuiltinLightDriverSettings settings)
-{
-    if constexpr (requires(BuiltinLightDriverSettings value) { BuiltinLightDriverSettings::normalize(value); })
-    {
-        return BuiltinLightDriverSettings::normalize(std::move(settings));
-    }
-
-    return settings;
-}
-
-[[nodiscard]] inline std::expected<BuiltinStripConfig, MessageDispatchError>
-parseStripConfig(JsonObjectConst config, const std::string_view expectedType)
-{
-    using namespace lumalink::rendering_json::Detail;
-
-    const std::string_view type = config[OutputJsonKeys::Type] | "";
-    if (type != expectedType)
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                                            "No Arduino strip descriptor matches the configured type"));
-    }
-
-    BuiltinStripConfig parsed;
-    parsed.type = std::string(type);
-    parsed.key = config[OutputJsonKeys::Key] | "";
-    parsed.length = config[OutputJsonKeys::Length] | 1U;
-    parsed.invertedOutput = config[OutputJsonKeys::InvertedOutput] | false;
-    parsed.colorOrder = config[OutputJsonKeys::ColorOrder] | "GRB";
-    parsed.protocolColorModel = config[OutputJsonKeys::ProtocolColorModel] | "rgb";
-    parsed.idleHigh = config[OutputJsonKeys::IdleHigh] | false;
-    parsed.pioUnit = static_cast<uint8_t>(config[OutputJsonKeys::PioUnit] | 0);
-
-    const JsonObjectConst timing = config[OutputJsonKeys::Timing].as<JsonObjectConst>();
-    if (!timing.isNull())
-    {
-        parsed.timing.t0hNs = timing[OutputJsonKeys::T0hNs] | parsed.timing.t0hNs;
-        parsed.timing.t0lNs = timing[OutputJsonKeys::T0lNs] | parsed.timing.t0lNs;
-        parsed.timing.t1hNs = timing[OutputJsonKeys::T1hNs] | parsed.timing.t1hNs;
-        parsed.timing.t1lNs = timing[OutputJsonKeys::T1lNs] | parsed.timing.t1lNs;
-        parsed.timing.resetNs = timing[OutputJsonKeys::ResetNs] | parsed.timing.resetNs;
-        parsed.timing.cadence = static_cast<uint8_t>(timing[OutputJsonKeys::Cadence] | parsed.timing.cadence);
-    }
-
-    if (!config[OutputJsonKeys::Pin].isNull())
-    {
-        parsed.pins.push_back(static_cast<uint8_t>(config[OutputJsonKeys::Pin].as<uint32_t>()));
-    }
-
-    const JsonArrayConst pins = config[OutputJsonKeys::Pins].as<JsonArrayConst>();
-    if (!pins.isNull())
-    {
-        for (JsonVariantConst pin : pins)
-        {
-            parsed.pins.push_back(static_cast<uint8_t>(pin.as<uint32_t>()));
-        }
-    }
-
-    if (!config[OutputJsonKeys::FrequencyKHz].isNull())
-    {
-        parsed.frequencyKHz = config[OutputJsonKeys::FrequencyKHz].as<uint32_t>();
-    }
-
-    if (parsed.key.empty())
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                            "Output key must not be empty"));
-    }
-
-    if (parsed.length == 0)
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                            "Strip outputs require length > 0"));
-    }
-
-    return parsed;
-}
-
-[[nodiscard]] inline std::expected<PwmLightConfig, MessageDispatchError>
-parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDriver)
-{
-    using namespace lumalink::rendering_json::Detail;
-
-    const std::string_view driver = config[OutputJsonKeys::Driver] | "";
-    if (driver != expectedDriver)
-    {
-        return std::unexpected(
-            MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                         "No Arduino light descriptor matches the configured driver"));
-    }
-
-    PwmLightConfig parsed;
-    parsed.driver = std::string(driver);
-    parsed.key = config[OutputJsonKeys::Key] | "";
-    if (parsed.key.empty())
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                            "Output key must not be empty"));
-    }
-
-    const JsonObjectConst channelPins = config[OutputJsonKeys::ChannelPins].as<JsonObjectConst>();
-    bool foundChannel = false;
-    if (!channelPins.isNull())
-    {
-        for (JsonPairConst entry : channelPins)
-        {
-            const char* key = entry.key().c_str();
-            if (key == nullptr || key[0] == '\0' || entry.value().isNull())
-            {
-                continue;
-            }
-
-            const char normalized = static_cast<char>(std::toupper(static_cast<unsigned char>(key[0])));
-            for (std::size_t index = 0; index < LightChannels.size(); ++index)
-            {
-                if (LightChannels[index] == normalized)
-                {
-                    parsed.pins[index] = static_cast<int>(entry.value().as<uint32_t>());
-                    foundChannel = true;
-                    break;
-                }
-            }
-        }
-    }
-
-    if (!foundChannel)
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                            "Light output requires at least one mapped channel pin"));
-    }
-
-    return parsed;
-}
-
-[[nodiscard]] inline lw::transports::OneWireTiming toLumaWireTiming(const StripTimingSettings& timing)
-{
-    return lw::transports::OneWireTiming{
-        timing.t0hNs,
-        timing.t0lNs,
-        timing.t1hNs,
-        timing.t1lNs,
-        timing.resetNs,
-        timing.cadence == 4 ? lw::transports::EncodedClockDataBitPattern::FourStep
-                            : lw::transports::EncodedClockDataBitPattern::ThreeStep,
-    };
-}
-
-[[nodiscard]] inline BuiltinStripTransportSettings makeStripTransportSettings(const BuiltinStripConfig& config)
-{
-    BuiltinStripTransportSettings settings{};
-
-#if defined(ARDUINO_ARCH_RP2040)
-    settings.dataPin = config.pins.empty() ? -1 : config.pins.front();
-    settings.clockPin = config.pins.size() == 2 ? config.pins[1] : -1;
-    settings.invert = config.invertedOutput;
-    settings.pioIndex = config.pioUnit;
-    if (config.frequencyKHz.has_value())
-    {
-        settings.clockRateHz = *config.frequencyKHz * 1000U;
-    }
-#else
-    (void)config;
-#endif
-
-    return settings;
-}
-
 [[nodiscard]] inline lw::protocols::Ws2812xProtocolSettings makeWs2812xSettings(const BuiltinStripConfig& config)
 {
     lw::protocols::Ws2812xProtocolSettings settings{};
@@ -363,8 +90,8 @@ parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDrive
 }
 
 template <typename TProtocol>
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-makeStripBus(const BuiltinStripConfig& config, typename TProtocol::SettingsType settings)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> makeStripBus(const BuiltinStripConfig& config,
+                                                                            typename TProtocol::SettingsType settings)
 {
     const auto normalizedProtocolSettings = normalizeProtocolSettings<TProtocol>(std::move(settings));
     const auto normalizedTransportSettings = normalizeTransportSettings<TProtocol>(
@@ -372,8 +99,7 @@ makeStripBus(const BuiltinStripConfig& config, typename TProtocol::SettingsType 
     auto transport = std::make_unique<BuiltinStripTransport>(normalizedTransportSettings);
     auto protocol = makeProtocol<TProtocol>(config.length, normalizedProtocolSettings, *transport);
     auto bus =
-        std::make_unique<lw::busses::ReferenceBus<lw::Color>>(config.length, std::move(protocol),
-                                      std::move(transport));
+        std::make_unique<lw::busses::ReferenceBus<lw::Color>>(config.length, std::move(protocol), std::move(transport));
     bus->begin();
     return bus;
 }
@@ -396,8 +122,7 @@ buildBuiltinOneWireStripOutput(const BuiltinStripConfig& config)
     return makeStripBus<OneWireRgbcwProtocol>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-buildTm1814StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildTm1814StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Tm1814ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
@@ -405,40 +130,35 @@ buildTm1814StripOutput(const BuiltinStripConfig& config)
     return makeStripBus<lw::protocols::Tm1814ProtocolT<lw::Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-buildDotStarStripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildDotStarStripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Apa102ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
     return makeStripBus<lw::protocols::Apa102Protocol<lw::Color, lw::Rgb8Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-buildLpd8806StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildLpd8806StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Lpd8806ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
     return makeStripBus<lw::protocols::Lpd8806ProtocolT<lw::Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-buildLpd6803StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildLpd6803StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Lpd6803ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
     return makeStripBus<lw::protocols::Lpd6803ProtocolT<lw::Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-buildWs2801StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildWs2801StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::Ws2801ProtocolSettings settings{};
     settings.channelOrder = stableColorOrderCString(config);
     return makeStripBus<lw::protocols::Ws2801ProtocolT<lw::Color, lw::Rgb8Color>>(config, settings);
 }
 
-[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>>
-buildP9813StripOutput(const BuiltinStripConfig& config)
+[[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildP9813StripOutput(const BuiltinStripConfig& config)
 {
     lw::protocols::P9813ProtocolSettings settings{};
     return makeStripBus<lw::protocols::P9813ProtocolT<lw::Color>>(config, settings);
@@ -463,10 +183,6 @@ buildP9813StripOutput(const BuiltinStripConfig& config)
 
 [[nodiscard]] inline std::unique_ptr<lw::IPixelBus<lw::Color>> buildPwmLightOutput(const PwmLightConfig& config)
 {
-    auto driver = std::make_unique<BuiltinLightDriver>(normalizeLightDriverSettings(makeLightDriverSettings(config)));
-    auto bus = std::make_unique<lw::busses::ReferenceLightBus<lw::Color>>(std::move(driver));
-    bus->begin();
-    return bus;
 }
 
 } // namespace Detail
@@ -474,3 +190,32 @@ buildP9813StripOutput(const BuiltinStripConfig& config)
 } // namespace ArduinoOutputTypeDescriptors
 
 } // namespace lumalink
+
+namespace lumalink::json::traits
+{
+
+template <> struct object_fields<lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::type,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::key,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::length,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::invertedOutput,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::colorOrder,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::protocolColorModel,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::timing,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::idleHigh,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::pins,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::pioUnit,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig::frequencyKHz);
+};
+
+template <> struct object_fields<lumalink::ArduinoOutputTypeDescriptors::Detail::PwmLightConfig>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::ArduinoOutputTypeDescriptors::Detail::PwmLightConfig::driver,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::PwmLightConfig::key,
+                        &lumalink::ArduinoOutputTypeDescriptors::Detail::PwmLightConfig::pins);
+};
+
+} // namespace lumalink::json::traits

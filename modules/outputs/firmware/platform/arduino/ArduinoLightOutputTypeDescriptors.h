@@ -4,100 +4,116 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
+#include "render/OutputFactory.h"
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
 namespace lumalink
 {
 
-namespace ArduinoOutputTypeDescriptors
+class PwmLightOutputVariant : public OutputDefinitionVariant
 {
+  public:
+    std::optional<int32_t> r = std::nullopt;
+    std::optional<int32_t> g = std::nullopt;
+    std::optional<int32_t> b = std::nullopt;
+    std::optional<int32_t> w = std::nullopt;
+    std::optional<int32_t> c = std::nullopt;
 
-namespace Detail
-{
-
-inline constexpr std::array<std::string_view, 2> PwmLightResourceHints = {{"gpio-pin", "pwm-slice"}};
-
-inline constexpr std::string_view ChannelPinsSchema =
-    R"json({"type":"object","properties":{"r":{"type":"integer","title":"Red Pin","description":"GPIO pin used for the red channel.","minimum":0,"maximum":255},"g":{"type":"integer","title":"Green Pin","description":"GPIO pin used for the green channel.","minimum":0,"maximum":255},"b":{"type":"integer","title":"Blue Pin","description":"GPIO pin used for the blue channel.","minimum":0,"maximum":255},"w":{"type":"integer","title":"White Pin","description":"GPIO pin used for the white channel.","minimum":0,"maximum":255},"c":{"type":"integer","title":"Cool Pin","description":"GPIO pin used for the cool-white channel.","minimum":0,"maximum":255}},"additionalProperties":false})json";
+    [[nodiscard]] bool operator==(const PwmLightOutputVariant& other) const = default;
+};
+using PwmLightOutputVariantSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"r", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
+    lumalink::json::spec::field<"g", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
+    lumalink::json::spec::field<"b", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
+    lumalink::json::spec::field<"w", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
+    lumalink::json::spec::field<"c", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
 
 class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 {
   public:
-    PwmLightOutputTypeDescriptor()
-        : OutputTypeDescriptor(OutputTypeMetadata{
-              .type = "pwm",
-              .description = "Built-in PWM light output",
-              .properties = std::vector<OutputTypePropertyMetadata>(Properties.begin(), Properties.end()),
-              .resourceHints = std::vector<std::string>(PwmLightResourceHints.begin(), PwmLightResourceHints.end()),
-          })
+    PwmLightOutputTypeDescriptor() : OutputTypeDescriptor("pwm", "Built-in PWM light output") {}
+
+    [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
+                                                  JsonObjectConst config) const override
     {
+        if (definition.type != type())
+        {
+            return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
+        }
+
+        auto result = json::deserialize<PwmLightOutputVariant, PwmLightOutputVariantSpec>(JsonVariantConst(config));
+        if (!result.has_value())
+        {
+            return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
+        }
+
+        return *result;
     }
 
-    [[nodiscard]] bool matches(JsonObjectConst config) const override
+    json::expected_void encode(const std::any& output, JsonVariant destination) const override
     {
-        return (config[lumalink::rendering_json::Detail::OutputJsonKeys::Driver] | "") == type();
+        const auto* parsed = std::any_cast<PwmLightOutputVariant>(&output);
+        if (parsed == nullptr)
+        {
+            return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
+        }
+
+        lumalink::json::serialize<PwmLightOutputVariantSpec>(*parsed, destination);
+        return {};
     }
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> build(JsonObjectConst config) const override
+    [[nodiscard]] json::expected_void emitSchema(JsonVariant destination) const override
     {
-        const auto parsed = parsePwmLightConfig(config, type());
-        if (!parsed.has_value())
+        return lumalink::json::generate_schema<PwmLightOutputVariantSpec>(destination);
+    }
+
+    std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const override
+    {
+        const auto* parsed = output.tryAs<PwmLightOutputVariant>();
+        if (parsed == nullptr)
         {
             return nullptr;
         }
 
-        return buildPwmLightOutput(*parsed);
-    }
-
-    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
-    {
-        const auto parsed = parsePwmLightConfig(config, type());
-        if (!parsed.has_value())
+        typename lw::transports::PlatformDefaultLightDriver<lw::Color>::LightDriverSettingsType settings{};
+#if defined(ARDUINO_ARCH_RP2040)
+        if (parsed->r.has_value())
         {
-            return parsed.error();
+            settings.pins['R'] = *parsed->r;
         }
-
-        return std::nullopt;
+        if (parsed->g.has_value())
+        {
+            settings.pins['G'] = *parsed->g;
+        }
+        if (parsed->b.has_value())
+        {
+            settings.pins['B'] = *parsed->b;
+        }
+        if (parsed->w.has_value())
+        {
+            settings.pins['W'] = *parsed->w;
+        }
+        if (parsed->c.has_value())
+        {
+            settings.pins['C'] = *parsed->c;
+        }
+#endif
+        auto driver = std::make_unique<lw::transports::PlatformDefaultLightDriver<lw::Color>>(settings);
+        auto bus = std::make_unique<lw::busses::ReferenceLightBus<lw::Color>>(std::move(driver));
+        bus->begin();
+        return bus;
     }
-
-  private:
-    inline static const std::array<OutputTypePropertyMetadata, 3> Properties = {{
-        {"id", OutputTypePropertyKind::String, true, "Output ID",
-         "Unique key used to identify this output configuration."},
-        {"drv",
-         OutputTypePropertyKind::String,
-         true,
-         "Driver",
-         "Registered driver identifier for this light output.",
-         std::nullopt,
-         std::nullopt,
-         {},
-         "pwm"},
-        {"chan",
-         OutputTypePropertyKind::Object,
-         true,
-         "Channel Pins",
-         "GPIO pins assigned to each PWM light channel.",
-         std::nullopt,
-         std::nullopt,
-         {},
-         {},
-         std::string(ChannelPinsSchema)},
-    }};
 };
-
-} // namespace Detail
 
 [[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeArduinoLightOutputTypeDescriptors()
 {
     std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors;
-    descriptors.push_back(std::make_unique<Detail::PwmLightOutputTypeDescriptor>());
+    descriptors.push_back(std::make_unique<PwmLightOutputTypeDescriptor>());
     return descriptors;
 }
-
-} // namespace ArduinoOutputTypeDescriptors
 
 } // namespace lumalink

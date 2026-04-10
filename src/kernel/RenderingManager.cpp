@@ -272,15 +272,6 @@ bool RenderingManager::begin()
         return false;
     }
 
-    for (const OutputDefinition& output : outputsConfig_.outputs)
-    {
-        JsonDocument outputDocument = makeOutputConfigDocument(output);
-        if (outputFactory_->validateConfig(outputDocument.as<JsonObjectConst>()).has_value())
-        {
-            return false;
-        }
-    }
-
     segmentConfig_ = readSegmentConfigDocument(configurationManager_);
     const RenderStateConfig persistedRenderState = readRenderStateConfigDocument(configurationManager_);
 
@@ -343,10 +334,6 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     JsonDocument outputConfigDocument = makeOutputConfigDocument(outputConfig);
     const JsonObjectConst outputConfigJson = outputConfigDocument.as<JsonObjectConst>();
-    if (outputFactory_->validateConfig(outputConfigJson).has_value())
-    {
-        return false;
-    }
 
     const std::string outputKey(lumalink::outputKey(outputConfigJson));
     if (outputKey.empty())
@@ -371,15 +358,6 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     if (!replaced)
     {
         nextOutputs.outputs.push_back(std::move(outputConfig));
-    }
-
-    for (const OutputDefinition& output : nextOutputs.outputs)
-    {
-        JsonDocument outputDocument = makeOutputConfigDocument(output);
-        if (outputFactory_->validateConfig(outputDocument.as<JsonObjectConst>()).has_value())
-        {
-            return false;
-        }
     }
 
     if (!writeOutputsConfigDocument(configurationManager_, nextOutputs))

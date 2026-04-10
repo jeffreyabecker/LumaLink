@@ -84,14 +84,14 @@ void test_rendering_config_specs_round_trip_compact_documents()
 
 void test_output_config_family_specs_round_trip_real_owner_or_projection_models()
 {
-    lumalink::DebugOnlyOutputTypeDescriptorDetail::DebugOnlyStripConfig debugOnly;
+    lumalink::output_config_json::DebugOnlyStripConfigDocument debugOnly;
     debugOnly.type = "debug-only";
     debugOnly.key = "debug-1";
     debugOnly.length = 48;
 
     JsonDocument debugJson = serializeOrFail<lumalink::output_config_json::DebugOnlyStripConfigSpec>(debugOnly);
     const auto decodedDebug =
-        deserializeOrFail<lumalink::DebugOnlyOutputTypeDescriptorDetail::DebugOnlyStripConfig,
+        deserializeOrFail<lumalink::output_config_json::DebugOnlyStripConfigDocument,
                           lumalink::output_config_json::DebugOnlyStripConfigSpec>(debugJson.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedDebug == debugOnly);
 

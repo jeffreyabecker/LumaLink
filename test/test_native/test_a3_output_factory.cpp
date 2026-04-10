@@ -2,7 +2,6 @@
 
 #include <unity.h>
 
-#include <optional>
 #include <string_view>
 
 #include "module/ServiceRegistry.h"
@@ -11,10 +10,7 @@
 #include "render/OutputConfigJson.h"
 #include "test/support/include/OutputTestBuilders.h"
 
-using lumalink::MessageDispatchError;
 using lumalink::OutputFactory;
-using lumalink::OutputErrorCode::BuilderNotFound;
-using lumalink::OutputErrorCode::DescriptorInvalid;
 using lumalink::test::LightOutputOptions;
 using lumalink::test::StripOutputOptions;
 
@@ -24,61 +20,6 @@ static void localSetUp()
 
 static void localTearDown()
 {
-}
-
-static bool issueContains(const std::optional<MessageDispatchError>& issue, std::string_view code,
-                          std::string_view messageFragment = {})
-{
-    if (!issue.has_value())
-    {
-        return false;
-    }
-
-    if (issue->code != code)
-    {
-        return false;
-    }
-
-    return messageFragment.empty() || issue->message.find(messageFragment) != std::string::npos;
-}
-
-void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
-{
-    OutputFactory outputFactory;
-    lumalink::ServiceRegistry services;
-    services.set(lumalink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-
-    lumalink::OutputsModule outputsModule;
-    TEST_ASSERT_TRUE(outputsModule.initialize(services));
-
-    JsonDocument outputDocument = lumalink::cloneOutputDocument(lumalink::test::makeStripOutputDefinition(
-        StripOutputOptions{
-            .key = "",
-            .type = "debug-only",
-            .length = 4,
-        }));
-
-    const auto issue = outputFactory.validateConfig(outputDocument.as<JsonObjectConst>());
-
-    TEST_ASSERT_TRUE(issueContains(issue, DescriptorInvalid));
-}
-
-void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
-{
-    OutputFactory outputFactory;
-    JsonDocument outputDocument = lumalink::cloneOutputDocument(lumalink::test::makeStripOutputDefinition(
-        StripOutputOptions{
-            .key = "ucs",
-            .type = "Ucs8903",
-            .length = 16,
-            .pin = 3,
-            .colorOrder = "RGB",
-            .protocolColorModel = "rgb",
-        }));
-
-    const auto issue = outputFactory.validateConfig(outputDocument.as<JsonObjectConst>());
-
-    TEST_ASSERT_TRUE(issueContains(issue, BuilderNotFound));
 }
 
 void test_output_factory_builds_debug_only_output_after_module_registration()
@@ -118,39 +59,10 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
     TEST_ASSERT_EQUAL_UINT32(8, stripBus->pixels().size());
 }
 
-void test_output_factory_accepts_debug_only_with_protocol_specific_fields_present()
-{
-    lumalink::ServiceRegistry services;
-    OutputFactory outputFactory;
-    services.set(lumalink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-
-    lumalink::OutputsModule outputsModule;
-    TEST_ASSERT_TRUE(outputsModule.initialize(services));
-
-    JsonDocument outputDocument = lumalink::cloneOutputDocument(lumalink::test::makeStripOutputDefinition(
-        StripOutputOptions{
-            .key = "main",
-            .type = "debug-only",
-            .length = 8,
-            .pin = 2,
-            .colorOrder = "WRGB",
-            .protocolColorModel = "rgb",
-            .cadence = 9,
-            .idleHigh = true,
-        }));
-
-    const auto issue = outputFactory.validateConfig(outputDocument.as<JsonObjectConst>());
-
-    TEST_ASSERT_FALSE(issue.has_value());
-}
-
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_output_factory_rejects_invalid_descriptors_with_stable_codes);
-    RUN_TEST(test_output_factory_reports_builder_not_found_for_unsupported_stock_type);
     RUN_TEST(test_output_factory_builds_debug_only_output_after_module_registration);
-    RUN_TEST(test_output_factory_accepts_debug_only_with_protocol_specific_fields_present);
     return UNITY_END();
 }
 

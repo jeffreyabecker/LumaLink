@@ -142,87 +142,8 @@ RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
         }
 
         view.configSchemas.emplace_back();
-        JsonObject configSchema = view.configSchemas.back().to<JsonObject>();
-        configSchema["type"] = "object";
-        configSchema["description"] = std::string(descriptor->description());
-        JsonObject properties = configSchema["properties"].to<JsonObject>();
-        JsonArray required = configSchema["required"].to<JsonArray>();
-
-        for (const OutputTypePropertyMetadata& property : descriptor->metadata().properties)
-        {
-            JsonObject propertySchema = properties[std::string(property.key)].to<JsonObject>();
-
-            if (property.schemaOverride.has_value())
-            {
-                JsonDocument overrideSchema;
-                if (deserializeJson(overrideSchema, *property.schemaOverride) == DeserializationError::Ok)
-                {
-                    propertySchema.set(overrideSchema.as<JsonVariantConst>());
-                }
-            }
-
-            if (propertySchema.isNull() || propertySchema.size() == 0)
-            {
-                switch (property.kind)
-                {
-                    case OutputTypePropertyKind::Boolean:
-                        propertySchema["type"] = "boolean";
-                        break;
-                    case OutputTypePropertyKind::Integer:
-                        propertySchema["type"] = "integer";
-                        break;
-                    case OutputTypePropertyKind::Object:
-                        propertySchema["type"] = "object";
-                        break;
-                    case OutputTypePropertyKind::Array:
-                        propertySchema["type"] = "array";
-                        break;
-                    case OutputTypePropertyKind::String:
-                    default:
-                        propertySchema["type"] = "string";
-                        break;
-                }
-            }
-
-            if (property.title.has_value())
-            {
-                propertySchema["title"] = *property.title;
-            }
-
-            if (property.description.has_value())
-            {
-                propertySchema["description"] = *property.description;
-            }
-
-            if (property.minimum.has_value())
-            {
-                propertySchema["minimum"] = *property.minimum;
-            }
-
-            if (property.maximum.has_value())
-            {
-                propertySchema["maximum"] = *property.maximum;
-            }
-
-            if (!property.enumValues.empty())
-            {
-                JsonArray values = propertySchema["enum"].to<JsonArray>();
-                for (const std::string& enumValue : property.enumValues)
-                {
-                    values.add(enumValue);
-                }
-            }
-
-            if (property.constValue.has_value())
-            {
-                propertySchema["const"] = *property.constValue;
-            }
-
-            if (property.required)
-            {
-                required.add(property.key);
-            }
-        }
+        JsonVariant configSchema = view.configSchemas.back().to<JsonVariant>();
+        (void)descriptor->emitSchema(configSchema);
 
         view.capabilities.push_back(OutputCapability{
             .type = std::string(descriptor->type()),

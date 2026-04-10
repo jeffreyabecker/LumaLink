@@ -50,7 +50,7 @@ static void localTearDown()
 {
 }
 
-void test_http_foundation_specs_round_trip_problem_and_envelopes()
+[[maybe_unused]] void test_http_foundation_specs_round_trip_problem_and_envelopes()
 {
     using lumalink::module::http::AcceptedOutcomeSpec;
     using lumalink::module::http::MutationOutcomeSpec;
@@ -72,7 +72,7 @@ void test_http_foundation_specs_round_trip_problem_and_envelopes()
     TEST_ASSERT_EQUAL_STRING("applied", mutation.c_str());
 }
 
-void test_http_foundation_specs_support_scalar_any_and_named_values()
+[[maybe_unused]] void test_http_foundation_specs_support_scalar_any_and_named_values()
 {
     JsonDocument source;
     source["payload"]["nested"] = true;

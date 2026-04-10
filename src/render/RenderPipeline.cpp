@@ -439,7 +439,7 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = outputFactory_.buildBus(config);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = outputFactory_.buildBus(OutputDefinition(config));
     if (bus == nullptr)
     {
         if (logger_ != nullptr)
