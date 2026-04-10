@@ -11,6 +11,7 @@
 #include "modules/http/firmware/Module.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
+#include "modules/web_frontend/firmware/WebFrontendModule.h"
 
 namespace lumalink
 {
@@ -44,6 +45,11 @@ namespace lumalink
     }
 
     if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>()))
+    {
+        return false;
+    }
+
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::WebFrontendModule>()))
     {
         return false;
     }

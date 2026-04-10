@@ -77,7 +77,7 @@ export const operationCatalog = {
     "rest.POST",
     "/api/rendering/outputs",
     [],
-    ["id", "ttl", "en", "tp", "drv", "len", "rev", "inv", "igm", "gam", "awl", "ord", "pcm", "tim", "idh", "pin", "pins", "pio", "freq", "prov", "chan", "px"],
+    [],
   ),
   getRenderingOutput: defineOperation(
     "getRenderingOutput",
@@ -201,7 +201,7 @@ export const operationCatalog = {
     [
       defineOperationParameter("path", "paletteId"),
     ],
-    ["id", "displayName", "stops"],
+    ["kind", "id", "displayName", "stops", "parameters"],
   ),
   removeStoppedPalette: defineOperation(
     "removeStoppedPalette",
@@ -325,100 +325,17 @@ export const operationCatalog = {
   ),
 } as const satisfies Record<string, OperationDescriptor>;
 
-export interface OutputCapabilitiesItem {
-  type: string;
-  description: string;
-  configSchema: unknown;
-  resourceHints: Array<string>;
+export interface OutputDefinitionListItemOption1 {
+  logPrefix?: (string|null);
 }
 
-export type OutputCapabilities = Array<OutputCapabilitiesItem>;
+export type OutputDefinitionList = Array<OutputDefinitionListItemOption1>;
 
-export interface OutputDefinitionListItemTimOption1 {
-  tah: number;
-  tal: number;
-  tbh: number;
-  tbl: number;
-  rst: number;
-  cad: number;
+export interface OutputDefinitionOption1 {
+  logPrefix?: (string|null);
 }
 
-export interface OutputDefinitionListItemChanOption1 {
-  r?: (number|null);
-  g?: (number|null);
-  b?: (number|null);
-  w?: (number|null);
-  c?: (number|null);
-}
-
-export interface OutputDefinitionListItem {
-  id: string;
-  ttl?: (string|null);
-  en?: (boolean|null);
-  tp?: (string|null);
-  drv?: (string|null);
-  len?: (number|null);
-  rev?: (boolean|null);
-  inv?: (boolean|null);
-  igm?: (boolean|null);
-  gam?: (string|null);
-  awl?: (boolean|null);
-  ord?: (string|null);
-  pcm?: (string|null);
-  tim?: (OutputDefinitionListItemTimOption1|null);
-  idh?: (boolean|null);
-  pin?: (number|null);
-  pins?: (Array<number>|null);
-  pio?: (number|null);
-  freq?: (number|null);
-  prov?: (string|null);
-  chan?: (OutputDefinitionListItemChanOption1|null);
-  px?: (boolean|null);
-}
-
-export type OutputDefinitionList = Array<OutputDefinitionListItem>;
-
-export interface OutputDefinitionTimOption1 {
-  tah: number;
-  tal: number;
-  tbh: number;
-  tbl: number;
-  rst: number;
-  cad: number;
-}
-
-export interface OutputDefinitionChanOption1 {
-  r?: (number|null);
-  g?: (number|null);
-  b?: (number|null);
-  w?: (number|null);
-  c?: (number|null);
-}
-
-export interface OutputDefinition {
-  id: string;
-  ttl?: (string|null);
-  en?: (boolean|null);
-  tp?: (string|null);
-  drv?: (string|null);
-  len?: (number|null);
-  rev?: (boolean|null);
-  inv?: (boolean|null);
-  igm?: (boolean|null);
-  gam?: (string|null);
-  awl?: (boolean|null);
-  ord?: (string|null);
-  pcm?: (string|null);
-  tim?: (OutputDefinitionTimOption1|null);
-  idh?: (boolean|null);
-  pin?: (number|null);
-  pins?: (Array<number>|null);
-  pio?: (number|null);
-  freq?: (number|null);
-  prov?: (string|null);
-  chan?: (OutputDefinitionChanOption1|null);
-  px?: (boolean|null);
-}
+export type OutputDefinition = OutputDefinitionOption1;
 
 export type MutationOutcome = string;
 
@@ -527,6 +444,32 @@ export interface EffectCatalogItem {
 
 export type EffectCatalog = Array<EffectCatalogItem>;
 
+export interface PaletteCatalogEntryParametersItemOptionsItem {
+  id: string;
+  displayName: string;
+}
+
+export interface PaletteCatalogEntryParametersItem {
+  id: string;
+  displayName: string;
+  icon: string;
+  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
+  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
+  initialValue: (number|boolean|string);
+  minValue: number;
+  maxValue: number;
+  options: Array<PaletteCatalogEntryParametersItemOptionsItem>;
+  unit?: (string|null);
+}
+
+export interface PaletteCatalogEntry {
+  kind: ('generator'|'stopped');
+  id: string;
+  displayName: string;
+  stops?: (string|null);
+  parameters: Array<PaletteCatalogEntryParametersItem>;
+}
+
 export interface PaletteCatalogItemParametersItemOptionsItem {
   id: string;
   displayName: string;
@@ -545,19 +488,43 @@ export interface PaletteCatalogItemParametersItem {
   unit?: (string|null);
 }
 
-export type PaletteKind = ('generator'|'stopped');
-
-export interface PaletteCatalogEntry {
-  kind: PaletteKind;
+export interface PaletteCatalogItem {
+  kind: ('generator'|'stopped');
   id: string;
   displayName: string;
   stops?: (string|null);
   parameters: Array<PaletteCatalogItemParametersItem>;
 }
 
-export type PaletteCatalog = Array<PaletteCatalogEntry>;
+export type PaletteCatalog = Array<PaletteCatalogItem>;
 
-export type StoppedPaletteList = Array<PaletteCatalogEntry>;
+export interface StoppedPaletteListItemParametersItemOptionsItem {
+  id: string;
+  displayName: string;
+}
+
+export interface StoppedPaletteListItemParametersItem {
+  id: string;
+  displayName: string;
+  icon: string;
+  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
+  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
+  initialValue: (number|boolean|string);
+  minValue: number;
+  maxValue: number;
+  options: Array<StoppedPaletteListItemParametersItemOptionsItem>;
+  unit?: (string|null);
+}
+
+export interface StoppedPaletteListItem {
+  kind: ('generator'|'stopped');
+  id: string;
+  displayName: string;
+  stops?: (string|null);
+  parameters: Array<StoppedPaletteListItemParametersItem>;
+}
+
+export type StoppedPaletteList = Array<StoppedPaletteListItem>;
 
 export type StoppedPaletteId = string;
 
@@ -683,7 +650,7 @@ export type GetOpenApiDocumentResponse = null;
 
 export type GetRenderingOutputCapabilitiesRequest = undefined;
 
-export type GetRenderingOutputCapabilitiesResponse = OutputCapabilities;
+export type GetRenderingOutputCapabilitiesResponse = null;
 
 export type GetRenderingOutputsRequest = undefined;
 
