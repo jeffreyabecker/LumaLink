@@ -9,7 +9,19 @@
 #include <vector>
 
 #include "render/OutputFactory.h"
-#include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
+#include "buses/PixelBus.h"
+#include "buses/ReferenceBus.h"
+#include "buses/ReferenceLightBus.h"
+#include "colors/Color.h"
+#include "module/OutputTypeDescriptor.h"
+#include "protocols/DotStarProtocol.h"
+#include "protocols/Lpd6803Protocol.h"
+#include "protocols/Lpd8806Protocol.h"
+#include "protocols/P9813Protocol.h"
+#include "protocols/Tm1814Protocol.h"
+#include "protocols/Ws2801Protocol.h"
+#include "protocols/Ws2812xProtocol.h"
+#include "transports/Transports.h"
 
 namespace lumalink
 {
@@ -62,8 +74,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
 
-        lumalink::json::serialize<PwmLightOutputVariantSpec>(*parsed, destination);
-        return {};
+        return lumalink::json::serialize<PwmLightOutputVariantSpec>(*parsed, destination);
     }
 
     [[nodiscard]] json::expected_void emitSchema(JsonVariant destination) const override
