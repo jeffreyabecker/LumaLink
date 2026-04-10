@@ -120,11 +120,5 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
     }
 };
 
-[[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeArduinoLightOutputTypeDescriptors()
-{
-    std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors;
-    descriptors.push_back(std::make_unique<PwmLightOutputTypeDescriptor>());
-    return descriptors;
-}
 
 } // namespace lumalink

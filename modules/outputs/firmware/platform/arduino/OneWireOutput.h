@@ -10,11 +10,25 @@
 #include <vector>
 
 #include "buses/ReferenceBus.h"
-#include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
+#include "protocols/Tm1814Protocol.h"
+#include "protocols/Ws2812xProtocol.h"
 #include "render/OutputFactory.h"
+#include "transports/Transports.h"
 
 namespace lumalink
 {
+
+#if defined(ARDUINO_ARCH_RP2040)
+using BuiltinStripTransport = lw::transports::rp2040::RpPioTransport;
+#else
+using BuiltinStripTransport = lw::transports::NilTransport;
+#endif
+using BuiltinStripTransportSettings = typename BuiltinStripTransport::TransportSettingsType;
+
+inline constexpr std::array<const char*, 6> OneWireRgbOrders = {"GRB", "RGB", "BRG", "RBG", "BGR", "GBR"};
+inline constexpr std::array<const char*, 7> OneWireRgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW",
+                                                                 "GBRW", "WRGB"};
+inline constexpr std::array<const char*, 3> OneWireRgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
 
 [[nodiscard]] inline std::string normalizeOneWireColorOrder(std::optional<std::string> value)
 {
@@ -34,7 +48,7 @@ namespace lumalink
 
 [[nodiscard]] inline bool isValidOneWireColorOrder(const std::string_view value)
 {
-    for (const char* candidate : ArduinoOutputTypeDescriptors::Detail::RgbOrders)
+    for (const char* candidate : OneWireRgbOrders)
     {
         if (value == candidate)
         {
@@ -42,7 +56,7 @@ namespace lumalink
         }
     }
 
-    for (const char* candidate : ArduinoOutputTypeDescriptors::Detail::RgbwOrders)
+    for (const char* candidate : OneWireRgbwOrders)
     {
         if (value == candidate)
         {
@@ -50,7 +64,7 @@ namespace lumalink
         }
     }
 
-    for (const char* candidate : ArduinoOutputTypeDescriptors::Detail::RgbcwOrders)
+    for (const char* candidate : OneWireRgbcwOrders)
     {
         if (value == candidate)
         {
@@ -182,20 +196,19 @@ class Ws2812xOutputTypeDescriptor final : public OneWireStripOutputTypeDescripto
         }
         protocolSettings.idleHigh = parsed->idleHigh.value_or(false);
 
-        ArduinoOutputTypeDescriptors::Detail::BuiltinStripTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->pin;
         transportSettings.clockPin = -1;
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport =
-            std::make_unique<ArduinoOutputTypeDescriptors::Detail::BuiltinStripTransport>(transportSettings);
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
         auto protocol = std::make_unique<lw::protocols::Ws2812xProtocol<lw::Color, lw::Rgb8Color>>(
             static_cast<uint16_t>(pixelCount), protocolSettings);
         auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
@@ -236,20 +249,19 @@ class Tm1829OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
         }
         protocolSettings.idleHigh = parsed->idleHigh.value_or(false);
 
-        ArduinoOutputTypeDescriptors::Detail::BuiltinStripTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->pin;
         transportSettings.clockPin = -1;
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport =
-            std::make_unique<ArduinoOutputTypeDescriptors::Detail::BuiltinStripTransport>(transportSettings);
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
         auto protocol = std::make_unique<lw::protocols::Ws2812xProtocol<lw::Color, lw::Rgb8Color>>(
             static_cast<uint16_t>(pixelCount), protocolSettings);
         auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
@@ -289,20 +301,19 @@ class Tm1814OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
             };
         }
 
-        ArduinoOutputTypeDescriptors::Detail::BuiltinStripTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->pin;
         transportSettings.clockPin = -1;
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport =
-            std::make_unique<ArduinoOutputTypeDescriptors::Detail::BuiltinStripTransport>(transportSettings);
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
         auto protocol = std::make_unique<lw::protocols::Tm1814ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount),
                                                                                     protocolSettings);
         auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
@@ -312,13 +323,27 @@ class Tm1814OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
     }
 };
 
-[[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeArduinoOneWireOutputTypeDescriptors()
-{
-    std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors;
-    descriptors.push_back(std::make_unique<Ws2812xOutputTypeDescriptor>());
-    descriptors.push_back(std::make_unique<Tm1829OutputTypeDescriptor>());
-    descriptors.push_back(std::make_unique<Tm1814OutputTypeDescriptor>());
-    return descriptors;
-}
-
 } // namespace lumalink
+
+namespace lumalink::json
+{
+
+template <> struct traits::object_fields<lumalink::TimingSettings>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::TimingSettings::t0hNs, &lumalink::TimingSettings::t0lNs,
+                        &lumalink::TimingSettings::t1hNs, &lumalink::TimingSettings::t1lNs,
+                        &lumalink::TimingSettings::resetNs, &lumalink::TimingSettings::cadence);
+};
+
+template <> struct traits::object_fields<lumalink::OneWireOutputVariant>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::OneWireOutputVariant::invertedOutput,
+                        &lumalink::OneWireOutputVariant::colorOrder, &lumalink::OneWireOutputVariant::timing,
+                        &lumalink::OneWireOutputVariant::idleHigh, &lumalink::OneWireOutputVariant::pin,
+                        &lumalink::OneWireOutputVariant::pioUnit,
+                        &lumalink::OneWireOutputVariant::frequencyKHz);
+};
+
+} // namespace lumalink::json

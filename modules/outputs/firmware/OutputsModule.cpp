@@ -3,11 +3,15 @@
 #include <limits>
 
 #include "kernel/PaletteCatalogStore.h"
-#include "modules/outputs/firmware/registration/OutputsRegistration.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
 #include "render/OutputFactory.h"
-
+#include "modules/outputs/firmware/DebugOnlyOutput.h"
+#if LUMALINK_PLATFORM_ARDUINO
+#include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
+#include "modules/outputs/firmware/platform/arduino/LightOutput.h"
+#include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
+#endif
 namespace lumalink
 {
 
@@ -132,7 +136,21 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
 
 OutputsModule::OutputsModule() : Module(ModuleName, true)
 {
-    descriptors_ = outputs_registration::makeBuiltInOutputTypeDescriptors();
+    descriptors_ = std::vector<std::unique_ptr<OutputTypeDescriptor>>();
+    descriptors_.push_back(std::make_unique<DebugOnlyOutputTypeDescriptor>());
+
+#if LUMALINK_PLATFORM_ARDUINO
+
+    descriptors_.push_back(std::make_unique<DotStarOutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<Lpd8806OutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<Lpd6803OutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<Ws2801OutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<P9813OutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<PwmLightOutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<Ws2812xOutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<Tm1829OutputTypeDescriptor>());
+    descriptors_.push_back(std::make_unique<Tm1814OutputTypeDescriptor>());
+#endif
 }
 
 OutputsModule::~OutputsModule() = default;

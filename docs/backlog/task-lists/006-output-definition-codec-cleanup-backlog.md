@@ -62,7 +62,7 @@ Several descriptor files have already been pushed toward the newer shape, but th
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ODC-30 | todo | Delete obsolete output document/spec models that are no longer needed once descriptor variant/spec ownership is complete | ODC-21, ODC-22 | `modules/outputs/firmware/OutputConfigJsonSpecs.h` and related seams contain only still-live models |
+| ODC-30 | todo | Delete obsolete output document/spec models that are no longer needed once descriptor variant/spec ownership is complete | ODC-21, ODC-22 | Retired output document/spec seams are removed, and only descriptor-owned variant/spec models remain |
 | ODC-31 | todo | Remove the long-lived JSON document representation of output definitions and treat unknown descriptor types as validation errors instead of preserving opaque document fallbacks | ODC-13, ODC-22, ODC-30 | Known output definitions no longer persist or round-trip through a dedicated JSON-document model, and unknown descriptor types fail validation instead of being retained as document-backed fallbacks |
 | ODC-32 | todo | Remove stale output-definition property metadata and legacy descriptor validation seams that no longer participate in the codec path | ODC-22, ODC-30, ODC-31 | Dead metadata and validation code is deleted instead of being kept as unreachable compatibility baggage |
 | ODC-33 | todo | Remove any remaining builder or registry code paths that bypass `OutputDefinitionCodec` for output definition dispatch | ODC-13, ODC-22, ODC-31 | There is one supported output-definition dispatch path, and it flows through the codec |
@@ -71,7 +71,7 @@ Several descriptor files have already been pushed toward the newer shape, but th
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ODC-40 | todo | Add or restore native tests that cover codec decode of known and unknown output definitions | ODC-10, ODC-20 | Tests prove descriptor-backed output definitions decode correctly and unknown definitions round-trip as opaque documents |
+| ODC-40 | todo | Add or restore native tests that cover codec decode of known and unknown output definitions | ODC-10, ODC-20 | Tests prove descriptor-backed output definitions decode correctly and unknown definitions fail validation explicitly |
 | ODC-41 | todo | Add or restore native tests that cover codec encode and schema emission for descriptor-backed outputs | ODC-11, ODC-12, ODC-20 | Tests prove encode and schema output come from descriptor payload/spec ownership rather than legacy bridges |
 | ODC-42 | todo | Add regression tests for descriptor registration lifetime and dispatch safety | ODC-10, ODC-33 | Tests cover registration binding, lookup, unknown-type validation failures, and factory teardown behavior |
 | ODC-43 | todo | Add regression tests proving known output definitions no longer require a dedicated JSON document model and that unknown descriptor types fail cleanly | ODC-31, ODC-40, ODC-41 | Tests prove typed outputs stay on the variant/spec path and unknown descriptor types are rejected with explicit validation failures |
@@ -95,9 +95,9 @@ Several descriptor files have already been pushed toward the newer shape, but th
 
 - `src/module/OutputTypeDescriptor.h`
 - `src/render/OutputFactory.h`
-- `modules/outputs/firmware/DebugOnlyOutputTypeDescriptor.h`
+- `modules/outputs/firmware/DebugOnlyOutput.h`
 - `modules/outputs/firmware/OutputConfigJsonSpecs.h`
-- `modules/outputs/firmware/platform/arduino/ArduinoLightOutputTypeDescriptors.h`
-- `modules/outputs/firmware/platform/arduino/ArduinoOneWireOutputTypeDescriptors.h`
-- `modules/outputs/firmware/platform/arduino/ArduinoClockedOutputTypeDescriptors.h`
+- `modules/outputs/firmware/platform/arduino/LightOutput.h`
+- `modules/outputs/firmware/platform/arduino/OneWireOutput.h`
+- `modules/outputs/firmware/platform/arduino/ClockedOutput.h`
 - `modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h`

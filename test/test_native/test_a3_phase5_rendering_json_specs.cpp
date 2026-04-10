@@ -12,7 +12,12 @@
 
 #include "config/RenderingConfigJsonSpecs.h"
 #include "module/OutputTypeDescriptor.h"
-#include "modules/outputs/firmware/OutputConfigJsonSpecs.h"
+#include "modules/outputs/firmware/DebugOnlyOutput.h"
+#include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
+#include "modules/outputs/firmware/platform/arduino/LightOutput.h"
+#include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
+#include "render/OutputConfigJson.h"
+#include "render/OutputFactory.h"
 
 namespace
 {
@@ -84,73 +89,117 @@ void test_rendering_config_specs_round_trip_compact_documents()
 
 void test_output_config_family_specs_round_trip_real_owner_or_projection_models()
 {
-    lumalink::output_config_json::DebugOnlyStripConfigDocument debugOnly;
-    debugOnly.type = "debug-only";
-    debugOnly.key = "debug-1";
-    debugOnly.length = 48;
+    lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
+    lumalink::OutputDefinition debugDefinition;
+    debugDefinition.type = "debug-only";
 
-    JsonDocument debugJson = serializeOrFail<lumalink::output_config_json::DebugOnlyStripConfigSpec>(debugOnly);
-    const auto decodedDebug =
-        deserializeOrFail<lumalink::output_config_json::DebugOnlyStripConfigDocument,
-                          lumalink::output_config_json::DebugOnlyStripConfigSpec>(debugJson.as<JsonVariantConst>());
-    TEST_ASSERT_TRUE(decodedDebug == debugOnly);
+    JsonDocument debugConfig;
+    debugConfig["logPrefix"] = "dbg";
+    auto decodedDebug = debugDescriptor.decode(debugDefinition, debugConfig.as<JsonObjectConst>());
+    TEST_ASSERT_TRUE(decodedDebug.has_value());
 
-    lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig oneWire;
-    oneWire.type = "Ws2812x";
-    oneWire.key = "strip-1";
-    oneWire.length = 120;
-    oneWire.invertedOutput = false;
-    oneWire.colorOrder = "GRB";
-    oneWire.protocolColorModel = "rgb";
-    oneWire.idleHigh = false;
-    oneWire.pins = {2};
-    oneWire.pioUnit = 1;
-    oneWire.frequencyKHz = 800;
+    JsonDocument encodedDebug;
+    TEST_ASSERT_TRUE(debugDescriptor.encode(decodedDebug.value(), encodedDebug).has_value());
+    TEST_ASSERT_EQUAL_STRING("dbg", encodedDebug["logPrefix"] | "");
 
-    JsonDocument oneWireJson = serializeOrFail<lumalink::output_config_json::Ws2812xOutputConfigSpec>(oneWire);
-    const auto decodedOneWire =
-        deserializeOrFail<lumalink::ArduinoOutputTypeDescriptors::Detail::BuiltinStripConfig,
-                          lumalink::output_config_json::Ws2812xOutputConfigSpec>(oneWireJson.as<JsonVariantConst>());
-    TEST_ASSERT_TRUE(decodedOneWire == oneWire);
+    lumalink::Ws2812xOutputTypeDescriptor oneWireDescriptor;
+    lumalink::OutputDefinition oneWireDefinition;
+    oneWireDefinition.type = "Ws2812x";
 
-    lumalink::output_config_json::PwmLightConfigDocument pwm;
-    pwm.driver = "pwm";
-    pwm.key = "light-1";
-    pwm.channels.r = 5;
-    pwm.channels.g = 6;
-    pwm.channels.b = 7;
+    JsonDocument oneWireConfig;
+    oneWireConfig["pin"] = 2;
+    oneWireConfig["colorOrder"] = "grb";
+    auto decodedOneWire = oneWireDescriptor.decode(oneWireDefinition, oneWireConfig.as<JsonObjectConst>());
+    TEST_ASSERT_TRUE(decodedOneWire.has_value());
 
-    JsonDocument pwmJson = serializeOrFail<lumalink::output_config_json::PwmLightConfigSpec>(pwm);
-    const auto decodedPwm =
-        deserializeOrFail<lumalink::output_config_json::PwmLightConfigDocument,
-                          lumalink::output_config_json::PwmLightConfigSpec>(pwmJson.as<JsonVariantConst>());
-    TEST_ASSERT_TRUE(decodedPwm == pwm);
+    const auto* oneWireVariant = std::any_cast<lumalink::OneWireOutputVariant>(&decodedOneWire.value());
+    TEST_ASSERT_NOT_NULL(oneWireVariant);
+    TEST_ASSERT_TRUE(oneWireVariant->colorOrder.has_value());
+    TEST_ASSERT_EQUAL_STRING("GRB", oneWireVariant->colorOrder->c_str());
+
+    JsonDocument invalidOneWireConfig;
+    invalidOneWireConfig["pin"] = 2;
+    invalidOneWireConfig["colorOrder"] = "bad";
+    TEST_ASSERT_FALSE(oneWireDescriptor.decode(oneWireDefinition, invalidOneWireConfig.as<JsonObjectConst>()).has_value());
+
+    lumalink::DotStarOutputTypeDescriptor clockedDescriptor;
+    lumalink::ClockedOutputVariant clockedVariant;
+    clockedVariant.clockPin = 18;
+    clockedVariant.dataPin = 19;
+    clockedVariant.pioUnit = 1;
+    clockedVariant.frequencyKHz = 4000;
+    clockedVariant.invertedOutput = false;
+    clockedVariant.colorOrder = "BGR";
+
+    lumalink::OutputDefinition clockedDefinition;
+    clockedDefinition.key = "dotstar-1";
+    clockedDefinition.length = 8;
+    clockedDefinition.type = "DotStar";
+    clockedDefinition.variant = clockedVariant;
+
+    std::unique_ptr<lw::IPixelBus<lw::Color>> clockedBus = clockedDescriptor.build(clockedDefinition);
+    TEST_ASSERT_NOT_NULL(clockedBus.get());
+
+    lumalink::PwmLightOutputTypeDescriptor lightDescriptor;
+    lumalink::PwmLightOutputVariant lightVariant;
+    lightVariant.r = 5;
+    lightVariant.g = 6;
+    lightVariant.b = 7;
+
+    lumalink::OutputDefinition lightDefinition;
+    lightDefinition.key = "lamp-1";
+    lightDefinition.type = "pwm";
+    lightDefinition.variant = lightVariant;
+
+    std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus = lightDescriptor.build(lightDefinition);
+    TEST_ASSERT_NOT_NULL(lightBus.get());
 }
 
-void test_rendering_http_projection_specs_round_trip_typed_and_any_fields()
+void test_output_definition_documents_round_trip_through_registered_descriptors()
 {
-    JsonDocument outputJson;
-    outputJson["tp"] = "debug-only";
-    outputJson["id"] = "debug-1";
-    outputJson["len"] = 48;
+    lumalink::OutputFactory factory;
+    lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
+    lumalink::Ws2812xOutputTypeDescriptor oneWireDescriptor;
+    TEST_ASSERT_TRUE(factory.registerOutputType(debugDescriptor));
+    TEST_ASSERT_TRUE(factory.registerOutputType(oneWireDescriptor));
 
-    TEST_ASSERT_EQUAL_STRING("debug-only", outputJson["tp"] | "");
+    lumalink::DebugOnlyOutputVariant debugVariant;
+    debugVariant.log_prefix = "dbg";
 
-    JsonDocument schemaDoc;
-    schemaDoc["type"] = "object";
-    schemaDoc["properties"]["id"]["type"] = "string";
+    lumalink::OutputDefinition debugDefinition;
+    debugDefinition.key = "debug-1";
+    debugDefinition.title = std::string("Debug");
+    debugDefinition.enabled = true;
+    debugDefinition.length = 16;
+    debugDefinition.type = "debug-only";
+    debugDefinition.variant = debugVariant;
 
-    lumalink::OutputCapability capability;
-    capability.type = "Ws2812x";
-    capability.description = "Built-in one-wire strip output";
-    capability.configSchema = schemaDoc.as<JsonVariantConst>();
-    capability.resourceHints = {"gpio-pin", "pio-unit"};
+    JsonDocument debugDocument = lumalink::cloneOutputDocument(debugDefinition);
+    auto decodedDebug = lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
+        debugDocument.as<JsonVariantConst>());
+    TEST_ASSERT_TRUE(decodedDebug.has_value());
+    TEST_ASSERT_EQUAL_STRING("debug-only", decodedDebug->type.c_str());
+    TEST_ASSERT_EQUAL_STRING("dbg", decodedDebug->tryAs<lumalink::DebugOnlyOutputVariant>()->log_prefix->c_str());
 
-    std::vector<lumalink::OutputCapability> capabilities;
-    capabilities.push_back(capability);
+    lumalink::OneWireOutputVariant oneWireVariant;
+    oneWireVariant.pin = 4;
+    oneWireVariant.colorOrder = "grbw";
+    oneWireVariant.pioUnit = 1;
+    oneWireVariant.frequencyKHz = 800;
 
-    JsonDocument capabilitiesJson = serializeOrFail<lumalink::OutputCapabilitiesSpec>(capabilities);
-    TEST_ASSERT_EQUAL_STRING("object", capabilitiesJson[0]["configSchema"]["type"] | "");
+    lumalink::OutputDefinition oneWireDefinition;
+    oneWireDefinition.key = "strip-1";
+    oneWireDefinition.length = 30;
+    oneWireDefinition.type = "Ws2812x";
+    oneWireDefinition.variant = oneWireVariant;
+
+    JsonDocument oneWireDocument = lumalink::cloneOutputDocument(oneWireDefinition);
+    auto decodedOneWire = lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
+        oneWireDocument.as<JsonVariantConst>());
+    TEST_ASSERT_TRUE(decodedOneWire.has_value());
+    TEST_ASSERT_EQUAL_STRING("Ws2812x", decodedOneWire->type.c_str());
+    TEST_ASSERT_EQUAL_STRING("GRBW",
+                             decodedOneWire->tryAs<lumalink::OneWireOutputVariant>()->colorOrder->c_str());
 }
 
 static int runUnitySuite()
@@ -158,7 +207,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_rendering_config_specs_round_trip_compact_documents);
     RUN_TEST(test_output_config_family_specs_round_trip_real_owner_or_projection_models);
-    RUN_TEST(test_rendering_http_projection_specs_round_trip_typed_and_any_fields);
+    RUN_TEST(test_output_definition_documents_round_trip_through_registered_descriptors);
     return UNITY_END();
 }
 

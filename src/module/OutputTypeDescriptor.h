@@ -76,20 +76,20 @@ class OutputDefinitionCodec
 
         if (const OutputTypeDescriptor* descriptor = findDescriptor(output.type); descriptor != nullptr)
         {
-            auto decoded = descriptor->decode(object);
+            auto decoded = descriptor->decode(output, object);
             if (decoded.has_value())
             {
-                return decoded.value();
+                output.variant = std::move(decoded.value());
+                return output;
             }
 
             return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
                                                                        state.context, decoded.error().message));
         }
 
-        JsonDocument document;
-        document.set(object);
-        output.variant = UnknownOutputDefinitionVariant(std::move(document));
-        return output;
+        return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
+                                                                   state.context,
+                                                                   "no output descriptor is registered for this type"));
     }
 
     template <typename InnerSpec, typename T>
@@ -97,13 +97,7 @@ class OutputDefinitionCodec
     {
         static_assert(std::is_same_v<T, OutputDefinition>, "OutputDefinitionCodec only supports OutputDefinition");
 
-        if (const auto* unknown = value.template tryAs<UnknownOutputDefinitionVariant>())
-        {
-            destination.set(unknown->document.template as<JsonVariantConst>());
-            return {};
-        }
-
-        const OutputTypeDescriptor* descriptor = findDescriptor(value.discriminator);
+        const OutputTypeDescriptor* descriptor = findDescriptor(value.type);
         if (descriptor == nullptr)
         {
             return std::unexpected(
@@ -111,7 +105,7 @@ class OutputDefinitionCodec
                                                     "no output descriptor is registered for this type"));
         }
 
-        const auto encoded = descriptor->encode(value, destination);
+        const auto encoded = descriptor->encode(value.variant, destination);
         if (!encoded.has_value())
         {
             return encoded;
@@ -135,9 +129,9 @@ class OutputDefinitionCodec
             object["length"] = *value.length;
         }
 
-        if (!value.discriminator.empty())
+        if (!value.type.empty())
         {
-            object["type"] = value.discriminator;
+            object["type"] = value.type;
         }
 
         return {};

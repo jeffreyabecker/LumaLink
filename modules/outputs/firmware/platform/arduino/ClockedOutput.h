@@ -7,7 +7,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "render/OutputFactory.h"
 
 #include "render/OutputFactory.h"
 #include "buses/PixelBus.h"
@@ -24,11 +23,17 @@
 #include "transports/Transports.h"
 namespace lumalink
 {
+#if defined(ARDUINO_ARCH_RP2040)
+using BuiltinStripTransport = lw::transports::rp2040::RpPioTransport;
+#else
+using BuiltinStripTransport = lw::transports::NilTransport;
+#endif
+using BuiltinStripTransportSettings = typename BuiltinStripTransport::TransportSettingsType;
+
 inline constexpr std::array<std::string_view, 2> ClockedResourceHints = {{"gpio-pin", "spi-bus"}};
 
-class ClockedOutputVariant : public OutputDefinitionVariant
+struct ClockedOutputVariant : public OutputDefinitionVariant
 {
-  public:
     std::optional<int> clockPin = std::nullopt;
     std::optional<int> dataPin = std::nullopt;
     std::optional<int> pioUnit = std::nullopt;
@@ -109,23 +114,23 @@ class DotStarOutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
         lw::protocols::Apa102ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
 
-        lw::busses::PlatformDefaultTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->dataPin.value_or(-1);
         transportSettings.clockPin = parsed->clockPin.value_or(-1);
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport = std::make_unique<lw::busses::PlatformDefaultTransport>(transportSettings);
-        auto protocol =
-            std::make_unique<lw::protocols::Apa102Protocol<lw::Color, lw::Rgb8Color>>(static_cast<uint16_t>(pixelCount), protocolSettings);
-        auto bus =
-            std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol), std::move(transport));
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
+        auto protocol = std::make_unique<lw::protocols::Apa102Protocol<lw::Color, lw::Rgb8Color>>(
+            static_cast<uint16_t>(pixelCount), protocolSettings);
+        auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
+                                                                         std::move(transport));
         bus->begin();
         return bus;
     }
@@ -149,23 +154,23 @@ class Lpd8806OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
         lw::protocols::Lpd8806ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
 
-        lw::busses::PlatformDefaultTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->dataPin.value_or(-1);
         transportSettings.clockPin = parsed->clockPin.value_or(-1);
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport = std::make_unique<lw::busses::PlatformDefaultTransport>(transportSettings);
-        auto protocol =
-            std::make_unique<lw::protocols::Lpd8806ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount), protocolSettings);
-        auto bus =
-            std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol), std::move(transport));
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
+        auto protocol = std::make_unique<lw::protocols::Lpd8806ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount),
+                                                                                     protocolSettings);
+        auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
+                                                                         std::move(transport));
         bus->begin();
         return bus;
     }
@@ -189,23 +194,23 @@ class Lpd6803OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
         lw::protocols::Lpd6803ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
 
-        lw::busses::PlatformDefaultTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->dataPin.value_or(-1);
         transportSettings.clockPin = parsed->clockPin.value_or(-1);
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport = std::make_unique<lw::busses::PlatformDefaultTransport>(transportSettings);
-        auto protocol =
-            std::make_unique<lw::protocols::Lpd6803ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount), protocolSettings);
-        auto bus =
-            std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol), std::move(transport));
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
+        auto protocol = std::make_unique<lw::protocols::Lpd6803ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount),
+                                                                                     protocolSettings);
+        auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
+                                                                         std::move(transport));
         bus->begin();
         return bus;
     }
@@ -229,23 +234,23 @@ class Ws2801OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
         lw::protocols::Ws2801ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
 
-        lw::busses::PlatformDefaultTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->dataPin.value_or(-1);
         transportSettings.clockPin = parsed->clockPin.value_or(-1);
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport = std::make_unique<lw::busses::PlatformDefaultTransport>(transportSettings);
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
         auto protocol = std::make_unique<lw::protocols::Ws2801ProtocolT<lw::Color, lw::Rgb8Color>>(
             static_cast<uint16_t>(pixelCount), protocolSettings);
-        auto bus =
-            std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol), std::move(transport));
+        auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
+                                                                         std::move(transport));
         bus->begin();
         return bus;
     }
@@ -268,37 +273,41 @@ class P9813OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
 
         lw::protocols::P9813ProtocolSettings protocolSettings{};
 
-        lw::busses::PlatformDefaultTransportSettings transportSettings{};
+        BuiltinStripTransportSettings transportSettings{};
 #if defined(ARDUINO_ARCH_RP2040)
         transportSettings.dataPin = parsed->dataPin.value_or(-1);
         transportSettings.clockPin = parsed->clockPin.value_or(-1);
         transportSettings.invert = parsed->invertedOutput.value_or(false);
-        transportSettings.pioUnit = parsed->pioUnit.value_or(0);
+        transportSettings.pioIndex = parsed->pioUnit.value_or(0);
         if (parsed->frequencyKHz.has_value())
         {
-            transportSettings.frequency = *parsed->frequencyKHz;
+            transportSettings.clockRateHz = static_cast<uint32_t>(*parsed->frequencyKHz) * 1000U;
         }
 #endif
 
-        auto transport = std::make_unique<lw::busses::PlatformDefaultTransport>(transportSettings);
-        auto protocol =
-            std::make_unique<lw::protocols::P9813ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount), protocolSettings);
-        auto bus =
-            std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol), std::move(transport));
+        auto transport = std::make_unique<BuiltinStripTransport>(transportSettings);
+        auto protocol = std::make_unique<lw::protocols::P9813ProtocolT<lw::Color>>(static_cast<uint16_t>(pixelCount),
+                                                                                   protocolSettings);
+        auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),
+                                                                         std::move(transport));
         bus->begin();
         return bus;
     }
 };
 
-[[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeArduinoClockedOutputTypeDescriptors()
-{
-    std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors;
-    descriptors.push_back(std::make_unique<DotStarOutputTypeDescriptor>());
-    descriptors.push_back(std::make_unique<Lpd8806OutputTypeDescriptor>());
-    descriptors.push_back(std::make_unique<Lpd6803OutputTypeDescriptor>());
-    descriptors.push_back(std::make_unique<Ws2801OutputTypeDescriptor>());
-    descriptors.push_back(std::make_unique<P9813OutputTypeDescriptor>());
-    return descriptors;
-}
-
 } // namespace lumalink
+
+namespace lumalink::json
+{
+
+template <> struct traits::object_fields<lumalink::ClockedOutputVariant>
+{
+    static constexpr auto members =
+        std::make_tuple(&lumalink::ClockedOutputVariant::clockPin, &lumalink::ClockedOutputVariant::dataPin,
+                        &lumalink::ClockedOutputVariant::pioUnit, &lumalink::ClockedOutputVariant::frequencyKHz,
+                        &lumalink::ClockedOutputVariant::invertedOutput,
+                        &lumalink::ClockedOutputVariant::colorOrder,
+                        &lumalink::ClockedOutputVariant::protocolColorModel);
+};
+
+} // namespace lumalink::json
