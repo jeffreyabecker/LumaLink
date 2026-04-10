@@ -86,3 +86,13 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
 };
 
 } // namespace lumalink
+
+namespace lumalink::json
+{
+
+template <> struct traits::object_fields<lumalink::DebugOnlyOutputVariant>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::DebugOnlyOutputVariant::log_prefix);
+};
+
+} // namespace lumalink::json

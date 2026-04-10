@@ -10,7 +10,6 @@ namespace lumalink::module::http
 namespace
 {
 
-constexpr const char* OutputCapabilitiesComponentName = "OutputCapabilities";
 constexpr const char* OutputDefinitionListComponentName = "OutputDefinitionList";
 constexpr const char* OutputDefinitionComponentName = "OutputDefinition";
 constexpr const char* MutationOutcomeComponentName = "MutationOutcome";
@@ -47,8 +46,18 @@ HandlerResult RenderingController::getOutputCapabilities(HttpRequestContext& con
 {
     (void)context;
     const RenderingOutputCapabilitiesView capabilities = service_.listOutputCapabilities();
-    return jsonResponse<std::vector<OutputCapability>, OutputCapabilitiesSpec>(HttpStatus::Ok(),
-                                                                               capabilities.capabilities);
+
+    JsonDocument response;
+    JsonArray responseView = response.to<JsonArray>();
+    for (const RenderingOutputCapabilityItem& item : capabilities.items)
+    {
+        JsonObject entry = responseView.add<JsonObject>();
+        entry["type"] = item.type;
+        entry["description"] = item.description;
+        entry["configSchema"] = capabilities.configSchemas[item.configSchemaIndex].as<JsonVariantConst>();
+    }
+
+    return jsonResponse(HttpStatus::Ok(), std::move(response));
 }
 
 HandlerResult RenderingController::listOutputs(HttpRequestContext& context) const
@@ -108,7 +117,14 @@ HandlerResult RenderingController::upsertOutput(HttpRequestContext& context, Jso
                                "Output definition body must be a valid object");
     }
 
-    return serviceMutationResponse(service_.upsertOutput(OutputDefinition(std::move(body))),
+    const auto decoded =
+        lumalink::json::deserialize<OutputDefinition, OutputDefinitionSpec>(JsonVariantConst(outputJson));
+    if (!decoded.has_value())
+    {
+        return parserErrorResponse(decoded.error());
+    }
+
+    return serviceMutationResponse(service_.upsertOutput(*decoded),
                                    "Requested output definition was not found",
                                    "Output definition was rejected by the rendering manager");
 }
@@ -291,8 +307,7 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
         return true;
     }
 
-    if (!accessor->registerSchemaComponent<OutputCapabilitiesSpec>(OutputCapabilitiesComponentName) ||
-        !accessor->registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName) ||
+    if (!accessor->registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName) ||
         !accessor->registerSchemaComponent<OutputDefinitionSpec>(OutputDefinitionComponentName) ||
         !accessor->registerSchemaComponent<MutationOutcomeSpec>(MutationOutcomeComponentName) ||
         !accessor->registerSchemaComponent<SegmentDefinitionConfigSpec>(SegmentDefinitionComponentName) ||
@@ -307,10 +322,7 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                            builder.get()
                                .operationId("getRenderingOutputCapabilities")
                                .summary("List rendering output capabilities")
-                               .description(
-                                   "Returns output types, config schemas, and resource hints for output editing.")
-                               .jsonComponentResponse(HttpStatus::Ok(), OutputCapabilitiesComponentName,
-                                                      "Available output capabilities.");
+                               .description("Returns output types, descriptions, and config schemas for output editing.");
                        });
 
     accessor->addRoute(

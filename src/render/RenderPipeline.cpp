@@ -439,7 +439,13 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = outputFactory_.buildBus(OutputDefinition(config));
+    const auto output = lumalink::json::deserialize<OutputDefinition, OutputDefinitionSpec>(JsonVariantConst(config));
+    if (!output.has_value())
+    {
+        return false;
+    }
+
+    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = outputFactory_.buildBus(*output);
     if (bus == nullptr)
     {
         if (logger_ != nullptr)

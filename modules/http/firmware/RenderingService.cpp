@@ -131,7 +131,7 @@ RenderingOutputsView RenderingService::listOutputs() const
 RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
 {
     RenderingOutputCapabilitiesView view;
-    view.capabilities.reserve(outputFactory_.descriptors().size());
+    view.items.reserve(outputFactory_.descriptors().size());
     view.configSchemas.reserve(outputFactory_.descriptors().size());
 
     for (const OutputTypeDescriptor* descriptor : outputFactory_.descriptors())
@@ -145,11 +145,10 @@ RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
         JsonVariant configSchema = view.configSchemas.back().to<JsonVariant>();
         (void)descriptor->emitSchema(configSchema);
 
-        view.capabilities.push_back(OutputCapability{
+        view.items.push_back(RenderingOutputCapabilityItem{
             .type = std::string(descriptor->type()),
             .description = std::string(descriptor->description()),
-            .configSchema = view.configSchemas.back().as<JsonVariantConst>(),
-            .resourceHints = descriptor->metadata().resourceHints,
+            .configSchemaIndex = view.configSchemas.size() - 1,
         });
     }
 

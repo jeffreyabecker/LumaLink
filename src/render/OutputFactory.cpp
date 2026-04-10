@@ -30,6 +30,8 @@ OutputFactory::~OutputFactory()
 
 bool OutputFactory::registerOutputType(OutputTypeDescriptor& descriptor)
 {
+    OutputDefinitionCodec::bindOutputTypes(this);
+
     if (descriptor.type().empty())
     {
         return false;
@@ -62,7 +64,6 @@ const OutputTypeDescriptor* OutputFactory::findDescriptor(std::string_view discr
 
 std::unique_ptr<lw::IPixelBus<lw::Color>> OutputFactory::buildBus(const OutputDefinition& config) const
 {
-    const std::string_view key = outputKey(config);
     const OutputTypeDescriptor* descriptor = findDescriptor(config.type);
     if (descriptor == nullptr)
     {

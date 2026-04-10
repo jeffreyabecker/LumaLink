@@ -146,10 +146,6 @@ void test_render_and_output_phase1_specs_cover_enum_shapes()
     const auto renderMode =
         deserializeOrFail<lumalink::SegmentRenderMode, lumalink::SegmentRenderModeSpec>(R"("external")");
     TEST_ASSERT_TRUE(renderMode == lumalink::SegmentRenderMode::External);
-
-    const auto propertyKind =
-        deserializeOrFail<lumalink::OutputTypePropertyKind, lumalink::OutputTypePropertyKindSpec>(R"("array")");
-    TEST_ASSERT_TRUE(propertyKind == lumalink::OutputTypePropertyKind::Array);
 }
 
 void test_phase1_specs_generate_expected_schema_fragments()
@@ -178,9 +174,6 @@ void test_phase1_specs_generate_expected_schema_fragments()
     TEST_ASSERT_TRUE(sceneInputSchema["anyOf"].is<JsonArrayConst>());
     TEST_ASSERT_EQUAL_UINT32(3, sceneInputSchema["anyOf"].size());
 
-    JsonDocument outputPropertyKindSchema = generateSchemaOrFail<lumalink::OutputTypePropertyKindSpec>();
-    TEST_ASSERT_EQUAL_STRING("boolean", outputPropertyKindSchema["enum"][0] | "");
-    TEST_ASSERT_EQUAL_STRING("array", outputPropertyKindSchema["enum"][4] | "");
 }
 
 static int runUnitySuite()

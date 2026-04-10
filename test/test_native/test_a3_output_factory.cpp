@@ -7,7 +7,6 @@
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/OutputFactory.h"
-#include "render/OutputConfigJson.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::OutputFactory;
@@ -46,13 +45,8 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
     lumalink::OutputsModule outputsModule;
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
-    JsonDocument stripOutputDocument = lumalink::cloneOutputDocument(stripDocument);
-    JsonDocument lightOutputDocument = lumalink::cloneOutputDocument(lightDocument);
-
-    std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus =
-        outputFactory.buildBus(stripOutputDocument.as<JsonObjectConst>());
-    std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus =
-        outputFactory.buildBus(lightOutputDocument.as<JsonObjectConst>());
+    std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus = outputFactory.buildBus(stripDocument);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus = outputFactory.buildBus(lightDocument);
 
     TEST_ASSERT_NOT_NULL(stripBus.get());
     TEST_ASSERT_NULL(lightBus.get());

@@ -55,9 +55,16 @@ struct RenderingMutationResult
     std::optional<uint32_t> previousStateVersion = std::nullopt;
 };
 
+struct RenderingOutputCapabilityItem
+{
+    std::string type;
+    std::string description;
+    size_t configSchemaIndex = 0;
+};
+
 struct RenderingOutputCapabilitiesView
 {
-    std::vector<OutputCapability> capabilities{};
+    std::vector<RenderingOutputCapabilityItem> items{};
     std::vector<JsonDocument> configSchemas{};
 };
 

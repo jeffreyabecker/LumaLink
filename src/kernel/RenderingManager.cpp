@@ -332,10 +332,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    JsonDocument outputConfigDocument = makeOutputConfigDocument(outputConfig);
-    const JsonObjectConst outputConfigJson = outputConfigDocument.as<JsonObjectConst>();
-
-    const std::string outputKey(lumalink::outputKey(outputConfigJson));
+    const std::string outputKey(outputConfig.key);
     if (outputKey.empty())
     {
         return false;

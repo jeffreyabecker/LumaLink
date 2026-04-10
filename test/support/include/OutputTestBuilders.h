@@ -10,6 +10,10 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
+#include "modules/outputs/firmware/DebugOnlyOutput.h"
+#include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
+#include "modules/outputs/firmware/platform/arduino/LightOutput.h"
+#include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
 #include "render/RenderingJsonSupport.h"
 
 namespace lumalink::test
@@ -47,75 +51,103 @@ struct LightOutputOptions
 
 [[nodiscard]] inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
 {
-    using namespace lumalink::rendering_json::Detail;
-
-    JsonDocument document;
-    JsonObject json = document.to<JsonObject>();
-    json[OutputJsonKeys::Key] = options.key;
+    OutputDefinition definition;
+    definition.key = options.key;
     if (!options.title.empty())
     {
-        json[OutputJsonKeys::Title] = options.title;
+        definition.title = options.title;
     }
-    json[OutputJsonKeys::Enabled] = true;
-    json[OutputJsonKeys::Type] = options.type;
-    json[OutputJsonKeys::Length] = options.length;
-    json[OutputJsonKeys::InvertedOutput] = options.invertedOutput;
-    json[OutputJsonKeys::ColorOrder] = options.colorOrder;
-    json[OutputJsonKeys::ProtocolColorModel] = options.protocolColorModel;
-    json[OutputJsonKeys::IdleHigh] = options.idleHigh;
-    json[OutputJsonKeys::PioUnit] = options.pioUnit;
+    definition.enabled = true;
+    definition.length = options.length;
+    definition.type = options.type;
 
-    JsonObject timing = json[OutputJsonKeys::Timing].to<JsonObject>();
-    timing[OutputJsonKeys::T0hNs] = options.t0hNs;
-    timing[OutputJsonKeys::T0lNs] = options.t0lNs;
-    timing[OutputJsonKeys::T1hNs] = options.t1hNs;
-    timing[OutputJsonKeys::T1lNs] = options.t1lNs;
-    timing[OutputJsonKeys::ResetNs] = options.resetNs;
-    timing[OutputJsonKeys::Cadence] = options.cadence;
-
-    if (options.pin.has_value())
+    if (options.type == "debug-only")
     {
-        json[OutputJsonKeys::Pin] = *options.pin;
+        DebugOnlyOutputVariant variant;
+        definition.variant = variant;
+        return definition;
     }
 
+    if (options.type == "Ws2812x" || options.type == "Tm1829" || options.type == "Tm1814")
+    {
+        OneWireOutputVariant variant;
+        variant.invertedOutput = options.invertedOutput;
+        variant.colorOrder = options.colorOrder;
+        variant.timing = TimingSettings{
+            options.t0hNs,
+            options.t0lNs,
+            options.t1hNs,
+            options.t1lNs,
+            options.resetNs,
+            options.cadence,
+        };
+        variant.idleHigh = options.idleHigh;
+        variant.pin = options.pin.value_or(2);
+        variant.pioUnit = options.pioUnit;
+        variant.frequencyKHz = options.frequencyKHz;
+        definition.variant = variant;
+        return definition;
+    }
+
+    ClockedOutputVariant variant;
     if (options.pins.has_value())
     {
-        JsonArray pins = json[OutputJsonKeys::Pins].to<JsonArray>();
-        pins.add((*options.pins)[0]);
-        pins.add((*options.pins)[1]);
+        variant.dataPin = static_cast<int>((*options.pins)[0]);
+        variant.clockPin = static_cast<int>((*options.pins)[1]);
     }
-
-    if (options.frequencyKHz.has_value())
+    else if (options.pin.has_value())
     {
-        json[OutputJsonKeys::FrequencyKHz] = *options.frequencyKHz;
+        variant.dataPin = static_cast<int>(*options.pin);
+        variant.clockPin = static_cast<int>(*options.pin) + 1;
     }
-
-    return OutputDefinition(std::move(document));
+    variant.pioUnit = static_cast<int>(options.pioUnit);
+    variant.frequencyKHz = options.frequencyKHz;
+    variant.invertedOutput = options.invertedOutput;
+    variant.colorOrder = options.colorOrder;
+    variant.protocolColorModel = options.protocolColorModel;
+    definition.variant = variant;
+    return definition;
 }
 
 [[nodiscard]] inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
 {
-    using namespace lumalink::rendering_json::Detail;
-
-    JsonDocument document;
-    JsonObject json = document.to<JsonObject>();
-    json[OutputJsonKeys::Key] = options.key;
+    OutputDefinition definition;
+    definition.key = options.key;
     if (!options.title.empty())
     {
-        json[OutputJsonKeys::Title] = options.title;
+        definition.title = options.title;
     }
-    json[OutputJsonKeys::Enabled] = true;
-    json[OutputJsonKeys::Driver] = options.driver;
+    definition.enabled = true;
+    definition.type = options.driver;
 
-    JsonObject channelPins = json[OutputJsonKeys::ChannelPins].to<JsonObject>();
+    PwmLightOutputVariant variant;
     for (const auto& [channel, pin] : options.channelPins)
     {
         const char normalized = static_cast<char>(std::tolower(static_cast<unsigned char>(channel)));
-        char key[2] = {normalized, '\0'};
-        channelPins[key] = pin;
+        switch (normalized)
+        {
+            case 'r':
+                variant.r = pin;
+                break;
+            case 'g':
+                variant.g = pin;
+                break;
+            case 'b':
+                variant.b = pin;
+                break;
+            case 'w':
+                variant.w = pin;
+                break;
+            case 'c':
+                variant.c = pin;
+                break;
+            default:
+                break;
+        }
     }
 
-    return OutputDefinition(std::move(document));
+    definition.variant = variant;
+    return definition;
 }
 
 } // namespace lumalink::test
