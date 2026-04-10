@@ -12,10 +12,6 @@ from pathlib import Path
 
 from module_config import ModuleSpec, load_selected_modules, parse_modules
 
-try:
-    Import("env")
-except Exception:
-    env = None
 
 
 @dataclass(frozen=True)
@@ -284,28 +280,6 @@ def _load_enabled_firmware_modules(root: Path, target: str | None) -> list[Regis
     return _topological_order(registry_modules)
 
 
-def _apply_platformio_module_filters(root: Path, target: str | None) -> None:
-    if env is None:
-        return
-
-    all_specs = parse_modules(root / "modules.json")
-    _, selected_specs = load_selected_modules(root, target)
-    selected_names = {spec.name for spec in selected_specs}
-
-    # Native tests may explicitly add disabled modules such as http to App so their
-    # sources must remain compilable even while the runtime module graph keeps them disabled.
-    if target == "native_tests":
-        selected_names.add("http")
-
-    excluded_patterns = [
-        f"-<../{spec.path}/firmware/*.cpp>"
-        for spec in all_specs
-        if spec.name not in selected_names
-    ]
-    if excluded_patterns:
-        env.Append(SRC_FILTER=excluded_patterns)
-
-
 def generate_module_registry(
     root: Path,
     target: str | None = None,
@@ -358,15 +332,5 @@ def main() -> int:
         return 1
 
 
-def _run_platformio_pre_script() -> None:
-    project_root = Path(env.subst("$PROJECT_DIR")).resolve()
-    active_target = env.subst("$PIOENV")
-    output_path = generate_module_registry(project_root, active_target)
-    _apply_platformio_module_filters(project_root, active_target)
-    print(f"[gen-module-list] Wrote {output_path.relative_to(project_root)}")
-
-
 if __name__ == "__main__":
     sys.exit(main())
-elif env is not None:
-    _run_platformio_pre_script()

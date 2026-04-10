@@ -66,16 +66,20 @@ export default defineConfig({
     fs: {
       allow: [repoRoot]
     },
-    proxy: {
-      '/api': {
-        target: 'http://lumalink.local',
-        changeOrigin: true,
-      },
-      '/ws': {
-        target: 'ws://lumalink.local',
-        ws: true,
-      }
-    }
+    proxy: (() => {
+      const apiBase = process.env.LUMALINK_API_BASE || 'http://lumalink.local';
+      const wsBase = apiBase.replace(/^http/, 'ws');
+      return {
+        '/api': {
+          target: apiBase,
+          changeOrigin: true,
+        },
+        '/ws': {
+          target: wsBase,
+          ws: true,
+        }
+      };
+    })(),
   },
   test: {
     include: [

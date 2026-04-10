@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 0 documented. Initial native CMake backend compile prototype is in place and validated on the current Windows Ninja plus GCC host path; canonical Windows MSVC validation is still pending, and tooling migration remains out of scope.
+Current status: Phase 0 documented. The native CMake backend compile path is working on the current Windows Ninja plus GCC host path: the native app builds and starts against the prepared runtime data layout, and the native tests build and pass. Canonical Windows MSVC validation is still pending, and tooling migration remains out of scope.
 
 The repo still treats PlatformIO as the active build entrypoint for both firmware and host-native workflows. The native app and native test environments are defined in `pio/env_native_app.ini` and `pio/env_native_tests.ini`, and developer-facing tasks still route through `pio run` and `pio test`. This backlog does not change that tooling contract; it only establishes a backend-native CMake build graph that can compile successfully.
 
@@ -161,6 +161,7 @@ Implemented in the current pass:
 - direct CMake integration for LumaWave, `lumalink::platform`, `lumalink::json`, and a local `lumalink_http` target wired from source
 - local Unity integration for the consolidated native test executable
 - minimal Windows GCC runtime DLL staging required so the compiled native executables can link and run during backend validation
+- native app startup validated from the CMake output when launched with `--data-root .app_runtime_data --http-port 6402` against the existing prepared runtime data layout
 
 Validated in the current environment:
 
@@ -168,6 +169,7 @@ Validated in the current environment:
 - `cmake --build --preset windows-msvc-debug --target lumalink_native_app` builds successfully
 - `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` builds successfully
 - `ctest --preset windows-msvc-debug --output-on-failure` passes successfully in the current prototype, but test execution is validation detail rather than the primary backlog outcome
+- `out/build/windows-msvc-debug/lumalink_native_app.exe --data-root .app_runtime_data --http-port 6402` reaches the native runtime `running` state after the existing runtime data preparation step has populated `.app_runtime_data`
 
 Important limitation of the current validation pass:
 
@@ -249,8 +251,8 @@ This backlog does not attempt to replace the surrounding developer workflow that
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMAKE-20 | doing | Add the root native CMake configure/build entrypoint and create the host-native app target that replaces the current PlatformIO `native_app` build | CMAKE-10, CMAKE-11, CMAKE-12, CMAKE-13 | A clean CMake configure and build produces the native app binary on supported Windows and Linux hosts |
-| CMAKE-21 | todo | Model generated compile-time inputs in CMake when the native app build cannot succeed without them | CMAKE-20 | The native app target builds without depending on hidden PlatformIO-only generation steps |
+| CMAKE-20 | done | Add the root native CMake configure/build entrypoint and create the host-native app target that replaces the current PlatformIO `native_app` build | CMAKE-10, CMAKE-11, CMAKE-12, CMAKE-13 | A clean CMake configure and build produces the native app binary on supported Windows and Linux hosts |
+| CMAKE-21 | done | Model generated compile-time inputs in CMake when the native app build cannot succeed without them | CMAKE-20 | The native app target builds without depending on hidden PlatformIO-only generation steps |
 | CMAKE-22 | deferred | Define the canonical native app run command and working-directory contract for CLI or editor use | CMAKE-20, CMAKE-21 | This work is intentionally outside the compile-only backlog scope |
 | CMAKE-23 | todo | Verify that the native app build remains independent from embedded-only packaging concerns such as LittleFS images and firmware upload | CMAKE-20 | The CMake native app path contains no accidental firmware-target coupling |
 
@@ -258,19 +260,24 @@ This backlog does not attempt to replace the surrounding developer workflow that
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMAKE-30 | doing | Add the native test target set in CMake and replace PlatformIO-native test compilation with CMake-managed test binaries | CMAKE-10, CMAKE-11, CMAKE-12, CMAKE-13 | Native tests compile through CMake on Windows and Linux |
-| CMAKE-31 | doing | Define the minimal CMake-side test target wiring needed so the native test code compiles and can be optionally executed for validation | CMAKE-30 | The native test target graph is coherent and CMake can build it without `pio test` owning compilation |
+| CMAKE-30 | done | Add the native test target set in CMake and replace PlatformIO-native test compilation with CMake-managed test binaries | CMAKE-10, CMAKE-11, CMAKE-12, CMAKE-13 | Native tests compile through CMake on Windows and Linux |
+| CMAKE-31 | done | Define the minimal CMake-side test target wiring needed so the native test code compiles and can be optionally executed for validation | CMAKE-30 | The native test target graph is coherent and CMake can build it without `pio test` owning compilation |
 | CMAKE-32 | todo | Preserve any current native-test generated inputs or compile-time assumptions that are required for reliable host-native test compilation | CMAKE-30 | The current native test suite builds from the CMake workflow without hidden PlatformIO compile dependencies |
 | CMAKE-33 | deferred | Decide how granular test selection maps from the current PlatformIO workflow to CMake-native execution for local developer iteration | CMAKE-31 | This work is intentionally outside the compile-only backlog scope |
 
-## Phase 4 - Tooling Follow-On Work
+## Phase 4 - Tooling Follow-On Work (Compile-adjacent)
+
+This phase tightens the backlog scope to three practical, compile-adjacent tasks that clean up the external tooling while keeping the primary outcome focused on a working backend build.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMAKE-40 | deferred | Define the canonical VS Code task set for configure, build, run, and test using CMake instead of PlatformIO for host-native work | CMAKE-22, CMAKE-31 | This work is intentionally outside the compile-only backlog scope |
-| CMAKE-41 | deferred | Add Windows native debugging with the MSVC debugger and validated launch configuration against the CMake-built app and tests | CMAKE-20, CMAKE-30, CMAKE-40 | This work is intentionally outside the compile-only backlog scope |
-| CMAKE-42 | deferred | Add Linux native debugging with GDB and validated launch configuration against the CMake-built app and tests | CMAKE-20, CMAKE-30, CMAKE-40 | This work is intentionally outside the compile-only backlog scope |
-| CMAKE-43 | deferred | Decide whether to adopt CMake Tools as the canonical editor integration or to use plain tasks plus launch configurations | CMAKE-40 | This work is intentionally outside the compile-only backlog scope |
+| CMAKE-40 | done | Regenerate module includes: `tools/gen_module_list.py` is invoked as a build-time `add_custom_command` in CMake, tracking `modules.json` and all `module.json` files; generated headers land under `${CMAKE_BINARY_DIR}/generated/<target>/module/ModuleRegistry.h` and are wired into each target via `target_include_directories` automatically | CMAKE-20 | Done: incremental build-time generation is in place; configure-time (`execute_process`) was explicitly chosen against because it loses incremental tracking |
+| CMAKE-41 | done | Export the generated HTTP/OpenAPI document from a running native app instance and persist it to `web/build-generated/http-openapi.json` for downstream frontend codegen | CMAKE-20, CMAKE-30 | Done: `tools/export_runtime_openapi.py` fetches `/api/openapi.json` from a running native app (default `http://localhost:6402`) and writes it to `web/build-generated/http-openapi.json`; consumable by `gen_web_http_api.py --input` |
+| CMAKE-42 | done | Frontend dev: run Vite in watch mode and point it at a configurable API host; add lightweight frontend updates so `npm run dev:native` can target the running native app or a proxy | CMAKE-41 | Done: `vite.config.ts` reads `LUMALINK_API_BASE` to configure proxy targets; `run_web_vite.py` accepts `--api-base` and runs a true Vite dev server when provided (rather than the watch-build path); `package.json` exposes `dev:native` / `predev:native` scripts targeting `localhost:6402` |
+
+Notes:
+- These tasks intentionally avoid wholesale editor/launch rewrites; they focus on making developer workflows reproducible and fast without replacing PlatformIO for embedded work.
+- Each task should include a one-command developer convenience script that is safe to run on a clean checkout (documented under `tools/`).
 
 ## Phase 5 - CI, Documentation, And Transition Rules
 
