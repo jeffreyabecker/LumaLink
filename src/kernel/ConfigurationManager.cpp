@@ -56,7 +56,7 @@ namespace
     }
 
     const std::size_t bytesWritten =
-        content.empty() ? 0 : file->write(lumalink::span<const uint8_t>(content.data(), content.size()));
+        content.empty() ? 0 : file->write(std::span<const uint8_t>(content.data(), content.size()));
     const bool writeSucceeded = content.empty() || bytesWritten == content.size();
 
     file->flush();

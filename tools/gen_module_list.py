@@ -306,9 +306,18 @@ def _apply_platformio_module_filters(root: Path, target: str | None) -> None:
         env.Append(SRC_FILTER=excluded_patterns)
 
 
-def generate_module_registry(root: Path, target: str | None = None) -> Path:
+def generate_module_registry(
+    root: Path,
+    target: str | None = None,
+    output_path: Path | None = None,
+) -> Path:
     ordered_modules = _load_enabled_firmware_modules(root, target)
-    output_path = root / "src" / "module" / "ModuleRegistry.h"
+    if output_path is None:
+        output_path = root / "src" / "module" / "ModuleRegistry.h"
+    else:
+        output_path = output_path.resolve()
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(_render_registry(ordered_modules), encoding="utf-8")
     return output_path
 
@@ -327,6 +336,12 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Active build target name. Defaults to LUMALINK_BUILD_TARGET or PIOENV when set.",
     )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Output path for the generated registry header. Defaults to src/module/ModuleRegistry.h.",
+    )
     return parser.parse_args()
 
 
@@ -335,7 +350,7 @@ def main() -> int:
     root = args.root.resolve()
 
     try:
-        output = generate_module_registry(root, args.target)
+        output = generate_module_registry(root, args.target, args.output)
         print(f"[gen-module-list] Wrote {output.relative_to(root)}")
         return 0
     except ValueError as error:

@@ -13,5 +13,6 @@ web/generated/pages/
 
 native-build.log
 .app_runtime_data/
+out/
 # Python cache directories
 __pycache__/

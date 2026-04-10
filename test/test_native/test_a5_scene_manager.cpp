@@ -81,8 +81,7 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
         filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
-    TEST_ASSERT_EQUAL_UINT32(content.size(),
-                             file->write(lumalink::span<const uint8_t>(bytes, content.size())));
+    TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(std::span<const uint8_t>(bytes, content.size())));
     file->flush();
     file->close();
 }
