@@ -12,7 +12,7 @@
 
 #include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
-#include "kernel/EffectManager.h"
+#include "kernel/IFindEffectRegistrations.h"
 #include "kernel/ICreatePalettes.h"
 #include "observability/Logger.h"
 #include "render/RenderCommandQueueDrainer.h"
@@ -32,7 +32,8 @@ class RenderPipeline
     using PostRenderCallback = std::function<void(const RenderPipeline&)>;
 
     RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateOutputBusses& outputFactory,
-                   const EffectManager* effectManager = nullptr, const ICreatePalettes* paletteCatalogStore = nullptr,
+                   const IFindEffectRegistrations* effectManager = nullptr,
+                   const ICreatePalettes* paletteCatalogStore = nullptr,
                    Logger* logger = nullptr);
 
     [[nodiscard]] bool loop();
@@ -57,7 +58,7 @@ class RenderPipeline
 
     IRenderCommandQueue& renderCommandQueue_;
     ICreateOutputBusses& outputFactory_;
-    const EffectManager* effectManager_ = nullptr;
+    const IFindEffectRegistrations* effectManager_ = nullptr;
     const ICreatePalettes* paletteCatalogStore_ = nullptr;
     Logger* logger_ = nullptr;
     std::map<std::string, OutputRuntimeState> outputs_{};

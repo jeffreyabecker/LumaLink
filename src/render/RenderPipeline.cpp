@@ -6,7 +6,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "kernel/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
@@ -18,6 +17,13 @@ namespace
 {
 
 static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
+
+[[nodiscard]] std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
+                                                         const std::string_view endColorHex)
+{
+    return "0," + std::string(startColorHex) + "|" +
+           std::to_string(static_cast<unsigned long long>(PaletteDomainMaxIndex)) + "," + std::string(endColorHex);
+}
 
 [[nodiscard]] bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
 {
@@ -70,7 +76,8 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 } // namespace
 
 RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateOutputBusses& outputFactory,
-                               const EffectManager* effectManager, const ICreatePalettes* paletteCatalogStore,
+                               const IFindEffectRegistrations* effectManager,
+                               const ICreatePalettes* paletteCatalogStore,
                                Logger* logger)
     : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(effectManager),
       paletteCatalogStore_(paletteCatalogStore), logger_(logger),

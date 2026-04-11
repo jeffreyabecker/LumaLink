@@ -4,11 +4,11 @@
 #include <vector>
 
 #include "kernel/EffectRegistration.h"
+#include "kernel/IFindEffectRegistrations.h"
 
 namespace lumalink
 {
-
-class EffectManager
+class EffectManager : public IFindEffectRegistrations
 {
   public:
     EffectManager() = default;
