@@ -16,7 +16,6 @@
 
 #include "colors/Color.h"
 #include "core/IPixelBus.h"
-#include "util/DispatchError.h"
 
 namespace lumalink
 {
