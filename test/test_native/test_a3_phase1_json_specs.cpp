@@ -14,7 +14,7 @@
 #include "kernel/SceneJsonSpecs.h"
 #include "module/OutputTypeDescriptor.h"
 #include "modules/http/firmware/Common.h"
-#include "render/RenderStateTypesJsonSpecs.h"
+#include "config/RenderingConfigs.h"
 
 namespace
 {

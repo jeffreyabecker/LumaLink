@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -46,41 +45,12 @@ inline RenderStateChange& operator|=(RenderStateChange& lhs, const RenderStateCh
     return lhs;
 }
 
-inline constexpr std::string_view SegmentRenderModeOff = "off";
-inline constexpr std::string_view SegmentRenderModeEffect = "effect";
-inline constexpr std::string_view SegmentRenderModeExternal = "external";
-
 enum class SegmentRenderMode : uint8_t
 {
     Off,
     Effect,
     External,
 };
-
-inline constexpr std::array<std::string_view, 3> SegmentRenderModeNames = {
-    SegmentRenderModeOff,
-    SegmentRenderModeEffect,
-    SegmentRenderModeExternal,
-};
-
-[[nodiscard]] inline std::string_view toString(const SegmentRenderMode renderMode)
-{
-    return SegmentRenderModeNames[static_cast<uint8_t>(renderMode)];
-}
-
-[[nodiscard]] inline bool tryParseSegmentRenderMode(const std::string_view value, SegmentRenderMode& renderMode)
-{
-    for (uint8_t index = 0; index < static_cast<uint8_t>(SegmentRenderModeNames.size()); ++index)
-    {
-        if (value == SegmentRenderModeNames[index])
-        {
-            renderMode = static_cast<SegmentRenderMode>(index);
-            return true;
-        }
-    }
-
-    return false;
-}
 
 using RenderEffectParameterValue = render::EffectParameterValue;
 
