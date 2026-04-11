@@ -4,5 +4,9 @@
   "displayName": "Presets",
   "description": "Preset storage and preset HTTP routes.",
   "dependencies": ["http"],
-  "firmware": null
+  "firmware": {
+    "header": "Module.h",
+    "className": "Module",
+    "namespace": "lumalink::module::presets"
+  }
 }

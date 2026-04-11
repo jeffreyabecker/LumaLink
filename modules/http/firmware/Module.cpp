@@ -15,12 +15,12 @@
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/CatalogController.h"
 #include "modules/http/firmware/Common.h"
-#include "modules/http/firmware/PresetController.h"
+
 #include "modules/http/firmware/RenderingController.h"
 #include "modules/http/firmware/RenderingService.h"
 #include "modules/http/firmware/SceneController.h"
 #include "modules/http/firmware/SystemController.h"
-#include "modules/presets/firmware/PresetValueStore.h"
+
 #include "observability/Logger.h"
 #include "platform/IRuntimeControlSurface.h"
 #include "render/OutputFactory.h"
@@ -132,7 +132,7 @@ void Module::shutdown(ServiceRegistry& services)
 
     renderingController_.reset();
     renderingService_.reset();
-    presetController_.reset();
+    
     catalogController_.reset();
     sceneController_.reset();
     systemController_.reset();
@@ -180,8 +180,7 @@ bool Module::ensureRoutes(ServiceRegistry& services)
     refreshDependencies(services);
     if (server_ == nullptr || renderingManager_ == nullptr || outputFactory_ == nullptr ||
         hardwareManager_ == nullptr || systemControlService_ == nullptr || effectManager_ == nullptr ||
-        paletteCatalogStore_ == nullptr || sceneManager_ == nullptr || sceneApplicationService_ == nullptr ||
-        presetValueStore_ == nullptr)
+        paletteCatalogStore_ == nullptr || sceneManager_ == nullptr || sceneApplicationService_ == nullptr )
     {
         return false;
     }
@@ -206,10 +205,7 @@ bool Module::ensureRoutes(ServiceRegistry& services)
         catalogController_ = std::make_unique<CatalogController>(*effectManager_, *paletteCatalogStore_);
     }
 
-    if (presetController_ == nullptr)
-    {
-        presetController_ = std::make_unique<PresetController>(*presetValueStore_);
-    }
+
 
     if (sceneController_ == nullptr)
     {
@@ -250,7 +246,7 @@ bool Module::ensureRoutes(ServiceRegistry& services)
     if (!renderingController_->setup(server_->cfg(), openApiBuilder) ||
         !systemController_->setup(server_->cfg(), openApiBuilder) ||
         !catalogController_->setup(server_->cfg(), openApiBuilder) ||
-        !presetController_->setup(server_->cfg(), openApiBuilder) ||
+
         !sceneController_->setup(server_->cfg(), openApiBuilder))
     {
         return false;
@@ -300,7 +296,7 @@ void Module::refreshDependencies(ServiceRegistry& services)
     sceneManager_ = services.find<lumalink::SceneManager>(ServiceRegistry::SceneManagerServiceTag);
     sceneApplicationService_ =
         services.find<lumalink::SceneApplicationService>(ServiceRegistry::SceneApplicationServiceTag);
-    presetValueStore_ = services.find<lumalink::PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
+    
     runtimeControl_ = services.find<lumalink::IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
 

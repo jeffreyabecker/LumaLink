@@ -20,14 +20,13 @@ class PresetController
   public:
     explicit PresetController(PresetValueStore& presetValueStore);
 
-     HandlerResult listKeys(HttpRequestContext& context) const;
-     HandlerResult getValue(HttpRequestContext& context, RouteParameters&& params) const;
-     HandlerResult setValue(HttpRequestContext& context, RouteParameters&& params,
+    [[nodiscard]] HandlerResult listKeys(HttpRequestContext& context) const;
+    [[nodiscard]] HandlerResult getValue(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult setValue(HttpRequestContext& context, RouteParameters&& params,
                                          JsonDocument&& body) const;
-     HandlerResult removeValue(HttpRequestContext& context, RouteParameters&& params) const;
+    [[nodiscard]] HandlerResult removeValue(HttpRequestContext& context, RouteParameters&& params) const;
 
-     bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
-     static bool setup(openapi::OpenApiBuilder& openApiBuilder);
+    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
 
   private:
     PresetValueStore& presetValueStore_;

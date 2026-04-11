@@ -1,25 +1,29 @@
 #pragma once
 
-#include <cstdint>
 #include <memory>
 
 #include <LumaLinkHttp.h>
-#include <LumaLinkPlatform.h>
 
 #include "module/Module.h"
-#include "modules/http/firmware/OpenApiBuilder.h"
 
-
+namespace lumalink
+{
+class PresetValueStore;
+}
 
 namespace lumalink::module::http
 {
-class RenderingService;
-class RenderingController;
-
-class SystemController;
-class CatalogController;
 class PresetController;
-class SceneController;
+
+namespace openapi
+{
+class OpenApiBuilder;
+}
+
+} // namespace lumalink::module::http
+
+namespace lumalink::module::presets
+{
 
 class Module : public lumalink::Module
 {
@@ -29,43 +33,19 @@ class Module : public lumalink::Module
     Module();
     ~Module() override;
 
-    bool initialize(ServiceRegistry& services) override{}
-    bool configure(ServiceRegistry& services) override{
-    
-      auto configManager = services.find<lumalink::ConfigurationManager>(ServiceRegistry::ConfigManagerServiceTag);
-      if(configManager == nullptr)
-      {
-        return false;
-      }
-      presetValueStore_ = std::make_unique<PresetValueStore>(*configManager);
-      services.set(ServiceRegistry::PresetValueStoreServiceTag, *presetValueStore_);
-
-      auto server = services.find<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>>(ServiceRegistry::HttpServerServiceTag);
-      if (server == nullptr)      {
-        return false;
-      }
-      else{
-        presetController_ = std::make_unique<PresetController>(*presetValueStore_);
-        presetController_->setup(server->cfg(), nullptr);
-      }      
-      auto openApiBuilder = services.find<lumalink::module::http::OpenApiBuilder>(ServiceRegistry::HttpOpenApiAccessorServiceTag);
-      if(openApiBuilder != nullptr)
-      {
-        presetController_->setup(*openApiBuilder);
-      }
-
-    }
-    bool start(ServiceRegistry& services) override{}
-    void shutdown(ServiceRegistry& services) override{}
+    bool initialize(ServiceRegistry& services) override;
+    bool configure(ServiceRegistry& services) override;
+    void shutdown(ServiceRegistry& services) override;
 
   private:
-  
-    std::unique_ptr<PresetValueStore> presetValueStore_{};
-    std::unique_ptr<PresetController> presetController_{};
+    void refreshDependencies(ServiceRegistry& services);
+    bool ensureRoutes();
 
-     
-
-;
+    lumalink::PresetValueStore* presetValueStore_ = nullptr;
+    lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;
+    lumalink::module::http::openapi::OpenApiBuilder* openApiBuilder_ = nullptr;
+    std::unique_ptr<lumalink::module::http::PresetController> presetController_{};
+    bool routesRegistered_ = false;
 };
 
-} // namespace lumalink::module::http
+} // namespace lumalink::module::presets

@@ -71,7 +71,7 @@ class Module : public lumalink::Module
     lumalink::PaletteCatalogStore* paletteCatalogStore_ = nullptr;
     lumalink::SceneManager* sceneManager_ = nullptr;
     lumalink::SceneApplicationService* sceneApplicationService_ = nullptr;
-    lumalink::PresetValueStore* presetValueStore_ = nullptr;
+    
     lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
@@ -80,7 +80,7 @@ class Module : public lumalink::Module
     std::unique_ptr<openapi::OpenApiBuilder> openApiBuilder_{};
     std::unique_ptr<SystemController> systemController_{};
     std::unique_ptr<CatalogController> catalogController_{};
-    std::unique_ptr<PresetController> presetController_{};
+    
     std::unique_ptr<SceneController> sceneController_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;
