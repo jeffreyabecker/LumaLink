@@ -86,20 +86,22 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     file->close();
 }
 
+SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
+                                      const std::string_view effectId = "colorloop");
+
 std::string makeSceneDocument(const std::string_view id, const std::string_view displayName,
                               const std::string_view effectId = "colorloop")
 {
-    return std::string("{\"schemaVersion\":1,\"kind\":\"scene-definition\",\"id\":\"") + std::string(id) +
-           "\",\"displayName\":\"" + std::string(displayName) +
-           "\",\"description\":\"Demo "
-           "scene\",\"tags\":[\"ambient\"],\"version\":1,\"abstractParameters\":[{\"id\":\"speed\",\"displayName\":"
-           "\"Speed\",\"type\":\"Slider\",\"minValue\":1,\"maxValue\":10,\"defaultValue\":5}],\"stages\":[{"
-           "\"stageIndex\":0,\"effectId\":\"" +
-           std::string(effectId) + "\",\"parameters\":{\"scale_palette\":false}}]}";
+    JsonDocument document;
+    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(makeSceneRecord(id, displayName, effectId), document));
+
+    std::string payload;
+    serializeJson(document, payload);
+    return payload;
 }
 
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
-                                      const std::string_view effectId = "colorloop")
+                                      const std::string_view effectId)
 {
     SceneDefinitionRecord record;
     record.id = std::string(id);
@@ -347,36 +349,51 @@ void assertComprehensiveSceneDocument(const JsonDocument& document)
     TEST_ASSERT_EQUAL_STRING("Lookup", waveform["type"] | "");
     TEST_ASSERT_EQUAL_STRING("waveform", waveform["builtInType"] | "");
     TEST_ASSERT_EQUAL_UINT32(4, waveform["defaultChoice"] | 0U);
-    TEST_ASSERT_TRUE(waveform["choices"].isNull());
+    JsonArrayConst waveformChoices = waveform["choices"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(0, waveformChoices.size());
 
     JsonArrayConst stages = root["stages"].as<JsonArrayConst>();
     TEST_ASSERT_EQUAL_UINT32(2, stages.size());
     JsonObjectConst baseStage = stages[0].as<JsonObjectConst>();
     TEST_ASSERT_EQUAL_UINT32(0, baseStage["stageIndex"] | 0U);
     TEST_ASSERT_EQUAL_STRING("effects.core.default", baseStage["effectId"] | "");
-    JsonObjectConst baseParameters = baseStage["parameters"].as<JsonObjectConst>();
-    TEST_ASSERT_EQUAL_INT32(5, baseParameters["speed"] | 0);
-    TEST_ASSERT_TRUE(std::abs((baseParameters["gain"] | 0.0) - 1.5) < 0.0001);
-    TEST_ASSERT_TRUE(baseParameters["enabled"] | false);
-    TEST_ASSERT_EQUAL_STRING("soft", baseParameters["mode"] | "");
-    TEST_ASSERT_EQUAL_STRING("tick * 2", baseParameters["phase"]["expr"] | "");
-    TEST_ASSERT_EQUAL_STRING("waveform", baseParameters["waveform"]["ref"] | "");
+    JsonArrayConst baseParameters = baseStage["parameters"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(6, baseParameters.size());
+    TEST_ASSERT_EQUAL_STRING("speed", baseParameters[0]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_INT32(5, baseParameters[0]["value"] | 0);
+    TEST_ASSERT_EQUAL_STRING("gain", baseParameters[1]["parameterId"] | "");
+    TEST_ASSERT_TRUE(std::abs((baseParameters[1]["value"] | 0.0) - 1.5) < 0.0001);
+    TEST_ASSERT_EQUAL_STRING("enabled", baseParameters[2]["parameterId"] | "");
+    TEST_ASSERT_TRUE(baseParameters[2]["value"] | false);
+    TEST_ASSERT_EQUAL_STRING("mode", baseParameters[3]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_STRING("soft", baseParameters[3]["value"] | "");
+    TEST_ASSERT_EQUAL_STRING("phase", baseParameters[4]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_STRING("tick * 2", baseParameters[4]["value"]["expr"] | "");
+    TEST_ASSERT_EQUAL_STRING("waveform", baseParameters[5]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_STRING("waveform", baseParameters[5]["value"]["ref"] | "");
 
     JsonObjectConst overlayStage = stages[1].as<JsonObjectConst>();
     TEST_ASSERT_EQUAL_UINT32(1, overlayStage["stageIndex"] | 0U);
     TEST_ASSERT_EQUAL_STRING("effects.overlay.sparkle", overlayStage["effectId"] | "");
-    JsonObjectConst overlayParameters = overlayStage["parameters"].as<JsonObjectConst>();
-    TEST_ASSERT_EQUAL_INT32(3, overlayParameters["density"] | 0);
-    TEST_ASSERT_EQUAL_STRING("mirror", overlayParameters["mirror"]["ref"] | "");
-    TEST_ASSERT_EQUAL_STRING("intensity + 1", overlayParameters["threshold"]["expr"] | "");
+    JsonArrayConst overlayParameters = overlayStage["parameters"].as<JsonArrayConst>();
+    TEST_ASSERT_EQUAL_UINT32(3, overlayParameters.size());
+    TEST_ASSERT_EQUAL_STRING("density", overlayParameters[0]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_INT32(3, overlayParameters[0]["value"] | 0);
+    TEST_ASSERT_EQUAL_STRING("mirror", overlayParameters[1]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_STRING("mirror", overlayParameters[1]["value"]["ref"] | "");
+    TEST_ASSERT_EQUAL_STRING("threshold", overlayParameters[2]["parameterId"] | "");
+    TEST_ASSERT_EQUAL_STRING("intensity + 1", overlayParameters[2]["value"]["expr"] | "");
 
     std::string payload;
     serializeJson(document, payload);
+    TEST_ASSERT_TRUE(payload.find("\"parameterId\":\"mode\"") != std::string::npos);
     TEST_ASSERT_TRUE(payload.find("\"value\":\"soft\"") != std::string::npos);
     TEST_ASSERT_TRUE(payload.find("\"value\":2") != std::string::npos);
     TEST_ASSERT_TRUE(payload.find("\"value\":1.5") != std::string::npos);
-    TEST_ASSERT_TRUE(payload.find("\"phase\":{\"expr\":\"tick * 2\"}") != std::string::npos);
-    TEST_ASSERT_TRUE(payload.find("\"waveform\":{\"ref\":\"waveform\"}") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"parameterId\":\"phase\"") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"value\":{\"expr\":\"tick * 2\"}") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"parameterId\":\"waveform\"") != std::string::npos);
+    TEST_ASSERT_TRUE(payload.find("\"value\":{\"ref\":\"waveform\"}") != std::string::npos);
 }
 
 } // namespace
@@ -441,7 +458,7 @@ void test_scene_manager_rejects_invalid_scene_document_mutations()
     TEST_ASSERT_TRUE(
         deserializeJson(
             document,
-            R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"Good","version":1,"abstractParameters":[{"id":"waveform","displayName":"Waveform","type":"Lookup","builtInType":"missing","defaultChoice":0}],"stages":[{"stageIndex":0,"effectId":"colorloop","parameters":{"scale_palette":false}}]})json") ==
+            R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"Good","description":"","tags":[],"version":1,"abstractParameters":[{"id":"waveform","displayName":"Waveform","type":"Lookup","minValue":null,"maxValue":null,"defaultValue":null,"choices":[],"defaultChoice":0,"builtInType":"missing","unit":null,"icon":null}],"stages":[{"stageIndex":0,"effectId":"colorloop","parameters":[{"parameterId":"scale_palette","value":false}]}]})json") ==
         DeserializationError::Ok);
     TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
 }
@@ -513,12 +530,12 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
         "schemaVersion":1,"kind":"scene-definition","id":"test-stage-params",
         "displayName":"Test","description":"","tags":[],"version":1,
         "abstractParameters":[],
-        "stages":[{"stageIndex":0,"effectId":"effects.core.default","parameters":{
-            "scroll_rate":5,
-            "wrap_mode":"mirror",
-            "scale_palette":true,
-            "palette_step":0
-        }}]
+        "stages":[{"stageIndex":0,"effectId":"effects.core.default","parameters":[
+            {"parameterId":"scroll_rate","value":5},
+            {"parameterId":"wrap_mode","value":"mirror"},
+            {"parameterId":"scale_palette","value":true},
+            {"parameterId":"palette_step","value":0}
+        ]}]
     })json";
 
     JsonDocument doc;
@@ -575,6 +592,10 @@ void test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_
                 "id":"waveform",
                 "displayName":"Waveform",
                 "type":"Lookup",
+                "minValue":null,
+                "maxValue":null,
+                "defaultValue":null,
+                "choices":[],
                 "builtInType":"waveform",
                 "defaultChoice":4,
                 "icon":"wave"
@@ -584,23 +605,23 @@ void test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_
             {
                 "stageIndex":0,
                 "effectId":"effects.core.default",
-                "parameters":{
-                    "speed":5,
-                    "gain":1.5,
-                    "enabled":true,
-                    "mode":"soft",
-                    "phase":{"expr":"tick * 2"},
-                    "waveform":{"ref":"waveform"}
-                }
+                "parameters":[
+                    {"parameterId":"speed","value":5},
+                    {"parameterId":"gain","value":1.5},
+                    {"parameterId":"enabled","value":true},
+                    {"parameterId":"mode","value":"soft"},
+                    {"parameterId":"phase","value":{"expr":"tick * 2"}},
+                    {"parameterId":"waveform","value":{"ref":"waveform"}}
+                ]
             },
             {
                 "stageIndex":1,
                 "effectId":"effects.overlay.sparkle",
-                "parameters":{
-                    "density":3,
-                    "mirror":{"ref":"mirror"},
-                    "threshold":{"expr":"intensity + 1"}
-                }
+                "parameters":[
+                    {"parameterId":"density","value":3},
+                    {"parameterId":"mirror","value":{"ref":"mirror"}},
+                    {"parameterId":"threshold","value":{"expr":"intensity + 1"}}
+                ]
             }
         ]
     })json";

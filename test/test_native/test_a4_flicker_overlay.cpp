@@ -11,7 +11,7 @@
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/firmware/FlickerOverlay.h"
+#include "modules/effects_core/firmware/effects/FlickerOverlay.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "TestPaletteFactories.h"
 

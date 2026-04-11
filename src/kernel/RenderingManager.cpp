@@ -1481,7 +1481,7 @@ void RenderingManager::publishFullState()
         const auto encoded = lumalink::json::serialize<OutputDefinitionSpec>(outputConfig, outputDocument);
         if (!encoded.has_value())
         {
-            return false;
+            return;
         }
 
         commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(lumalink::outputKey(outputConfig)),

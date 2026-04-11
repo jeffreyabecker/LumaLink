@@ -8,7 +8,7 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "TestPaletteFactories.h"
-#include "modules/effects_core/firmware/ComplementOverlay.h"
+#include "modules/effects_core/firmware/effects/ComplementOverlay.h"
 
 namespace
 {

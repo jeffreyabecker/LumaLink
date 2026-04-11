@@ -9,7 +9,7 @@
 #include "core/PixelView.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/firmware/WipeTravelEffect.h"
+#include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
 #include "TestPaletteFactories.h"
 
 namespace

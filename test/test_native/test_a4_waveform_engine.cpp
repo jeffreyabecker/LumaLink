@@ -3,7 +3,7 @@
 #include <unity.h>
 
 #include "render/EffectParameters.h"
-#include "modules/effects_core/firmware/WaveformEngine.h"
+#include "modules/effects_core/firmware/effects/WaveformEngine.h"
 
 namespace
 {

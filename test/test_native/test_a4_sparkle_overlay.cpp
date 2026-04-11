@@ -9,7 +9,7 @@
 #include "core/PixelView.h"
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
-#include "modules/effects_core/firmware/SparkleOverlay.h"
+#include "modules/effects_core/firmware/effects/SparkleOverlay.h"
 #include "TestPaletteFactories.h"
 
 namespace

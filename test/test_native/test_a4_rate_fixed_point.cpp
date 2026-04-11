@@ -3,8 +3,8 @@
 #include <unity.h>
 
 #include "render/EffectParameters.h"
-#include "modules/effects_core/firmware/EffectsHelper.h"
-#include "modules/effects_core/firmware/FillEffect.h"
+#include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/FillEffect.h"
 
 namespace
 {

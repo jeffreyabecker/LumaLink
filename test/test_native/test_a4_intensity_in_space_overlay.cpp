@@ -11,9 +11,9 @@
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/firmware/IntensityInSpaceOverlay.h"
+#include "modules/effects_core/firmware/effects/IntensityInSpaceOverlay.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "modules/effects_core/firmware/WaveformEngine.h"
+#include "modules/effects_core/firmware/effects/WaveformEngine.h"
 #include "TestPaletteFactories.h"
 
 namespace
