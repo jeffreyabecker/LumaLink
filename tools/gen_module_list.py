@@ -240,7 +240,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
             "{",
             "",
             "// Module registration order is dependency-safe and must be preserved by ModuleManager.",
-            "[[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)",
+            " inline bool initializeModules(ModuleManager& moduleManager)",
             "{",
         ]
     )

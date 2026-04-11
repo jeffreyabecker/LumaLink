@@ -18,10 +18,10 @@ class HostFsFixture
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
 
-    [[nodiscard]] lumalink::platform::filesystem::IFileSystem& filesystem() { return fileSystem_; }
-    [[nodiscard]] const std::string& configRoot() const { return configRoot_; }
+     lumalink::platform::filesystem::IFileSystem& filesystem() { return fileSystem_; }
+     const std::string& configRoot() const { return configRoot_; }
 
-    [[nodiscard]] const std::filesystem::path& rootPath() const { return rootPath_; }
+     const std::filesystem::path& rootPath() const { return rootPath_; }
 
   private:
     std::filesystem::path rootPath_;

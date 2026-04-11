@@ -33,7 +33,7 @@ struct RenderSegmentState
         bool outputShowNeeded = false;
     };
 
-    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t tickIndex);
+     FrameRenderResult renderDueFrame(uint32_t tickIndex);
 };
 
 } // namespace lumalink

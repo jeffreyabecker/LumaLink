@@ -48,7 +48,7 @@ struct LightOutputOptions
     std::vector<std::pair<char, uint8_t>> channelPins{};
 };
 
-[[nodiscard]] inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
+ inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
 {
     OutputDefinition definition;
     definition.key = options.key;
@@ -108,7 +108,7 @@ struct LightOutputOptions
     return definition;
 }
 
-[[nodiscard]] inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
+ inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
 {
     OutputDefinition definition;
     definition.key = options.key;

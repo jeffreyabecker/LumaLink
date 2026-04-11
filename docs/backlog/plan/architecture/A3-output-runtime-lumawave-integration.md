@@ -54,7 +54,7 @@ public:
     std::optional<lw::PixelView<Color>> pixelsForRange(uint32_t globalStart,
                                                        uint32_t length);
     void show();
-    [[nodiscard]] uint32_t totalAddressablePixels() const;
+     uint32_t totalAddressablePixels() const;
 };
 
 struct OutputBuildContext
@@ -171,7 +171,7 @@ class OutputPixelView
 public:
     explicit OutputPixelView(std::span<SurfaceChunk> chunks);
 
-    [[nodiscard]] uint32_t size() const;
+     uint32_t size() const;
     Color operator[](uint32_t index) const;
     ColorRef operator[](uint32_t index);
 

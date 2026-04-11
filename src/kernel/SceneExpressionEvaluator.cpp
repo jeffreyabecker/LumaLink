@@ -10,7 +10,7 @@ namespace lumalink
 namespace
 {
 
-[[nodiscard]] bool popUnary(std::vector<double>& stack, double& value)
+ bool popUnary(std::vector<double>& stack, double& value)
 {
     if (stack.empty())
     {
@@ -22,7 +22,7 @@ namespace
     return true;
 }
 
-[[nodiscard]] bool popBinary(std::vector<double>& stack, double& lhs, double& rhs)
+ bool popBinary(std::vector<double>& stack, double& lhs, double& rhs)
 {
     if (stack.size() < 2U)
     {

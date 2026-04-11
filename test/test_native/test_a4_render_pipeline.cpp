@@ -87,11 +87,11 @@ class FakePixelBus : public lw::IPixelBus<lw::Color>
 
     void show() override { ++showCount_; }
 
-    [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
+     bool isReadyToUpdate() const override { return ready_; }
 
     void setBrightness(const BrightnessType brightness) override { brightness_ = brightness; }
 
-    [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
+     BrightnessType brightness() const override { return brightness_; }
 
     lw::PixelView<lw::Color>& pixels() override { return view_; }
 
@@ -99,12 +99,12 @@ class FakePixelBus : public lw::IPixelBus<lw::Color>
 
     void setReady(const bool ready) { ready_ = ready; }
 
-    [[nodiscard]] uint32_t showCount() const { return showCount_; }
+     uint32_t showCount() const { return showCount_; }
 
   private:
-    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
+     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
@@ -189,9 +189,9 @@ class CountingEffect : public BaseEffect
 
     explicit CountingEffect(const uint32_t scheduleHint = 10) : scheduleHint_(scheduleHint) {}
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
@@ -227,9 +227,9 @@ class LifecycleTrackingEffect : public BaseEffect
 
     explicit LifecycleTrackingEffect(const uint32_t scheduleHint) : scheduleHint_(scheduleHint) {}
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         lastReturnedScheduleHintTicks = scheduleHint_;
         return scheduleHint_;
@@ -275,9 +275,9 @@ class SolidColorEffect : public BaseEffect
     {
     }
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }

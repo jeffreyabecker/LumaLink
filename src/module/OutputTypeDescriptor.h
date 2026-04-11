@@ -25,7 +25,7 @@ struct OutputDefinitionVariant
 {
     virtual ~OutputDefinitionVariant() = default;
 
-    [[nodiscard]] bool operator==(const OutputDefinitionVariant& other) const = default;
+     bool operator==(const OutputDefinitionVariant& other) const = default;
 };
 
 struct OutputDefinitionInfo
@@ -51,23 +51,23 @@ struct OutputDefinition
 
     OutputDefinition() = default;
 
-    template <typename TVariant> [[nodiscard]] const TVariant* tryAs() const
+    template <typename TVariant>  const TVariant* tryAs() const
     {
         return std::any_cast<TVariant>(&variant);
     }
 };
 
-[[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)
+ inline std::string_view outputKey(const OutputDefinition& output)
 {
     return output.key;
 }
 
-[[nodiscard]] inline std::string_view outputTitle(const OutputDefinition& output)
+ inline std::string_view outputTitle(const OutputDefinition& output)
 {
     return output.info.title.has_value() ? std::string_view(*output.info.title) : std::string_view{};
 }
 
-[[nodiscard]] inline uint32_t outputLength(const OutputDefinition& output)
+ inline uint32_t outputLength(const OutputDefinition& output)
 {
     return output.info.length;
 }
@@ -86,14 +86,14 @@ class OutputTypeDescriptor
   public:
     virtual ~OutputTypeDescriptor() = default;
 
-    [[nodiscard]] virtual std::string_view type() const { return type_; }
-    [[nodiscard]] virtual std::string_view description() const { return description_; }
+     virtual std::string_view type() const { return type_; }
+     virtual std::string_view description() const { return description_; }
 
-    [[nodiscard]] virtual json::expected<std::any> decode(const OutputDefinition& definition,
+     virtual json::expected<std::any> decode(const OutputDefinition& definition,
                                                           JsonObjectConst config) const = 0;
     virtual json::expected_void encode(const std::any& output, JsonVariant destination) const = 0;
 
-    [[nodiscard]] virtual json::expected_void emitSchema(JsonVariant destination) const = 0;
+     virtual json::expected_void emitSchema(JsonVariant destination) const = 0;
 
     virtual std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const = 0;
 };
@@ -102,7 +102,7 @@ class IDescribeOutputTypes
 {
   public:
     virtual ~IDescribeOutputTypes() = default;
-    [[nodiscard]] virtual std::vector<const OutputTypeDescriptor*> descriptors() const = 0;
+     virtual std::vector<const OutputTypeDescriptor*> descriptors() const = 0;
 };
 
 class OutputDefinitionCodec;
@@ -118,7 +118,7 @@ class OutputDefinitionCodec
   public:
     static void bindOutputTypes(const IDescribeOutputTypes* outputTypes) { describedOutputTypes_ = outputTypes; }
 
-    [[nodiscard]] static const IDescribeOutputTypes* describedOutputTypes() { return describedOutputTypes_; }
+     static const IDescribeOutputTypes* describedOutputTypes() { return describedOutputTypes_; }
 
     template <typename InnerSpec, typename T>
     static json::expected<T> decode(const JsonVariantConst source, const json::decode_state& state)
@@ -259,7 +259,7 @@ class OutputDefinitionCodec
     }
 
   private:
-    [[nodiscard]] static const OutputTypeDescriptor* findDescriptor(const std::string_view discriminator)
+     static const OutputTypeDescriptor* findDescriptor(const std::string_view discriminator)
     {
         if (describedOutputTypes_ == nullptr || discriminator.empty())
         {

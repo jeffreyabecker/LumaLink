@@ -1,0 +1,86 @@
+[0/2] Re-checking globbed directories...
+[1/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/BufferingHttpHandlerBase.cpp for CXX dependencies
+[2/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/pipeline/PipelineError.cpp for CXX dependencies
+[3/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/core/HttpHeaderCollection.cpp for CXX dependencies
+[4/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/response/ChunkedHttpResponseBodyStream.cpp for CXX dependencies
+[5/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/pipeline/HttpProtocolExecution.cpp for CXX dependencies
+[6/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/response/HttpResponseIterators.cpp for CXX dependencies
+[7/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/response/HttpResponse.cpp for CXX dependencies
+[8/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/core/HttpContextPipelineAdapter.cpp for CXX dependencies
+[9/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/pipeline/HttpPipeline.cpp for CXX dependencies
+[10/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/pipeline/RequestParser.cpp for CXX dependencies
+[11/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/routing/HandlerMatcher.cpp for CXX dependencies
+[12/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/routing/HandlerBuilder.cpp for CXX dependencies
+[13/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/response/StringResponse.cpp for CXX dependencies
+[14/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/RawBodyHandler.cpp for CXX dependencies
+[15/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/MultipartFormDataHandler.cpp for CXX dependencies
+[16/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/BufferedStringBodyHandler.cpp for CXX dependencies
+[17/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/FormBodyHandler.cpp for CXX dependencies
+[18/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/response/FormResponse.cpp for CXX dependencies
+[19/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/core/HttpContext.cpp for CXX dependencies
+[20/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/util/UriView.cpp for CXX dependencies
+[21/238] Generating native_tests module registry
+[gen-module-list] Wrote out\build\windows-msvc-debug\generated\native_tests\module\ModuleRegistry.h
+
+[22/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/JsonBodyHandler.cpp for CXX dependencies
+[23/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/response/JsonResponse.cpp for CXX dependencies
+[24/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/staticfiles/AggregateFileLocator.cpp for CXX dependencies
+[25/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/staticfiles/DefaultFileLocator.cpp for CXX dependencies
+[26/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/streams/Base64Stream.cpp for CXX dependencies
+[27/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/streams/UriStream.cpp for CXX dependencies
+[28/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/websocket/WebSocketContext.cpp for CXX dependencies
+[29/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/streams/Streams.cpp for CXX dependencies
+[30/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/websocket/WebSocketFrameCodec.cpp for CXX dependencies
+[31/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/util/HttpUtility.cpp for CXX dependencies
+[32/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/server/HttpServerBase.cpp for CXX dependencies
+[33/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/websocket/WebSocketUpgradeHandler.cpp for CXX dependencies
+[34/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/staticfiles/StaticFileHandler.cpp for CXX dependencies
+[35/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/routing/HandlerProviderRegistry.cpp for CXX dependencies
+[36/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/websocket/WebSocketProtocolExecution.cpp for CXX dependencies
+[37/238] Scanning C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/staticfiles/StaticFilesBuilder.cpp for CXX dependencies
+[38/238] Building C object _deps/llhttp/CMakeFiles/llhttp_static.dir/src/llhttp.c.obj
+[39/238] Scanning C:/ode/pled/src/kernel/SceneExpressionParser.cpp for CXX dependencies
+[40/238] Scanning C:/ode/pled/src/kernel/EffectManager.cpp for CXX dependencies
+[41/238] Scanning C:/ode/pled/src/observability/BootLog.cpp for CXX dependencies
+[42/238] Scanning C:/ode/pled/src/kernel/SceneExpressionEvaluator.cpp for CXX dependencies
+[43/238] Scanning C:/ode/pled/src/observability/Logger.cpp for CXX dependencies
+[44/238] Scanning C:/ode/pled/src/kernel/Tasks.cpp for CXX dependencies
+[45/238] Scanning C:/ode/pled/src/module/ModuleManager.cpp for CXX dependencies
+[46/238] Generating CXX dyndep file CMakeFiles/lumalink_http.dir/CXX.dd
+[47/238] Scanning C:/ode/pled/src/platform/native/NativeTaskRuntime.cpp for CXX dependencies
+[48/238] Scanning C:/ode/pled/src/kernel/ConfigurationManager.cpp for CXX dependencies
+[49/238] Scanning C:/ode/pled/src/platform/native/LockedRenderCommandQueue.cpp for CXX dependencies
+[50/238] Scanning C:/ode/pled/src/render/OutputFactory.cpp for CXX dependencies
+[51/238] Scanning C:/ode/pled/src/render/RenderCommandQueueDrainer.cpp for CXX dependencies
+[52/238] Scanning C:/ode/pled/src/render/RenderFrameRenderer.cpp for CXX dependencies
+[53/238] Scanning C:/ode/pled/src/render/RenderPipeline.cpp for CXX dependencies
+[54/238] Scanning C:/ode/pled/src/kernel/PresetValueStore.cpp for CXX dependencies
+[55/238] Scanning C:/ode/pled/src/kernel/PaletteCatalogStore.cpp for CXX dependencies
+[56/238] Scanning C:/ode/pled/src/kernel/HardwareManager.cpp for CXX dependencies
+[57/238] Scanning C:/ode/pled/src/kernel/RenderingManager.cpp for CXX dependencies
+[58/238] Scanning C:/ode/pled/src/App.cpp for CXX dependencies
+[59/238] Scanning C:/ode/pled/src/render/RenderSegmentState.cpp for CXX dependencies
+[60/238] Scanning C:/ode/pled/src/kernel/SceneManager.cpp for CXX dependencies
+[61/238] Scanning C:/ode/pled/src/kernel/SystemControlService.cpp for CXX dependencies
+[62/238] Scanning C:/ode/pled/src/kernel/SceneApplicationService.cpp for CXX dependencies
+[63/238] Building C object _deps/llhttp/CMakeFiles/llhttp_static.dir/src/http.c.obj
+[64/238] Building C object _deps/llhttp/CMakeFiles/llhttp_static.dir/src/api.c.obj
+[65/238] Scanning C:/ode/pled/src/platform/native/NativeRuntimeBootstrap.cpp for CXX dependencies
+[66/238] Scanning C:/ode/pled/src/platform/native/NativeRuntimeHost.cpp for CXX dependencies
+[67/238] Scanning C:/ode/pled/modules/outputs/firmware/OutputsModule.cpp for CXX dependencies
+[68/238] Building CXX object CMakeFiles/lumalink_http.dir/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/handlers/BufferingHttpHandlerBase.cpp.obj
+[69/238] Scanning C:/ode/pled/modules/fire/firmware/FireModule.cpp for CXX dependencies
+[70/238] Scanning C:/ode/pled/modules/effects_core/firmware/EffectsCoreModule.cpp for CXX dependencies
+[71/238] Scanning C:/ode/pled/modules/network/firmware/NetworkModule.cpp for CXX dependencies
+[72/238] Scanning C:/ode/pled/modules/http/firmware/Common.cpp for CXX dependencies
+[73/238] Scanning C:/ode/pled/modules/http/firmware/RenderingService.cpp for CXX dependencies
+[74/238] Scanning C:/ode/pled/modules/http/firmware/PresetController.cpp for CXX dependencies
+[75/238] Scanning C:/ode/pled/modules/http/firmware/CatalogController.cpp for CXX dependencies
+[76/238] Scanning C:/ode/pled/modules/http/firmware/Module.cpp for CXX dependencies
+[77/238] Scanning C:/ode/pled/modules/http/firmware/RenderingController.cpp for CXX dependencies
+[78/238] Building CXX object CMakeFiles/lumalink_http.dir/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/pipeline/PipelineError.cpp.obj
+[79/238] Scanning C:/ode/pled/modules/web_frontend/firmware/WebFrontendModule.cpp for CXX dependencies
+[80/238] Scanning C:/ode/pled/modules/render_stream/firmware/RenderStreamModule.cpp for CXX dependencies
+[81/238] Scanning C:/ode/pled/modules/http/firmware/SceneController.cpp for CXX dependencies
+[82/238] Scanning C:/ode/pled/modules/http/firmware/SystemController.cpp for CXX dependencies
+[83/238] Building CXX object CMakeFiles/lumalink_http.dir/_deps/picoled_dep_lumalink_http_source-src/src/lumalink/http/core/HttpHeaderCollection.cpp.obj

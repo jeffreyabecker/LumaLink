@@ -17,40 +17,40 @@ using rendering_rate_t = FixedQ<21U, 10U, int32_t>;
 inline constexpr uint32_t RateFractionalBits = static_cast<uint32_t>(rendering_rate_t::kFractionalBits);
 inline constexpr rendering_rate_t::underlying_type RateScale = rendering_rate_t::kScale;
 
-[[nodiscard]] inline constexpr rendering_rate_t rateFromRawValue(const rendering_rate_t::underlying_type rawValue)
+ inline constexpr rendering_rate_t rateFromRawValue(const rendering_rate_t::underlying_type rawValue)
 {
     return rendering_rate_t::fromRaw(rawValue);
 }
 
-[[nodiscard]] inline constexpr rendering_rate_t rateFromWholeUnits(const int32_t integerRate)
+ inline constexpr rendering_rate_t rateFromWholeUnits(const int32_t integerRate)
 {
     return rendering_rate_t::fromInteger(integerRate);
 }
 
-[[nodiscard]] inline rendering_rate_t rateFromFloatUnits(const float floatRate)
+ inline rendering_rate_t rateFromFloatUnits(const float floatRate)
 {
     return rendering_rate_t::fromFloat(floatRate);
 }
 
-[[nodiscard]] inline constexpr int64_t rateMagnitude(const rendering_rate_t rate)
+ inline constexpr int64_t rateMagnitude(const rendering_rate_t rate)
 {
     return rate.magnitude();
 }
 
 inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
 
-[[nodiscard]] inline int64_t computeRateIncrement(const uint32_t tickDelta, const rendering_rate_t rate)
+ inline int64_t computeRateIncrement(const uint32_t tickDelta, const rendering_rate_t rate)
 {
     return (static_cast<int64_t>(tickDelta) * static_cast<int64_t>(rate.rawValue())) >> RateFractionalBits;
 }
 
-[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectRenderingContext& timingContext,
+ inline uint16_t computeTickCyclePhaseU16(const EffectRenderingContext& timingContext,
                                                        const rendering_rate_t rate)
 {
     return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rate));
 }
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
+ inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
                                                          const rendering_rate_t rate,
                                                          const uint16_t phaseOffsetFraction)
 {
@@ -65,7 +65,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
+ inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
                                                          const rendering_rate_t rate,
                                                          const float phaseOffsetFraction = 0.0f)
 {
@@ -74,7 +74,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return computeTickPalettePhaseIndex(timingContext, rate, phaseOffsetFractionU16);
 }
 
-[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(const rendering_rate_t rate,
+ inline uint32_t computeRateBasedScheduleHint(const rendering_rate_t rate,
                                                            const uint32_t densityDivisor = DefaultScheduleHintDensity)
 {
     if (rate.isZero())
@@ -87,23 +87,23 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return std::max(uint32_t{1U}, static_cast<uint32_t>(cycleTicks / densityDivisor));
 }
 
-[[nodiscard]] inline float sanitizeUnitInterval(const float value)
+ inline float sanitizeUnitInterval(const float value)
 {
     return std::clamp(value, 0.0f, 1.0f);
 }
 
-[[nodiscard]] inline uint16_t sanitizeUnitIntervalU16(const float value)
+ inline uint16_t sanitizeUnitIntervalU16(const float value)
 {
     const float clamped = sanitizeUnitInterval(value);
     return static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
 }
 
-[[nodiscard]] inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
+ inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
 {
     return static_cast<uint16_t>((static_cast<uint32_t>(value) * static_cast<uint32_t>(factor) + 32767U) / 65535U);
 }
 
-[[nodiscard]] inline uint16_t interpolateUnitU16(const uint16_t start, const uint16_t end, const uint16_t factor)
+ inline uint16_t interpolateUnitU16(const uint16_t start, const uint16_t end, const uint16_t factor)
 {
     if (start == end)
     {
@@ -118,7 +118,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return static_cast<uint16_t>(start - scaleUnitU16(static_cast<uint16_t>(start - end), factor));
 }
 
-[[nodiscard]] inline uint16_t smoothstepUnitU16(const uint16_t progress)
+ inline uint16_t smoothstepUnitU16(const uint16_t progress)
 {
     if (progress == 0U || progress == 65535U)
     {
@@ -132,7 +132,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return static_cast<uint16_t>((numerator + (denominator / 2ULL)) / denominator);
 }
 
-[[nodiscard]] inline uint16_t scaleRatioToU16(const uint32_t numerator, const uint32_t denominator)
+ inline uint16_t scaleRatioToU16(const uint32_t numerator, const uint32_t denominator)
 {
     if (denominator == 0 || numerator == 0)
     {
@@ -144,7 +144,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
-[[nodiscard]] inline uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator)
+ inline uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator)
 {
     if (denominator == 0U || numerator == 0U)
     {

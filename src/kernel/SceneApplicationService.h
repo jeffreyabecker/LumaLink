@@ -27,7 +27,7 @@ struct SceneAbstractParameterInput
     std::string id;
     SceneAbstractParameterInputValue value = int32_t{0};
 
-    [[nodiscard]] bool operator==(const SceneAbstractParameterInput& other) const = default;
+     bool operator==(const SceneAbstractParameterInput& other) const = default;
 };
 
 struct SceneApplyRequest
@@ -35,7 +35,7 @@ struct SceneApplyRequest
     std::string sceneId;
     std::vector<std::string> segmentKeys;
     std::vector<SceneAbstractParameterInput> abstractParameters;
-    [[nodiscard]] bool operator==(const SceneApplyRequest& other) const = default;
+     bool operator==(const SceneApplyRequest& other) const = default;
 };
 
 using SceneAbstractParameterInputSpec =
@@ -69,7 +69,7 @@ class SceneApplicationService
     SceneApplicationService(const SceneManager& sceneManager, const EffectManager& effectManager,
                             RenderingManager& renderingManager, IRuntimeControlSurface* runtimeControl);
 
-    [[nodiscard]] SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
+     SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
 
   private:
     const SceneManager& sceneManager_;

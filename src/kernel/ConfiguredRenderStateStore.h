@@ -10,7 +10,7 @@
 namespace lumalink
 {
 
-[[nodiscard]] inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRenderSegmentState& current,
+ inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRenderSegmentState& current,
                                                                         const ConfiguredRenderSegmentState& updated)
 {
     RenderStateChange changeMask = RenderStateChange::None;
@@ -46,12 +46,12 @@ namespace lumalink
 class ConfiguredRenderStateStore
 {
   public:
-    [[nodiscard]] uint32_t stateVersion() const { return stateVersion_; }
-    [[nodiscard]] uint32_t outputGeneration() const { return outputGeneration_; }
-    [[nodiscard]] uint32_t mappingGeneration() const { return mappingGeneration_; }
-    [[nodiscard]] const std::vector<ConfiguredRenderSegmentState>& segments() const { return segments_; }
+     uint32_t stateVersion() const { return stateVersion_; }
+     uint32_t outputGeneration() const { return outputGeneration_; }
+     uint32_t mappingGeneration() const { return mappingGeneration_; }
+     const std::vector<ConfiguredRenderSegmentState>& segments() const { return segments_; }
 
-    [[nodiscard]] bool hasEquivalentSegment(const ConfiguredRenderSegmentState& segment) const
+     bool hasEquivalentSegment(const ConfiguredRenderSegmentState& segment) const
     {
         const ConfiguredRenderSegmentState* existing = findSegment(segment.segmentKey);
         if (existing == nullptr)
@@ -62,7 +62,7 @@ class ConfiguredRenderStateStore
         return determineConfiguredSegmentChange(*existing, segment) == RenderStateChange::None;
     }
 
-    [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment)
+     bool upsertSegment(ConfiguredRenderSegmentState segment)
     {
         if (segment.segmentKey.empty())
         {
@@ -92,7 +92,7 @@ class ConfiguredRenderStateStore
         return true;
     }
 
-    [[nodiscard]] bool removeSegment(std::string_view segmentKey)
+     bool removeSegment(std::string_view segmentKey)
     {
         const auto iterator =
             std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
@@ -108,7 +108,7 @@ class ConfiguredRenderStateStore
         return true;
     }
 
-    [[nodiscard]] bool clear()
+     bool clear()
     {
         if (segments_.empty())
         {
@@ -120,7 +120,7 @@ class ConfiguredRenderStateStore
         return true;
     }
 
-    [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
+     bool setSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
         if (segment == nullptr)
@@ -133,7 +133,7 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
-    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, const bool enabled)
+     bool setSegmentEnabled(std::string_view segmentKey, const bool enabled)
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
         if (segment == nullptr)
@@ -146,7 +146,7 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
-    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+     bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                          std::vector<RenderPaletteParameterDto> paletteParameters = {})
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
@@ -161,7 +161,7 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
-    [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
+     bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages)
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
@@ -175,7 +175,7 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
-    [[nodiscard]] bool setTopologyGenerations(const uint32_t outputGeneration, const uint32_t mappingGeneration)
+     bool setTopologyGenerations(const uint32_t outputGeneration, const uint32_t mappingGeneration)
     {
         RenderStateChange changeMask = RenderStateChange::None;
 
@@ -201,7 +201,7 @@ class ConfiguredRenderStateStore
     }
 
   private:
-    [[nodiscard]] const ConfiguredRenderSegmentState* findSegment(std::string_view segmentKey) const
+     const ConfiguredRenderSegmentState* findSegment(std::string_view segmentKey) const
     {
         const auto iterator =
             std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
@@ -215,7 +215,7 @@ class ConfiguredRenderStateStore
         return &(*iterator);
     }
 
-    [[nodiscard]] ConfiguredRenderSegmentState* findSegmentMutable(std::string_view segmentKey)
+     ConfiguredRenderSegmentState* findSegmentMutable(std::string_view segmentKey)
     {
         const auto iterator =
             std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)

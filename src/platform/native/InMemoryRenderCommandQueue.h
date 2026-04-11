@@ -22,7 +22,7 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
     InMemoryRenderCommandQueue(InMemoryRenderCommandQueue&&) = default;
     InMemoryRenderCommandQueue& operator=(InMemoryRenderCommandQueue&&) = default;
 
-    [[nodiscard]] bool enqueue(RenderCommandBatch&& commandBatch) override
+     bool enqueue(RenderCommandBatch&& commandBatch) override
     {
         if (commandBatch.empty())
         {
@@ -40,7 +40,7 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
         return true;
     }
 
-    [[nodiscard]] bool tryDequeue(RenderCommandBatch& commandBatch) override
+     bool tryDequeue(RenderCommandBatch& commandBatch) override
     {
         if (commands_.empty())
         {
@@ -53,7 +53,7 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
         return true;
     }
 
-    [[nodiscard]] std::size_t count() const override { return queuedCommandCount_; }
+     std::size_t count() const override { return queuedCommandCount_; }
 
     void clear() override
     {

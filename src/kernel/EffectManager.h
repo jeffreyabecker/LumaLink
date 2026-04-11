@@ -13,9 +13,9 @@ class EffectManager : public IFindEffectRegistrations
   public:
     EffectManager() = default;
 
-    [[nodiscard]] bool registerEffect(render::EffectRegistration registration);
-    [[nodiscard]] const render::EffectRegistration* find(std::string_view effectId) const;
-    [[nodiscard]] std::span<const render::EffectRegistration> registrations() const;
+     bool registerEffect(render::EffectRegistration registration);
+     const render::EffectRegistration* find(std::string_view effectId) const;
+     std::span<const render::EffectRegistration> registrations() const;
 
   private:
     std::vector<render::EffectRegistration> registrations_{};

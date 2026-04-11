@@ -25,9 +25,9 @@ class LockedRenderCommandQueue final : public IRenderCommandQueue
     LockedRenderCommandQueue(LockedRenderCommandQueue&&) = delete;
     LockedRenderCommandQueue& operator=(LockedRenderCommandQueue&&) = delete;
 
-    [[nodiscard]] bool enqueue(RenderCommandBatch&& commandBatch) override;
-    [[nodiscard]] bool tryDequeue(RenderCommandBatch& commandBatch) override;
-    [[nodiscard]] std::size_t count() const override;
+     bool enqueue(RenderCommandBatch&& commandBatch) override;
+     bool tryDequeue(RenderCommandBatch& commandBatch) override;
+     std::size_t count() const override;
     void clear() override;
 
   private:

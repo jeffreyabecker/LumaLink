@@ -78,7 +78,7 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
     return registration;
 }
 
-[[nodiscard]] bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
+ bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
                                         render::EffectRegistration registration)
 {
     registration.sourceModule = std::string(sourceModule);

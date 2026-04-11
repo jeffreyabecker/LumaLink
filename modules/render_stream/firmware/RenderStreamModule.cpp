@@ -44,13 +44,13 @@ void pauseBroadcastLoop()
 #endif
 }
 
-[[nodiscard]] uint64_t packRgb16(const lw::Color& color)
+ uint64_t packRgb16(const lw::Color& color)
 {
     return (static_cast<uint64_t>(color['R']) << 32U) | (static_cast<uint64_t>(color['G']) << 16U) |
            static_cast<uint64_t>(color['B']);
 }
 
-[[nodiscard]] std::string toRenderModeName(const SegmentRenderMode renderMode)
+ std::string toRenderModeName(const SegmentRenderMode renderMode)
 {
     switch (renderMode)
     {

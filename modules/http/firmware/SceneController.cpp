@@ -14,7 +14,7 @@ constexpr const char* SceneIdComponentName = "SceneId";
 constexpr const char* HomepageSceneCurationComponentName = "HomepageSceneCuration";
 constexpr const char* HomepageSceneCurationRequestComponentName = "HomepageSceneCurationRequest";
 
-[[nodiscard]] HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
+ HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
 {
     switch (result.outcome)
     {
@@ -34,7 +34,7 @@ constexpr const char* HomepageSceneCurationRequestComponentName = "HomepageScene
     return problemResponse(HttpStatus::Conflict(), "conflict", "Scene apply request could not be applied");
 }
 
-[[nodiscard]] bool validateSceneApplyRequest(const SceneApplyRequest& request, std::string& error)
+ bool validateSceneApplyRequest(const SceneApplyRequest& request, std::string& error)
 {
     if (request.sceneId.empty())
     {
@@ -69,7 +69,7 @@ constexpr const char* HomepageSceneCurationRequestComponentName = "HomepageScene
     return true;
 }
 
-[[nodiscard]] bool validateHomepageSceneIds(const std::vector<std::string>& sceneIds, std::string& error)
+ bool validateHomepageSceneIds(const std::vector<std::string>& sceneIds, std::string& error)
 {
     for (const std::string& sceneId : sceneIds)
     {

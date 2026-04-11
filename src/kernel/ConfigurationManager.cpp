@@ -12,19 +12,19 @@ namespace lumalink
 namespace
 {
 
-[[nodiscard]] bool isPathSeparator(const char value)
+ bool isPathSeparator(const char value)
 {
     return value == '/' || value == '\\';
 }
 
-[[nodiscard]] std::string normalizePath(std::string_view path)
+ std::string normalizePath(std::string_view path)
 {
     std::string normalized(path.begin(), path.end());
     std::replace(normalized.begin(), normalized.end(), '\\', '/');
     return normalized;
 }
 
-[[nodiscard]] std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
+ std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
 {
     std::string normalizedRoot = normalizePath(rootPath);
     while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
@@ -45,7 +45,7 @@ namespace
     return normalizedEntry;
 }
 
-[[nodiscard]] bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string& path,
+ bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string& path,
                                 std::span<const uint8_t> content)
 {
     lumalink::platform::filesystem::FileHandle file =

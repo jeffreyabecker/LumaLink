@@ -101,24 +101,24 @@ class NativeRuntimeHost : public IRuntimeControlSurface
 
     explicit NativeRuntimeHost(NativeAppOptions options);
 
-    [[nodiscard]] NativeRuntimeReport start();
-    [[nodiscard]] NativeRuntimeReport run();
-    [[nodiscard]] NativeRuntimeReport stop();
+     NativeRuntimeReport start();
+     NativeRuntimeReport run();
+     NativeRuntimeReport stop();
 
     void requestStop();
-    [[nodiscard]] App& app();
-    [[nodiscard]] Logger& logger();
-    [[nodiscard]] const NativePathPolicy& paths() const;
+     App& app();
+     Logger& logger();
+     const NativePathPolicy& paths() const;
 
-    [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
+     RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;
 
   private:
-    [[nodiscard]] NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
-    [[nodiscard]] NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
+     NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
+     NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
                                                  std::vector<std::string> diagnostics = {}) const;
-    [[nodiscard]] bool ensureDataDirectories(std::vector<std::string>& diagnostics);
+     bool ensureDataDirectories(std::vector<std::string>& diagnostics);
     void installLogSink();
     void emitReport(const NativeRuntimeReport& report, const char* stage) const;
     void rememberDiagnostics(const std::vector<std::string>& diagnostics);

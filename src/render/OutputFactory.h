@@ -26,13 +26,13 @@ class OutputFactory : public ICreateOutputBusses, public IDescribeOutputTypes
     explicit OutputFactory(Logger* logger = nullptr);
     ~OutputFactory() override;
 
-    [[nodiscard]] bool registerOutputType(OutputTypeDescriptor& descriptor);
+     bool registerOutputType(OutputTypeDescriptor& descriptor);
     void clearDescriptors();
 
-    [[nodiscard]] const OutputTypeDescriptor* findDescriptor(std::string_view type) const;
-    [[nodiscard]] virtual std::unique_ptr<lw::IPixelBus<lw::Color>>
+     const OutputTypeDescriptor* findDescriptor(std::string_view type) const;
+     virtual std::unique_ptr<lw::IPixelBus<lw::Color>>
     buildBus(const OutputDefinition& config) const override;
-    [[nodiscard]] std::vector<const OutputTypeDescriptor*> descriptors() const override;
+     std::vector<const OutputTypeDescriptor*> descriptors() const override;
 
   private:
     Logger* logger_ = nullptr;

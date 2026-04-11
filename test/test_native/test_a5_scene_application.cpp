@@ -37,7 +37,7 @@ namespace
 class RuntimeControlStub : public lumalink::IRuntimeControlSurface
 {
   public:
-    [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
+     RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
     bool requestOrderlyShutdown() override { return true; }
     bool requestReboot() override { return true; }
 
@@ -80,7 +80,7 @@ class SceneApplicationFixture
         TEST_ASSERT_TRUE(app_.renderingManager().addSegmentDefinition(std::move(definition)));
     }
 
-    [[nodiscard]] SceneDefinitionRecord makeScene(const std::string_view id) const
+     SceneDefinitionRecord makeScene(const std::string_view id) const
     {
         SceneDefinitionRecord record;
         record.id = std::string(id);
@@ -132,7 +132,7 @@ class SceneApplicationFixture
 
 std::unique_ptr<SceneApplicationFixture> ActiveFixture;
 
-[[nodiscard]] const ConfiguredRenderSegmentState* findSegment(App& app, const std::string_view segmentKey)
+ const ConfiguredRenderSegmentState* findSegment(App& app, const std::string_view segmentKey)
 {
     for (const ConfiguredRenderSegmentState& segment : app.renderingManager().configuredSegments())
     {

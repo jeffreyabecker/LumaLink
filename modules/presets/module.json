@@ -1,0 +1,8 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "presets",
+  "displayName": "Presets",
+  "description": "Preset storage and preset HTTP routes.",
+  "dependencies": ["http"],
+  "firmware": null
+}

@@ -35,7 +35,7 @@ class PwmLightOutputVariant : public OutputDefinitionVariant
     std::optional<int32_t> w = std::nullopt;
     std::optional<int32_t> c = std::nullopt;
 
-    [[nodiscard]] bool operator==(const PwmLightOutputVariant& other) const = default;
+     bool operator==(const PwmLightOutputVariant& other) const = default;
 };
 using PwmLightOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"r", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
@@ -49,7 +49,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
   public:
     PwmLightOutputTypeDescriptor() : OutputTypeDescriptor("pwm", "Built-in PWM light output") {}
 
-    [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
+     json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
         if (definition.info.type != type())
@@ -77,7 +77,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
         return lumalink::json::serialize<PwmLightOutputVariantSpec>(*parsed, destination);
     }
 
-    [[nodiscard]] json::expected_void emitSchema(JsonVariant destination) const override
+     json::expected_void emitSchema(JsonVariant destination) const override
     {
         return lumalink::json::generate_schema<PwmLightOutputVariantSpec>(destination);
     }

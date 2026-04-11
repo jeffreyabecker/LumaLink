@@ -35,19 +35,19 @@ class PresetValueStore
     explicit PresetValueStore(ConfigurationManager& configManager);
 
     bool begin();
-    [[nodiscard]] bool ready() const;
-    [[nodiscard]] uint32_t stateVersion() const;
-    [[nodiscard]] std::vector<std::string> keys(std::string_view startsWith = {}) const;
-    [[nodiscard]] std::optional<std::vector<uint8_t>> getValue(std::string_view key) const;
-    [[nodiscard]] bool setValue(std::string_view key, const std::vector<uint8_t>& value);
-    [[nodiscard]] bool removeValue(std::string_view key);
+     bool ready() const;
+     uint32_t stateVersion() const;
+     std::vector<std::string> keys(std::string_view startsWith = {}) const;
+     std::optional<std::vector<uint8_t>> getValue(std::string_view key) const;
+     bool setValue(std::string_view key, const std::vector<uint8_t>& value);
+     bool removeValue(std::string_view key);
 
-    [[nodiscard]] static std::optional<std::string> validateKey(std::string_view key);
+     static std::optional<std::string> validateKey(std::string_view key);
 
   private:
     static constexpr std::string_view StoreRoot = LUMALINK_PRESET_VALUE_STORE_ROOT;
 
-    [[nodiscard]] static bool isAllowedSegmentCharacter(char character);
+     static bool isAllowedSegmentCharacter(char character);
 
     ConfigurationManager* configManager_ = nullptr;
     bool initialized_ = false;

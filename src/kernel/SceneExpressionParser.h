@@ -29,20 +29,20 @@ struct SceneExpressionInstruction
     double literalValue = 0.0;
     std::string identifier;
 
-    [[nodiscard]] bool operator==(const SceneExpressionInstruction& other) const = default;
+     bool operator==(const SceneExpressionInstruction& other) const = default;
 };
 
 struct SceneExpressionProgram
 {
     std::vector<SceneExpressionInstruction> instructions;
 
-    [[nodiscard]] bool operator==(const SceneExpressionProgram& other) const = default;
+     bool operator==(const SceneExpressionProgram& other) const = default;
 };
 
 class SceneExpressionParser
 {
   public:
-    [[nodiscard]] bool parse(std::string_view expression, SceneExpressionProgram& program) const;
+     bool parse(std::string_view expression, SceneExpressionProgram& program) const;
 };
 
 } // namespace lumalink

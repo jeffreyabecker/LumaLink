@@ -12,7 +12,7 @@ Tasks::Tasks(ITaskRuntime* runtime) : runtime_(runtime)
 namespace
 {
 
-[[nodiscard]] bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
+ bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
 {
     switch (coreAffinity)
     {

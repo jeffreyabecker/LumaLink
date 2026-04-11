@@ -23,7 +23,7 @@ class SparkleOverlay : public BaseEffect
 
     SparkleOverlay() = default;
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
@@ -92,7 +92,7 @@ class SparkleOverlay : public BaseEffect
         }
 
       private:
-        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addCycleDurationValue(effects_helper::ChurnRateParameterId,
@@ -117,12 +117,12 @@ class SparkleOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
+     static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
         return effects_helper::makeDefaultSampleOptions();
     }
 
-    [[nodiscard]] static uint32_t hash32(uint32_t value)
+     static uint32_t hash32(uint32_t value)
     {
         value += 0x9E3779B9u;
         value = (value ^ (value >> 16U)) * 0x85EBCA6Bu;
@@ -130,7 +130,7 @@ class SparkleOverlay : public BaseEffect
         return value ^ (value >> 16U);
     }
 
-    [[nodiscard]] static bool isSparkActive(const size_t pixelIndex, const uint32_t sparkleBucket,
+     static bool isSparkActive(const size_t pixelIndex, const uint32_t sparkleBucket,
                                             const uint16_t densityThreshold)
     {
         if (densityThreshold == 0U)
@@ -147,7 +147,7 @@ class SparkleOverlay : public BaseEffect
         return static_cast<uint16_t>(mixed >> 16U) < densityThreshold;
     }
 
-    [[nodiscard]] static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
+     static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
     {
         return lw::Color{
             effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),

@@ -17,9 +17,9 @@ namespace lumalink
 class NativeTaskRuntime : public ITaskRuntime
 {
   public:
-    [[nodiscard]] bool start(KernelTaskRegistration& task) override;
-    [[nodiscard]] TickCount currentTickCount() const override;
-    [[nodiscard]] TickCount millisecondsToTicks(uint32_t milliseconds) const override;
+     bool start(KernelTaskRegistration& task) override;
+     TickCount currentTickCount() const override;
+     TickCount millisecondsToTicks(uint32_t milliseconds) const override;
     void delay(TickCount ticks) const override;
     void yield() const override;
     void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override;

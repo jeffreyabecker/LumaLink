@@ -77,8 +77,8 @@ public:
     Module& operator=(const Module&) = delete;
 
     // ─── Identity ──────────────────────────────────────────────
-    [[nodiscard]] std::string_view name() const { return name_; }
-    [[nodiscard]] bool isCritical() const { return critical_; }
+     std::string_view name() const { return name_; }
+     bool isCritical() const { return critical_; }
 
     // ─── Lifecycle Hooks ───────────────────────────────────────
 
@@ -180,7 +180,7 @@ class ModuleManager
 public:
     /// Find a module's typed data by the data struct's TypeId.
     template <typename TData>
-    [[nodiscard]] TData* getData() const
+     TData* getData() const
     {
         for (auto& mod : modules_)
         {
@@ -192,7 +192,7 @@ public:
     }
 
     /// Find a module by name.
-    [[nodiscard]] Module* find(std::string_view name) const
+     Module* find(std::string_view name) const
     {
         for (auto& mod : modules_)
         {
@@ -203,7 +203,7 @@ public:
 
     /// Find a module by type.
     template <typename TModule>
-    [[nodiscard]] TModule* find() const
+     TModule* find() const
     {
         for (auto& mod : modules_)
         {
@@ -354,16 +354,16 @@ public:
     void drainEventQueue(Kernel& kernel); // called at start of loop
 
     // ─── Lookup ───────────────────────────────────────────
-    [[nodiscard]] Module* find(std::string_view name) const;
+     Module* find(std::string_view name) const;
 
     template <typename TModule>
-    [[nodiscard]] TModule* find() const;
+     TModule* find() const;
 
     template <typename TData>
-    [[nodiscard]] TData* getData() const;
+     TData* getData() const;
 
     // ─── Iteration ────────────────────────────────────────
-    [[nodiscard]] std::span<const std::unique_ptr<Module>> all() const
+     std::span<const std::unique_ptr<Module>> all() const
     {
         return modules_;
     }

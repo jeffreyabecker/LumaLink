@@ -149,7 +149,7 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     file->close();
 }
 
-[[nodiscard]] std::vector<uint8_t> readFile(lumalink::platform::filesystem::IFileSystem& filesystem,
+ std::vector<uint8_t> readFile(lumalink::platform::filesystem::IFileSystem& filesystem,
                                             const std::string_view path)
 {
     const std::string fullPath(path);
@@ -170,7 +170,7 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     return content;
 }
 
-[[nodiscard]] std::vector<uint8_t> makeMsgPackDocument(const JsonDocument& document)
+ std::vector<uint8_t> makeMsgPackDocument(const JsonDocument& document)
 {
     const std::size_t contentSize = measureMsgPack(document);
     std::vector<uint8_t> content(contentSize);
@@ -179,7 +179,7 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     return content;
 }
 
-[[nodiscard]] std::vector<uint8_t> makeStoppedPaletteEntryDocument(const std::string_view id,
+ std::vector<uint8_t> makeStoppedPaletteEntryDocument(const std::string_view id,
                                                                    const std::string_view displayName,
                                                                    const std::string_view stops)
 {
@@ -193,7 +193,7 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     return makeMsgPackDocument(document);
 }
 
-[[nodiscard]] std::vector<uint8_t> makeHomepagePaletteCurationDocument(std::initializer_list<const char*> paletteIds)
+ std::vector<uint8_t> makeHomepagePaletteCurationDocument(std::initializer_list<const char*> paletteIds)
 {
     JsonDocument document;
     JsonObject root = document.to<JsonObject>();

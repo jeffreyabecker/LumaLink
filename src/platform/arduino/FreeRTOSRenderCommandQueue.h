@@ -36,7 +36,7 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
         }
     }
 
-    [[nodiscard]] bool enqueue(RenderCommandBatch&& commandBatch) override
+     bool enqueue(RenderCommandBatch&& commandBatch) override
     {
         if (commandBatch.empty() || queueHandle_ == nullptr)
         {
@@ -55,7 +55,7 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
         return true;
     }
 
-    [[nodiscard]] bool tryDequeue(RenderCommandBatch& commandBatch) override
+     bool tryDequeue(RenderCommandBatch& commandBatch) override
     {
         if (queueHandle_ == nullptr)
         {
@@ -74,7 +74,7 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
         return true;
     }
 
-    [[nodiscard]] std::size_t count() const override
+     std::size_t count() const override
     {
         if (queueHandle_ == nullptr)
         {

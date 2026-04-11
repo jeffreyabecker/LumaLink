@@ -15,7 +15,7 @@ namespace lumalink
 
 namespace
 {
-[[nodiscard]] std::string defaultFallbackPaletteStops()
+ std::string defaultFallbackPaletteStops()
 {
     return makeFullRangeStopPaletteSource("000000", "FFFFFF");
 }
@@ -23,22 +23,22 @@ namespace
 static constexpr std::string_view PaletteManagementRoot = "palettes";
 static constexpr std::string_view HomepageCurationKey = "homepage";
 
-[[nodiscard]] std::string paletteDocumentKey(std::string_view paletteId)
+ std::string paletteDocumentKey(std::string_view paletteId)
 {
     return ConfigurationManager::documentKeyFor(PaletteManagementRoot, paletteId);
 }
 
-[[nodiscard]] std::string homepageCurationDocumentKey()
+ std::string homepageCurationDocumentKey()
 {
     return ConfigurationManager::documentKeyFor(PaletteManagementRoot, HomepageCurationKey);
 }
 
-[[nodiscard]] bool isPaletteIdSeparator(const char value)
+ bool isPaletteIdSeparator(const char value)
 {
     return value == '-' || value == '.';
 }
 
-[[nodiscard]] bool isValidPaletteId(const std::string_view id)
+ bool isValidPaletteId(const std::string_view id)
 {
     if (id.empty() || id == "homepage" || id == "default")
     {
@@ -72,17 +72,17 @@ static constexpr std::string_view HomepageCurationKey = "homepage";
     return true;
 }
 
-[[nodiscard]] RuntimePaletteHandle buildStopPalette(const std::string_view stops)
+ RuntimePaletteHandle buildStopPalette(const std::string_view stops)
 {
     return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(std::string(stops).c_str());
 }
 
-[[nodiscard]] RuntimePaletteHandle buildDefaultPalette()
+ RuntimePaletteHandle buildDefaultPalette()
 {
     return buildStopPalette(defaultFallbackPaletteStops());
 }
 
-[[nodiscard]] bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
+ bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
 {
     if (left.displayName != right.displayName)
     {

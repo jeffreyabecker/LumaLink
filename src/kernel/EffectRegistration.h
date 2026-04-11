@@ -58,7 +58,7 @@ struct EffectParameterOption
     {
     }
 
-    [[nodiscard]] bool operator==(const EffectParameterOption& other) const = default;
+     bool operator==(const EffectParameterOption& other) const = default;
 };
 
 struct EffectParameterDescriptor
@@ -74,9 +74,9 @@ struct EffectParameterDescriptor
     std::vector<EffectParameterOption> options{};
     std::optional<std::string> unit{};
 
-    [[nodiscard]] bool operator==(const EffectParameterDescriptor& other) const = default;
+     bool operator==(const EffectParameterDescriptor& other) const = default;
 
-    [[nodiscard]] bool isValid() const
+     bool isValid() const
     {
         if (id.empty() || displayName.empty())
         {
@@ -170,7 +170,7 @@ struct EffectRegistration
     std::vector<EffectParameterDescriptor> parameters{};
     EffectInstanceFactory factory{};
 
-    [[nodiscard]] bool isValid() const
+     bool isValid() const
     {
         if (id.empty() || displayName.empty() || sourceModule.empty() || !static_cast<bool>(factory))
         {
@@ -188,7 +188,7 @@ struct EffectRegistration
         return true;
     }
 
-    [[nodiscard]] BaseEffectPtr createInstance() const
+     BaseEffectPtr createInstance() const
     {
         if (!factory)
         {
@@ -208,7 +208,7 @@ struct EffectCatalogEntry
     std::string tags{};
     std::vector<EffectParameterDescriptor> parameters{};
 
-    [[nodiscard]] bool operator==(const EffectCatalogEntry& other) const = default;
+     bool operator==(const EffectCatalogEntry& other) const = default;
 };
 
 using EffectCatalogEntrySpec = lumalink::json::spec::object<

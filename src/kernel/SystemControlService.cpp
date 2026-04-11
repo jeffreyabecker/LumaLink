@@ -6,7 +6,7 @@ namespace lumalink
 namespace
 {
 
-[[nodiscard]] SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome, uint32_t stateVersion,
+ SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome, uint32_t stateVersion,
                                                          std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
     return SystemControlMutationResult{outcome, stateVersion, previousStateVersion};

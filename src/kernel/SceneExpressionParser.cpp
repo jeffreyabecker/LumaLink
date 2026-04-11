@@ -18,7 +18,7 @@ class ParseState
     {
     }
 
-    [[nodiscard]] bool parse()
+     bool parse()
     {
         position_ = 0;
         program_.instructions.clear();
@@ -33,7 +33,7 @@ class ParseState
     }
 
   private:
-    [[nodiscard]] bool parseExpression()
+     bool parseExpression()
     {
         if (!parseTerm())
         {
@@ -69,7 +69,7 @@ class ParseState
         }
     }
 
-    [[nodiscard]] bool parseTerm()
+     bool parseTerm()
     {
         if (!parseFactor())
         {
@@ -105,7 +105,7 @@ class ParseState
         }
     }
 
-    [[nodiscard]] bool parseFactor()
+     bool parseFactor()
     {
         skipWhitespace();
         if (match('-'))
@@ -122,7 +122,7 @@ class ParseState
         return parsePrimary();
     }
 
-    [[nodiscard]] bool parsePrimary()
+     bool parsePrimary()
     {
         skipWhitespace();
         if (match('('))
@@ -163,7 +163,7 @@ class ParseState
         return parseNumber();
     }
 
-    [[nodiscard]] bool parseFunctionCall(const std::string& name)
+     bool parseFunctionCall(const std::string& name)
     {
         std::size_t argumentCount = 0;
         skipWhitespace();
@@ -217,7 +217,7 @@ class ParseState
         return false;
     }
 
-    [[nodiscard]] bool parseIdentifier(std::string& identifier)
+     bool parseIdentifier(std::string& identifier)
     {
         const std::size_t start = position_;
         while (position_ < expression_.size())
@@ -240,7 +240,7 @@ class ParseState
         return true;
     }
 
-    [[nodiscard]] bool parseNumber()
+     bool parseNumber()
     {
         const std::size_t start = position_;
         bool sawDigit = false;
@@ -290,7 +290,7 @@ class ParseState
         }
     }
 
-    [[nodiscard]] bool match(const char token)
+     bool match(const char token)
     {
         if (position_ < expression_.size() && expression_[position_] == token)
         {

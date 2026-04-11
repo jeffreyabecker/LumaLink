@@ -17,7 +17,7 @@ namespace lumalink
 {
 
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
-[[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
+ inline bool initializeModules(ModuleManager& moduleManager)
 {
     if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>()))
     {

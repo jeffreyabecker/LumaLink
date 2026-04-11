@@ -19,7 +19,7 @@ struct HomepagePaletteCurationRequest
 {
     std::vector<std::string> paletteIds;
 
-    [[nodiscard]] bool operator==(const HomepagePaletteCurationRequest& other) const = default;
+     bool operator==(const HomepagePaletteCurationRequest& other) const = default;
 };
 
 using HomepagePaletteCurationRequestSpec = lumalink::json::spec::object<
@@ -30,17 +30,17 @@ class CatalogController
   public:
     CatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore);
 
-    [[nodiscard]] HandlerResult getEffects(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult getPalettes(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult listStoppedPalettes(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult getStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
-    [[nodiscard]] HandlerResult upsertStoppedPalette(HttpRequestContext& context, RouteParameters&& params,
+     HandlerResult getEffects(HttpRequestContext& context) const;
+     HandlerResult getPalettes(HttpRequestContext& context) const;
+     HandlerResult listStoppedPalettes(HttpRequestContext& context) const;
+     HandlerResult getStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
+     HandlerResult upsertStoppedPalette(HttpRequestContext& context, RouteParameters&& params,
                                                      JsonDocument&& body) const;
-    [[nodiscard]] HandlerResult removeStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
-    [[nodiscard]] HandlerResult getHomepagePaletteIds(HttpRequestContext& context) const;
-    [[nodiscard]] HandlerResult setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const;
+     HandlerResult removeStoppedPalette(HttpRequestContext& context, RouteParameters&& params) const;
+     HandlerResult getHomepagePaletteIds(HttpRequestContext& context) const;
+     HandlerResult setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const;
 
-    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
+     bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
 
   private:
     const EffectManager& effectManager_;

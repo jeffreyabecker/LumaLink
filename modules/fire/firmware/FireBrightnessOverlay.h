@@ -22,7 +22,7 @@ class FireBrightnessOverlay : public BaseEffect
 
     FireBrightnessOverlay() = default;
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
@@ -69,7 +69,7 @@ class FireBrightnessOverlay : public BaseEffect
         }
 
       private:
-        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             auto applicators = effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                                    .addWaveformFractionValue(effects_helper::MinimumLevelParameterId,
@@ -93,7 +93,7 @@ class FireBrightnessOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
+     static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
     {
         return lw::Color{
             effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),

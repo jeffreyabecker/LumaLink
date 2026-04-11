@@ -36,10 +36,10 @@ class RenderPipeline
                    const ICreatePalettes* paletteCatalogStore = nullptr,
                    Logger* logger = nullptr);
 
-    [[nodiscard]] bool loop();
-    [[nodiscard]] bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
+     bool loop();
+     bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
 
-    [[nodiscard]] const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
+     const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
 
   private:
     friend struct RenderPipelineTestAccess;
@@ -71,38 +71,38 @@ class RenderPipeline
     RenderCommandQueueDrainer commandQueueDrainer_;
     RenderFrameRenderer frameRenderer_;
 
-    [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<lw::Color>> bus);
-    [[nodiscard]] const lw::IPixelBus<lw::Color>* findOutputBus(std::string_view key) const;
-    [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
-    [[nodiscard]] bool applyCommand(const RenderCommand& command);
-    [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
-    [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
-    [[nodiscard]] bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
-    [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
-    [[nodiscard]] bool setGlobalLightState(const SetGlobalLightStateRenderCommand& command);
-    [[nodiscard]] bool setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command);
-    [[nodiscard]] bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
-    [[nodiscard]] bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
-    [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
-    [[nodiscard]] bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);
-    [[nodiscard]] bool deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command);
-    [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
-    [[nodiscard]] bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment,
+     bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<lw::Color>> bus);
+     const lw::IPixelBus<lw::Color>* findOutputBus(std::string_view key) const;
+     RenderSegmentState* findRuntimeSegment(std::string_view key);
+     bool applyCommand(const RenderCommand& command);
+     bool addOrUpdateOutput(const AddOutputRenderCommand& command);
+     bool deleteOutput(const DeleteOutputRenderCommand& command);
+     bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
+     bool deleteSegment(const DeleteSegmentRenderCommand& command);
+     bool setGlobalLightState(const SetGlobalLightStateRenderCommand& command);
+     bool setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command);
+     bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
+     bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
+     bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
+     bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);
+     bool deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command);
+     bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
+     bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment,
                                             const std::optional<SegmentDefinitionConfig>& segmentDefinition);
-    [[nodiscard]] bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,
+     bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,
                                             const std::optional<SegmentDefinitionConfig>& segmentDefinition);
-    [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteSource) const;
+     RuntimePaletteHandle resolvePalette(std::string_view paletteSource) const;
     void applyPaletteParameters(RuntimePaletteInterface* palette,
                                 std::span<const RenderPaletteParameterDto> paletteParameters) const;
-    [[nodiscard]] render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
-    [[nodiscard]] render::BaseEffectPtr
+     render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
+     render::BaseEffectPtr
     makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const;
     void buildEffectStages(RenderSegmentState& runtimeSegment,
                            std::span<const ConfiguredRenderEffectStage> configuredStages) const;
     void applyEffectParameters(render::BaseEffect* effect,
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
-    [[nodiscard]] bool showOutputs();
+     bool showOutputs();
     void clearOutputPixels(lw::PixelView<lw::Color>& pixels) const;
     void notifyPostRenderCallbacks() const;
     void copyDisplayBufferToPixels(std::span<const lw::Color> colors, lw::PixelView<lw::Color>& pixels) const;

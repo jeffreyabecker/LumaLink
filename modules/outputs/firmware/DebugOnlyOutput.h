@@ -21,7 +21,7 @@ class DebugOnlyOutputVariant : public OutputDefinitionVariant
   public:
     std::optional<std::string> log_prefix = std::nullopt;
 
-    [[nodiscard]] bool operator==(const DebugOnlyOutputVariant& other) const = default;
+     bool operator==(const DebugOnlyOutputVariant& other) const = default;
 };
 using DebugOnlyOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"logPrefix", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
@@ -33,7 +33,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
     {
     }
 
-    [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
+     json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
         if (definition.info.type != type())

@@ -118,12 +118,30 @@ list(REMOVE_ITEM PICOLED_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/FreeRTOSTaskRuntime.cpp"
 )
 
-file(GLOB PICOLED_MODULE_SOURCES CONFIGURE_DEPENDS
+file(GLOB_RECURSE PICOLED_MODULE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/firmware/*.cpp"
 )
-file(GLOB PICOLED_MODULE_INCLUDE_DIRS LIST_DIRECTORIES true CONFIGURE_DEPENDS
+
+file(GLOB PICOLED_MODULE_FIRMWARE_DIRS LIST_DIRECTORIES true CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/firmware"
 )
+
+set(PICOLED_MODULE_INCLUDE_DIRS)
+foreach(module_firmware_dir IN LISTS PICOLED_MODULE_FIRMWARE_DIRS)
+    list(APPEND PICOLED_MODULE_INCLUDE_DIRS "${module_firmware_dir}")
+
+    file(GLOB module_firmware_children LIST_DIRECTORIES true CONFIGURE_DEPENDS
+        "${module_firmware_dir}/*"
+    )
+
+    foreach(module_firmware_child IN LISTS module_firmware_children)
+        if(IS_DIRECTORY "${module_firmware_child}")
+            list(APPEND PICOLED_MODULE_INCLUDE_DIRS "${module_firmware_child}")
+        endif()
+    endforeach()
+endforeach()
+
+list(REMOVE_DUPLICATES PICOLED_MODULE_INCLUDE_DIRS)
 
 function(add_picoled_native_support_library target_name active_target)
     set(registry_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")

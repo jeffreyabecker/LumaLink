@@ -26,7 +26,7 @@ namespace EffectParameters = render::effects_helper;
 namespace
 {
 
-[[nodiscard]] RuntimePaletteFactory makeRainbowPaletteFactory()
+ RuntimePaletteFactory makeRainbowPaletteFactory()
 {
     return []() -> RuntimePaletteHandle
     {
@@ -35,7 +35,7 @@ namespace
     };
 }
 
-[[nodiscard]] RuntimePaletteFactory makeTemporalRainbowPaletteFactory()
+ RuntimePaletteFactory makeTemporalRainbowPaletteFactory()
 {
     return []() -> RuntimePaletteHandle
     {
@@ -44,7 +44,7 @@ namespace
     };
 }
 
-[[nodiscard]] RuntimePaletteFactory makeRandomSmoothPaletteFactory()
+ RuntimePaletteFactory makeRandomSmoothPaletteFactory()
 {
     return []() -> RuntimePaletteHandle
     {
@@ -53,7 +53,7 @@ namespace
     };
 }
 
-[[nodiscard]] RuntimePaletteFactory makeRandomCyclePaletteFactory()
+ RuntimePaletteFactory makeRandomCyclePaletteFactory()
 {
     return []() -> RuntimePaletteHandle
     {
@@ -62,7 +62,7 @@ namespace
     };
 }
 
-[[nodiscard]] render::EffectParameterDescriptor
+ render::EffectParameterDescriptor
 makeIntegerPaletteParameter(const std::string_view id, const std::string_view displayName,
                             const render::EffectParameterControlType controlType, const int32_t initialValue,
                             const int32_t minValue, const int32_t maxValue)
@@ -78,7 +78,7 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
     return descriptor;
 }
 
-[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeRainbowPaletteParameters()
+ std::vector<render::EffectParameterDescriptor> makeRainbowPaletteParameters()
 {
     return {
         makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 16, 0,
@@ -92,7 +92,7 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
     };
 }
 
-[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeTemporalRainbowPaletteParameters()
+ std::vector<render::EffectParameterDescriptor> makeTemporalRainbowPaletteParameters()
 {
     return {
         makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 16, 0,
@@ -108,7 +108,7 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
     };
 }
 
-[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeRandomSmoothPaletteParameters()
+ std::vector<render::EffectParameterDescriptor> makeRandomSmoothPaletteParameters()
 {
     return {
         makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 8, 0,
@@ -120,7 +120,7 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
     };
 }
 
-[[nodiscard]] std::vector<render::EffectParameterDescriptor> makeRandomCyclePaletteParameters()
+ std::vector<render::EffectParameterDescriptor> makeRandomCyclePaletteParameters()
 {
     return {
         makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 8, 0,
@@ -132,7 +132,7 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
     };
 }
 
-[[nodiscard]] bool registerBuiltInPalettes(PaletteCatalogStore& paletteCatalogStore)
+ bool registerBuiltInPalettes(PaletteCatalogStore& paletteCatalogStore)
 {
     return paletteCatalogStore.registerPalette("lw.random-cycle", "Random Cycle", makeRandomCyclePaletteParameters(),
                                                makeRandomCyclePaletteFactory()) &&
@@ -359,7 +359,7 @@ render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
     return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
 }
 
-[[nodiscard]] float unitIntervalDefault(const render::waveform_engine::waveform_value_t value)
+ float unitIntervalDefault(const render::waveform_engine::waveform_value_t value)
 {
     return render::waveform_engine::unitIntervalToFloat(value);
 }
@@ -563,7 +563,7 @@ render::EffectRegistration makeComplementOverlayRegistration()
     return registration;
 }
 
-[[nodiscard]] bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
+ bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
                                         render::EffectRegistration registration)
 {
     registration.sourceModule = std::string(sourceModule);

@@ -20,7 +20,7 @@ class ComplementOverlay : public BaseEffect
 
     ComplementOverlay() = default;
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
@@ -68,7 +68,7 @@ class ComplementOverlay : public BaseEffect
         }
 
       private:
-        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addUnitIntervalValue(effects_helper::BlendAmountParameterId,
@@ -83,7 +83,7 @@ class ComplementOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::Color complementColor(const lw::Color& color, const bool rgbOnly)
+     static lw::Color complementColor(const lw::Color& color, const bool rgbOnly)
     {
         lw::Color result{};
         result['R'] = static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['R']);
@@ -96,7 +96,7 @@ class ComplementOverlay : public BaseEffect
         return result;
     }
 
-    [[nodiscard]] static lw::Color blendTowardComplement(const lw::Color& foreground, const uint16_t blendAmount,
+     static lw::Color blendTowardComplement(const lw::Color& foreground, const uint16_t blendAmount,
                                                          const bool rgbOnly)
     {
         const lw::Color complement = complementColor(foreground, rgbOnly);

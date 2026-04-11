@@ -40,7 +40,7 @@ inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
 inline constexpr std::string_view PaletteStepParameterId = "palette_step";
 inline constexpr uint32_t DefaultPaletteStep = 1U;
 
-[[nodiscard]] inline lw::colors::palettes::PaletteSampleOptions<lw::Color> makeDefaultSampleOptions()
+ inline lw::colors::palettes::PaletteSampleOptions<lw::Color> makeDefaultSampleOptions()
 {
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
@@ -48,7 +48,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return options;
 }
 
-[[nodiscard]] inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds,
+ inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds,
                                                                    const EffectRenderingContext& context = {})
 {
     if (!(seconds > 0.0f))
@@ -62,7 +62,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return rateFromFloatUnits(rate);
 }
 
-[[nodiscard]] inline std::tuple<bool, rendering_rate_t> readCycleDurationValue(const EffectParameterValue& value,
+ inline std::tuple<bool, rendering_rate_t> readCycleDurationValue(const EffectParameterValue& value,
                                                                                EffectRenderingContext& context)
 {
     float seconds = 0.0f;
@@ -83,7 +83,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {true, rateFromCycleDurationSeconds(seconds, context)};
 }
 
-[[nodiscard]] inline std::tuple<bool, uint16_t> readUnitIntervalValue(const EffectParameterValue& value,
+ inline std::tuple<bool, uint16_t> readUnitIntervalValue(const EffectParameterValue& value,
                                                                       EffectRenderingContext& context)
 {
     (void)context;
@@ -96,7 +96,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, 0U};
 }
 
-[[nodiscard]] inline std::tuple<bool, uint16_t> readWaveformFractionValue(const EffectParameterValue& value,
+ inline std::tuple<bool, uint16_t> readWaveformFractionValue(const EffectParameterValue& value,
                                                                           EffectRenderingContext& context)
 {
     (void)context;
@@ -109,7 +109,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, 0U};
 }
 
-[[nodiscard]] inline std::tuple<bool, bool> readBoolValue(const EffectParameterValue& value,
+ inline std::tuple<bool, bool> readBoolValue(const EffectParameterValue& value,
                                                           EffectRenderingContext& context)
 {
     (void)context;
@@ -122,7 +122,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, false};
 }
 
-[[nodiscard]] inline std::tuple<bool, uint32_t> readPaletteStepValue(const EffectParameterValue& value,
+ inline std::tuple<bool, uint32_t> readPaletteStepValue(const EffectParameterValue& value,
                                                                      EffectRenderingContext& context)
 {
     (void)context;
@@ -141,7 +141,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
 }
 
 template <typename TSettings>
-[[nodiscard]] lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptionsForRender(const TSettings& settings,
+ lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptionsForRender(const TSettings& settings,
                                                                                              const size_t pixelCount)
 {
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options{};

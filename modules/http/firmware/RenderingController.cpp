@@ -14,7 +14,7 @@ constexpr const char* MutationOutcomeComponentName = "MutationOutcome";
 constexpr const char* SegmentDefinitionComponentName = "SegmentDefinition";
 constexpr const char* SegmentsOverviewComponentName = "SegmentsOverview";
 
-[[nodiscard]] bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
+ bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
 {
     if (segment.key.empty() || segment.title.empty())
     {

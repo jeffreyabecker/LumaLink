@@ -8,7 +8,6 @@
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
 #include "kernel/SceneApplicationService.h"
 #include "kernel/SceneManager.h"
@@ -16,6 +15,7 @@
 #include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
+#include "modules/presets/firmware/PresetValueStore.h"
 #include <LumaLinkPlatform.h>
 #include "platform/IRuntimeControlSurface.h"
 #include "render/OutputFactory.h"
@@ -48,33 +48,33 @@ class App
         explicit App(Logger& logger, lumalink::platform::filesystem::IFileSystem& filesystem,
                                  const char* configPath = "/config");
 
-    [[nodiscard]] bool add(ModuleRegistration registration);
-    [[nodiscard]] ModuleManager::ModuleRange modules() const;
-    [[nodiscard]] Module* findModule(std::string_view name) const;
+     bool add(ModuleRegistration registration);
+     ModuleManager::ModuleRange modules() const;
+     Module* findModule(std::string_view name) const;
 
     void setUp();
-    [[nodiscard]] bool start();
+     bool start();
     void requestStop();
     void join();
     void loop();
 
-    [[nodiscard]] ConfigurationManager& configurationManager();
-    [[nodiscard]] HardwareManager& hardwareManager();
-    [[nodiscard]] PaletteCatalogStore& palettes();
-    [[nodiscard]] SceneManager& scenes();
-    [[nodiscard]] PresetValueStore& presetValueStore();
-    [[nodiscard]] EffectManager& effects();
-    [[nodiscard]] RenderingManager& renderingManager();
-    [[nodiscard]] SceneApplicationService& sceneApplicationService();
-    [[nodiscard]] SystemControlService& systemControlService();
-    [[nodiscard]] OutputFactory& outputFactory();
-    [[nodiscard]] RenderPipeline& renderPipeline();
-    [[nodiscard]] Tasks& tasks();
-    [[nodiscard]] Logger& logger();
+     ConfigurationManager& configurationManager();
+     HardwareManager& hardwareManager();
+     PaletteCatalogStore& palettes();
+     SceneManager& scenes();
+     PresetValueStore& presetValueStore();
+     EffectManager& effects();
+     RenderingManager& renderingManager();
+     SceneApplicationService& sceneApplicationService();
+     SystemControlService& systemControlService();
+     OutputFactory& outputFactory();
+     RenderPipeline& renderPipeline();
+     Tasks& tasks();
+     Logger& logger();
 
   private:
     void runRenderIteration();
-    [[nodiscard]] bool ensureRenderTaskRegistered();
+     bool ensureRenderTaskRegistered();
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 

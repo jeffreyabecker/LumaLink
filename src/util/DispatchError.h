@@ -13,7 +13,7 @@ struct MessageDispatchError
     std::string message;
     uint32_t correlationId = 0;
 
-    [[nodiscard]] static MessageDispatchError unsupported(uint32_t correlationId)
+     static MessageDispatchError unsupported(uint32_t correlationId)
     {
         return MessageDispatchError{
             .code = "MSG_NOT_SUPPORTED",
@@ -22,7 +22,7 @@ struct MessageDispatchError
         };
     }
 
-    [[nodiscard]] static MessageDispatchError failed(uint32_t correlationId, std::string code, std::string message)
+     static MessageDispatchError failed(uint32_t correlationId, std::string code, std::string message)
     {
         return MessageDispatchError{
             .code = std::move(code),

@@ -15,7 +15,7 @@ class BaseEffect
   public:
     virtual ~BaseEffect() = default;
 
-    [[nodiscard]] virtual uint32_t typeCode() const = 0;
+     virtual uint32_t typeCode() const = 0;
 
     virtual void resetRuntimeState()
     {
@@ -52,7 +52,7 @@ class BaseEffect
     // Returns the number of ticks to wait before the next eligible render.
     // The default implementation returns 1 (render every tick).
     // Skip-safe effects override this to return a rate-derived hint for efficiency.
-    [[nodiscard]] virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
+     virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
 
   protected:
     void syncRuntimeStateTo(BaseEffect& target) const
@@ -74,7 +74,7 @@ class BaseEffect
 class NilEffect : public BaseEffect
 {
   public:
-    [[nodiscard]] uint32_t typeCode() const override { return 0; }
+     uint32_t typeCode() const override { return 0; }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}

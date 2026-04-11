@@ -21,13 +21,13 @@ template <size_t N> struct StaticSchemaString
         }
     }
 
-    [[nodiscard]] constexpr operator std::string_view() const { return std::string_view(value.data(), N - 1); }
+     constexpr operator std::string_view() const { return std::string_view(value.data(), N - 1); }
 };
 
 template <size_t N> StaticSchemaString(const char (&)[N]) -> StaticSchemaString<N>;
 
 template <size_t NLeft, size_t NRight>
-[[nodiscard]] consteval StaticSchemaString<NLeft + NRight - 1> operator+(const StaticSchemaString<NLeft>& left,
+ consteval StaticSchemaString<NLeft + NRight - 1> operator+(const StaticSchemaString<NLeft>& left,
                                                                          const StaticSchemaString<NRight>& right)
 {
     StaticSchemaString<NLeft + NRight - 1> combined;

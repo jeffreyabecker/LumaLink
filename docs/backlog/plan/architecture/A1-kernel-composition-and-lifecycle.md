@@ -56,8 +56,8 @@ public:
     bool begin();
     void loop();
 
-    [[nodiscard]] KernelPhase phase() const;
-    [[nodiscard]] std::span<const StartupIssue> startupIssues() const;
+     KernelPhase phase() const;
+     std::span<const StartupIssue> startupIssues() const;
 };
 ```
 
@@ -81,9 +81,9 @@ struct KernelStartupReport
 class Kernel
 {
 public:
-     [[nodiscard]] KernelStartupReport startupReport() const;
-     [[nodiscard]] bool isDegraded() const;
-     [[nodiscard]] bool isFaulted() const;
+      KernelStartupReport startupReport() const;
+      bool isDegraded() const;
+      bool isFaulted() const;
 };
 ```
 

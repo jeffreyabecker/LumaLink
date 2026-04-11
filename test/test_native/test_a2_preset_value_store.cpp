@@ -9,7 +9,7 @@
 
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PresetValueStore.h"
+#include "modules/presets/firmware/PresetValueStore.h"
 
 using lumalink::ConfigurationManager;
 using lumalink::PresetValueStore;
@@ -23,7 +23,7 @@ static void localTearDown()
 {
 }
 
-[[nodiscard]] static std::vector<uint8_t> bytes(std::initializer_list<uint8_t> values)
+ static std::vector<uint8_t> bytes(std::initializer_list<uint8_t> values)
 {
     return std::vector<uint8_t>(values);
 }

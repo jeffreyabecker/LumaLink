@@ -73,24 +73,24 @@ class RenderingService
   public:
     RenderingService(RenderingManager& renderingManager, const IDescribeOutputTypes& outputFactory);
 
-    [[nodiscard]] uint32_t effectiveStateVersion() const;
-    [[nodiscard]] RenderingOutputsView listOutputs() const;
-    [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;
-    [[nodiscard]] RenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;
-    [[nodiscard]] RenderingLookupResult<SegmentDefinitionConfig>
+     uint32_t effectiveStateVersion() const;
+     RenderingOutputsView listOutputs() const;
+     RenderingOutputCapabilitiesView listOutputCapabilities() const;
+     RenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;
+     RenderingLookupResult<SegmentDefinitionConfig>
     findSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] RenderingSegmentDefinitionsView listSegmentDefinitions() const;
-    [[nodiscard]] const ConfiguredRenderSegmentState* findEffectiveSegment(std::string_view segmentKey) const;
-    [[nodiscard]] bool isSegmentKeyAllowed(std::string_view segmentKey) const;
+     RenderingSegmentDefinitionsView listSegmentDefinitions() const;
+     const ConfiguredRenderSegmentState* findEffectiveSegment(std::string_view segmentKey) const;
+     bool isSegmentKeyAllowed(std::string_view segmentKey) const;
 
-    [[nodiscard]] RenderingMutationResult deleteOutput(std::string_view outputKey) const;
-    [[nodiscard]] RenderingMutationResult upsertOutput(OutputDefinition output) const;
-    [[nodiscard]] RenderingMutationResult deleteSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] RenderingMutationResult upsertSegmentDefinition(SegmentDefinitionConfig segment) const;
+     RenderingMutationResult deleteOutput(std::string_view outputKey) const;
+     RenderingMutationResult upsertOutput(OutputDefinition output) const;
+     RenderingMutationResult deleteSegmentDefinition(std::string_view segmentKey) const;
+     RenderingMutationResult upsertSegmentDefinition(SegmentDefinitionConfig segment) const;
 
   private:
-    [[nodiscard]] const OutputDefinition* findOutputDefinition(std::string_view outputKey) const;
-    [[nodiscard]] const SegmentDefinitionConfig* findSegmentDefinitionConfig(std::string_view segmentKey) const;
+     const OutputDefinition* findOutputDefinition(std::string_view outputKey) const;
+     const SegmentDefinitionConfig* findSegmentDefinitionConfig(std::string_view segmentKey) const;
 
     RenderingManager& renderingManager_;
     const IDescribeOutputTypes& outputFactory_;

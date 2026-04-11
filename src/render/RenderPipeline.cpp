@@ -18,21 +18,21 @@ namespace
 
 static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
 
-[[nodiscard]] std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
+ std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
                                                          const std::string_view endColorHex)
 {
     return "0," + std::string(startColorHex) + "|" +
            std::to_string(static_cast<unsigned long long>(PaletteDomainMaxIndex)) + "," + std::string(endColorHex);
 }
 
-[[nodiscard]] bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
+ bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
 {
     const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
     const uint64_t secondEnd = static_cast<uint64_t>(secondStart) + secondLength;
     return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
 }
 
-[[nodiscard]] bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
+ bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
 {
     for (const SegmentRunConfig& existing : existingRuns)
     {
@@ -50,7 +50,7 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
     return false;
 }
 
-[[nodiscard]] std::string serializePaletteParameterValue(const RenderEffectParameterValue& value)
+ std::string serializePaletteParameterValue(const RenderEffectParameterValue& value)
 {
     return std::visit(
         [](const auto& concreteValue) -> std::string

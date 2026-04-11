@@ -14,9 +14,9 @@ template <typename TError> class unexpected
 
     constexpr explicit unexpected(TError&& error) : error_(std::move(error)) {}
 
-    [[nodiscard]] constexpr TError& error() & { return error_; }
+     constexpr TError& error() & { return error_; }
 
-    [[nodiscard]] constexpr const TError& error() const& { return error_; }
+     constexpr const TError& error() const& { return error_; }
 
   private:
     TError error_;
@@ -35,27 +35,27 @@ template <typename TValue, typename TError> class expected
 
     constexpr expected(unexpected<TError>&& error) : error_(std::move(error.error())), hasValue_(false) {}
 
-    [[nodiscard]] constexpr bool has_value() const { return hasValue_; }
+     constexpr bool has_value() const { return hasValue_; }
 
-    [[nodiscard]] constexpr explicit operator bool() const { return has_value(); }
+     constexpr explicit operator bool() const { return has_value(); }
 
-    [[nodiscard]] constexpr TValue& value() & { return value_; }
+     constexpr TValue& value() & { return value_; }
 
-    [[nodiscard]] constexpr const TValue& value() const& { return value_; }
+     constexpr const TValue& value() const& { return value_; }
 
-    [[nodiscard]] constexpr TError& error() & { return error_; }
+     constexpr TError& error() & { return error_; }
 
-    [[nodiscard]] constexpr const TError& error() const& { return error_; }
+     constexpr const TError& error() const& { return error_; }
 
-    [[nodiscard]] constexpr TValue* operator->() { return &value_; }
+     constexpr TValue* operator->() { return &value_; }
 
-    [[nodiscard]] constexpr const TValue* operator->() const { return &value_; }
+     constexpr const TValue* operator->() const { return &value_; }
 
-    [[nodiscard]] constexpr TValue& operator*() & { return value_; }
+     constexpr TValue& operator*() & { return value_; }
 
-    [[nodiscard]] constexpr const TValue& operator*() const& { return value_; }
+     constexpr const TValue& operator*() const& { return value_; }
 
-    template <typename U> [[nodiscard]] constexpr TValue value_or(U&& fallback) const
+    template <typename U>  constexpr TValue value_or(U&& fallback) const
     {
         return hasValue_ ? value_ : static_cast<TValue>(std::forward<U>(fallback));
     }

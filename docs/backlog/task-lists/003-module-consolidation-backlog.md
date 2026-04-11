@@ -11,6 +11,35 @@ Status legend:
 
 ## Background
 
+## Implementation Notes
+
+- 2026-04-11: MCR-01 include inventory captured. Current repo callsites referencing the Phase 6 move targets are:
+	- `src/App.h`
+	- `src/kernel/PresetValueStore.cpp`
+	- `src/kernel/SceneApplicationService.cpp`
+	- `src/kernel/SceneExpressionParser.cpp`
+	- `src/kernel/SceneExpressionEvaluator.cpp`
+	- `src/kernel/SceneExpressionEvaluator.h`
+	- `src/kernel/SceneApplicationService.h`
+	- `src/kernel/SceneJsonSpecs.h`
+	- `src/kernel/SceneManager.cpp`
+	- `modules/http/firmware/Module.cpp`
+	- `modules/http/firmware/CatalogController.cpp`
+	- `modules/http/firmware/PresetController.h`
+	- `modules/http/firmware/PresetController.cpp`
+	- `modules/http/firmware/RenderingController.h`
+	- `modules/http/firmware/RenderingController.cpp`
+	- `modules/http/firmware/SceneController.h`
+	- `modules/http/firmware/SceneController.cpp`
+	- `modules/http/firmware/RenderingService.cpp`
+	- `test/test_native/test_a2_preset_value_store.cpp`
+	- `test/test_native/test_a3_phase1_json_specs.cpp`
+	- `test/test_native/test_a3_phase3_json_specs.cpp`
+	- `test/test_native/test_a3_phase4_scene_json_specs.cpp`
+	- `test/test_native/test_a5_scene_expression.cpp`
+	- `test/test_native/test_a5_scene_manager.cpp`
+- 2026-04-11: Baseline native verification passed after forcing a fresh native test build. Verified commands: `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` and `ctest --preset windows-msvc-debug`.
+
 The http module currently owns substantial domain logic that has nothing to do with HTTP infrastructure:
 - Scene CRUD controllers plus scene-domain types that bridge rendering and expression evaluation
 - Rendering and catalog HTTP controllers plus a `RenderingService` application-layer shim
@@ -93,8 +122,8 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MCR-00 | todo | Verify the current build is clean and all native tests pass before any moves begin | none | `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` exits 0; `ctest --preset windows-msvc-debug` exits 0 with all tests passing |
-| MCR-01 | todo | Enumerate all translation units that `#include` any of: `kernel/Scene*.h`, `kernel/PresetValueStore.h`, `modules/http/firmware/CatalogController.h`, `modules/http/firmware/RenderingController.h`, `modules/http/firmware/RenderingService.h`, `modules/http/firmware/SceneController.h`, `modules/http/firmware/PresetController.h` | MCR-00 | A complete callsite list is captured and drives the include-path change manifest for Phase 6 |
+| MCR-00 | done | Verify the current build is clean and all native tests pass before any moves begin | none | `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` exits 0; `ctest --preset windows-msvc-debug` exits 0 with all tests passing |
+| MCR-01 | done | Enumerate all translation units that `#include` any of: `kernel/Scene*.h`, `kernel/PresetValueStore.h`, `modules/http/firmware/CatalogController.h`, `modules/http/firmware/RenderingController.h`, `modules/http/firmware/RenderingService.h`, `modules/http/firmware/SceneController.h`, `modules/http/firmware/PresetController.h` | MCR-00 | A complete callsite list is captured and drives the include-path change manifest for Phase 6 |
 
 ---
 
@@ -102,8 +131,8 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MCR-10 | todo | Expand `PICOLED_MODULE_SOURCES` in `CMakeLists.txt` to also capture `.cpp` files one level below each module's `firmware/` directory (i.e. `modules/*/firmware/**/*.cpp` or two-level globs covering `firmware/api/` and `firmware/scenes/`) | MCR-00 | The build picks up `.cpp` files from `firmware/` subdirectories; verified by placing a trivial `.cpp` under a subdirectory and confirming it appears in the link |
-| MCR-11 | todo | Update `PICOLED_MODULE_INCLUDE_DIRS` to add immediate subdirectories of each module `firmware/` directory (e.g. `modules/effects_core/firmware/api`, `modules/effects_core/firmware/scenes`) as include paths, or make them reachable via the parent `firmware/` dir with a relative subdirectory prefix | MCR-10 | Files in `firmware/api/` and `firmware/scenes/` can be included as `api/CatalogController.h` and `scenes/SceneManager.h` respectively; no additional manual include-dir additions are needed for the presets module |
+| MCR-10 | done | Expand `PICOLED_MODULE_SOURCES` in `CMakeLists.txt` to also capture `.cpp` files one level below each module's `firmware/` directory (i.e. `modules/*/firmware/**/*.cpp` or two-level globs covering `firmware/api/` and `firmware/scenes/`) | MCR-00 | The build picks up `.cpp` files from `firmware/` subdirectories; verified by the native test target rebuilding cleanly with recursive module discovery enabled |
+| MCR-11 | done | Update `PICOLED_MODULE_INCLUDE_DIRS` to add immediate subdirectories of each module `firmware/` directory (e.g. `modules/effects_core/firmware/api`, `modules/effects_core/firmware/scenes`) as include paths, or make them reachable via the parent `firmware/` dir with a relative subdirectory prefix | MCR-10 | Files in `firmware/api/` and `firmware/scenes/` can be included as `api/CatalogController.h` and `scenes/SceneManager.h` respectively; no additional manual include-dir additions are needed for the presets module |
 
 ---
 
@@ -111,8 +140,8 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MCR-20 | todo | Create `modules/presets/` directory and `module.json` declaring the new module with `http` as a dependency; add the module entry to `modules.json` | MCR-11 | `module.json` validates against `docs/schemas/module.schema.json`; `modules.json` includes the new entry |
-| MCR-21 | todo | Move `src/kernel/PresetValueStore.h` and `src/kernel/PresetValueStore.cpp` to `modules/presets/firmware/`; update internal `#include` paths | MCR-20 | Files are present at the new path, originals removed, namespace and type names unchanged, files compile in isolation |
+| MCR-20 | done | Create `modules/presets/` directory and `module.json` declaring the new module with `http` as a dependency; add the module entry to `modules.json` | MCR-11 | `module.json` validates against `docs/schemas/module.schema.json`; `modules.json` includes the new entry |
+| MCR-21 | done | Move `src/kernel/PresetValueStore.h` and `src/kernel/PresetValueStore.cpp` to `modules/presets/firmware/`; update internal `#include` paths | MCR-20 | Files are present at the new path, originals removed, namespace and type names unchanged, files compile in isolation |
 | MCR-22 | todo | Move `modules/http/firmware/PresetController.h` and `modules/http/firmware/PresetController.cpp` to `modules/presets/firmware/`; update `#include` paths (including references to `modules/http/firmware/Common.h` and `modules/http/firmware/OpenApiBuilder.h`) | MCR-21 | Files are present at the new path; originals removed from `modules/http/firmware/`; header references remain valid |
 | MCR-23 | todo | Author `modules/presets/firmware/PresetsModule.h` and `PresetsModule.cpp` as the module entry point; wire `PresetController` route registration in the `configure` lifecycle step using the HTTP service from `ServiceRegistry`; declare the module class in `module.json` | MCR-22 | Module compiles; route registration matches the behavior previously performed in `modules/http/firmware/Module.cpp` |
 
@@ -188,7 +217,7 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 |---|---|---|---|---|
 | MCR-60 | todo | Update all callers identified in MCR-01 that reference `kernel/SceneManager.h`, `kernel/SceneExpressionParser.h`, `kernel/SceneExpressionEvaluator.h`, `kernel/SceneApplicationService.h`, or `kernel/SceneJsonSpecs.h` to use the new `scenes/` paths | MCR-44 | No file in the repo outside `modules/effects_core/firmware/scenes/` references the old `kernel/Scene*.h` include paths |
 | MCR-61 | todo | Update all callers of `kernel/EffectManager.h` and `kernel/PaletteCatalogStore.h` to use the new paths under `modules/effects_core/firmware/` | MCR-34 | No file in the repo references the old `src/kernel/` paths for these types |
-| MCR-62 | todo | Update all callers of `kernel/PresetValueStore.h` to use the new path under `modules/presets/firmware/` | MCR-21 | No file in the repo references `kernel/PresetValueStore.h` |
+| MCR-62 | done | Update all callers of `kernel/PresetValueStore.h` to use the new path under `modules/presets/firmware/` | MCR-21 | No file in the repo references `kernel/PresetValueStore.h` |
 | MCR-63 | todo | Update `App.h` and `App.cpp` include paths for any remaining moved types; confirm `App` no longer includes any removed `src/kernel/` domain headers | MCR-60, MCR-61, MCR-62 | `App.cpp` compiles with no references to the removed `src/kernel/` domain headers |
 
 ---

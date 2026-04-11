@@ -21,27 +21,27 @@ struct ResolvedSceneParameter
     ResolvedSceneParameterValue value = int32_t{0};
 };
 
-[[nodiscard]] SceneApplyMutationResult mutationResult(const SceneApplyMutationOutcome outcome,
+ SceneApplyMutationResult mutationResult(const SceneApplyMutationOutcome outcome,
                                                       const uint32_t stateVersion,
                                                       const std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
     return SceneApplyMutationResult{outcome, stateVersion, previousStateVersion};
 }
 
-[[nodiscard]] uint32_t effectiveStateVersion(const RenderingManager& renderingManager)
+ uint32_t effectiveStateVersion(const RenderingManager& renderingManager)
 {
     return renderingManager.hasStagedSegments() ? renderingManager.stagedStateVersion()
                                                 : renderingManager.stateVersion();
 }
 
-[[nodiscard]] bool hasSegmentDefinition(const RenderingManager& renderingManager, const std::string_view segmentKey)
+ bool hasSegmentDefinition(const RenderingManager& renderingManager, const std::string_view segmentKey)
 {
     return std::any_of(
         renderingManager.segmentConfig().segments.begin(), renderingManager.segmentConfig().segments.end(),
         [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
 }
 
-[[nodiscard]] bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::string_view segmentKey)
+ bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::string_view segmentKey)
 {
     if (segmentKey.empty())
     {
@@ -56,7 +56,7 @@ struct ResolvedSceneParameter
     return hasSegmentDefinition(renderingManager, segmentKey);
 }
 
-[[nodiscard]] const ConfiguredRenderSegmentState* findEffectiveSegment(const RenderingManager& renderingManager,
+ const ConfiguredRenderSegmentState* findEffectiveSegment(const RenderingManager& renderingManager,
                                                                        const std::string_view segmentKey)
 {
     const std::span<const ConfiguredRenderSegmentState> segments = renderingManager.effectiveSegments();
@@ -66,7 +66,7 @@ struct ResolvedSceneParameter
     return iterator == segments.end() ? nullptr : &(*iterator);
 }
 
-[[nodiscard]] bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
+ bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
                                           const SceneAbstractParameterInputValue& inputValue,
                                           SceneLookupChoiceValue& resolvedValue)
 {
@@ -116,7 +116,7 @@ struct ResolvedSceneParameter
     return false;
 }
 
-[[nodiscard]] bool
+ bool
 resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<SceneAbstractParameterInput>& inputs,
                           std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters)
 {
@@ -238,7 +238,7 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
     return true;
 }
 
-[[nodiscard]] render::EffectParameterValue
+ render::EffectParameterValue
 clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const SceneStageParameterValue& rawValue,
                    const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                    const std::unordered_map<std::string, double>& constants,
@@ -367,7 +367,7 @@ clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const Sc
     }
 }
 
-[[nodiscard]] bool resolveSceneStages(const SceneDefinitionRecord& scene, const EffectManager& effectManager,
+ bool resolveSceneStages(const SceneDefinitionRecord& scene, const EffectManager& effectManager,
                                       const RuntimeControlSnapshot& runtimeSnapshot,
                                       const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                                       const SceneExpressionEvaluator& expressionEvaluator,

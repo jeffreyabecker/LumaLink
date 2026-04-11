@@ -15,7 +15,7 @@ constexpr std::string_view OutputsDocumentKey = "rendering/outputs.msgpack";
 constexpr std::string_view SegmentDocumentKey = "rendering/segments.msgpack";
 constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgpack";
 
-[[nodiscard]] inline lumalink::OutputsConfig readOutputsConfigDocument(
+ inline lumalink::OutputsConfig readOutputsConfigDocument(
     lumalink::ConfigurationManager& configurationManager,
     const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
 {
@@ -24,14 +24,14 @@ constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgp
         .value_or(defaultValue);
 }
 
-[[nodiscard]] inline bool writeOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
+ inline bool writeOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                      const lumalink::OutputsConfig& config)
 {
     return configurationManager.writeDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(
     OutputsDocumentKey, config);
 }
 
-[[nodiscard]] inline lumalink::SegmentConfig readSegmentConfigDocument(
+ inline lumalink::SegmentConfig readSegmentConfigDocument(
     lumalink::ConfigurationManager& configurationManager,
     const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
 {
@@ -40,14 +40,14 @@ constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgp
         .value_or(defaultValue);
 }
 
-[[nodiscard]] inline bool writeSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
+ inline bool writeSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                      const lumalink::SegmentConfig& config)
 {
     return configurationManager.writeDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(
     SegmentDocumentKey, config);
 }
 
-[[nodiscard]] inline lumalink::RenderStateConfig readRenderStateConfigDocument(
+ inline lumalink::RenderStateConfig readRenderStateConfigDocument(
     lumalink::ConfigurationManager& configurationManager,
     const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
 {
@@ -56,7 +56,7 @@ constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgp
         .value_or(defaultValue);
 }
 
-[[nodiscard]] inline bool writeRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
+ inline bool writeRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
                                                          const lumalink::RenderStateConfig& config)
 {
     return configurationManager.writeDocumentModel<lumalink::RenderStateConfig,
@@ -66,7 +66,7 @@ constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgp
 
 constexpr std::string_view AllSegmentsWildcard = "*";
 
-[[nodiscard]] lumalink::ConfiguredRenderSegmentState
+ lumalink::ConfiguredRenderSegmentState
 makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 {
     lumalink::ConfiguredRenderSegmentState segment;
@@ -74,7 +74,7 @@ makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
     return segment;
 }
 
-[[nodiscard]] lumalink::ConfiguredRenderSegmentState
+ lumalink::ConfiguredRenderSegmentState
 makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
 {
     lumalink::ConfiguredRenderSegmentState segment = makeDefaultConfiguredRenderSegment(segmentKey);
@@ -82,7 +82,7 @@ makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
     return segment;
 }
 
-[[nodiscard]] lumalink::RenderStateConfig buildRenderStateConfig(
+ lumalink::RenderStateConfig buildRenderStateConfig(
     const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
     const std::function<lumalink::SegmentRenderStateConfig(const lumalink::ConfiguredRenderSegmentState&)>&
         convertSegment)
@@ -98,7 +98,7 @@ makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
     return config;
 }
 
-[[nodiscard]] bool containsConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
+ bool containsConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
                                              const std::string_view segmentKey)
 {
     return std::any_of(segments.begin(), segments.end(),
@@ -106,7 +106,7 @@ makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
                        { return segment.segmentKey == segmentKey; });
 }
 
-[[nodiscard]] const lumalink::ConfiguredRenderSegmentState*
+ const lumalink::ConfiguredRenderSegmentState*
 findConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
                       const std::string_view segmentKey)
 {
@@ -122,7 +122,7 @@ findConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentSta
     return &(*iterator);
 }
 
-[[nodiscard]] const lumalink::SegmentDefinitionConfig*
+ const lumalink::SegmentDefinitionConfig*
 findSegmentDefinition(const std::span<const lumalink::SegmentDefinitionConfig> segments,
                       const std::string_view segmentKey)
 {
@@ -138,12 +138,12 @@ findSegmentDefinition(const std::span<const lumalink::SegmentDefinitionConfig> s
     return &(*iterator);
 }
 
-[[nodiscard]] uint32_t outputPhysicalLength(const lumalink::OutputDefinition& output)
+ uint32_t outputPhysicalLength(const lumalink::OutputDefinition& output)
 {
     return lumalink::outputLength(output);
 }
 
-[[nodiscard]] lumalink::SegmentDefinitionConfig
+ lumalink::SegmentDefinitionConfig
 makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
 {
     lumalink::SegmentDefinitionConfig definition;
@@ -159,12 +159,12 @@ makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
     return definition;
 }
 
-[[nodiscard]] lumalink::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
+ lumalink::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
 {
     return lumalink::makeConfiguredRenderEffectStage({}, {}, false);
 }
 
-[[nodiscard]] bool isHexColorString(const std::string& value)
+ bool isHexColorString(const std::string& value)
 {
     if (value.size() != 7 || value[0] != '#')
     {

@@ -22,6 +22,11 @@
       "enabled": true
     },
     {
+      "name": "presets",
+      "path": "modules/presets",
+      "enabled": true
+    },
+    {
       "name": "render_stream",
       "path": "modules/render_stream",
       "enabled": true

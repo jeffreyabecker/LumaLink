@@ -22,7 +22,7 @@ namespace
 static constexpr std::string_view SceneLibraryRoot = "scenes/library";
 static constexpr std::string_view HomepageSceneCurationDocumentKey = "scenes/curation/homepage";
 
-[[nodiscard]] std::string sceneDocumentKey(std::string_view id)
+ std::string sceneDocumentKey(std::string_view id)
 {
     std::string key(SceneLibraryRoot.begin(), SceneLibraryRoot.end());
     key += '/';
@@ -53,12 +53,12 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
     return definitions;
 }
 
-[[nodiscard]] bool isSceneIdSeparator(const char value)
+ bool isSceneIdSeparator(const char value)
 {
     return value == '-' || value == '.' || value == '_';
 }
 
-[[nodiscard]] bool isValidSceneId(const std::string_view id)
+ bool isValidSceneId(const std::string_view id)
 {
     if (id.empty())
     {
@@ -92,7 +92,7 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
     return true;
 }
 
-[[nodiscard]] bool sceneLess(const SceneDefinitionRecord& left, const SceneDefinitionRecord& right)
+ bool sceneLess(const SceneDefinitionRecord& left, const SceneDefinitionRecord& right)
 {
     if (left.displayName != right.displayName)
     {
@@ -132,7 +132,7 @@ void normalizeSceneDefinitionRecord(SceneDefinitionRecord& record)
     }
 }
 
-[[nodiscard]] bool validateAbstractParameterDescriptorRecord(const SceneAbstractParameterDescriptor& descriptor)
+ bool validateAbstractParameterDescriptorRecord(const SceneAbstractParameterDescriptor& descriptor)
 {
     if (descriptor.id.empty() || descriptor.displayName.empty())
     {
@@ -179,7 +179,7 @@ void normalizeSceneDefinitionRecord(SceneDefinitionRecord& record)
     return descriptor.minValue.has_value() && descriptor.maxValue.has_value() && descriptor.defaultValue.has_value();
 }
 
-[[nodiscard]] bool validateStageParameterValue(const SceneStageParameterValue& value)
+ bool validateStageParameterValue(const SceneStageParameterValue& value)
 {
     if (const auto* expression = std::get_if<SceneExpressionValue>(&value))
     {
@@ -194,7 +194,7 @@ void normalizeSceneDefinitionRecord(SceneDefinitionRecord& record)
     return true;
 }
 
-[[nodiscard]] bool validateStageRecord(const SceneStageRecord& stage)
+ bool validateStageRecord(const SceneStageRecord& stage)
 {
     if (stage.effectId.empty())
     {
@@ -214,7 +214,7 @@ void normalizeSceneDefinitionRecord(SceneDefinitionRecord& record)
     return true;
 }
 
-[[nodiscard]] bool validateSceneDefinitionRecord(const SceneDefinitionRecord& record, const bool requireStages)
+ bool validateSceneDefinitionRecord(const SceneDefinitionRecord& record, const bool requireStages)
 {
     if (record.schemaVersion != 1 || record.kind != "scene-definition" || !isValidSceneId(record.id) ||
         record.displayName.empty() || record.version == 0)

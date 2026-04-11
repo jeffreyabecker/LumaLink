@@ -8,7 +8,7 @@
 namespace lumalink::test
 {
 
-[[nodiscard]] inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore,
+ inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore,
                                                           OutputFactory& outputFactory)
 {
     ServiceRegistry services;
@@ -19,7 +19,7 @@ namespace lumalink::test
     return outputsModule.initialize(services) && paletteCatalogStore.begin();
 }
 
-[[nodiscard]] inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore)
+ inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore)
 {
     OutputFactory outputFactory;
     return beginPaletteCatalogWithBuiltIns(paletteCatalogStore, outputFactory);

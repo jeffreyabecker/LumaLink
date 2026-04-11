@@ -19,7 +19,7 @@ struct ModuleRegistration
     template <typename TModule> using ConfigureFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using StartFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using ShutdownFunction = std::function<void(TModule*, ServiceRegistry&)>;
-    [[nodiscard]] Module* get() const { return module_.get(); }
+     Module* get() const { return module_.get(); }
 
     template <typename TModule>
         requires std::derived_from<TModule, Module> && std::default_initializable<TModule>
@@ -100,17 +100,17 @@ struct ModuleRegistration
     StartCallback onStart_{};
     ShutdownCallback onShutdown_{};
 
-    [[nodiscard]] bool initialize(ServiceRegistry& services) const
+     bool initialize(ServiceRegistry& services) const
     {
         return onInitialize_ == nullptr ? true : onInitialize_(module_.get(), services);
     }
 
-    [[nodiscard]] bool configure(ServiceRegistry& services) const
+     bool configure(ServiceRegistry& services) const
     {
         return onConfigure_ == nullptr ? true : onConfigure_(module_.get(), services);
     }
 
-    [[nodiscard]] bool start(ServiceRegistry& services) const
+     bool start(ServiceRegistry& services) const
     {
         return onStart_ == nullptr ? true : onStart_(module_.get(), services);
     }
@@ -123,17 +123,17 @@ struct ModuleRegistration
         }
     }
 
-    template <typename TModule> [[nodiscard]] static bool dispatchInitialize(TModule& module, ServiceRegistry& services)
+    template <typename TModule>  static bool dispatchInitialize(TModule& module, ServiceRegistry& services)
     {
         return module.initialize(services);
     }
 
-    template <typename TModule> [[nodiscard]] static bool dispatchConfigure(TModule& module, ServiceRegistry& services)
+    template <typename TModule>  static bool dispatchConfigure(TModule& module, ServiceRegistry& services)
     {
         return module.configure(services);
     }
 
-    template <typename TModule> [[nodiscard]] static bool dispatchStart(TModule& module, ServiceRegistry& services)
+    template <typename TModule>  static bool dispatchStart(TModule& module, ServiceRegistry& services)
     {
         return module.start(services);
     }

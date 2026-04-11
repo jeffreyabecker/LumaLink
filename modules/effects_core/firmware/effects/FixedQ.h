@@ -56,32 +56,32 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(rounded));
     }
 
-    [[nodiscard]] constexpr TUnderlying rawValue() const
+     constexpr TUnderlying rawValue() const
     {
         return raw_;
     }
 
-    [[nodiscard]] constexpr TUnderlying integerPart() const
+     constexpr TUnderlying integerPart() const
     {
         return static_cast<TUnderlying>(raw_ >> kFractionalBits);
     }
 
-    [[nodiscard]] constexpr TUnderlying fractionalPart() const
+     constexpr TUnderlying fractionalPart() const
     {
         return static_cast<TUnderlying>(raw_ & (kScale - 1));
     }
 
-    [[nodiscard]] constexpr int64_t magnitude() const
+     constexpr int64_t magnitude() const
     {
         return raw_ < 0 ? -static_cast<int64_t>(raw_) : static_cast<int64_t>(raw_);
     }
 
-    [[nodiscard]] constexpr TUnderlying wholeUnitsMagnitude() const
+     constexpr TUnderlying wholeUnitsMagnitude() const
     {
         return static_cast<TUnderlying>(magnitude() >> kFractionalBits);
     }
 
-    [[nodiscard]] constexpr bool isZero() const
+     constexpr bool isZero() const
     {
         return raw_ == 0;
     }
@@ -211,7 +211,7 @@ struct FixedQ
         return static_cast<float>(raw_) / static_cast<float>(kScale);
     }
 
-    [[nodiscard]] static constexpr FixedQ zero()
+     static constexpr FixedQ zero()
     {
         return fromRaw(TUnderlying{0});
     }

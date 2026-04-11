@@ -44,7 +44,7 @@ class Mutex
         return *this;
     }
 
-    [[nodiscard]] bool lock(TickType_t timeout = portMAX_DELAY)
+     bool lock(TickType_t timeout = portMAX_DELAY)
     {
         if (handle_ == nullptr)
         {
@@ -62,9 +62,9 @@ class Mutex
         }
     }
 
-    [[nodiscard]] SemaphoreHandle_t nativeHandle() const { return handle_; }
+     SemaphoreHandle_t nativeHandle() const { return handle_; }
 
-    [[nodiscard]] bool valid() const { return handle_ != nullptr; }
+     bool valid() const { return handle_ != nullptr; }
 
   private:
     SemaphoreHandle_t handle_;
@@ -106,7 +106,7 @@ class MutexGuard
     MutexGuard(const MutexGuard&) = delete;
     MutexGuard& operator=(const MutexGuard&) = delete;
 
-    [[nodiscard]] bool locked() const { return locked_; }
+     bool locked() const { return locked_; }
 
   private:
     Mutex* mutex_ = nullptr;
@@ -149,7 +149,7 @@ template <typename T> class Queue
         return *this;
     }
 
-    [[nodiscard]] bool send(const T& item, TickType_t timeout = 0)
+     bool send(const T& item, TickType_t timeout = 0)
     {
         if (handle_ == nullptr)
         {
@@ -159,7 +159,7 @@ template <typename T> class Queue
         return xQueueSend(handle_, &item, timeout) == pdTRUE;
     }
 
-    [[nodiscard]] bool sendFromIsr(const T& item, BaseType_t* higherPriorityTaskWoken)
+     bool sendFromIsr(const T& item, BaseType_t* higherPriorityTaskWoken)
     {
         if (handle_ == nullptr)
         {
@@ -169,7 +169,7 @@ template <typename T> class Queue
         return xQueueSendFromISR(handle_, &item, higherPriorityTaskWoken) == pdTRUE;
     }
 
-    [[nodiscard]] bool receive(T& outItem, TickType_t timeout = portMAX_DELAY)
+     bool receive(T& outItem, TickType_t timeout = portMAX_DELAY)
     {
         if (handle_ == nullptr)
         {
@@ -179,7 +179,7 @@ template <typename T> class Queue
         return xQueueReceive(handle_, &outItem, timeout) == pdTRUE;
     }
 
-    [[nodiscard]] bool peek(T& outItem, TickType_t timeout = 0) const
+     bool peek(T& outItem, TickType_t timeout = 0) const
     {
         if (handle_ == nullptr)
         {
@@ -189,7 +189,7 @@ template <typename T> class Queue
         return xQueuePeek(handle_, &outItem, timeout) == pdTRUE;
     }
 
-    [[nodiscard]] UBaseType_t count() const
+     UBaseType_t count() const
     {
         if (handle_ == nullptr)
         {
@@ -207,9 +207,9 @@ template <typename T> class Queue
         }
     }
 
-    [[nodiscard]] QueueHandle_t nativeHandle() const { return handle_; }
+     QueueHandle_t nativeHandle() const { return handle_; }
 
-    [[nodiscard]] bool valid() const { return handle_ != nullptr; }
+     bool valid() const { return handle_ != nullptr; }
 
   private:
     QueueHandle_t handle_;
