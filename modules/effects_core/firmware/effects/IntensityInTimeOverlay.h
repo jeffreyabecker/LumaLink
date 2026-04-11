@@ -7,8 +7,8 @@
 
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
-#include "render/EffectsHelper.h"
-#include "render/WaveformEngine.h"
+#include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/WaveformEngine.h"
 
 namespace lumalink::render
 {

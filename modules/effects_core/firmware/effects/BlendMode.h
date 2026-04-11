@@ -1,10 +1,15 @@
 #pragma once
-#include "render/effects/EnumParserHelper.h"
-#include "render/PaletteDomainCompat.h"
+
+#include <string_view>
+#include <utility>
+
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundMode.h"
+#include "modules/effects_core/firmware/effects/EnumParserHelper.h"
 #include "render/BaseEffect.h"
+#include "render/PaletteDomainCompat.h"
 #include "render/RuntimePaletteTypes.h"
-#include "render/effects/BackgroundMode.h"
+
 namespace lumalink::render::effects_helper
 {
 inline constexpr std::string_view BlendModeLinear = "linear";

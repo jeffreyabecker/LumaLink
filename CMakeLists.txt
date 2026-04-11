@@ -13,10 +13,6 @@ option(PICOLED_BUILD_NATIVE_APP "Build the native app executable" ON)
 option(PICOLED_BUILD_NATIVE_TESTS "Build the consolidated native test executable" ON)
 option(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant with OpenAPI disabled" OFF)
 
-if(WIN32 AND NOT MSVC)
-    message(WARNING "The canonical Windows native workflow for this repo is Ninja with MSVC. The current configure is using a non-MSVC compiler.")
-endif()
-
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 file(GLOB_RECURSE PROJECT_MODULE_METADATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/module.json")

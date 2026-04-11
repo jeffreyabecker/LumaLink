@@ -5,13 +5,13 @@
 #include <span>
 #include <string_view>
 #include <utility>
-#include "render/PaletteDomainCompat.h"
+
+#include "modules/effects_core/firmware/effects/FixedQ.h"
 #include "render/BaseEffect.h"
-#include "render/effects/FixedQ.h"
+#include "render/PaletteDomainCompat.h"
 
 namespace lumalink::render::effects_helper
 {
-// Shared timing helpers store signed Q10 rates in a wrapped fixed-point type.
 using rendering_rate_t = FixedQ<21U, 10U, int32_t>;
 
 inline constexpr uint32_t RateFractionalBits = static_cast<uint32_t>(rendering_rate_t::kFractionalBits);
@@ -37,10 +37,6 @@ inline constexpr rendering_rate_t::underlying_type RateScale = rendering_rate_t:
     return rate.magnitude();
 }
 
-// Density divisor used by computeRateBasedScheduleHint.
-// Target roughly 48 rendered samples per full cycle, which preserves the
-// existing ~6-tick hint for the 10-second default fill cadence while forcing
-// faster cycles back toward per-tick rendering.
 inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
 
 [[nodiscard]] inline int64_t computeRateIncrement(const uint32_t tickDelta, const rendering_rate_t rate)
@@ -54,7 +50,6 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rate));
 }
 
-// Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
 [[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
                                                          const rendering_rate_t rate,
                                                          const uint16_t phaseOffsetFraction)
@@ -148,11 +143,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
     const uint64_t scaled = (static_cast<uint64_t>(remainder) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
-// Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
-// rate = 0 returns phaseOffset only (frozen). Higher rate = faster palette scroll.
 
-// Returns the seam blend state for travelling effects at the current tick.
-// rate = 0 returns the default state (seam past all pixels; full foreground visible).
 [[nodiscard]] inline uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator)
 {
     if (denominator == 0U || numerator == 0U)

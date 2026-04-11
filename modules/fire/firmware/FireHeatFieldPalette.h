@@ -10,7 +10,7 @@
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
 #include "modules/fire/firmware/FireHotspotCodec.h"
-#include "render/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::fire

@@ -1,6 +1,10 @@
 #pragma once
-#include "render/effects/EnumParserHelper.h"
+
 #include <cstdint>
+#include <string_view>
+#include <utility>
+
+#include "modules/effects_core/firmware/effects/EnumParserHelper.h"
 
 namespace lumalink::render::effects_helper
 {

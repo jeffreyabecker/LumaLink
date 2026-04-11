@@ -1,8 +1,10 @@
 #pragma once
-#include "render/PaletteDomainCompat.h"
+
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
+#include "render/PaletteDomainCompat.h"
 #include "render/RuntimePaletteTypes.h"
+
 namespace lumalink::render::effects_helper
 {
 class PixelViewSampler

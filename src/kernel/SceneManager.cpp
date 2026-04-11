@@ -12,7 +12,7 @@
 
 #include "kernel/ConfigurationManager.h"
 #include "kernel/SceneJsonSpecs.h"
-#include "render/effects/Waveform.h"
+#include "modules/effects_core/firmware/effects/Waveform.h"
 
 namespace lumalink
 {

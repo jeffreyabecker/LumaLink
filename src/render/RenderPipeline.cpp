@@ -7,7 +7,7 @@
 #include <utility>
 
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
-#include "render/FillEffect.h"
+#include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
 
 namespace lumalink

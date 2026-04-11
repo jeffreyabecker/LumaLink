@@ -2,7 +2,7 @@
 
 #include <unity.h>
 
-#include "render/effects/FixedQ.h"
+#include "modules/effects_core/firmware/effects/FixedQ.h"
 
 namespace
 {

@@ -3,16 +3,16 @@
 #include <utility>
 
 #include "kernel/EffectManager.h"
-#include "modules/effects_core/firmware/ColorLoopEffect.h"
-#include "modules/effects_core/firmware/ComplementOverlay.h"
-#include "modules/effects_core/firmware/FlickerOverlay.h"
-#include "modules/effects_core/firmware/IntensityInSpaceOverlay.h"
-#include "modules/effects_core/firmware/IntensityInTimeOverlay.h"
-#include "modules/effects_core/firmware/SparkleOverlay.h"
-#include "modules/effects_core/firmware/WipeTravelEffect.h"
-#include "render/FillEffect.h"
+#include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
+#include "modules/effects_core/firmware/effects/ComplementOverlay.h"
+#include "modules/effects_core/firmware/effects/FlickerOverlay.h"
+#include "modules/effects_core/firmware/effects/IntensityInSpaceOverlay.h"
+#include "modules/effects_core/firmware/effects/IntensityInTimeOverlay.h"
+#include "modules/effects_core/firmware/effects/SparkleOverlay.h"
+#include "modules/effects_core/firmware/effects/FillEffect.h"
+#include "modules/effects_core/firmware/effects/WaveformEngine.h"
+#include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
 #include "render/RuntimePaletteTypes.h"
-#include "render/WaveformEngine.h"
 
 namespace lumalink
 {

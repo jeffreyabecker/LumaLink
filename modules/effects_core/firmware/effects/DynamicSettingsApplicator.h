@@ -6,7 +6,7 @@
 #include <tuple>
 #include <utility>
 
-#include "render/effects/ApplySettings.h"
+#include "modules/effects_core/firmware/effects/ApplySettings.h"
 
 namespace lumalink::render::effects_helper
 {
@@ -81,7 +81,6 @@ template <typename TSettings> class ParameterApplicatorBuilder
                                  TEnum enumValue = defaultValue;
                                  if (const std::string* concreteValue = std::get_if<std::string>(&value))
                                  {
-
                                      for (const auto& [name, mappedValue] : mapping)
                                      {
                                          if (name == *concreteValue)

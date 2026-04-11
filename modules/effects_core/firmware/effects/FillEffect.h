@@ -6,8 +6,8 @@
 #include <utility>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "render/BaseEffect.h"
-#include "render/EffectsHelper.h"
 
 namespace lumalink::render
 {

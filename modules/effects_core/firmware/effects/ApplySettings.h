@@ -7,10 +7,12 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
+
+#include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/FixedPoint.h"
+#include "modules/effects_core/firmware/effects/Waveform.h"
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
-#include "render/effects/Waveform.h"
-#include "colors/palette/Sampling.h"
 
 namespace lumalink::render::effects_helper
 {
@@ -60,8 +62,6 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return rateFromFloatUnits(rate);
 }
 
-// Parse a user-facing cycle duration (seconds per cycle) into the internal fixed-point rate.
-// Accepts either `int32_t` (interpreted as seconds) or `float` seconds.
 [[nodiscard]] inline std::tuple<bool, rendering_rate_t> readCycleDurationValue(const EffectParameterValue& value,
                                                                                EffectRenderingContext& context)
 {

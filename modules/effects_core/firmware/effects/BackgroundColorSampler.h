@@ -1,10 +1,11 @@
 #pragma once
-// Included inside lumalink::render::effects_helper namespace by EffectsHelper.h
-#include "render/PaletteDomainCompat.h"
+
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundMode.h"
 #include "render/BaseEffect.h"
+#include "render/PaletteDomainCompat.h"
 #include "render/RuntimePaletteTypes.h"
-#include "render/effects/BackgroundMode.h"
+
 namespace lumalink::render::effects_helper
 {
 
@@ -162,4 +163,5 @@ class BackgroundColorSampler
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options_{};
     size_t paletteFillOffset_ = 0;
 };
+
 } // namespace lumalink::render::effects_helper

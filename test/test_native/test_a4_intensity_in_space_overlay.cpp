@@ -13,7 +13,7 @@
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/IntensityInSpaceOverlay.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "render/WaveformEngine.h"
+#include "modules/effects_core/firmware/WaveformEngine.h"
 #include "TestPaletteFactories.h"
 
 namespace

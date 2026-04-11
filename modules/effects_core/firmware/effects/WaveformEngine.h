@@ -8,7 +8,7 @@
 #include <numbers>
 #include <string_view>
 
-#include "render/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 
 namespace lumalink::render::waveform_engine
 {

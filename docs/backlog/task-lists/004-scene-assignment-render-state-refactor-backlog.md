@@ -11,7 +11,11 @@ Status legend:
 
 ## Implementation Status
 
-Current status: blocked on completion of `003-api-reorganization-backlog.md`.
+Current status: doing.
+
+- `ASSIGN-01` and `ASSIGN-02` are complete.
+- Phase 6 has active partial progress: effect-authoring helpers were moved into `modules/effects_core/`, repo-scoped CMake task and launch wiring is in place, and the native CMake build/test path is currently green.
+- The overall backlog is not yet close to complete: persisted assignment truth, synthetic system Scenes, `SegmentRenderMode` removal, assignment-driven render commands, and migration or reconciliation work have not landed yet.
 
 ## Scope
 
@@ -75,7 +79,29 @@ This means:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ASSIGN-01 | done | Verify the API reorganization backlog is complete and browser workflows depend only on the simplified contract | `003-api-reorganization-backlog.md` | The frontend has no supported dependency on granular palette, effect-stage, render-mode, or display mutation endpoints |
-| ASSIGN-02 | todo | Define explicit exit criteria for replacing persisted render state with assignments and removing `SegmentRenderMode` | ASSIGN-01 | The backlog states the persistence, runtime, migration, and test outcomes required to call the refactor complete |
+| ASSIGN-02 | done | Define explicit exit criteria for replacing persisted render state with assignments and removing `SegmentRenderMode` | ASSIGN-01 | Completion criteria are documented for persistence shape, control-side ownership, `SegmentRenderMode` removal, render-command simplification, migration behavior, and required automated coverage so later tasks can be accepted against concrete outcomes |
+
+### ASSIGN-02 Exit Criteria
+
+The assignment refactor is complete only when all of the following are true:
+
+- Persistence truth: `rendering/render-state.msgpack` persists only assignment-oriented records plus global light state. Persisted records do not carry `renderMode`, palette source strings, effect-stage vectors, or other expanded per-property configured render-state fields.
+- No parallel persisted fallback model: assignment persistence does not preserve a hidden parallel expanded configured-state document for rollback, compatibility, or dual-write behavior.
+- Control-side ownership: `RenderingManager` owns committed assignment truth, while `SceneApplicationService` resolves assignments into transient render-ready projections on Core 0. `RenderPipeline` does not interpret scene IDs and does not become a source of truth for committed intent.
+- Runtime contract: `SegmentRenderMode` is removed from control-side configured DTOs, persistence codecs, render commands, and runtime branching. `system:off` and `system:external` are the only replacements for the old public mode concepts.
+- Render-command simplification: creative-intent changes publish one full snapshot command per affected segment rather than palette, effect-stage, or render-mode mutation sequences. The runtime consumes pre-resolved state and does not perform scene resolution as part of command apply.
+- Migration behavior: startup can deterministically load older persisted data, migrate it to assignment records, and handle deleted scenes, unknown effect IDs, invalid parameter inputs, and malformed stored records with documented fallback behavior.
+- Required automated coverage: tests prove persistence round-trip behavior, startup reconciliation behavior, synthetic system-scene behavior, homepage activation based on assignment existence, and runtime behavior without `SegmentRenderMode` or per-property creative-intent mutation commands.
+
+### Current Progress Against ASSIGN-02 Exit Criteria
+
+- Persistence truth: not started. `rendering/render-state.msgpack` is still owned by the expanded configured render-state codec path rather than an assignment document shape.
+- No parallel persisted fallback model: not started. No assignment persistence model exists yet, so there is nothing to enforce against hidden dual-write or compatibility persistence.
+- Control-side ownership: partial. `SceneApplicationService` already exists as the scene-apply seam, but `RenderingManager` still owns expanded configured segment state rather than assignments, and `RenderPipeline` still carries palette and effect service dependencies.
+- Runtime contract: not started. `SegmentRenderMode` still exists in configured DTOs, persistence specs, render commands, render-loop eligibility logic, and scene-apply staging.
+- Render-command simplification: not started. Per-property palette, effect-stage, and render-mode command types plus diff-publishing logic are still present.
+- Migration behavior: not started. There is no persisted-assignment migration or startup reconciliation path yet.
+- Required automated coverage: partial. Native CMake build/test validation is currently passing after the effect-helper relocation, but no assignment-specific persistence, reconciliation, system-scene, or assignment-activation coverage exists yet.
 
 ## Phase 1 - Assignment Model and Persistence Shape
 
@@ -131,19 +157,19 @@ This means:
 
 With system scenes handled entirely by control-side resolution of `off` and `external`, the render pipeline no longer needs any concrete effect implementation compiled into `src/`. This phase moves effect code out of the core so the app can compile with only system-scene resolution on the control side and no user effects when effect modules are excluded.
 
-**Current state:** Several concrete effect types and effect-authoring helpers live in `src/render/` rather than in `modules/effects_core/`:
-- `FillEffect` (the default/fallback effect) is defined in `src/render/FillEffect.h` and hardcoded as a last-resort fallback in `RenderingManager` (moved there from the pipeline by ASSIGN-16a/16b).
-- `EffectsHelper` (rate/cycle computation, `DynamicSettingsApplicator<T>`, common parameter IDs) lives in `src/render/EffectsHelper.h`.
-- `src/render/effects/` contains reusable authoring helpers: `BackgroundMode`, `BackgroundColorSampler`, `BlendMode`, `TravelMode`, `WrapMode`, `Waveform`, `FixedPoint`, `PixelViewSampler`, `EnumParserHelper`.
+**Current state:** Partial progress has landed, but the phase is not complete:
+- `FillEffect` now lives in `modules/effects_core/firmware/FillEffect.h`, but `RenderPipeline.cpp` still includes it directly and hardcodes it as the fallback instance.
+- `EffectsHelper`, `WaveformEngine`, and the former `src/render/effects/` authoring helpers were moved into `modules/effects_core/firmware/`; `src/render/effects/` no longer exists.
+- The native CMake build/test path currently passes with the relocated helper code in place.
 
 **Target state:** `src/render/` retains only the abstract `BaseEffect` interface, `EffectParameterDescriptor` metadata types, and `EffectRegistration`. All concrete implementations and effect-authoring utilities move into `modules/effects_core/` (or a shared `include/` if multiple effect modules need them). The render pipeline already has no service dependencies after Phase 3; this phase completes the picture by ensuring the pipeline has no concrete effect `#include`s either and remains fully scene agnostic.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ASSIGN-26 | todo | Move `FillEffect` from `src/render/FillEffect.h` into `modules/effects_core/` and register it through the normal module effect registration path instead of hardcoding it as the control-side fallback | ASSIGN-16b | `FillEffect` is no longer compiled into `src/`; it is discovered and instantiated through `EffectManager` like every other effect |
+| ASSIGN-26 | doing | Move `FillEffect` from `src/render/FillEffect.h` into `modules/effects_core/` and register it through the normal module effect registration path instead of hardcoding it as the control-side fallback | ASSIGN-16b | `FillEffect` is no longer compiled into `src/`; it is discovered and instantiated through `EffectManager` like every other effect |
 | ASSIGN-27 | todo | Ensure the control-side fallback for a missing or unknown effect ID results in a no-op render (segment renders black or retains last frame) rather than requiring a compiled-in concrete effect type | ASSIGN-26 | The control side can resolve any registered effect and gracefully handles unknown IDs; a build with no effect modules produces a functional app that can run system scenes only |
-| ASSIGN-28 | todo | Move `EffectsHelper` and the `src/render/effects/` authoring utilities (`BackgroundMode`, `BlendMode`, `TravelMode`, `WrapMode`, `Waveform`, `FixedPoint`, `BackgroundColorSampler`, `PixelViewSampler`, `EnumParserHelper`) out of `src/render/` into a shared effect-authoring include path or directly into `modules/effects_core/` | ASSIGN-26 | Effect-authoring helpers are no longer part of the core render compilation unit; `src/render/` contains only abstract interfaces and metadata types |
-| ASSIGN-29 | todo | Verify the app compiles and boots with `effects_core` and `fire` modules excluded, producing a minimal binary that supports only `system:off`, `system:external`, and segment enable/disable | ASSIGN-27, ASSIGN-28 | A PlatformIO build with those modules removed succeeds; the runtime starts, accepts assignments to system scenes, and renders without user effects |
+| ASSIGN-28 | doing | Move `EffectsHelper` and the `src/render/effects/` authoring utilities (`BackgroundMode`, `BlendMode`, `TravelMode`, `WrapMode`, `Waveform`, `FixedPoint`, `BackgroundColorSampler`, `PixelViewSampler`, `EnumParserHelper`) out of `src/render/` into a shared effect-authoring include path or directly into `modules/effects_core/` | ASSIGN-26 | Effect-authoring helpers are no longer part of the core render compilation unit; `src/render/` contains only abstract interfaces and metadata types |
+| ASSIGN-29 | todo | Verify the app compiles and boots with `effects_core` and `fire` modules excluded, producing a minimal binary that supports only `system:off`, `system:external`, and segment enable/disable | ASSIGN-27, ASSIGN-28 | A native CMake build with those modules removed succeeds; the runtime starts, accepts assignments to system scenes, and renders without user effects |
 | ASSIGN-30 | todo | Update module documentation and `docs/vision-plan/03-module-system.md` to describe the effect-isolation boundary and the expectation that all concrete effects are module-contributed | ASSIGN-29 | Documentation states that the core render pipeline is effect-agnostic and that effect modules are opt-in compilation units |
 
 ## Sequencing Notes

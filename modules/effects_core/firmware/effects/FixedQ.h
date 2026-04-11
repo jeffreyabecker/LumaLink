@@ -1,9 +1,9 @@
 #pragma once
 
+#include <concepts>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
-#include <concepts>
 
 namespace lumalink::render::effects_helper
 {
@@ -19,7 +19,6 @@ struct FixedQ
     static constexpr size_t kIntegerBits = IntegerBits;
     static constexpr TUnderlying kScale = (TUnderlying{1} << FractionalBits);
 
-    // Construction
     static constexpr FixedQ fromRaw(TUnderlying rawValue)
     {
         return FixedQ(rawValue, RawTag{});
@@ -57,7 +56,6 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(rounded));
     }
 
-    // Decomposition
     [[nodiscard]] constexpr TUnderlying rawValue() const
     {
         return raw_;
@@ -88,11 +86,9 @@ struct FixedQ
         return raw_ == 0;
     }
 
-    // FixedQ ↔ FixedQ comparison
     constexpr auto operator<=>(const FixedQ&) const = default;
     constexpr bool operator==(const FixedQ&) const = default;
 
-    // FixedQ ↔ integral comparison
     template <std::integral I>
     constexpr bool operator==(I rhs) const
     {
@@ -106,7 +102,6 @@ struct FixedQ
         return raw_ <=> rhsRaw;
     }
 
-    // FixedQ ↔ float comparison
     bool operator==(float rhs) const
     {
         return raw_ == fromFloat(rhs).rawValue();
@@ -117,7 +112,6 @@ struct FixedQ
         return raw_ <=> fromFloat(rhs).rawValue();
     }
 
-    // Arithmetic: FixedQ ↔ FixedQ
     constexpr FixedQ operator+(FixedQ rhs) const
     {
         const long long value = static_cast<long long>(raw_) + static_cast<long long>(rhs.raw_);
@@ -155,7 +149,6 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(-raw_));
     }
 
-    // Arithmetic: FixedQ ↔ integral scalar
     template <std::integral I>
     constexpr FixedQ operator*(I rhs) const
     {
@@ -182,7 +175,6 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(value));
     }
 
-    // Compound assignment
     constexpr FixedQ& operator+=(FixedQ rhs)
     {
         *this = *this + rhs;
@@ -209,13 +201,11 @@ struct FixedQ
         return *this;
     }
 
-    // Conversion to integral — truncates fractional bits.
     explicit constexpr operator TUnderlying() const
     {
         return integerPart();
     }
 
-    // Conversion to float — real-number value corresponding to raw/kScale.
     explicit constexpr operator float() const
     {
         return static_cast<float>(raw_) / static_cast<float>(kScale);
