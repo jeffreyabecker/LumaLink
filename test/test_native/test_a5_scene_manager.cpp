@@ -86,6 +86,57 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     file->close();
 }
 
+void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
+               const std::span<const uint8_t> content)
+{
+    const std::string fullPath(path);
+    const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
+    if (separatorIndex != std::string::npos)
+    {
+        std::string currentPath;
+        std::size_t index = fullPath.front() == '/' ? 1 : 0;
+        if (fullPath.front() == '/')
+        {
+            currentPath = "/";
+        }
+
+        while (index < separatorIndex)
+        {
+            const std::size_t nextSeparator = fullPath.find('/', index);
+            const std::size_t endIndex =
+                nextSeparator == std::string::npos ? separatorIndex : std::min(nextSeparator, separatorIndex);
+            const std::string_view segment(fullPath.data() + index, endIndex - index);
+            if (!segment.empty())
+            {
+                if (!currentPath.empty() && currentPath.back() != '/')
+                {
+                    currentPath.push_back('/');
+                }
+
+                currentPath.append(segment.begin(), segment.end());
+                if (!filesystem.exists(currentPath.c_str()))
+                {
+                    TEST_ASSERT_TRUE(filesystem.mkdir(currentPath.c_str()));
+                }
+            }
+
+            if (nextSeparator == std::string::npos || nextSeparator >= separatorIndex)
+            {
+                break;
+            }
+
+            index = nextSeparator + 1;
+        }
+    }
+
+    lumalink::platform::filesystem::FileHandle file =
+        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
+    TEST_ASSERT_TRUE(file != nullptr);
+    TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(std::span<const uint8_t>(content.data(), content.size())));
+    file->flush();
+    file->close();
+}
+
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
                                       const std::string_view effectId = "colorloop");
 
@@ -98,6 +149,38 @@ std::string makeSceneDocument(const std::string_view id, const std::string_view 
     std::string payload;
     serializeJson(document, payload);
     return payload;
+}
+
+std::vector<uint8_t> makeSceneDocumentBytes(const std::string_view id, const std::string_view displayName,
+                                            const std::string_view effectId = "colorloop")
+{
+    JsonDocument document;
+    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(makeSceneRecord(id, displayName, effectId), document));
+
+    const std::size_t contentSize = measureMsgPack(document);
+    std::vector<uint8_t> content(contentSize);
+    const std::size_t bytesWritten = serializeMsgPack(document, content.data(), content.size());
+    TEST_ASSERT_EQUAL_UINT32(content.size(), bytesWritten);
+    return content;
+}
+
+std::vector<uint8_t> makeHomepageSceneCurationDocument(std::initializer_list<const char*> sceneIds)
+{
+    JsonDocument document;
+    JsonObject root = document.to<JsonObject>();
+    root["schemaVersion"] = 1;
+    root["kind"] = "scene-homepage-curation";
+    JsonArray ids = root["sceneIds"].to<JsonArray>();
+    for (const char* sceneId : sceneIds)
+    {
+        ids.add(sceneId);
+    }
+
+    const std::size_t contentSize = measureMsgPack(document);
+    std::vector<uint8_t> content(contentSize);
+    const std::size_t bytesWritten = serializeMsgPack(document, content.data(), content.size());
+    TEST_ASSERT_EQUAL_UINT32(content.size(), bytesWritten);
+    return content;
 }
 
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
@@ -409,11 +492,14 @@ static void localTearDown()
 void test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_begin()
 {
     HostFsFixture fixture;
+    const std::vector<uint8_t> sceneDocument =
+        makeSceneDocumentBytes("temporal_rainbow_breath", "Temporal Rainbow Breath");
+    const std::vector<uint8_t> homepageDocument =
+        makeHomepageSceneCurationDocument({"temporal_rainbow_breath", "missing"});
     writeFile(fixture.filesystem(), "/config/scenes/library/temporal_rainbow_breath",
-              makeSceneDocument("temporal_rainbow_breath", "Temporal Rainbow Breath"));
-    writeFile(
-        fixture.filesystem(), "/config/scenes/curation/homepage",
-        R"json({"schemaVersion":1,"kind":"scene-homepage-curation","sceneIds":["temporal_rainbow_breath","missing"]})json");
+              std::span<const uint8_t>(sceneDocument.data(), sceneDocument.size()));
+    writeFile(fixture.filesystem(), "/config/scenes/curation/homepage",
+              std::span<const uint8_t>(homepageDocument.data(), homepageDocument.size()));
 
     ConfigurationManager configManager = makeConfigManager(fixture);
     SceneManager sceneManager(configManager);
@@ -550,81 +636,11 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
 
 void test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_schema()
 {
-    constexpr auto json = R"json({
-        "schemaVersion":1,
-        "kind":"scene-definition",
-        "id":"kinetic-sunrise",
-        "displayName":"Kinetic Sunrise",
-        "description":"Exercises the full scene document contract.",
-        "tags":["ambient","layered","demo"],
-        "version":7,
-        "abstractParameters":[
-            {
-                "id":"intensity",
-                "displayName":"Intensity",
-                "type":"Slider",
-                "minValue":1,
-                "maxValue":10,
-                "defaultValue":6,
-                "unit":"%",
-                "icon":"gauge"
-            },
-            {
-                "id":"mirror",
-                "displayName":"Mirror",
-                "type":"Toggle",
-                "defaultValue":1,
-                "icon":"flip"
-            },
-            {
-                "id":"blend_mode",
-                "displayName":"Blend Mode",
-                "type":"Lookup",
-                "defaultChoice":2,
-                "icon":"palette",
-                "choices":[
-                    {"displayName":"Soft","value":"soft"},
-                    {"displayName":"Add","value":2},
-                    {"displayName":"Bias","value":1.5}
-                ]
-            },
-            {
-                "id":"waveform",
-                "displayName":"Waveform",
-                "type":"Lookup",
-                "minValue":null,
-                "maxValue":null,
-                "defaultValue":null,
-                "choices":[],
-                "builtInType":"waveform",
-                "defaultChoice":4,
-                "icon":"wave"
-            }
-        ],
-        "stages":[
-            {
-                "stageIndex":0,
-                "effectId":"effects.core.default",
-                "parameters":[
-                    {"parameterId":"speed","value":5},
-                    {"parameterId":"gain","value":1.5},
-                    {"parameterId":"enabled","value":true},
-                    {"parameterId":"mode","value":"soft"},
-                    {"parameterId":"phase","value":{"expr":"tick * 2"}},
-                    {"parameterId":"waveform","value":{"ref":"waveform"}}
-                ]
-            },
-            {
-                "stageIndex":1,
-                "effectId":"effects.overlay.sparkle",
-                "parameters":[
-                    {"parameterId":"density","value":3},
-                    {"parameterId":"mirror","value":{"ref":"mirror"}},
-                    {"parameterId":"threshold","value":{"expr":"intensity + 1"}}
-                ]
-            }
-        ]
-    })json";
+    JsonDocument canonical;
+    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(makeComprehensiveSceneRecord(), canonical));
+
+    std::string json;
+    serializeJson(canonical, json);
 
     JsonDocument input;
     TEST_ASSERT_TRUE(deserializeJson(input, json) == DeserializationError::Ok);

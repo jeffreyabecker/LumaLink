@@ -65,7 +65,7 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
     [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
-        if (definition.type != type())
+        if (definition.info.type != type())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
@@ -109,7 +109,7 @@ class DotStarOutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Apa102ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
@@ -149,7 +149,7 @@ class Lpd8806OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Lpd8806ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
@@ -189,7 +189,7 @@ class Lpd6803OutputTypeDescriptor final : public ClockedStripOutputTypeDescripto
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Lpd6803ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
@@ -229,7 +229,7 @@ class Ws2801OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Ws2801ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
@@ -269,7 +269,7 @@ class P9813OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::P9813ProtocolSettings protocolSettings{};
 

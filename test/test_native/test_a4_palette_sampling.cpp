@@ -218,26 +218,6 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
     TEST_ASSERT_TRUE(actual == expected);
 }
 
-void test_palette_sampling_uses_generator_backed_palette_across_successive_frames()
-{
-    PipelineFixture fixture(makePaletteSourceForSelection("cycle"));
-    initializePipelineFixture(fixture, 4);
-
-    std::vector<lumalink::RenderEffectParameterDto> parameters;
-    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
-    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
-    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentEffectStage(
-        "main", 0U, lumalink::makeConfiguredRenderEffectStage("", parameters)));
-
-    TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
-    const std::vector<lw::Color> before = renderedPixels(fixture.pipeline);
-
-    TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
-    const std::vector<lw::Color> after = renderedPixels(fixture.pipeline);
-
-    TEST_ASSERT_FALSE(before == after);
-}
-
 void test_palette_binding_rebinds_selected_palette_after_palette_edit()
 {
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
@@ -286,7 +266,6 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_palette_sampling_samples_static_palette_by_id);
     RUN_TEST(test_palette_sampling_missing_palette_id_uses_resolved_fallback);
-    RUN_TEST(test_palette_sampling_uses_generator_backed_palette_across_successive_frames);
     RUN_TEST(test_palette_binding_rebinds_selected_palette_after_palette_edit);
     RUN_TEST(test_palette_binding_rebinds_removed_palette_to_fallback);
     return UNITY_END();

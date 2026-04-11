@@ -36,7 +36,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
     [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
-        if (definition.type != type())
+        if (definition.info.type != type())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
@@ -75,7 +75,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
         using NilProtocolSettings = typename NilProtocol::SettingsType;
         using NilTransport = lw::transports::NilTransport;
         using NilTransportSettings = typename NilTransport::TransportSettingsType;
-        const auto pixelCount = static_cast<lw::PixelCount>(output.length.value_or(0));
+        const auto pixelCount = static_cast<lw::PixelCount>(output.info.length);
         auto protocol = std::make_unique<NilProtocol>(pixelCount, NilProtocolSettings{});
         auto transport = std::make_unique<NilTransport>(NilTransportSettings{});
         auto bus = std::make_unique<lw::busses::ReferenceBus<lw::Color>>(pixelCount, std::move(protocol),

@@ -136,39 +136,9 @@ std::filesystem::path defaultDataRootForMode(const lumalink::NativeRunMode mode)
 #endif
     }
 
-    // Foreground (user) default
-#if defined(_WIN32)
-    const char* localAppData = std::getenv("LOCALAPPDATA");
-    if (localAppData && *localAppData)
-    {
-        return std::filesystem::path(localAppData) / "LumaLink" / ".app_runtime_data";
-    }
-    const char* appData = std::getenv("APPDATA");
-    if (appData && *appData)
-    {
-        return std::filesystem::path(appData) / "LumaLink" / ".app_runtime_data";
-    }
+    // Foreground runs are currently repo-local so the native app resolves assets
+    // and config from the workspace-owned runtime folder.
     return std::filesystem::current_path() / ".app_runtime_data";
-#elif defined(__APPLE__)
-    const char* home = std::getenv("HOME");
-    if (home && *home)
-    {
-        return std::filesystem::path(home) / "Library" / "Application Support" / "LumaLink" / ".app_runtime_data";
-    }
-    return std::filesystem::current_path() / ".app_runtime_data";
-#else
-    const char* xdgDataHome = std::getenv("XDG_DATA_HOME");
-    if (xdgDataHome && *xdgDataHome)
-    {
-        return std::filesystem::path(xdgDataHome) / "lumalink" / ".app_runtime_data";
-    }
-    const char* home = std::getenv("HOME");
-    if (home && *home)
-    {
-        return std::filesystem::path(home) / ".local" / "share" / "lumalink" / ".app_runtime_data";
-    }
-    return std::filesystem::path("/var/lib/lumalink/.app_runtime_data");
-#endif
 }
 
 std::string jsonEscape(const std::string& value)
@@ -293,8 +263,8 @@ std::string NativeRuntimeHost::helpText(const char* programName)
     stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
            << " [--data-root <path>] [--mode <foreground|service>] [--http-port <1-65535>] [--help]\n";
     stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
-    stream << "               If omitted: for foreground runs defaults to a per-user data folder; for service runs "
-              "defaults to a system data folder.\n";
+        stream << "               If omitted: for foreground runs defaults to ./.app_runtime_data under the current "
+              "working directory; for service runs defaults to a system data folder.\n";
     stream << "  --mode       Lifecycle label for the host process. Default: foreground\n";
     stream << "  --http-port  HTTP listen port for the hosted control surface. Default: " << DefaultHttpListenPort
            << "\n";

@@ -90,7 +90,7 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 {
     lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
     lumalink::OutputDefinition debugDefinition;
-    debugDefinition.type = "debug-only";
+    debugDefinition.info.type = "debug-only";
 
     JsonDocument debugConfig;
     debugConfig["logPrefix"] = "dbg";
@@ -103,7 +103,7 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 
     lumalink::Ws2812xOutputTypeDescriptor oneWireDescriptor;
     lumalink::OutputDefinition oneWireDefinition;
-    oneWireDefinition.type = "Ws2812x";
+    oneWireDefinition.info.type = "Ws2812x";
 
     JsonDocument oneWireConfig;
     oneWireConfig["pin"] = 2;
@@ -132,8 +132,8 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 
     lumalink::OutputDefinition clockedDefinition;
     clockedDefinition.key = "dotstar-1";
-    clockedDefinition.length = 8;
-    clockedDefinition.type = "DotStar";
+    clockedDefinition.info.length = 8;
+    clockedDefinition.info.type = "DotStar";
     clockedDefinition.variant = clockedVariant;
 
     std::unique_ptr<lw::IPixelBus<lw::Color>> clockedBus = clockedDescriptor.build(clockedDefinition);
@@ -147,7 +147,7 @@ void test_output_config_family_specs_round_trip_real_owner_or_projection_models(
 
     lumalink::OutputDefinition lightDefinition;
     lightDefinition.key = "lamp-1";
-    lightDefinition.type = "pwm";
+    lightDefinition.info.type = "pwm";
     lightDefinition.variant = lightVariant;
 
     std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus = lightDescriptor.build(lightDefinition);
@@ -167,17 +167,17 @@ void test_output_definition_documents_round_trip_through_registered_descriptors(
 
     lumalink::OutputDefinition debugDefinition;
     debugDefinition.key = "debug-1";
-    debugDefinition.title = std::string("Debug");
-    debugDefinition.enabled = true;
-    debugDefinition.length = 16;
-    debugDefinition.type = "debug-only";
+    debugDefinition.info.title = std::string("Debug");
+    debugDefinition.info.enabled = true;
+    debugDefinition.info.length = 16;
+    debugDefinition.info.type = "debug-only";
     debugDefinition.variant = debugVariant;
 
     JsonDocument debugDocument = serializeOrFail<lumalink::OutputDefinitionSpec>(debugDefinition);
     auto decodedDebug = lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
         debugDocument.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedDebug.has_value());
-    TEST_ASSERT_EQUAL_STRING("debug-only", decodedDebug->type.c_str());
+    TEST_ASSERT_EQUAL_STRING("debug-only", decodedDebug->info.type.c_str());
     TEST_ASSERT_EQUAL_STRING("dbg", decodedDebug->tryAs<lumalink::DebugOnlyOutputVariant>()->log_prefix->c_str());
 
     lumalink::OneWireOutputVariant oneWireVariant;
@@ -188,15 +188,15 @@ void test_output_definition_documents_round_trip_through_registered_descriptors(
 
     lumalink::OutputDefinition oneWireDefinition;
     oneWireDefinition.key = "strip-1";
-    oneWireDefinition.length = 30;
-    oneWireDefinition.type = "Ws2812x";
+    oneWireDefinition.info.length = 30;
+    oneWireDefinition.info.type = "Ws2812x";
     oneWireDefinition.variant = oneWireVariant;
 
     JsonDocument oneWireDocument = serializeOrFail<lumalink::OutputDefinitionSpec>(oneWireDefinition);
     auto decodedOneWire = lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
         oneWireDocument.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedOneWire.has_value());
-    TEST_ASSERT_EQUAL_STRING("Ws2812x", decodedOneWire->type.c_str());
+    TEST_ASSERT_EQUAL_STRING("Ws2812x", decodedOneWire->info.type.c_str());
     TEST_ASSERT_EQUAL_STRING("GRBW",
                              decodedOneWire->tryAs<lumalink::OneWireOutputVariant>()->colorOrder->c_str());
 }

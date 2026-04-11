@@ -14,7 +14,6 @@
 #include "module/OutputTypeDescriptor.h"
 #include "render/BaseEffect.h"
 #include "render/RenderStateTypes.h"
-#include "util/Json.h"
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::SegmentRenderMode>
 {
@@ -38,21 +37,21 @@ struct OutputsConfig
 };
 
 using OutputsConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"outs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
+    lumalink::json::spec::field<"outputs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
 
 using SegmentRunConfigSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"out", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"ps", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<"pl", lumalink::json::spec::integer<>>>;
+    lumalink::json::spec::object<lumalink::json::spec::field<"outputKey", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"physicalStart", lumalink::json::spec::integer<>>,
+                                 lumalink::json::spec::field<"physicalLength", lumalink::json::spec::integer<>>>;
 
 using SegmentDefinitionConfigSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"ttl", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"cur", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"title", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"key", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"curated", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"runs", lumalink::json::spec::array_of<SegmentRunConfigSpec>>>;
 
 using SegmentConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"segs", lumalink::json::spec::array_of<SegmentDefinitionConfigSpec>>>;
+    lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<SegmentDefinitionConfigSpec>>>;
 
 struct SegmentRunConfig
 {
@@ -94,7 +93,7 @@ using RenderPaletteParameterConfig = RenderEffectParameterConfig;
 
 using RenderEffectParameterConfigSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"val", render::EffectParameterValueSpec>>;
+                                 lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
 
 struct RenderEffectStageConfig
 {
@@ -106,9 +105,9 @@ struct RenderEffectStageConfig
 };
 
 using RenderEffectStageConfigSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"eid", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"prm", lumalink::json::spec::array_of<RenderEffectParameterConfigSpec>>,
-    lumalink::json::spec::field<"en", lumalink::json::spec::boolean<>>>;
+    lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"parameters", lumalink::json::spec::array_of<RenderEffectParameterConfigSpec>>,
+    lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>>;
 
 struct SegmentRenderStateConfig
 {
@@ -128,12 +127,12 @@ struct SegmentRenderStateConfig
 };
 
 using SegmentRenderStateConfigSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"seg", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"en", lumalink::json::spec::boolean<>>,
-    lumalink::json::spec::field<"rm", SegmentRenderModeSpec>,
-    lumalink::json::spec::field<"pal", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"pp", lumalink::json::spec::array_of<RenderEffectParameterConfigSpec>>,
-    lumalink::json::spec::field<"stg", lumalink::json::spec::array_of<RenderEffectStageConfigSpec>>>;
+    lumalink::json::spec::field<"segmentKey", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"renderMode", SegmentRenderModeSpec>,
+    lumalink::json::spec::field<"paletteSource", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"paletteParameters", lumalink::json::spec::array_of<RenderEffectParameterConfigSpec>>,
+    lumalink::json::spec::field<"effectStages", lumalink::json::spec::array_of<RenderEffectStageConfigSpec>>>;
 
 struct RenderStateConfig
 {
@@ -143,7 +142,7 @@ struct RenderStateConfig
 };
 
 using RenderStateConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"segs", lumalink::json::spec::array_of<SegmentRenderStateConfigSpec>>>;
+    lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<SegmentRenderStateConfigSpec>>>;
 
 } // namespace lumalink
 

@@ -23,79 +23,96 @@ namespace lumalink
 
 struct OutputDefinitionVariant
 {
-        virtual ~OutputDefinitionVariant() = default;
+    virtual ~OutputDefinitionVariant() = default;
 
-        [[nodiscard]] bool operator==(const OutputDefinitionVariant& other) const = default;
+    [[nodiscard]] bool operator==(const OutputDefinitionVariant& other) const = default;
 };
+
+struct OutputDefinitionInfo
+{
+    std::optional<std::string> title = std::nullopt;
+    bool enabled = false;
+    uint32_t length = 0U;
+    std::string type;
+};
+
+using OutputDefinitionInfoSpec =
+    lumalink::json::spec::object<
+        lumalink::json::spec::field<"title", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
+                                 lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>,
+                                 lumalink::json::spec::field<"length", lumalink::json::spec::integer<>>,
+                                 lumalink::json::spec::field<"type", lumalink::json::spec::string<>>>;
 
 struct OutputDefinition
 {
-        std::string key;
-        std::optional<std::string> title = std::nullopt;
-        std::optional<bool> enabled = std::nullopt;
-        std::optional<uint32_t> length = std::nullopt;
-        std::string type;
-        std::any variant{};
+    std::string key;
+    OutputDefinitionInfo info;
+    std::any variant{};
 
-        OutputDefinition() = default;
+    OutputDefinition() = default;
 
-        template <typename TVariant> [[nodiscard]] const TVariant* tryAs() const
-        {
-                return std::any_cast<TVariant>(&variant);
-        }
+    template <typename TVariant> [[nodiscard]] const TVariant* tryAs() const
+    {
+        return std::any_cast<TVariant>(&variant);
+    }
 };
 
-    [[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)
-    {
-        return output.key;
-    }
+[[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)
+{
+    return output.key;
+}
 
-    [[nodiscard]] inline std::string_view outputTitle(const OutputDefinition& output)
-    {
-        return output.title.has_value() ? std::string_view(*output.title) : std::string_view{};
-    }
+[[nodiscard]] inline std::string_view outputTitle(const OutputDefinition& output)
+{
+    return output.info.title.has_value() ? std::string_view(*output.info.title) : std::string_view{};
+}
 
-    [[nodiscard]] inline uint32_t outputLength(const OutputDefinition& output)
-    {
-        return output.length.value_or(0U);
-    }
+[[nodiscard]] inline uint32_t outputLength(const OutputDefinition& output)
+{
+    return output.info.length;
+}
 
 class OutputTypeDescriptor
 {
-    protected:
-        std::string type_;
-        std::string description_;
+  protected:
+    std::string type_;
+    std::string description_;
 
-        explicit OutputTypeDescriptor(std::string type, std::string description)
-                : type_(std::move(type)), description_(std::move(description))
-        {
-        }
+    explicit OutputTypeDescriptor(std::string type, std::string description)
+        : type_(std::move(type)), description_(std::move(description))
+    {
+    }
 
-    public:
-        virtual ~OutputTypeDescriptor() = default;
+  public:
+    virtual ~OutputTypeDescriptor() = default;
 
-        [[nodiscard]] virtual std::string_view type() const { return type_; }
-        [[nodiscard]] virtual std::string_view description() const { return description_; }
+    [[nodiscard]] virtual std::string_view type() const { return type_; }
+    [[nodiscard]] virtual std::string_view description() const { return description_; }
 
-        [[nodiscard]] virtual json::expected<std::any> decode(const OutputDefinition& definition,
-                                                                                                                    JsonObjectConst config) const = 0;
-        virtual json::expected_void encode(const std::any& output, JsonVariant destination) const = 0;
+    [[nodiscard]] virtual json::expected<std::any> decode(const OutputDefinition& definition,
+                                                          JsonObjectConst config) const = 0;
+    virtual json::expected_void encode(const std::any& output, JsonVariant destination) const = 0;
 
-        [[nodiscard]] virtual json::expected_void emitSchema(JsonVariant destination) const = 0;
+    [[nodiscard]] virtual json::expected_void emitSchema(JsonVariant destination) const = 0;
 
-        virtual std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const = 0;
+    virtual std::unique_ptr<lw::IPixelBus<lw::Color>> build(const OutputDefinition& output) const = 0;
 };
 
 class IDescribeOutputTypes
 {
-    public:
-        virtual ~IDescribeOutputTypes() = default;
-        [[nodiscard]] virtual std::vector<const OutputTypeDescriptor*> descriptors() const = 0;
+  public:
+    virtual ~IDescribeOutputTypes() = default;
+    [[nodiscard]] virtual std::vector<const OutputTypeDescriptor*> descriptors() const = 0;
 };
 
 class OutputDefinitionCodec;
 
-using OutputDefinitionSpec = lumalink::json::spec::with_codec<lumalink::json::spec::any<>, OutputDefinitionCodec>;
+using OutputDefinitionSchemaSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"key", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"info", OutputDefinitionInfoSpec>,
+    lumalink::json::spec::field<"variant", lumalink::json::spec::any<>>>;
+
+using OutputDefinitionSpec = lumalink::json::spec::with_codec<OutputDefinitionSchemaSpec, OutputDefinitionCodec>;
 class OutputDefinitionCodec
 {
   public:
@@ -118,36 +135,23 @@ class OutputDefinitionCodec
         OutputDefinition output;
 
         output.key = std::string(object["key"] | "");
-        const JsonVariantConst titleValue = object["title"];
-        if (!titleValue.isUnbound() && !titleValue.isNull())
+        if (output.key.empty())
         {
-            output.title = std::string(titleValue | "");
+            return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
+                                                                       state.context, "output key is required"));
         }
 
-        const JsonVariantConst enabledValue = object["enabled"];
-        if (!enabledValue.isUnbound() && !enabledValue.isNull())
+        const auto decodedInfo = lumalink::json::deserialize<OutputDefinitionInfo, OutputDefinitionInfoSpec>(
+            JsonVariantConst(object["info"]));
+        if (!decodedInfo.has_value())
         {
-            output.enabled = enabledValue | false;
+            return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
+                                                                       state.context, decodedInfo.error().message));
         }
 
-        const JsonVariantConst lengthValue = object["length"];
-        if (!lengthValue.isUnbound() && !lengthValue.isNull())
-        {
-            output.length = static_cast<uint32_t>(lengthValue | 0U);
-        }
+        output.info = decodedInfo.value();
 
-        const std::string_view driver = object["driver"] | "";
-        if (!driver.empty())
-        {
-            output.type = std::string(driver);
-        }
-        else
-        {
-            const std::string_view type = object["type"] | "";
-            output.type = std::string(type);
-        }
-
-        if (const OutputTypeDescriptor* descriptor = findDescriptor(output.type); descriptor != nullptr)
+        if (const OutputTypeDescriptor* descriptor = findDescriptor(output.info.type); descriptor != nullptr)
         {
             auto decoded = descriptor->decode(output, object);
             if (decoded.has_value())
@@ -160,8 +164,7 @@ class OutputDefinitionCodec
                                                                        state.context, decoded.error().message));
         }
 
-        return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
-                                                                   state.context,
+        return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed, state.context,
                                                                    "no output descriptor is registered for this type"));
     }
 
@@ -170,7 +173,7 @@ class OutputDefinitionCodec
     {
         static_assert(std::is_same_v<T, OutputDefinition>, "OutputDefinitionCodec only supports OutputDefinition");
 
-        const OutputTypeDescriptor* descriptor = findDescriptor(value.type);
+        const OutputTypeDescriptor* descriptor = findDescriptor(value.info.type);
         if (descriptor == nullptr)
         {
             return std::unexpected(
@@ -187,41 +190,43 @@ class OutputDefinitionCodec
         JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
         object["key"] = value.key;
 
-        if (value.title.has_value())
+        object["info"] = JsonVariant().to<JsonObject>();
+        JsonObject infoObject = object["info"].as<JsonObject>();
+        auto inforResult = lumalink::json::serialize<OutputDefinitionInfoSpec>(value.info, infoObject);
+        if (!inforResult.has_value())
         {
-            object["title"] = *value.title;
+            return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
+                                                                       state.context, inforResult.error().message));
         }
-
-        if (value.enabled.has_value())
-        {
-            object["enabled"] = *value.enabled;
-        }
-
-        if (value.length.has_value())
-        {
-            object["length"] = *value.length;
-        }
-
-        if (!value.type.empty())
-        {
-            object["type"] = value.type;
-        }
-
         return {};
     }
 
+
     template <typename InnerSpec> static json::expected_void emit_schema(JsonVariant destination)
     {
-        JsonObject schema = destination.to<JsonObject>();
-        JsonArray oneOf = schema["oneOf"].to<JsonArray>();
-
-        if (describedOutputTypes_ == nullptr)
+        if (describedOutputTypes_ == nullptr || describedOutputTypes_->descriptors().empty())
         {
-            JsonObject generic = oneOf.add<JsonObject>();
-            generic["type"] = "object";
-            return {};
+            return std::unexpected(
+                json::detail::make_error<InnerSpec>(json::error_code::validation_failed, {}, "no output type descriptors are registered"));
         }
+                
+        JsonObject schema = destination.to<JsonObject>();
+        schema["type"] = "object";
 
+        JsonObject properties = schema["properties"].to<JsonObject>();
+        properties["key"] = JsonObject();
+        properties["key"]["type"] = "string";
+        properties["info"] = JsonObject();
+        properties["info"]["type"] = "object";
+        properties["info"]["properties"] = JsonObject();
+        auto infoProperties = properties["info"]["properties"].to<JsonObject>();
+        auto infoResult = lumalink::json::generate_schema<OutputDefinitionInfoSpec>(infoProperties);
+        if(!infoResult.has_value())
+        {
+            return infoResult;
+        }
+        properties["variant"] = JsonArray();
+        auto oneOf = properties["variant"]["oneOf"].to<JsonArray>();
         for (const OutputTypeDescriptor* descriptor : describedOutputTypes_->descriptors())
         {
             if (descriptor == nullptr)
@@ -235,7 +240,12 @@ class OutputDefinitionCodec
             {
                 return emitted;
             }
-        }
+        }        
+
+        JsonArray required = schema["required"].to<JsonArray>();
+        required.add("key");
+        required.add("info");
+        required.add("variant");
 
         return {};
     }

@@ -22,7 +22,7 @@ class DefaultPaletteCreator : public ICreatePalettes
         {
             PaletteDomainMaxIndex, lw::Color{255, 255, 255}
         }
-    }
+    };
 
   public:
     DefaultPaletteCreator() = default;

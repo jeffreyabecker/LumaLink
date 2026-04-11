@@ -52,7 +52,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
     [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
-        if (definition.type != type())
+        if (definition.info.type != type())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }

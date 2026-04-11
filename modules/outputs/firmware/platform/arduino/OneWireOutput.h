@@ -128,7 +128,7 @@ class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
     [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
-        if (definition.type != type())
+        if (definition.info.type != type())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
@@ -178,7 +178,7 @@ class Ws2812xOutputTypeDescriptor final : public OneWireStripOutputTypeDescripto
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Ws2812xProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
@@ -231,7 +231,7 @@ class Tm1829OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Ws2812xProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";
@@ -284,7 +284,7 @@ class Tm1814OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
             return nullptr;
         }
 
-        const auto pixelCount = output.length.value_or(0);
+        const auto pixelCount = output.info.length;
 
         lw::protocols::Tm1814ProtocolSettings protocolSettings{};
         protocolSettings.channelOrder = parsed->colorOrder.has_value() ? parsed->colorOrder->c_str() : "GRB";

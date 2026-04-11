@@ -125,7 +125,7 @@ export const operationCatalog = {
     "rest.POST",
     "/api/rendering/segment-definitions",
     [],
-    ["ttl", "id", "cur", "runs"],
+    ["title", "key", "curated", "runs"],
   ),
   getRenderingSegmentsOverview: defineOperation(
     "getRenderingSegmentsOverview",
@@ -325,43 +325,39 @@ export const operationCatalog = {
   ),
 } as const satisfies Record<string, OperationDescriptor>;
 
-export interface OutputDefinitionListItemOption1 {
-  logPrefix?: (string|null);
+export interface OutputDefinitionListItem {
 }
 
-export type OutputDefinitionList = Array<OutputDefinitionListItemOption1>;
+export type OutputDefinitionList = Array<OutputDefinitionListItem>;
 
-export interface OutputDefinitionOption1 {
-  logPrefix?: (string|null);
+export interface OutputDefinition {
 }
-
-export type OutputDefinition = OutputDefinitionOption1;
 
 export type MutationOutcome = string;
 
 export interface SegmentDefinitionRunsItem {
-  out: string;
-  ps: number;
-  pl: number;
+  outputKey: string;
+  physicalStart: number;
+  physicalLength: number;
 }
 
 export interface SegmentDefinition {
-  ttl: string;
-  id: string;
-  cur: boolean;
+  title: string;
+  key: string;
+  curated: boolean;
   runs: Array<SegmentDefinitionRunsItem>;
 }
 
 export interface SegmentsOverviewItemSegmentRunsItem {
-  out: string;
-  ps: number;
-  pl: number;
+  outputKey: string;
+  physicalStart: number;
+  physicalLength: number;
 }
 
 export interface SegmentsOverviewItemSegment {
-  ttl: string;
-  id: string;
-  cur: boolean;
+  title: string;
+  key: string;
+  curated: boolean;
   runs: Array<SegmentsOverviewItemSegmentRunsItem>;
 }
 

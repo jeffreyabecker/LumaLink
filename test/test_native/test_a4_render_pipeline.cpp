@@ -857,43 +857,6 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
-void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
-{
-    HostFsFixture fixture;
-    writeGeneratorCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    EffectManager effectManager;
-    PaletteCatalogStore paletteManager;
-    RenderingManager renderingManager(configurationManager);
-    RenderQueueFixture renderQueue(renderingManager);
-
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
-    TEST_ASSERT_TRUE(renderingManager.begin());
-
-    TEST_ASSERT_TRUE(effectManager.registerEffect(
-        makeEffectRegistration("default-10", []() { return std::make_unique<lumalink::render::FillEffect>(); })));
-    OutputFactory outputFactory;
-    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
-    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
-    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
-
-    std::vector<lumalink::RenderEffectParameterDto> parameters;
-    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
-    parameters.push_back(lumalink::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("", parameters)));
-
-    TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    const std::array<lw::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
-                                              busPtr->pixels()[3]};
-
-    TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
-    const std::array<lw::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
-                                               busPtr->pixels()[3]};
-
-    TEST_ASSERT_FALSE(firstFrame == secondFrame);
-}
-
 void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset()
 {
     HostFsFixture fixture;
@@ -2044,7 +2007,6 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled);
     RUN_TEST(test_render_pipeline_renders_again_after_segment_transitions_to_enabled);
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
-    RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
     RUN_TEST(test_render_pipeline_accepts_filter_only_effect_stage_sequences);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);

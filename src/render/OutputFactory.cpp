@@ -64,7 +64,7 @@ const OutputTypeDescriptor* OutputFactory::findDescriptor(std::string_view discr
 
 std::unique_ptr<lw::IPixelBus<lw::Color>> OutputFactory::buildBus(const OutputDefinition& config) const
 {
-    const OutputTypeDescriptor* descriptor = findDescriptor(config.type);
+    const OutputTypeDescriptor* descriptor = findDescriptor(config.info.type);
     if (descriptor == nullptr)
     {
         if (logger_ != nullptr)

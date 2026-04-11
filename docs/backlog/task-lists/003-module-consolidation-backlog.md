@@ -139,6 +139,19 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 ---
 
+## Phase 3c — outputs: Hardware Manager Service Ownership
+
+**Goal:** transfer `HardwareManager` ownership from `App` to the `outputs` module, following the same pattern as MCR-33..MCR-37. `App` stops owning the concrete type; `outputs` constructs it, calls `begin()`, and publishes it to `ServiceRegistry`. `SystemControlService` — which currently takes `const HardwareManager&` in its constructor — is decoupled to accept a pointer so it can be set after modules configure. All existing consumers continue to resolve `HardwareManager` via `ServiceRegistry::HardwareManagerServiceTag`.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| MCR-38 | todo | Change `SystemControlService` constructor to accept `HardwareManager*` (nullable) instead of `const HardwareManager&`; update the stored member type to `HardwareManager* hardwareManager_ = nullptr`; guard all internal callsites with a null check | MCR-00 | `SystemControlService` compiles and all callers build; behavior is unchanged when the pointer is non-null |
+| MCR-39 | todo | Move `src/kernel/HardwareManager.h` and `HardwareManager.cpp` to `modules/outputs/firmware/`; update internal `#include` paths within those files | MCR-11, MCR-38 | Files present at new path; originals removed from `src/kernel/`; type names and namespace unchanged; files compile in isolation |
+| MCR-3A | todo | In `OutputsModule::configure()`, construct and own `HardwareManager` as a module member; call `begin()` on it; publish it to `ServiceRegistry` under `HardwareManagerServiceTag` | MCR-39 | `outputs` is the sole owner of `HardwareManager`; the service is available in `ServiceRegistry` after `outputs.configure()` runs |
+| MCR-3B | todo | In `App`, remove `HardwareManager hardwareManager_` member and its `begin()` call in `App::setUp()`; remove `hardwareManager_` from `App::refreshServices()`; remove the construction-time argument passed to `SystemControlService` | MCR-3A | `App.h` no longer includes `kernel/HardwareManager.h`; the build still passes |
+
+---
+
 ## Phase 4 — effects_core: Scene Domain
 
 | ID | Status | Task | Depends On | Definition of Done |

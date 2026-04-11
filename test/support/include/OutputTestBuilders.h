@@ -54,11 +54,11 @@ struct LightOutputOptions
     definition.key = options.key;
     if (!options.title.empty())
     {
-        definition.title = options.title;
+        definition.info.title = options.title;
     }
-    definition.enabled = true;
-    definition.length = options.length;
-    definition.type = options.type;
+    definition.info.enabled = true;
+    definition.info.length = options.length;
+    definition.info.type = options.type;
 
     if (options.type == "debug-only")
     {
@@ -114,10 +114,10 @@ struct LightOutputOptions
     definition.key = options.key;
     if (!options.title.empty())
     {
-        definition.title = options.title;
+        definition.info.title = options.title;
     }
-    definition.enabled = true;
-    definition.type = options.driver;
+    definition.info.enabled = true;
+    definition.info.type = options.driver;
 
     PwmLightOutputVariant variant;
     for (const auto& [channel, pin] : options.channelPins)

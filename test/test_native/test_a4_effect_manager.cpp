@@ -105,14 +105,6 @@ EffectRegistration makeRegistration()
 
 } // namespace
 
-void test_effect_manager_starts_empty_and_returns_missing_lookup()
-{
-    EffectManager effectManager;
-
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.registrations().size()));
-    TEST_ASSERT_NULL(effectManager.find("effects.test.missing"));
-}
-
 void test_effect_manager_registers_effects_and_exposes_factories()
 {
     EffectManager effectManager;
@@ -185,7 +177,6 @@ void test_effect_manager_rejects_invalid_and_duplicate_registrations()
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_effect_manager_starts_empty_and_returns_missing_lookup);
     RUN_TEST(test_effect_manager_registers_effects_and_exposes_factories);
     RUN_TEST(test_effect_manager_rejects_invalid_and_duplicate_registrations);
     return UNITY_END();

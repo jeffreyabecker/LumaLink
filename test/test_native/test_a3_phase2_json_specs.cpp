@@ -56,20 +56,18 @@ void test_output_definition_spec_decodes_registered_descriptor_payload()
 
     JsonDocument document;
     deserializeJson(document,
-                    R"({"key":"debug-1","title":"Debug","enabled":true,"length":16,"type":"debug-only","logPrefix":"dbg"})");
+                    R"({"key":"debug-1","info":{"title":"Debug","enabled":true,"length":16,"type":"debug-only"},"logPrefix":"dbg"})");
 
     const auto decoded =
         lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
             document.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decoded.has_value());
     TEST_ASSERT_EQUAL_STRING("debug-1", decoded->key.c_str());
-    TEST_ASSERT_TRUE(decoded->title.has_value());
-    TEST_ASSERT_EQUAL_STRING("Debug", decoded->title->c_str());
-    TEST_ASSERT_TRUE(decoded->enabled.has_value());
-    TEST_ASSERT_TRUE(*decoded->enabled);
-    TEST_ASSERT_TRUE(decoded->length.has_value());
-    TEST_ASSERT_EQUAL_UINT32(16, *decoded->length);
-    TEST_ASSERT_EQUAL_STRING("debug-only", decoded->type.c_str());
+    TEST_ASSERT_TRUE(decoded->info.title.has_value());
+    TEST_ASSERT_EQUAL_STRING("Debug", decoded->info.title->c_str());
+    TEST_ASSERT_TRUE(decoded->info.enabled);
+    TEST_ASSERT_EQUAL_UINT32(16, decoded->info.length);
+    TEST_ASSERT_EQUAL_STRING("debug-only", decoded->info.type.c_str());
 
     const auto* variant = decoded->tryAs<lumalink::DebugOnlyOutputVariant>();
     TEST_ASSERT_NOT_NULL(variant);
@@ -84,7 +82,7 @@ void test_output_definition_spec_rejects_unknown_descriptor_types()
     TEST_ASSERT_TRUE(factory.registerOutputType(debugDescriptor));
 
     JsonDocument document;
-    deserializeJson(document, R"({"key":"unknown-1","type":"not-registered"})");
+    deserializeJson(document, R"({"key":"unknown-1","info":{"enabled":true,"length":1,"type":"not-registered"}})");
 
     const auto decoded =
         lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
@@ -103,18 +101,18 @@ void test_output_definition_spec_encodes_registered_descriptor_payload()
 
     lumalink::OutputDefinition definition;
     definition.key = "debug-1";
-    definition.title = std::string("Debug");
-    definition.enabled = true;
-    definition.length = 12;
-    definition.type = "debug-only";
+    definition.info.title = std::string("Debug");
+    definition.info.enabled = true;
+    definition.info.length = 12;
+    definition.info.type = "debug-only";
     definition.variant = payload;
 
     JsonDocument encoded = serializeOrFail<lumalink::OutputDefinitionSpec>(definition);
     TEST_ASSERT_EQUAL_STRING("debug-1", encoded["key"] | "");
-    TEST_ASSERT_EQUAL_STRING("Debug", encoded["title"] | "");
-    TEST_ASSERT_TRUE(encoded["enabled"] | false);
-    TEST_ASSERT_EQUAL_UINT32(12, encoded["length"] | 0U);
-    TEST_ASSERT_EQUAL_STRING("debug-only", encoded["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("Debug", encoded["info"]["title"] | "");
+    TEST_ASSERT_TRUE(encoded["info"]["enabled"] | false);
+    TEST_ASSERT_EQUAL_UINT32(12, encoded["info"]["length"] | 0U);
+    TEST_ASSERT_EQUAL_STRING("debug-only", encoded["info"]["type"] | "");
     TEST_ASSERT_EQUAL_STRING("dbg", encoded["logPrefix"] | "");
 }
 

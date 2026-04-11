@@ -110,7 +110,11 @@ class OpenApiBuilder : public lumalink::http::openapi::OpenApiBuilder
         JsonDocument doc;
         JsonObject root = doc.to<JsonObject>();
         JsonObject component = root[componentName.data()].to<JsonObject>();
-        lumalink::json::generate_schema<Spec>(component);
+        const auto generated = lumalink::json::generate_schema<Spec>(component);
+        if (!generated.has_value())
+        {
+            return false;
+        }
         return registerSchemaComponents(root);
     }
 
