@@ -260,7 +260,7 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
     TEST_ASSERT_EQUAL_UINT32(2, rgbcw->stops().size());
 }
 
-void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_state()
+void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 {
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
@@ -269,15 +269,19 @@ void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_s
     PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
-    TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
-    TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-dawn").has_value());
+    TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
+
+    const auto* persistedPalette = paletteManager.findPalette("custom-dawn");
+    TEST_ASSERT_NOT_NULL(persistedPalette);
+    TEST_ASSERT_TRUE(persistedPalette->kind == lumalink::PaletteKind::Stopped);
 
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(reloadedConfigManager.begin());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
-    const auto record = reloadedManager.findStoppedPalette("custom-dawn");
-    TEST_ASSERT_TRUE(record.has_value());
+    const auto* record = reloadedManager.findPalette("custom-dawn");
+    TEST_ASSERT_NOT_NULL(record);
+    TEST_ASSERT_TRUE(record->kind == lumalink::PaletteKind::Stopped);
     TEST_ASSERT_TRUE(record->stops.has_value());
     TEST_ASSERT_EQUAL_STRING("Custom Dawn", record->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", record->stops->c_str());
@@ -288,7 +292,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_palette_manager_resolves_missing_palette_ids_to_fallback_palette);
     RUN_TEST(test_palette_manager_accepts_inline_stop_sources_without_registration);
-    RUN_TEST(test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_state);
+    RUN_TEST(test_palette_manager_persists_palette_upserts_and_reloads_library_state);
     return UNITY_END();
 }
 

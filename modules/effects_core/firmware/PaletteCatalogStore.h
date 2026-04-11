@@ -32,7 +32,7 @@ struct HomepagePaletteCurationDocument
     std::string kind = "palette-homepage-curation";
     std::vector<std::string> paletteIds;
 
-     bool operator==(const HomepagePaletteCurationDocument& other) const = default;
+    bool operator==(const HomepagePaletteCurationDocument& other) const = default;
 };
 struct PaletteCatalogEntry
 {
@@ -42,16 +42,16 @@ struct PaletteCatalogEntry
     std::optional<std::string> stops = std::nullopt;
     std::vector<render::EffectParameterDescriptor> parameters{};
 
-     bool operator==(const PaletteCatalogEntry& other) const = default;
+    bool operator==(const PaletteCatalogEntry& other) const = default;
 };
 
- inline bool paletteSourceLooksLikeStops(const std::string_view source)
+inline bool paletteSourceLooksLikeStops(const std::string_view source)
 {
     return source.find(',') != std::string_view::npos || source.find('|') != std::string_view::npos;
 }
 
- inline std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
-                                                                const std::string_view endColorHex)
+inline std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
+                                                  const std::string_view endColorHex)
 {
     return "0," + std::string(startColorHex) + "|" +
            std::to_string(static_cast<unsigned long long>(PaletteDomainMaxIndex)) + "," + std::string(endColorHex);
@@ -71,8 +71,7 @@ using HomepagePaletteCurationDocumentSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
                                  lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"paletteIds", PaletteIdListSpec>>;
-using StoppedPaletteListSpec = lumalink::json::spec::array_of<PaletteCatalogEntrySpec>;
-using StoppedPaletteIdSpec = lumalink::json::spec::string<>;
+using PaletteIdSpec = lumalink::json::spec::string<>;
 using HomepagePaletteCurationSpec = PaletteIdListSpec;
 
 class PaletteCatalogStore : public ICreatePalettes
@@ -83,35 +82,33 @@ class PaletteCatalogStore : public ICreatePalettes
     ~PaletteCatalogStore();
 
     bool begin();
-     bool ready() const;
-     std::vector<PaletteCatalogEntry> palettes() const;
-     const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
-     std::vector<PaletteCatalogEntry> stoppedPalettes() const;
-     std::optional<PaletteCatalogEntry> findStoppedPalette(std::string_view paletteId) const;
-     std::span<const std::string> homepagePaletteIds() const;
-     RuntimePaletteHandle createPalette(std::string_view source) const override;
+    bool ready() const;
+    std::vector<PaletteCatalogEntry> palettes() const;
+    const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
+    std::span<const std::string> homepagePaletteIds() const;
+    RuntimePaletteHandle createPalette(std::string_view source) const override;
     bool registerPalette(std::string id, std::string displayName,
                          std::vector<render::EffectParameterDescriptor> parameters, RuntimePaletteFactory factory);
-    bool upsertStoppedPalette(std::string id, std::string displayName, std::string stops);
-    bool removeStoppedPalette(std::string_view paletteId);
+    bool upsertPalette(std::string id, std::string displayName, std::string stops);
+    bool removePalette(std::string_view paletteId);
     bool setHomepagePaletteIds(std::vector<std::string> paletteIds);
 
   private:
-     static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
-     static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
-     static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
-     bool loadStoppedPalettes();
-     bool loadHomepageCuration();
-     bool writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const;
-     bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
+    static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
+    static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
+    static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
+    bool loadStoppedPalettes();
+    bool loadHomepageCuration();
+    bool writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const;
+    bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
     void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
-     bool paletteIdExists(std::string_view paletteId) const;
-     const PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId) const;
-     PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId);
-     bool registerPaletteInternal(std::string id, std::string displayName,
-                                               std::vector<render::EffectParameterDescriptor> parameters,
-                                               RuntimePaletteFactory factory);
-     RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
+    bool paletteIdExists(std::string_view paletteId) const;
+    const PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId) const;
+    PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId);
+    bool registerPaletteInternal(std::string id, std::string displayName,
+                                 std::vector<render::EffectParameterDescriptor> parameters,
+                                 RuntimePaletteFactory factory);
+    RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
     struct PaletteRecord
     {

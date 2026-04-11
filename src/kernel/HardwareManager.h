@@ -1,12 +1,12 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <array>
 #include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
-
-#include "kernel/ConfigurationManager.h"
 
 namespace lumalink
 {
@@ -117,7 +117,8 @@ static constexpr uint16_t PwmSliceCount = LUMALINK_PWM_SLICE_COUNT;
 class HardwareManager
 {
   public:
-    explicit HardwareManager(ConfigurationManager& configManager);
+    HardwareManager() = default;
+    bool registerPool(HardwareResourcePool pool);
     bool begin();
      bool ready() const;
 
@@ -136,7 +137,7 @@ class HardwareManager
     void releaseAll(std::string_view owner, std::string_view ownerKey);
 
   private:
-    static constexpr std::size_t MaxResourcePools = 8;
+    static constexpr std::size_t MaxResourcePools = 16;
     static constexpr std::size_t MaxAllocations = 64;
 
     void reservePlatformResources();
@@ -147,7 +148,6 @@ class HardwareManager
      int findAllocation(HardwareResourceType resourceType, uint16_t index) const;
     static void copyLabel(std::string& destination, std::string_view source);
 
-    ConfigurationManager& configManager_;
     bool initialized_ = false;
     std::array<HardwareResourcePool, MaxResourcePools> resourcePools_{};
     std::size_t resourcePoolCount_ = 0;

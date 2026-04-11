@@ -154,31 +154,6 @@ const PaletteCatalogEntry* PaletteCatalogStore::findPalette(const std::string_vi
     return findPaletteEntry(paletteId);
 }
 
-std::vector<PaletteCatalogEntry> PaletteCatalogStore::stoppedPalettes() const
-{
-    std::vector<PaletteCatalogEntry> entries;
-    for (const PaletteRecord& record : paletteEntries_)
-    {
-        if (record.entry.kind == PaletteKind::Stopped)
-        {
-            entries.push_back(record.entry);
-        }
-    }
-
-    return entries;
-}
-
-std::optional<PaletteCatalogEntry> PaletteCatalogStore::findStoppedPalette(const std::string_view paletteId) const
-{
-    const PaletteCatalogEntry* entry = findPaletteEntry(paletteId);
-    if (entry == nullptr || entry->kind != PaletteKind::Stopped)
-    {
-        return std::nullopt;
-    }
-
-    return *entry;
-}
-
 std::span<const std::string> PaletteCatalogStore::homepagePaletteIds() const
 {
     return std::span<const std::string>(homepagePaletteIds_.data(), homepagePaletteIds_.size());
@@ -216,8 +191,8 @@ RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view s
         return palette;
     }
 
-    if (const std::optional<PaletteCatalogEntry> record = findStoppedPalette(source);
-        record.has_value() && record->stops.has_value())
+    if (const PaletteCatalogEntry* record = findPalette(source);
+        record != nullptr && record->kind == PaletteKind::Stopped && record->stops.has_value())
     {
         RuntimePaletteHandle stoppedPalette = buildStopPalette(*record->stops);
         return stoppedPalette != nullptr ? std::move(stoppedPalette) : buildDefaultPalette();
@@ -233,7 +208,7 @@ bool PaletteCatalogStore::registerPalette(std::string id, std::string displayNam
     return registerPaletteInternal(std::move(id), std::move(displayName), std::move(parameters), std::move(factory));
 }
 
-bool PaletteCatalogStore::upsertStoppedPalette(std::string id, std::string displayName, std::string stops)
+bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName, std::string stops)
 {
     if (!initialized_ || configManager_ == nullptr)
     {
@@ -282,7 +257,7 @@ bool PaletteCatalogStore::upsertStoppedPalette(std::string id, std::string displ
     return true;
 }
 
-bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
+bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
 {
     if (!initialized_ || configManager_ == nullptr)
     {

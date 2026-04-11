@@ -2,18 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
     HomepagePaletteCurationResponse,
-    PaletteCatalogResponse,
-    StoppedPaletteListResponse,
+    PaletteCatalogEntry,
 } from '@src/api/generated-client';
 
 import { parsePaletteStops, serializePaletteStops, usePalettes } from './usePalettes';
 
 const apiMock = {
-    getPaletteCatalog: vi.fn<() => Promise<PaletteCatalogResponse>>(),
-    listStoppedPalettes: vi.fn<() => Promise<StoppedPaletteListResponse>>(),
+    getPaletteCatalog: vi.fn<() => Promise<Array<PaletteCatalogEntry>>>(),
     getHomepagePaletteCuration: vi.fn<() => Promise<HomepagePaletteCurationResponse>>(),
-    upsertStoppedPalette: vi.fn(),
-    removeStoppedPalette: vi.fn(),
+    upsertPalette: vi.fn(),
+    removePalette: vi.fn(),
     setHomepagePaletteCuration: vi.fn(),
 };
 
@@ -21,38 +19,31 @@ vi.mock('@src/composables/useApiClient', () => ({
     useApiClient: vi.fn(async () => apiMock),
 }));
 
-function createPaletteCatalogResponse(): PaletteCatalogResponse
+function createPaletteCatalogResponse(): Array<PaletteCatalogEntry>
 {
-    return {
-        schemaVersion: 1,
-        stateVersion: 1,
-        palettes: [
-            {
-                kind: 'generator',
-                id: 'lw.rainbow',
-                displayName: 'Rainbow',
-                stops: null,
-                parameters: [],
-            },
-        ],
-    };
+    return [
+        {
+            kind: 'generator',
+            id: 'lw.rainbow',
+            displayName: 'Rainbow',
+            stops: null,
+            parameters: [],
+        },
+    ];
 }
 
-function createStoppedPaletteResponse(): StoppedPaletteListResponse
+function createPaletteCatalogWithSavedResponse(): Array<PaletteCatalogEntry>
 {
-    return {
-        schemaVersion: 1,
-        stateVersion: 1,
-        palettes: [
-            {
-                kind: 'stopped',
-                id: 'custom-dawn',
-                displayName: 'Custom Dawn',
-                stops: '0,010203|255,FDFCFB',
-                parameters: [],
-            },
-        ],
-    };
+    return [
+        ...createPaletteCatalogResponse(),
+        {
+            kind: 'stopped',
+            id: 'custom-dawn',
+            displayName: 'Custom Dawn',
+            stops: '0,010203|255,FDFCFB',
+            parameters: [],
+        },
+    ];
 }
 
 function createHomepageResponse(ids: Array<string> = ['custom-dawn']): HomepagePaletteCurationResponse
@@ -76,21 +67,7 @@ describe('palette stop codecs', () => {
 
 describe('usePalettes', () => {
     it('loads built-in palettes, saved palettes, and homepage curation', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue({
-            schemaVersion: 1,
-            stateVersion: 1,
-            palettes: [
-                ...createPaletteCatalogResponse().palettes,
-                {
-                    kind: 'stopped',
-                    id: 'custom-dawn',
-                    displayName: 'Custom Dawn',
-                    stops: '0,010203|255,FDFCFB',
-                    parameters: [],
-                },
-            ],
-        });
-        apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
+        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogWithSavedResponse());
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse());
 
         const store = usePalettes();
@@ -104,18 +81,16 @@ describe('usePalettes', () => {
     });
 
     it('starts a create draft and saves with a generated slug id', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
-        apiMock.listStoppedPalettes
-            .mockResolvedValueOnce({ schemaVersion: 1, stateVersion: 1, palettes: [] })
-            .mockResolvedValueOnce({
-                schemaVersion: 1,
-                stateVersion: 2,
-                palettes: [{ kind: 'stopped', id: 'aurora-dream', displayName: 'Aurora Dream', stops: '0,102030|255,F0E0D0', parameters: [] }],
-            });
+        apiMock.getPaletteCatalog
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([
+                ...createPaletteCatalogResponse(),
+                { kind: 'stopped', id: 'aurora-dream', displayName: 'Aurora Dream', stops: '0,102030|255,F0E0D0', parameters: [] },
+            ]);
         apiMock.getHomepagePaletteCuration
             .mockResolvedValueOnce(createHomepageResponse([]))
             .mockResolvedValueOnce(createHomepageResponse(['aurora-dream']));
-        apiMock.upsertStoppedPalette.mockResolvedValue({ schemaVersion: 1, stateVersion: 2, paletteId: 'aurora-dream' });
+        apiMock.upsertPalette.mockResolvedValue('aurora-dream');
         apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['aurora-dream']));
 
         const store = usePalettes();
@@ -129,7 +104,8 @@ describe('usePalettes', () => {
 
         await store.save();
 
-        expect(apiMock.upsertStoppedPalette).toHaveBeenCalledWith({
+        expect(apiMock.upsertPalette).toHaveBeenCalledWith({
+            paletteId: 'aurora-dream',
             kind: 'stopped',
             id: 'aurora-dream',
             displayName: 'Aurora Dream',
@@ -142,8 +118,7 @@ describe('usePalettes', () => {
     });
 
     it('duplicates a built-in palette into a saved draft', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
-        apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
+        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogWithSavedResponse());
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse());
 
         const store = usePalettes();
@@ -157,8 +132,7 @@ describe('usePalettes', () => {
     });
 
     it('toggles homepage curation for a built-in palette', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
-        apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
+        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogWithSavedResponse());
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn']));
         apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn', 'lw.rainbow']));
 
@@ -171,19 +145,11 @@ describe('usePalettes', () => {
     });
 
     it('reorders homepage palettes and preserves the requested order', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue({
-            schemaVersion: 1,
-            stateVersion: 1,
-            palettes: [
-                { kind: 'generator', id: 'lw.rainbow', displayName: 'Rainbow', stops: null, parameters: [] },
-                { kind: 'generator', id: 'lw.random-cycle', displayName: 'Random Cycle', stops: null, parameters: [] },
-            ],
-        });
-        apiMock.listStoppedPalettes.mockResolvedValue({
-            schemaVersion: 1,
-            stateVersion: 1,
-            palettes: [{ kind: 'stopped', id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB', parameters: [] }],
-        });
+        apiMock.getPaletteCatalog.mockResolvedValue([
+            { kind: 'generator', id: 'lw.rainbow', displayName: 'Rainbow', stops: null, parameters: [] },
+            { kind: 'generator', id: 'lw.random-cycle', displayName: 'Random Cycle', stops: null, parameters: [] },
+            { kind: 'stopped', id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB', parameters: [] },
+        ]);
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn', 'lw.rainbow', 'lw.random-cycle']));
         apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['lw.rainbow', 'custom-dawn', 'lw.random-cycle']));
 
@@ -199,19 +165,11 @@ describe('usePalettes', () => {
     });
 
     it('reorders homepage palettes to an explicit target index', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue({
-            schemaVersion: 1,
-            stateVersion: 1,
-            palettes: [
-                { kind: 'generator', id: 'lw.rainbow', displayName: 'Rainbow', stops: null, parameters: [] },
-                { kind: 'generator', id: 'lw.random-cycle', displayName: 'Random Cycle', stops: null, parameters: [] },
-            ],
-        });
-        apiMock.listStoppedPalettes.mockResolvedValue({
-            schemaVersion: 1,
-            stateVersion: 1,
-            palettes: [{ kind: 'stopped', id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB', parameters: [] }],
-        });
+        apiMock.getPaletteCatalog.mockResolvedValue([
+            { kind: 'generator', id: 'lw.rainbow', displayName: 'Rainbow', stops: null, parameters: [] },
+            { kind: 'generator', id: 'lw.random-cycle', displayName: 'Random Cycle', stops: null, parameters: [] },
+            { kind: 'stopped', id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB', parameters: [] },
+        ]);
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn', 'lw.rainbow', 'lw.random-cycle']));
         apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['lw.rainbow', 'lw.random-cycle', 'custom-dawn']));
 
@@ -226,8 +184,7 @@ describe('usePalettes', () => {
     });
 
     it('treats saved and animated as additive filters', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
-        apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
+        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogWithSavedResponse());
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse());
 
         const store = usePalettes();
@@ -249,8 +206,7 @@ describe('usePalettes', () => {
     });
 
     it('applies curated hidden all visibility filtering to selection state', async () => {
-        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
-        apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
+        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogWithSavedResponse());
         apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn']));
 
         const store = usePalettes();

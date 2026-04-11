@@ -25,15 +25,28 @@ static constexpr uint32_t RenderTaskPriority = LUMALINK_RENDER_TASK_PRIORITY;
 static constexpr std::string_view RenderTaskName = "render.loop";
 static constexpr std::string_view RenderTaskOwner = "App";
 
+void registerDefaultHardwarePools(HardwareManager& hardwareManager)
+{
+    (void)hardwareManager.registerPool(HardwareResourcePool{"gpioPin", GpioPinCount, 0, GpioPinCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"pioUnit", PioUnitCount, 0, PioUnitCount, true});
+    (void)hardwareManager.registerPool(
+        HardwareResourcePool{"pioStateMachine", PioStateMachineCount, 0, PioStateMachineCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"dmaChannel", DmaChannelCount, 0, DmaChannelCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"spiBus", SpiBusCount, 0, SpiBusCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"i2cBus", I2cBusCount, 0, I2cBusCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"uart", UartCount, 0, UartCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"pwmSlice", PwmSliceCount, 0, PwmSliceCount, true});
+}
+
 } // namespace
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
       runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
-      configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
-    sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
-    renderingManager_(configurationManager_),
-    sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, dependencies.runtimeControl),
+            configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(),
+            sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
+            renderingManager_(configurationManager_),
+            sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, dependencies.runtimeControl),
       systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
 {
@@ -74,6 +87,7 @@ void App::setUp()
     (void)moduleManager_.initialize(services_);
 
     (void)configurationManager_.begin();
+    registerDefaultHardwarePools(hardwareManager_);
     (void)hardwareManager_.begin();
     (void)sceneManager_.begin();
     (void)presetValueStore_.begin();

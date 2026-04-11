@@ -108,10 +108,9 @@ Important emitted catalog constraints:
 
 ### 5. Saved palettes and homepage curation
 
-- `listStoppedPalettes` -> `GET /api/palettes/saved`
-- `getStoppedPalette` -> `GET /api/palettes/saved/{paletteId}`
-- `upsertStoppedPalette` -> `PUT /api/palettes/saved/{paletteId}`
-- `removeStoppedPalette` -> `DELETE /api/palettes/saved/{paletteId}`
+- `getPaletteCatalog` -> `GET /api/palettes`
+- `upsertPalette` -> `PUT /api/palettes/{paletteId}`
+- `removePalette` -> `DELETE /api/palettes/{paletteId}`
 - `getHomepagePaletteCuration` -> `GET /api/palettes-homepage`
 - `setHomepagePaletteCuration` -> `PUT /api/palettes-homepage`
 
@@ -119,7 +118,7 @@ Important emitted palette constraints:
 
 - Saved palette `stops` are still encoded as a serialized string, not as a typed stop array.
 - The emitted API document and generated client now expose both palette catalog reads and saved palette persistence flows.
-- Palette request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `PaletteCatalogEntry`, `StoppedPaletteList`, `StoppedPaletteId`, `HomepagePaletteCuration`, and `HomepagePaletteCurationRequest`.
+- Palette request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `PaletteCatalogEntry`, `PaletteCatalog`, `PaletteId`, `HomepagePaletteCuration`, and `HomepagePaletteCurationRequest`.
 
 ### 6. Presets
 

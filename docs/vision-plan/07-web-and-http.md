@@ -149,10 +149,9 @@ Preset note:
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
-| `GET` | `/api/palettes/saved` | List persisted saved palette records |
-| `GET` | `/api/palettes/saved/{paletteId}` | Read one persisted saved palette by id |
-| `PUT` | `/api/palettes/saved/{paletteId}` | Create or update one persisted saved palette |
-| `DELETE` | `/api/palettes/saved/{paletteId}` | Remove one persisted saved palette |
+| `GET` | `/api/palettes` | List the full palette catalog, including built-in and persisted saved palettes |
+| `PUT` | `/api/palettes/{paletteId}` | Create or update one persisted saved palette |
+| `DELETE` | `/api/palettes/{paletteId}` | Remove one persisted saved palette |
 | `GET` | `/api/palettes/homepage` | Read homepage palette curation ids |
 | `PUT` | `/api/palettes/homepage` | Replace homepage palette curation ids |
 | `GET` | `/api/scenes/saved` | List persisted Scene-definition library records |

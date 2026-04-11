@@ -5,24 +5,40 @@
 namespace lumalink
 {
 
-namespace
+bool HardwareManager::registerPool(HardwareResourcePool pool)
 {
+    if (pool.resourceType.empty() || pool.totalCount == 0)
+    {
+        return false;
+    }
 
-const std::array<HardwareResourcePool, 8> DefaultResourcePools = {{
-    {"gpioPin", GpioPinCount, 0, GpioPinCount, true},
-    {"pioUnit", PioUnitCount, 0, PioUnitCount, true},
-    {"pioStateMachine", PioStateMachineCount, 0, PioStateMachineCount, true},
-    {"dmaChannel", DmaChannelCount, 0, DmaChannelCount, true},
-    {"spiBus", SpiBusCount, 0, SpiBusCount, true},
-    {"i2cBus", I2cBusCount, 0, I2cBusCount, true},
-    {"uart", UartCount, 0, UartCount, true},
-    {"pwmSlice", PwmSliceCount, 0, PwmSliceCount, true},
-}};
+    for (const HardwareResourcePool& existingPool : resourcePools())
+    {
+        if (existingPool.resourceType == pool.resourceType)
+        {
+            return false;
+        }
+    }
 
-} // namespace
+    if (resourcePoolCount_ >= resourcePools_.size())
+    {
+        return false;
+    }
 
-HardwareManager::HardwareManager(ConfigurationManager& configManager) : configManager_(configManager)
-{
+    HardwareResourcePool& registeredPool = resourcePools_[resourcePoolCount_];
+    registeredPool.resourceType = std::move(pool.resourceType);
+    registeredPool.totalCount = pool.totalCount;
+    registeredPool.allocatedCount = 0;
+    registeredPool.availableCount = pool.totalCount;
+    registeredPool.individuallyAddressable = pool.individuallyAddressable;
+    resourcePoolCount_ += 1;
+
+    if (initialized_)
+    {
+        refreshResourcePoolAvailability();
+    }
+
+    return true;
 }
 
 bool HardwareManager::begin()
@@ -32,17 +48,10 @@ bool HardwareManager::begin()
         return true;
     }
 
-    if (!configManager_.ready())
-    {
-        return false;
-    }
-
-    resourcePoolCount_ = DefaultResourcePools.size();
-    std::copy(DefaultResourcePools.begin(), DefaultResourcePools.end(), resourcePools_.begin());
     allocationCount_ = 0;
+    initialized_ = true;
     reservePlatformResources();
     refreshResourcePoolAvailability();
-    initialized_ = true;
     return true;
 }
 

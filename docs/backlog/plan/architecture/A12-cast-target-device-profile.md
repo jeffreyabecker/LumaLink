@@ -429,7 +429,7 @@ This reduced API surface is easiest to achieve if the current `http` module is d
 | Area | Endpoints | Reason |
 |------|-----------|--------|
 | Effects | `GET /api/effects` | No effect catalog |
-| Palettes | `GET /api/palettes`, `GET/PUT/DELETE /api/palettes/saved/*` | No palette catalog or CRUD |
+| Palettes | `GET /api/palettes`, `PUT/DELETE /api/palettes/{paletteId}` | No palette catalog or CRUD |
 | Scenes | `GET/PUT/DELETE /api/scenes/*`, `POST /api/scenes/apply` | No scene management |
 | Presets | `GET/PUT/DELETE /api/presets/value` | No preset store |
 | Render Stream | `GET /api/ws/render-state` | Optional — omit if resources scarce |

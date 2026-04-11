@@ -168,16 +168,16 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 ---
 
-## Phase 3c — outputs: Hardware Manager Service Ownership
+## Phase 3c — Hardware Inventory Registration Contributions
 
-**Goal:** transfer `HardwareManager` ownership from `App` to the `outputs` module, following the same pattern as MCR-33..MCR-37. `App` stops owning the concrete type; `outputs` constructs it, calls `begin()`, and publishes it to `ServiceRegistry`. `SystemControlService` — which currently takes `const HardwareManager&` in its constructor — is decoupled to accept a pointer so it can be set after modules configure. All existing consumers continue to resolve `HardwareManager` via `ServiceRegistry::HardwareManagerServiceTag`.
+**Goal:** keep `HardwareManager` app-owned as the aggregate runtime hardware inventory service, but stop treating it as the owner of every hardware-specific declaration. Instead, hardware-capable modules should register the resource pools, fixed reservations, and other hardware inventory they make available into the existing `HardwareManager`. `SystemControlService` continues to read the shared aggregate service; no ownership transfer out of `App` is required for this phase.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MCR-38 | todo | Change `SystemControlService` constructor to accept `HardwareManager*` (nullable) instead of `const HardwareManager&`; update the stored member type to `HardwareManager* hardwareManager_ = nullptr`; guard all internal callsites with a null check | MCR-00 | `SystemControlService` compiles and all callers build; behavior is unchanged when the pointer is non-null |
-| MCR-39 | todo | Move `src/kernel/HardwareManager.h` and `HardwareManager.cpp` to `modules/outputs/firmware/`; update internal `#include` paths within those files | MCR-11, MCR-38 | Files present at new path; originals removed from `src/kernel/`; type names and namespace unchanged; files compile in isolation |
-| MCR-3A | todo | In `OutputsModule::configure()`, construct and own `HardwareManager` as a module member; call `begin()` on it; publish it to `ServiceRegistry` under `HardwareManagerServiceTag` | MCR-39 | `outputs` is the sole owner of `HardwareManager`; the service is available in `ServiceRegistry` after `outputs.configure()` runs |
-| MCR-3B | todo | In `App`, remove `HardwareManager hardwareManager_` member and its `begin()` call in `App::setUp()`; remove `hardwareManager_` from `App::refreshServices()`; remove the construction-time argument passed to `SystemControlService` | MCR-3A | `App.h` no longer includes `kernel/HardwareManager.h`; the build still passes |
+| MCR-38 | todo | Add explicit contribution APIs to `HardwareManager` for module-provided hardware inventory, such as registering resource pools and fixed reservations after `begin()`; keep `allocate()` / `release()` as the dynamic claim path over that aggregate inventory | MCR-00 | `HardwareManager` remains app-owned, but no longer requires all hardware inventory to be hardcoded in `begin()` or `reservePlatformResources()` |
+| MCR-39 | todo | Refactor hardcoded platform reservation logic out of `HardwareManager` where practical so hardware-capable modules or platform seams register their own fixed reservations through the new contribution API | MCR-38 | Platform or module-owned reservations are contributed through `HardwareManager` registration methods instead of being embedded directly in `HardwareManager.cpp` |
+| MCR-3A | todo | Update `OutputsModule` and any other hardware-capable module seams to register the hardware resources or reservations they make available with the app-owned `HardwareManager` during module lifecycle setup | MCR-39 | Module lifecycle code contributes hardware inventory into `HardwareManager` without taking ownership of the service itself |
+| MCR-3B | todo | Keep `App` as the owner and publisher of `HardwareManager`, but update startup wiring and service documentation so diagnostics and system-control consumers clearly depend on module-contributed inventory in that shared aggregate | MCR-3A | `App` still owns `HardwareManager`; `SystemControlService` constructor stays direct unless later work proves a decoupling need; the resulting design is documented in backlog wording and validated by hardware diagnostics behavior |
 
 ---
 
@@ -227,7 +227,7 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | MCR-70 | done | Update `modules/effects_core/module.json` to declare a dependency on `http` so that `effects_core` initializes after the HTTP server is available for route registration | MCR-42 | `module.json` validates; the module manager initializes `effects_core` after `http` |
-| MCR-71 | todo | Review `modules/http/module.json` and remove any dependency entries that only existed to support now-moved controllers | MCR-50 | `http` module.json lists only true infrastructure-level dependencies |
+| MCR-71 | done | Review `modules/http/module.json` and remove any dependency entries that only existed to support now-moved controllers | MCR-50 | `http` module.json lists only true infrastructure-level dependencies |
 | MCR-72 | todo | Confirm `modules.json` initialization order satisfies the dependency graph: `http` before `effects_core`; `http` before `presets` | MCR-70, MCR-23 | `modules.json` ordering is correct; all three modules start cleanly in the native app |
 
 ---
