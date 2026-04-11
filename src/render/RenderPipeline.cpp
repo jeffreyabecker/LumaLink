@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "kernel/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"

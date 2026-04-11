@@ -13,6 +13,7 @@
 #include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 #include "kernel/EffectManager.h"
+#include "kernel/ICreatePalettes.h"
 #include "observability/Logger.h"
 #include "render/RenderCommandQueueDrainer.h"
 #include "render/RenderCommandQueue.h"
@@ -23,7 +24,6 @@
 namespace lumalink
 {
 
-class ICreatePalettes;
 class ICreateOutputBusses;
 
 class RenderPipeline

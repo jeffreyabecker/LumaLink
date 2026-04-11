@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "kernel/ConfigurationManager.h"
+#include "kernel/ICreatePalettes.h"
 #include "kernel/EffectRegistration.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -73,13 +74,6 @@ using HomepagePaletteCurationDocumentSpec =
 using StoppedPaletteListSpec = lumalink::json::spec::array_of<PaletteCatalogEntrySpec>;
 using StoppedPaletteIdSpec = lumalink::json::spec::string<>;
 using HomepagePaletteCurationSpec = PaletteIdListSpec;
-
-class ICreatePalettes
-{
-  public:
-    virtual ~ICreatePalettes() = default;
-    virtual RuntimePaletteHandle createPalette(std::string_view source) const = 0;
-};
 
 class PaletteCatalogStore : public ICreatePalettes
 {

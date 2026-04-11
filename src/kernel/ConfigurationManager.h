@@ -39,6 +39,10 @@ class ConfigurationManager
         LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT == 0 ? DocumentFormat::Json : DocumentFormat::MessagePack;
 
     [[nodiscard]] static std::string documentKeyFor(std::string_view rootPath, std::string_view key);
+    [[nodiscard]] static std::string normalizeDocumentKey(std::string_view documentKey)
+    {
+        return baseDocumentKey(documentKey);
+    }
 
     bool begin();
     [[nodiscard]] bool ready() const;

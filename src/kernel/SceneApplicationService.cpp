@@ -319,16 +319,14 @@ clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const Sc
         return true;
     };
 
-    double expressionValue = 0.0;
-    if (!expressionEvaluator.evaluate(std::get<SceneExpressionValue>(rawValue).expression, resolveSymbol,
-                                      expressionValue) ||
-        !std::isfinite(expressionValue))
+    double roundedValue = 0.0;
+    if (!expressionEvaluator.evaluateRounded(std::get<SceneExpressionValue>(rawValue).expression, resolveSymbol,
+                                             roundedValue))
     {
         ok = false;
         return int32_t{0};
     }
 
-    const double roundedValue = std::round(expressionValue);
     if (descriptor == nullptr)
     {
         return static_cast<int32_t>(roundedValue);

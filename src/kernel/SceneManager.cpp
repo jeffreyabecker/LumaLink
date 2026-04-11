@@ -20,36 +20,7 @@ namespace
 {
 
 static constexpr std::string_view SceneLibraryRoot = "scenes/library";
-static constexpr std::string_view SceneCurationRoot = "scenes/curation";
 static constexpr std::string_view HomepageSceneCurationDocumentKey = "scenes/curation/homepage";
-static constexpr std::string_view JsonExtension = ".json";
-static constexpr std::string_view MessagePackExtension = ".mpk";
-static constexpr std::string_view LegacyMessagePackExtension = ".msgpack";
-
-[[nodiscard]] bool endsWith(const std::string_view value, const std::string_view suffix)
-{
-    return value.size() >= suffix.size() && value.substr(value.size() - suffix.size()) == suffix;
-}
-
-[[nodiscard]] std::string stripKnownDocumentExtension(std::string_view key)
-{
-    if (endsWith(key, JsonExtension))
-    {
-        return std::string(key.substr(0, key.size() - JsonExtension.size()));
-    }
-
-    if (endsWith(key, MessagePackExtension))
-    {
-        return std::string(key.substr(0, key.size() - MessagePackExtension.size()));
-    }
-
-    if (endsWith(key, LegacyMessagePackExtension))
-    {
-        return std::string(key.substr(0, key.size() - LegacyMessagePackExtension.size()));
-    }
-
-    return std::string(key);
-}
 
 [[nodiscard]] std::string sceneDocumentKey(std::string_view id)
 {
@@ -134,26 +105,6 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
 void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
 {
     std::sort(scenes.begin(), scenes.end(), sceneLess);
-}
-
-template <typename TDocument, typename TSpec>
-[[nodiscard]] std::optional<TDocument> deserializeDocumentModel(const JsonDocument& document)
-{
-    const auto decoded = lumalink::json::deserialize<TDocument, TSpec>(document.as<JsonVariantConst>());
-    if (!decoded.has_value())
-    {
-        return std::nullopt;
-    }
-
-    return *decoded;
-}
-
-template <typename TSpec, typename TDocument>
-[[nodiscard]] bool serializeDocumentModel(const TDocument& value, JsonDocument& document)
-{
-    document.clear();
-    const auto encoded = lumalink::json::serialize<TSpec>(value, document);
-    return encoded.has_value();
 }
 
 void normalizeOptionalString(std::optional<std::string>& value)
@@ -477,14 +428,15 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
 
 bool SceneManager::parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record)
 {
-    const std::optional<SceneDefinitionRecord> decoded =
-        deserializeDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(document);
+    const auto decoded =
+        lumalink::json::deserialize<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
+            document.as<JsonVariantConst>());
     if (!decoded.has_value())
     {
         return false;
     }
 
-    SceneDefinitionRecord normalized = *decoded;
+    SceneDefinitionRecord normalized = decoded.value();
     normalizeSceneDefinitionRecord(normalized);
     if (!validateSceneDefinitionRecord(normalized, false))
     {
@@ -504,7 +456,8 @@ bool SceneManager::serializeSceneDocument(const SceneDefinitionRecord& record, J
         return false;
     }
 
-    return serializeDocumentModel<SceneDefinitionDocumentSpec>(normalized, document);
+    document.clear();
+    return lumalink::json::serialize<SceneDefinitionDocumentSpec>(normalized, document).has_value();
 }
 
 bool SceneManager::validateSceneId(const std::string_view sceneId)
@@ -529,7 +482,7 @@ bool SceneManager::loadSceneDocuments()
             continue;
         }
 
-        const std::string listedSceneId = stripKnownDocumentExtension(key);
+        const std::string listedSceneId = ConfigurationManager::normalizeDocumentKey(key);
         if (listedSceneId != record->id || sceneIdExists(record->id))
         {
             continue;

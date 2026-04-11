@@ -212,6 +212,19 @@ bool SceneExpressionEvaluator::evaluate(const std::string_view expression, const
     return evaluate(program, resolver, value);
 }
 
+bool SceneExpressionEvaluator::evaluateRounded(const std::string_view expression, const SymbolResolver& resolver,
+                                               double& value) const
+{
+    double evaluatedValue = 0.0;
+    if (!evaluate(expression, resolver, evaluatedValue))
+    {
+        return false;
+    }
+
+    value = std::round(evaluatedValue);
+    return std::isfinite(value);
+}
+
 bool SceneExpressionEvaluator::evaluate(const std::string_view expression,
                                         const std::unordered_map<std::string, double>& symbols, double& value) const
 {
