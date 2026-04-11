@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/OutputFactory.h"

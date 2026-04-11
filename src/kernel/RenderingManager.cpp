@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "config/RenderingConfigs.h"
-#include "kernel/EffectManager.h"
 #include "render/OutputFactory.h"
 
 namespace
@@ -233,7 +232,7 @@ RenderingManager::RenderingManager(ConfigurationManager& configurationManager)
 {
 }
 
-void RenderingManager::bindEffectManager(const EffectManager& effectManager)
+void RenderingManager::bindEffectManager(const IFindEffectRegistrations& effectManager)
 {
     effectManager_ = &effectManager;
 }

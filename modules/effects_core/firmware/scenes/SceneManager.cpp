@@ -1,4 +1,4 @@
-#include "kernel/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
 
 #include <ArduinoJson.h>
 
@@ -10,7 +10,7 @@
 #include <unordered_set>
 
 #include "kernel/ConfigurationManager.h"
-#include "kernel/SceneJsonSpecs.h"
+#include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 #include "modules/effects_core/firmware/effects/Waveform.h"
 
 namespace lumalink

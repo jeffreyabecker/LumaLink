@@ -8,11 +8,11 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/EffectManager.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/EffectManager.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "module/ServiceRegistry.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"

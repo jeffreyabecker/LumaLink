@@ -15,28 +15,13 @@ namespace lumalink
 class Logger;
 class TaskContext;
 class Tasks;
-class RenderingManager;
-class OutputFactory;
-class HardwareManager;
-class EffectManager;
-class PaletteCatalogStore;
-class PresetValueStore;
-class SceneManager;
-class SceneApplicationService;
 class SystemControlService;
-class IRuntimeControlSurface;
 
 } // namespace lumalink
 
 namespace lumalink::module::http
 {
-class RenderingService;
-class RenderingController;
-
 class SystemController;
-class CatalogController;
-class PresetController;
-class SceneController;
 
 class Module : public lumalink::Module
 {
@@ -63,25 +48,11 @@ class Module : public lumalink::Module
     lumalink::platform::transport::ITransportFactory* transportFactory_ = nullptr;
     lumalink::Tasks* tasks_ = nullptr;
     uint16_t* listenPort_ = nullptr;
-    lumalink::RenderingManager* renderingManager_ = nullptr;
-    lumalink::OutputFactory* outputFactory_ = nullptr;
-    lumalink::HardwareManager* hardwareManager_ = nullptr;
     lumalink::SystemControlService* systemControlService_ = nullptr;
-    lumalink::EffectManager* effectManager_ = nullptr;
-    lumalink::PaletteCatalogStore* paletteCatalogStore_ = nullptr;
-    lumalink::SceneManager* sceneManager_ = nullptr;
-    lumalink::SceneApplicationService* sceneApplicationService_ = nullptr;
-    
-    lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
-    std::unique_ptr<RenderingService> renderingService_{};
-    std::unique_ptr<RenderingController> renderingController_{};
     std::unique_ptr<openapi::OpenApiBuilder> openApiBuilder_{};
     std::unique_ptr<SystemController> systemController_{};
-    std::unique_ptr<CatalogController> catalogController_{};
-    
-    std::unique_ptr<SceneController> sceneController_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;
     bool routesRegistered_ = false;

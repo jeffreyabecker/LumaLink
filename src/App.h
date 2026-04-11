@@ -1,19 +1,22 @@
 #pragma once
 
+#include <optional>
 #include <ranges>
 #include <string_view>
 
 #include "LumaLinkBuild.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "kernel/IFindEffectRegistrations.h"
+#include "kernel/ICreatePalettes.h"
 #include "kernel/RenderingManager.h"
-#include "kernel/SceneApplicationService.h"
-#include "kernel/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "kernel/SystemControlService.h"
 #include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
+#include "modules/effects_core/firmware/EffectManager.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "observability/Logger.h"
 #include "modules/presets/firmware/PresetValueStore.h"
 #include <LumaLinkPlatform.h>
@@ -30,6 +33,9 @@
 
 namespace lumalink
 {
+
+class EffectManager;
+class PaletteCatalogStore;
 
 struct AppDependencies
 {
@@ -84,16 +90,16 @@ class App
     uint16_t httpListenPort_ = 80;
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;
-    PaletteCatalogStore paletteManager_;
     SceneManager sceneManager_;
     PresetValueStore presetValueStore_;
-    EffectManager effectManager_;
+    DefaultPaletteCreator paletteCreator_{};
+    DefaultEffectRegistrationProvider effectRegistrationProvider_{};
     RenderingManager renderingManager_;
     SceneApplicationService sceneApplicationService_;
     SystemControlService systemControlService_;
     LockedRenderCommandQueue renderCommandQueue_{};
     OutputFactory outputFactory_;
-    RenderPipeline renderPipeline_;
+    std::optional<RenderPipeline> renderPipeline_{};
     Tasks tasks_{};
     ServiceRegistry services_{};
     ModuleManager moduleManager_{};

@@ -88,6 +88,16 @@ RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateO
 {
 }
 
+void RenderPipeline::bindEffectManager(const IFindEffectRegistrations* effectManager)
+{
+    effectManager_ = effectManager;
+}
+
+void RenderPipeline::bindPaletteCatalog(const ICreatePalettes* paletteCatalogStore)
+{
+    paletteCatalogStore_ = paletteCatalogStore;
+}
+
 bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback)
 {
     if (ownerKey.empty() || !callback)

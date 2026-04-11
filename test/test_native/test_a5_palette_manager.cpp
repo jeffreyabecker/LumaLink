@@ -12,8 +12,8 @@
 #include "HostFsFixture.h"
 #include "BuiltInPaletteModuleSupport.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteCatalogStore.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "TestPaletteFactories.h"
 
 using lumalink::ConfigurationManager;

@@ -7,8 +7,8 @@
 
 #include <LumaLinkJson.h>
 
-#include "kernel/SceneApplicationService.h"
-#include "kernel/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::SceneAbstractParameterType>
 {

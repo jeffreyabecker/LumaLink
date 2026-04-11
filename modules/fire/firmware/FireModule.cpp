@@ -2,8 +2,8 @@
 
 #include <utility>
 
-#include "kernel/EffectManager.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/EffectManager.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"

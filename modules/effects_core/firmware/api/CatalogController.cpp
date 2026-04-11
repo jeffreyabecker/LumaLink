@@ -1,5 +1,6 @@
-#include "modules/http/firmware/CatalogController.h"
+#include "modules/effects_core/firmware/api/CatalogController.h"
 
+#include "modules/http/firmware/HttpBuild.h"
 #include "modules/http/firmware/Common.h"
 
 namespace lumalink::module::http
@@ -284,6 +285,11 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
             BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
                               { return this->setHomepagePaletteIds(context, std::move(body)); }})
         .allowMethods("PUT");
+
+    if constexpr (!HttpOpenApiEnabled)
+    {
+        return true;
+    }
 
     if (accessor == nullptr)
     {

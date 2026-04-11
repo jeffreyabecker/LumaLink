@@ -1,4 +1,4 @@
-#include "kernel/EffectManager.h"
+#include "modules/effects_core/firmware/EffectManager.h"
 
 namespace lumalink
 {

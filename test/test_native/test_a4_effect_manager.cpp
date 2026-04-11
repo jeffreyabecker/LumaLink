@@ -5,7 +5,7 @@
 #include <memory>
 #include <variant>
 
-#include "kernel/EffectManager.h"
+#include "modules/effects_core/firmware/EffectManager.h"
 
 using lumalink::EffectManager;
 using lumalink::render::BaseEffect;

@@ -1,5 +1,6 @@
-#include "modules/http/firmware/RenderingController.h"
+#include "modules/effects_core/firmware/api/RenderingController.h"
 
+#include "modules/http/firmware/HttpBuild.h"
 #include <string>
 
 namespace lumalink::module::http
@@ -14,7 +15,7 @@ constexpr const char* MutationOutcomeComponentName = "MutationOutcome";
 constexpr const char* SegmentDefinitionComponentName = "SegmentDefinition";
 constexpr const char* SegmentsOverviewComponentName = "SegmentsOverview";
 
- bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
+bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
 {
     if (segment.key.empty() || segment.title.empty())
     {
@@ -314,6 +315,11 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                                                   WithoutParams{[this](HttpRequestContext& context) -> HandlerResult
                                                                 { return getSegmentsOverview(context); }})
         .allowMethods("GET");
+
+    if constexpr (!HttpOpenApiEnabled)
+    {
+        return true;
+    }
 
     if (accessor == nullptr)
     {

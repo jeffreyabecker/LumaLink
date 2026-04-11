@@ -1,29 +1,16 @@
-#include "LumaLinkBuild.h"
 #include "modules/http/firmware/Module.h"
 
 #include <chrono>
 #include <string>
 #include <thread>
 
+#include "modules/http/firmware/HttpBuild.h"
 #include "kernel/Tasks.h"
-#include "kernel/EffectManager.h"
-#include "kernel/HardwareManager.h"
-#include "kernel/PaletteCatalogStore.h"
-#include "kernel/RenderingManager.h"
-#include "kernel/SceneApplicationService.h"
-#include "kernel/SceneManager.h"
 #include "kernel/SystemControlService.h"
-#include "modules/http/firmware/CatalogController.h"
 #include "modules/http/firmware/Common.h"
-
-#include "modules/http/firmware/RenderingController.h"
-#include "modules/http/firmware/RenderingService.h"
-#include "modules/http/firmware/SceneController.h"
 #include "modules/http/firmware/SystemController.h"
 
 #include "observability/Logger.h"
-#include "platform/IRuntimeControlSurface.h"
-#include "render/OutputFactory.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 #include <FreeRTOS.h>
@@ -130,11 +117,6 @@ void Module::shutdown(ServiceRegistry& services)
         serverStarted_ = false;
     }
 
-    renderingController_.reset();
-    renderingService_.reset();
-    
-    catalogController_.reset();
-    sceneController_.reset();
     systemController_.reset();
 
     server_.reset();
@@ -178,21 +160,9 @@ bool Module::ensureRoutes(ServiceRegistry& services)
     }
 
     refreshDependencies(services);
-    if (server_ == nullptr || renderingManager_ == nullptr || outputFactory_ == nullptr ||
-        hardwareManager_ == nullptr || systemControlService_ == nullptr || effectManager_ == nullptr ||
-        paletteCatalogStore_ == nullptr || sceneManager_ == nullptr || sceneApplicationService_ == nullptr )
+    if (server_ == nullptr || systemControlService_ == nullptr)
     {
         return false;
-    }
-
-    if (renderingService_ == nullptr)
-    {
-        renderingService_ = std::make_unique<RenderingService>(*renderingManager_, *outputFactory_);
-    }
-
-    if (renderingController_ == nullptr)
-    {
-        renderingController_ = std::make_unique<RenderingController>(*renderingService_);
     }
 
     if (systemController_ == nullptr)
@@ -200,54 +170,39 @@ bool Module::ensureRoutes(ServiceRegistry& services)
         systemController_ = std::make_unique<SystemController>(*systemControlService_);
     }
 
-    if (catalogController_ == nullptr)
-    {
-        catalogController_ = std::make_unique<CatalogController>(*effectManager_, *paletteCatalogStore_);
-    }
-
-
-
-    if (sceneController_ == nullptr)
-    {
-        sceneController_ = std::make_unique<SceneController>(*sceneManager_, *sceneApplicationService_);
-    }
-
     openapi::OpenApiBuilder* openApiBuilder = nullptr;
 
-#if LUMALINK_ENABLE_HTTP_OPENAPI
-    if (openApiBuilder_ == nullptr)
+    if constexpr (HttpOpenApiEnabled)
     {
-        openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
-        server_->cfg()
-            .on<lumalink::http::handlers::GetRequest>(
-                "/api/openapi.json",
-                WithoutParams{
-                    [this](HttpRequestContext& context) -> HandlerResult
-                    {
-                        (void)context;
-                        if (openApiBuilder_ == nullptr)
+        if (openApiBuilder_ == nullptr)
+        {
+            openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
+            server_->cfg()
+                .on<lumalink::http::handlers::GetRequest>(
+                    "/api/openapi.json",
+                    WithoutParams{
+                        [this](HttpRequestContext& context) -> HandlerResult
                         {
-                            return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
-                                lumalink::http::core::HttpStatus::NotFound(), std::string_view{"text/plain"},
-                                std::string{"OpenAPI document not available"}));
-                        }
+                            (void)context;
+                            if (openApiBuilder_ == nullptr)
+                            {
+                                return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+                                    lumalink::http::core::HttpStatus::NotFound(), std::string_view{"text/plain"},
+                                    std::string{"OpenAPI document not available"}));
+                            }
 
-                        const std::string_view document = openApiBuilder_->getOpenApiDocument();
-                        return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
-                            lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
-                            std::string(document)));
-                    }})
-            .allowMethods("GET");
+                            const std::string_view document = openApiBuilder_->getOpenApiDocument();
+                            return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+                                lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
+                                std::string(document)));
+                        }})
+                .allowMethods("GET");
+        }
+
+        openApiBuilder = openApiBuilder_.get();
     }
 
-    openApiBuilder = openApiBuilder_.get();
-#endif
-
-    if (!renderingController_->setup(server_->cfg(), openApiBuilder) ||
-        !systemController_->setup(server_->cfg(), openApiBuilder) ||
-        !catalogController_->setup(server_->cfg(), openApiBuilder) ||
-
-        !sceneController_->setup(server_->cfg(), openApiBuilder))
+    if (!systemController_->setup(server_->cfg(), openApiBuilder))
     {
         return false;
     }
@@ -287,17 +242,7 @@ void Module::refreshDependencies(ServiceRegistry& services)
         ServiceRegistry::NetworkTransportFactoryServiceTag);
     tasks_ = services.find<lumalink::Tasks>(ServiceRegistry::TasksServiceTag);
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
-    renderingManager_ = services.find<lumalink::RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
-    outputFactory_ = services.find<lumalink::OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
-    hardwareManager_ = services.find<lumalink::HardwareManager>(ServiceRegistry::HardwareManagerServiceTag);
     systemControlService_ = services.find<SystemControlService>(ServiceRegistry::SystemControlServiceTag);
-    effectManager_ = services.find<lumalink::EffectManager>(ServiceRegistry::EffectManagerServiceTag);
-    paletteCatalogStore_ = services.find<lumalink::PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
-    sceneManager_ = services.find<lumalink::SceneManager>(ServiceRegistry::SceneManagerServiceTag);
-    sceneApplicationService_ =
-        services.find<lumalink::SceneApplicationService>(ServiceRegistry::SceneApplicationServiceTag);
-    
-    runtimeControl_ = services.find<lumalink::IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
 
 void Module::publishServices(ServiceRegistry& services)

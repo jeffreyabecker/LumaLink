@@ -10,7 +10,7 @@
 
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
 
 using lumalink::ConfigurationManager;
 using lumalink::SceneAbstractParameterDescriptor;

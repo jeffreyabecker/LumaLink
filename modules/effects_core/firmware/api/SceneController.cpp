@@ -1,5 +1,6 @@
-#include "modules/http/firmware/SceneController.h"
+#include "modules/effects_core/firmware/api/SceneController.h"
 
+#include "modules/http/firmware/HttpBuild.h"
 #include "modules/http/firmware/Common.h"
 
 namespace lumalink::module::http
@@ -14,7 +15,7 @@ constexpr const char* SceneIdComponentName = "SceneId";
 constexpr const char* HomepageSceneCurationComponentName = "HomepageSceneCuration";
 constexpr const char* HomepageSceneCurationRequestComponentName = "HomepageSceneCurationRequest";
 
- HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
+HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
 {
     switch (result.outcome)
     {
@@ -34,7 +35,7 @@ constexpr const char* HomepageSceneCurationRequestComponentName = "HomepageScene
     return problemResponse(HttpStatus::Conflict(), "conflict", "Scene apply request could not be applied");
 }
 
- bool validateSceneApplyRequest(const SceneApplyRequest& request, std::string& error)
+bool validateSceneApplyRequest(const SceneApplyRequest& request, std::string& error)
 {
     if (request.sceneId.empty())
     {
@@ -69,7 +70,7 @@ constexpr const char* HomepageSceneCurationRequestComponentName = "HomepageScene
     return true;
 }
 
- bool validateHomepageSceneIds(const std::vector<std::string>& sceneIds, std::string& error)
+bool validateHomepageSceneIds(const std::vector<std::string>& sceneIds, std::string& error)
 {
     for (const std::string& sceneId : sceneIds)
     {
@@ -337,6 +338,11 @@ bool SceneController::setup(lumalink::http::server::WebServerConfig& httpConfig,
             BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
                               { return setHomepageSceneIds(context, std::move(body)); }})
         .allowMethods("PUT");
+
+    if constexpr (!HttpOpenApiEnabled)
+    {
+        return true;
+    }
 
     if (accessor == nullptr)
     {

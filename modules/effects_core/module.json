@@ -3,7 +3,7 @@
   "name": "effects_core",
   "displayName": "Core Effects",
   "description": "Baseline effect and overlay registrations.",
-  "dependencies": [],
+  "dependencies": ["http"],
   "firmware": {
     "header": "EffectsCoreModule.h",
     "className": "EffectsCoreModule",

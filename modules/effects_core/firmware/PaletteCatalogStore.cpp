@@ -1,4 +1,4 @@
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 
 #include <algorithm>
 #include <cctype>

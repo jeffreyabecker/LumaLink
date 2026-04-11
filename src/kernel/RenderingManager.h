@@ -8,6 +8,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/ConfiguredRenderStateStore.h"
 #include "kernel/EffectRegistration.h"
+#include "kernel/IFindEffectRegistrations.h"
 #include "render/RenderCommandQueue.h"
 
 namespace lumalink
@@ -16,14 +17,12 @@ namespace lumalink
 class RenderingManager;
 class OutputFactory;
 
-class EffectManager;
-
 class RenderingManager
 {
   public:
     explicit RenderingManager(ConfigurationManager& configurationManager);
 
-    void bindEffectManager(const EffectManager& effectManager);
+    void bindEffectManager(const IFindEffectRegistrations& effectManager);
     void bindOutputFactory(const OutputFactory& outputFactory);
     void bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue);
     bool begin();
@@ -110,7 +109,7 @@ class RenderingManager
     toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
 
     ConfigurationManager& configurationManager_;
-    const EffectManager* effectManager_ = nullptr;
+    const IFindEffectRegistrations* effectManager_ = nullptr;
     const OutputFactory* outputFactory_ = nullptr;
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
     OutputsConfig outputsConfig_{};

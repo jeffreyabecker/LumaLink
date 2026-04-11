@@ -4,8 +4,8 @@
 
 #include <unordered_map>
 
-#include "kernel/SceneExpressionEvaluator.h"
-#include "kernel/SceneExpressionParser.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionEvaluator.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionParser.h"
 
 namespace
 {

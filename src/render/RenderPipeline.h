@@ -36,6 +36,9 @@ class RenderPipeline
                    const ICreatePalettes* paletteCatalogStore = nullptr,
                    Logger* logger = nullptr);
 
+    void bindEffectManager(const IFindEffectRegistrations* effectManager);
+    void bindPaletteCatalog(const ICreatePalettes* paletteCatalogStore);
+
      bool loop();
      bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
 

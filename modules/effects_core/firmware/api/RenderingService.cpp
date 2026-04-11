@@ -1,9 +1,6 @@
-#include "modules/http/firmware/RenderingService.h"
+#include "modules/effects_core/firmware/api/RenderingService.h"
 
 #include <algorithm>
-#include <initializer_list>
-
-
 
 namespace lumalink::module::http
 {
@@ -11,14 +8,14 @@ namespace lumalink::module::http
 namespace
 {
 
- bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
+bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
 {
     const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
     const uint64_t secondEnd = static_cast<uint64_t>(secondStart) + secondLength;
     return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
 }
 
- bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
+bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
 {
     for (const SegmentRunConfig& existing : existingRuns)
     {
@@ -36,8 +33,7 @@ namespace
     return false;
 }
 
- const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager,
-                                                      std::string_view outputKey)
+const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager, std::string_view outputKey)
 {
     const auto iterator =
         std::find_if(renderingManager.outputsConfig().outputs.begin(), renderingManager.outputsConfig().outputs.end(),
@@ -49,13 +45,14 @@ namespace
 
     return &(*iterator);
 }
- uint32_t outputPhysicalLength(const OutputDefinition& output)
+
+uint32_t outputPhysicalLength(const OutputDefinition& output)
 {
     return outputLength(output);
 }
 
- bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
-                                                           const SegmentDefinitionConfig& definition)
+bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
+                                             const SegmentDefinitionConfig& definition)
 {
     return std::all_of(definition.runs.begin(), definition.runs.end(),
                        [&renderingManager](const SegmentRunConfig& run)
@@ -68,8 +65,8 @@ namespace
                        });
 }
 
- bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
-                                                     const SegmentDefinitionConfig& definition)
+bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
+                                       const SegmentDefinitionConfig& definition)
 {
     std::vector<SegmentRunConfig> validatedRuns;
     validatedRuns.reserve(definition.runs.size());
@@ -99,8 +96,8 @@ namespace
     return true;
 }
 
- RenderingMutationResult mutationResult(RenderingMutationOutcome outcome, uint32_t stateVersion,
-                                                     std::optional<uint32_t> previousStateVersion = std::nullopt)
+RenderingMutationResult mutationResult(RenderingMutationOutcome outcome, uint32_t stateVersion,
+                                       std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
     return RenderingMutationResult{
         .outcome = outcome,

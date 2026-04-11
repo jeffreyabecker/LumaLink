@@ -1,4 +1,4 @@
-#include "kernel/SceneExpressionParser.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionParser.h"
 
 #include <algorithm>
 #include <cctype>

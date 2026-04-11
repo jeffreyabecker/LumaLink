@@ -1,4 +1,4 @@
-#include "kernel/SceneExpressionEvaluator.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionEvaluator.h"
 
 #include <algorithm>
 #include <cmath>

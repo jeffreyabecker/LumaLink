@@ -7,10 +7,10 @@
 #include <variant>
 #include <vector>
 
-#include "kernel/SceneExpressionEvaluator.h"
-#include "kernel/EffectManager.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionEvaluator.h"
+#include "kernel/IFindEffectRegistrations.h"
 #include "kernel/RenderingManager.h"
-#include "kernel/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "platform/IRuntimeControlSurface.h"
 
 namespace lumalink
@@ -66,14 +66,16 @@ struct SceneApplyMutationResult
 class SceneApplicationService
 {
   public:
-    SceneApplicationService(const SceneManager& sceneManager, const EffectManager& effectManager,
+        SceneApplicationService(const SceneManager& sceneManager, const IFindEffectRegistrations& effectManager,
                             RenderingManager& renderingManager, IRuntimeControlSurface* runtimeControl);
+
+        void bindEffectManager(const IFindEffectRegistrations& effectManager);
 
      SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
 
   private:
     const SceneManager& sceneManager_;
-    const EffectManager& effectManager_;
+        const IFindEffectRegistrations* effectManager_ = nullptr;
     RenderingManager& renderingManager_;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
     SceneExpressionEvaluator expressionEvaluator_{};

@@ -4,7 +4,7 @@
 #include <string_view>
 #include <unordered_map>
 
-#include "kernel/SceneExpressionParser.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionParser.h"
 
 namespace lumalink
 {

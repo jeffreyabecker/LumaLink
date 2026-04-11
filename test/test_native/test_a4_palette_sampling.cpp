@@ -6,13 +6,13 @@
 #include <unity.h>
 
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "render/EffectParameters.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "BuiltInPaletteModuleSupport.h"
