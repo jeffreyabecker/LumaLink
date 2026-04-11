@@ -91,11 +91,7 @@ class App
     RenderingManager renderingManager_;
     SceneApplicationService sceneApplicationService_;
     SystemControlService systemControlService_;
-#if LUMALINK_PLATFORM_ARDUINO
-    FreeRTOSRenderCommandQueue renderCommandQueue_{};
-#elif LUMALINK_PLATFORM_NATIVE
     LockedRenderCommandQueue renderCommandQueue_{};
-#endif
     OutputFactory outputFactory_;
     RenderPipeline renderPipeline_;
     Tasks tasks_{};
