@@ -1,5 +1,6 @@
 #include "modules/presets/firmware/PresetController.h"
 
+#include "modules/http/firmware/HttpBuild.h"
 #include "modules/http/firmware/Common.h"
 
 namespace lumalink::module::http
@@ -146,8 +147,13 @@ bool PresetController::setup(lumalink::http::server::WebServerConfig& httpConfig
                        { return removeValue(context, std::move(params)); }})
         .allowMethods("DELETE");
 
-    if (accessor != nullptr)
+    if constexpr (HttpOpenApiEnabled)
     {
+        if (accessor == nullptr)
+        {
+            return true;
+        }
+
         if (!accessor->registerSchemaComponent<PresetKeysSpec>(PresetKeysComponentName) ||
             !accessor->registerSchemaComponent<PresetKeySpec>(PresetKeyComponentName))
         {
