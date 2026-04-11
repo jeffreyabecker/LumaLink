@@ -16,7 +16,6 @@
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
 #include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
-#include "render/OutputConfigJson.h"
 #include "render/OutputFactory.h"
 
 namespace
@@ -174,7 +173,7 @@ void test_output_definition_documents_round_trip_through_registered_descriptors(
     debugDefinition.type = "debug-only";
     debugDefinition.variant = debugVariant;
 
-    JsonDocument debugDocument = lumalink::cloneOutputDocument(debugDefinition);
+    JsonDocument debugDocument = serializeOrFail<lumalink::OutputDefinitionSpec>(debugDefinition);
     auto decodedDebug = lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
         debugDocument.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedDebug.has_value());
@@ -193,7 +192,7 @@ void test_output_definition_documents_round_trip_through_registered_descriptors(
     oneWireDefinition.type = "Ws2812x";
     oneWireDefinition.variant = oneWireVariant;
 
-    JsonDocument oneWireDocument = lumalink::cloneOutputDocument(oneWireDefinition);
+    JsonDocument oneWireDocument = serializeOrFail<lumalink::OutputDefinitionSpec>(oneWireDefinition);
     auto decodedOneWire = lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
         oneWireDocument.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedOneWire.has_value());

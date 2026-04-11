@@ -14,7 +14,6 @@
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
 #include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
-#include "render/RenderingJsonSupport.h"
 
 namespace lumalink::test
 {

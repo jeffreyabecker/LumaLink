@@ -2,8 +2,6 @@
 
 #include <string>
 
-#include "render/OutputConfigJson.h"
-
 namespace lumalink::module::http
 {
 
@@ -69,7 +67,14 @@ HandlerResult RenderingController::listOutputs(HttpRequestContext& context) cons
     JsonArray responseView = response.to<JsonArray>();
     for (const OutputDefinition& output : outputsView.outputs)
     {
-        JsonDocument outputDocument = cloneOutputDocument(output);
+        JsonDocument outputDocument;
+        const auto encoded = lumalink::json::serialize<OutputDefinitionSpec>(output, outputDocument);
+        if (!encoded.has_value())
+        {
+            return problemResponse(HttpStatus::InternalServerError(), "serialization_failed",
+                                   "Output definition could not be serialized");
+        }
+
         responseView.add(outputDocument.as<JsonVariantConst>());
     }
 
@@ -91,7 +96,15 @@ HandlerResult RenderingController::getOutput(HttpRequestContext& context, RouteP
         return problemResponse(HttpStatus::NotFound(), "not_found", "Requested output definition was not found");
     }
 
-    return jsonResponse(HttpStatus::Ok(), cloneOutputDocument(*output.value));
+    JsonDocument response;
+    const auto encoded = lumalink::json::serialize<OutputDefinitionSpec>(*output.value, response);
+    if (!encoded.has_value())
+    {
+        return problemResponse(HttpStatus::InternalServerError(), "serialization_failed",
+                               "Output definition could not be serialized");
+    }
+
+    return jsonResponse(HttpStatus::Ok(), std::move(response));
 }
 
 HandlerResult RenderingController::deleteOutput(HttpRequestContext& context, RouteParameters&& params) const

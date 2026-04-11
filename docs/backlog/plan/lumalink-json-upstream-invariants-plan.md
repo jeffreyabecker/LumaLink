@@ -22,7 +22,6 @@ App production seams reviewed for migration context:
 - `src/kernel/PaletteCatalogStore.cpp`
 - `src/kernel/RenderingManager.cpp`
 - `src/kernel/SceneManager.cpp`
-- `src/render/RenderingJsonSupport.h`
 - `src/render/OutputFactory.cpp`
 - `modules/http/firmware/HttpCatalogController.cpp`
 - `modules/http/firmware/HttpSceneController.cpp`
@@ -187,8 +186,9 @@ Why it matters:
 
 Evidence:
 
-- `src/render/RenderingJsonSupport.h`
 - `src/kernel/RenderingManager.cpp`
+
+Historical note: this plan originally referenced the legacy `RenderingJsonSupport.h` helper. The remaining persisted rendering documents now flow through spec-based document models in `RenderingManager.cpp` and `RenderingConfigs.h`.
 
 Recommended upstream work:
 
@@ -256,4 +256,3 @@ These gaps matter because they weaken the migration safety net even if the share
 - [../../../src/kernel/SceneManager.cpp](../../../src/kernel/SceneManager.cpp)
 - [../../../src/kernel/PaletteCatalogStore.cpp](../../../src/kernel/PaletteCatalogStore.cpp)
 - [../../../src/kernel/RenderingManager.cpp](../../../src/kernel/RenderingManager.cpp)
-- [../../../src/render/RenderingJsonSupport.h](../../../src/render/RenderingJsonSupport.h)

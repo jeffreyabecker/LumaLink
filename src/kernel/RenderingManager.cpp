@@ -6,20 +6,21 @@
 
 #include "config/RenderingConfigs.h"
 #include "kernel/EffectManager.h"
-#include "render/OutputConfigJson.h"
 #include "render/OutputFactory.h"
-#include "render/RenderingJsonSupport.h"
 
 namespace
 {
+
+constexpr std::string_view OutputsDocumentKey = "rendering/outputs.msgpack";
+constexpr std::string_view SegmentDocumentKey = "rendering/segments.msgpack";
+constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgpack";
 
 [[nodiscard]] inline lumalink::OutputsConfig readOutputsConfigDocument(
     lumalink::ConfigurationManager& configurationManager,
     const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
 {
     return configurationManager
-        .readDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(
-            lumalink::rendering_json::Detail::OutputsDocumentKey)
+        .readDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(OutputsDocumentKey)
         .value_or(defaultValue);
 }
 
@@ -27,7 +28,7 @@ namespace
                                                      const lumalink::OutputsConfig& config)
 {
     return configurationManager.writeDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(
-        lumalink::rendering_json::Detail::OutputsDocumentKey, config);
+    OutputsDocumentKey, config);
 }
 
 [[nodiscard]] inline lumalink::SegmentConfig readSegmentConfigDocument(
@@ -35,8 +36,7 @@ namespace
     const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
 {
     return configurationManager
-        .readDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(
-            lumalink::rendering_json::Detail::SegmentDocumentKey)
+        .readDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(SegmentDocumentKey)
         .value_or(defaultValue);
 }
 
@@ -44,7 +44,7 @@ namespace
                                                      const lumalink::SegmentConfig& config)
 {
     return configurationManager.writeDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(
-        lumalink::rendering_json::Detail::SegmentDocumentKey, config);
+    SegmentDocumentKey, config);
 }
 
 [[nodiscard]] inline lumalink::RenderStateConfig readRenderStateConfigDocument(
@@ -52,8 +52,7 @@ namespace
     const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
 {
     return configurationManager
-        .readDocumentModel<lumalink::RenderStateConfig, lumalink::RenderStateConfigDocumentSpec>(
-            lumalink::rendering_json::Detail::RenderStateDocumentKey)
+        .readDocumentModel<lumalink::RenderStateConfig, lumalink::RenderStateConfigDocumentSpec>(RenderStateDocumentKey)
         .value_or(defaultValue);
 }
 
@@ -62,7 +61,7 @@ namespace
 {
     return configurationManager.writeDocumentModel<lumalink::RenderStateConfig,
                                                    lumalink::RenderStateConfigDocumentSpec>(
-        lumalink::rendering_json::Detail::RenderStateDocumentKey, config);
+    RenderStateDocumentKey, config);
 }
 
 constexpr std::string_view AllSegmentsWildcard = "*";
@@ -408,8 +407,14 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
             return false;
         }
 
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(outputKey),
-                                                                    makeOutputConfigDocument(*outputIterator)));
+        JsonDocument outputDocument;
+        const auto encoded = lumalink::json::serialize<OutputDefinitionSpec>(*outputIterator, outputDocument);
+        if (!encoded.has_value())
+        {
+            return false;
+        }
+
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(outputKey), std::move(outputDocument)));
 
         const ConfiguredRenderSegmentState* configuredSegment =
             findConfiguredSegment(configuredState_.segments(), outputKey);
@@ -1472,8 +1477,15 @@ void RenderingManager::publishFullState()
 
     for (const OutputDefinition& outputConfig : outputsConfig_.outputs)
     {
+        JsonDocument outputDocument;
+        const auto encoded = lumalink::json::serialize<OutputDefinitionSpec>(outputConfig, outputDocument);
+        if (!encoded.has_value())
+        {
+            return false;
+        }
+
         commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(lumalink::outputKey(outputConfig)),
-                                                                    makeOutputConfigDocument(outputConfig)));
+                                                                    std::move(outputDocument)));
     }
 
     commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));
