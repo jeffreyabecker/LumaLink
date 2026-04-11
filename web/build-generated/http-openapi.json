@@ -1584,39 +1584,41 @@
           "type": "object",
           "properties": {
             "key": {
-              "type": "string"
+              "type": "string",
+              "description": "Unique key for this output definition"
             },
             "info": {
               "type": "object",
               "properties": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "enabled": {
-                    "type": "boolean"
-                  },
-                  "length": {
-                    "type": "integer"
-                  },
-                  "type": {
-                    "type": "string"
-                  }
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
-                "required": [
-                  "enabled",
-                  "length",
-                  "type"
-                ]
-              }
+                "enabled": {
+                  "type": "boolean"
+                },
+                "length": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Type discriminator for the output definition. Must match one of the registered output type descriptors.",
+                  "enum": [
+                    "debug-only"
+                  ]
+                }
+              },
+              "required": [
+                "enabled",
+                "length",
+                "type"
+              ]
             },
             "variant": {
               "oneOf": [
@@ -1649,39 +1651,41 @@
         "type": "object",
         "properties": {
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "Unique key for this output definition"
           },
           "info": {
             "type": "object",
             "properties": {
-              "type": "object",
-              "properties": {
-                "title": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "enabled": {
-                  "type": "boolean"
-                },
-                "length": {
-                  "type": "integer"
-                },
-                "type": {
-                  "type": "string"
-                }
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
-              "required": [
-                "enabled",
-                "length",
-                "type"
-              ]
-            }
+              "enabled": {
+                "type": "boolean"
+              },
+              "length": {
+                "type": "integer"
+              },
+              "type": {
+                "type": "string",
+                "description": "Type discriminator for the output definition. Must match one of the registered output type descriptors.",
+                "enum": [
+                  "debug-only"
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "length",
+              "type"
+            ]
           },
           "variant": {
             "oneOf": [

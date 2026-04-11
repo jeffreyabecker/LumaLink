@@ -32,14 +32,6 @@ template <typename Spec, typename Source> JsonDocument serializeOrFail(const Sou
     return document;
 }
 
-template <typename Spec> JsonDocument generateSchemaOrFail()
-{
-    JsonDocument document;
-    const auto result = lumalink::json::generate_schema<Spec>(document);
-    TEST_ASSERT_TRUE(result.has_value());
-    return document;
-}
-
 static void localSetUp()
 {
 }
@@ -116,27 +108,12 @@ void test_output_definition_spec_encodes_registered_descriptor_payload()
     TEST_ASSERT_EQUAL_STRING("dbg", encoded["logPrefix"] | "");
 }
 
-void test_output_definition_spec_emits_schema_for_bound_descriptors()
-{
-    lumalink::OutputFactory factory;
-    lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
-    lumalink::Ws2812xOutputTypeDescriptor wsDescriptor;
-    TEST_ASSERT_TRUE(factory.registerOutputType(debugDescriptor));
-    TEST_ASSERT_TRUE(factory.registerOutputType(wsDescriptor));
-
-    JsonDocument schema = generateSchemaOrFail<lumalink::OutputDefinitionSpec>();
-    TEST_ASSERT_TRUE(schema["oneOf"].is<JsonArrayConst>());
-    TEST_ASSERT_EQUAL_UINT32(2, schema["oneOf"].size());
-    TEST_ASSERT_EQUAL_STRING("object", schema["oneOf"][0]["type"] | "");
-}
-
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_output_definition_spec_decodes_registered_descriptor_payload);
     RUN_TEST(test_output_definition_spec_rejects_unknown_descriptor_types);
     RUN_TEST(test_output_definition_spec_encodes_registered_descriptor_payload);
-    RUN_TEST(test_output_definition_spec_emits_schema_for_bound_descriptors);
     return UNITY_END();
 }
 

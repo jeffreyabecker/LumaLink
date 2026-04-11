@@ -190,8 +190,7 @@ class OutputDefinitionCodec
         JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
         object["key"] = value.key;
 
-        object["info"] = JsonVariant().to<JsonObject>();
-        JsonObject infoObject = object["info"].as<JsonObject>();
+        JsonObject infoObject = object["info"].to<JsonObject>();
         auto inforResult = lumalink::json::serialize<OutputDefinitionInfoSpec>(value.info, infoObject);
         if (!inforResult.has_value())
         {
@@ -216,24 +215,22 @@ class OutputDefinitionCodec
         JsonObject properties = schema["properties"].to<JsonObject>();
         properties["key"] = JsonObject();
         properties["key"]["type"] = "string";
+        properties["key"]["description"] = "Unique key for this output definition";
         properties["info"] = JsonObject();
-        properties["info"]["type"] = "object";
-        properties["info"]["properties"] = JsonObject();
-        auto infoProperties = properties["info"]["properties"].to<JsonObject>();
-        auto infoResult = lumalink::json::generate_schema<OutputDefinitionInfoSpec>(infoProperties);
+        auto infoResult = lumalink::json::generate_schema<OutputDefinitionInfoSpec>(properties["info"]);
         if(!infoResult.has_value())
         {
             return infoResult;
         }
-        properties["variant"] = JsonArray();
-        auto oneOf = properties["variant"]["oneOf"].to<JsonArray>();
+        properties["info"]["properties"]["type"]["description"] = "Type discriminator for the output definition. Must match one of the registered output type descriptors.";
+        JsonObject variantSchema = properties["variant"].to<JsonObject>();
+        JsonArray oneOf = variantSchema["oneOf"].to<JsonArray>();
         for (const OutputTypeDescriptor* descriptor : describedOutputTypes_->descriptors())
         {
             if (descriptor == nullptr)
             {
                 continue;
             }
-
             JsonVariant branch = oneOf.add<JsonVariant>();
             const auto emitted = descriptor->emitSchema(branch);
             if (!emitted.has_value())
@@ -241,6 +238,17 @@ class OutputDefinitionCodec
                 return emitted;
             }
         }        
+
+        JsonArray typeEnum = properties["info"]["properties"]["type"]["enum"].to<JsonArray>();
+        for (const OutputTypeDescriptor* descriptor : describedOutputTypes_->descriptors())
+        {
+            if (descriptor == nullptr)
+            {
+                continue;
+            }
+
+            typeEnum.add(descriptor->type().data());
+        }
 
         JsonArray required = schema["required"].to<JsonArray>();
         required.add("key");
