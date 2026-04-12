@@ -6,13 +6,13 @@
 #include <unity.h>
 
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "render/EffectParameters.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "BuiltInPaletteModuleSupport.h"
@@ -88,20 +88,20 @@ class FakePixelBus : public lw::IPixelBus<lw::Color>
 
     void show() override {}
 
-    [[nodiscard]] bool isReadyToUpdate() const override { return true; }
+     bool isReadyToUpdate() const override { return true; }
 
     void setBrightness(const BrightnessType brightness) override { brightness_ = brightness; }
 
-    [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
+     BrightnessType brightness() const override { return brightness_; }
 
     lw::PixelView<lw::Color>& pixels() override { return view_; }
 
     const lw::PixelView<lw::Color>& pixels() const override { return view_; }
 
   private:
-    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
+     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
@@ -139,6 +139,17 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     segment.segmentKey = std::move(key);
     segment.paletteSource = std::move(paletteSource);
     return segment;
+}
+
+ConfiguredRenderSegmentState requireConfiguredSegment(const RenderingManager& renderingManager,
+                                                     const std::string_view segmentKey)
+{
+    const auto configuredSegments = renderingManager.configuredSegments();
+    const auto iterator = std::find_if(configuredSegments.begin(), configuredSegments.end(),
+                                       [segmentKey](const ConfiguredRenderSegmentState& segment)
+                                       { return segment.segmentKey == segmentKey; });
+    TEST_ASSERT_TRUE(iterator != configuredSegments.end());
+    return *iterator;
 }
 
 void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
@@ -227,7 +238,9 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     const std::vector<lw::Color> before = renderedPixels(fixture.pipeline);
 
     const std::string updatedSource = lumalink::makeFullRangeStopPaletteSource("FF0000", "00FF00");
-    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(fixture.renderingManager, "main");
+    updatedSegment.paletteSource = updatedSource;
+    TEST_ASSERT_TRUE(fixture.renderingManager.upsertSegment(std::move(updatedSegment)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
     const std::vector<lw::Color> after = renderedPixels(fixture.pipeline);
@@ -241,7 +254,9 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
-    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", {}));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(fixture.renderingManager, "main");
+    updatedSegment.paletteSource.clear();
+    TEST_ASSERT_TRUE(fixture.renderingManager.upsertSegment(std::move(updatedSegment)));
 
     const std::string fallbackSource = lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     lumalink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);

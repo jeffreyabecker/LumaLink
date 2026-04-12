@@ -24,9 +24,9 @@ class ColorLoopEffect : public BaseEffect
 
     ColorLoopEffect() = default;
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return effects_helper::computeRateBasedScheduleHint(settings_.scrollRate);
     }
@@ -77,7 +77,7 @@ class ColorLoopEffect : public BaseEffect
         }
 
       private:
-        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addCycleDurationValue(effects_helper::ScrollRateParameterId,
@@ -95,7 +95,7 @@ class ColorLoopEffect : public BaseEffect
         }
     };
 
-    [[nodiscard]] lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
+     lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
                                              const EffectRenderingContext& timingContext, const size_t pixelCount) const
     {
         auto options = effects_helper::makeDefaultSampleOptions();

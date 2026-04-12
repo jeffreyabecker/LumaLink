@@ -7,8 +7,8 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
+#include "modules/native_runtime/firmware/NativeTaskRuntime.h"
 #include "observability/Logger.h"
-#include "platform/native/NativeTaskRuntime.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::App;
@@ -37,7 +37,7 @@ namespace
 class RuntimeControlStub : public lumalink::IRuntimeControlSurface
 {
   public:
-    [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
+     RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
     bool requestOrderlyShutdown() override { return true; }
     bool requestReboot() override { return true; }
 
@@ -80,7 +80,7 @@ class SceneApplicationFixture
         TEST_ASSERT_TRUE(app_.renderingManager().addSegmentDefinition(std::move(definition)));
     }
 
-    [[nodiscard]] SceneDefinitionRecord makeScene(const std::string_view id) const
+     SceneDefinitionRecord makeScene(const std::string_view id) const
     {
         SceneDefinitionRecord record;
         record.id = std::string(id);
@@ -132,7 +132,7 @@ class SceneApplicationFixture
 
 std::unique_ptr<SceneApplicationFixture> ActiveFixture;
 
-[[nodiscard]] const ConfiguredRenderSegmentState* findSegment(App& app, const std::string_view segmentKey)
+ const ConfiguredRenderSegmentState* findSegment(App& app, const std::string_view segmentKey)
 {
     for (const ConfiguredRenderSegmentState& segment : app.renderingManager().configuredSegments())
     {
@@ -158,10 +158,8 @@ static void localTearDown()
 
 void test_scene_application_service_applies_scene_to_existing_segment_and_preserves_palette()
 {
-    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().stageSegment(
-        lumalink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().applyStagedSegments());
+    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().upsertSegment(
+        lumalink::ConfiguredRenderSegmentState{.segmentKey = "main", .paletteSource = "lw.rainbow"}));
     TEST_ASSERT_TRUE(ActiveFixture->app_.scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
 
     SceneApplyRequest request;

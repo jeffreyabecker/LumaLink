@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SceneAbstractParameterDescriptor, SceneBuiltInLookupDefinition, SceneLookupChoice } from '@src/api/generated-client';
+import type { SceneAbstractParameterDescriptor, SceneBuiltInLookupDefinition, SceneLookupChoice } from '../../composables/useScenes';
 
 const props = defineProps<{
     parameters: ReadonlyArray<SceneAbstractParameterDescriptor>;

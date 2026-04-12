@@ -28,9 +28,9 @@ class WipeTravelEffect : public BaseEffect
 
     WipeTravelEffect() = default;
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return effects_helper::computeRateBasedScheduleHint(settings_.travelRate);
     }
@@ -91,7 +91,7 @@ class WipeTravelEffect : public BaseEffect
         }
 
       private:
-        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addCycleDurationValue(effects_helper::TravelRateParameterId,
@@ -148,7 +148,7 @@ class WipeTravelEffect : public BaseEffect
         {
         }
 
-        [[nodiscard]] lw::Color operator()(const size_t paletteIndex) const
+         lw::Color operator()(const size_t paletteIndex) const
         {
             const lw::Color foreground = foreground_(paletteIndex);
             const lw::Color background = background_(paletteIndex);
@@ -158,7 +158,7 @@ class WipeTravelEffect : public BaseEffect
         }
 
       private:
-        [[nodiscard]] uint16_t computePixelPosition(const size_t paletteIndex) const
+         uint16_t computePixelPosition(const size_t paletteIndex) const
         {
             if (pixelCount_ <= 1U)
             {
@@ -169,7 +169,7 @@ class WipeTravelEffect : public BaseEffect
                                                         static_cast<uint32_t>(pixelCount_ - 1U));
         }
 
-        [[nodiscard]] uint16_t computeBlendAmount(const uint16_t pixelPosition) const
+         uint16_t computeBlendAmount(const uint16_t pixelPosition) const
         {
             if (seamPosition_ >= 65535U)
             {
@@ -206,7 +206,7 @@ class WipeTravelEffect : public BaseEffect
             return effects_helper::smoothstepUnitU16(normalized);
         }
 
-        [[nodiscard]] static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background,
+         static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background,
                                                   const uint16_t progress)
         {
             return lw::Color{

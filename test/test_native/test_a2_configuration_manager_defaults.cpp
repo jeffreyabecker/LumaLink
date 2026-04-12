@@ -23,7 +23,7 @@ struct DeviceConfig
     std::string name;
     bool enabled = false;
 
-    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObjectConst& json)
+     static DeviceConfig fromJsonObject(const JsonObjectConst& json)
     {
         DeviceConfig config;
         config.name = json["name"] | "fallback";
@@ -31,7 +31,7 @@ struct DeviceConfig
         return config;
     }
 
-    [[nodiscard]] JsonObject toJsonObject() const
+     JsonObject toJsonObject() const
     {
         static JsonDocument doc;
         doc.clear();
@@ -42,7 +42,7 @@ struct DeviceConfig
     }
 };
 
-[[nodiscard]] JsonDocument readJsonDocument(ConfigurationManager& manager, const std::string_view documentKey)
+ JsonDocument readJsonDocument(ConfigurationManager& manager, const std::string_view documentKey)
 {
     JsonDocument document;
     const lumalink::ConfigDocument stored = manager.readDocument(documentKey);
@@ -60,7 +60,7 @@ struct DeviceConfig
     return document;
 }
 
-[[nodiscard]] DeviceConfig readDeviceConfig(ConfigurationManager& manager, const std::string_view documentKey,
+ DeviceConfig readDeviceConfig(ConfigurationManager& manager, const std::string_view documentKey,
                                             const DeviceConfig& fallback)
 {
     const JsonDocument document = readJsonDocument(manager, documentKey);

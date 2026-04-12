@@ -48,15 +48,15 @@ class File
         return stream_.is_open();
     }
 
-    [[nodiscard]] bool isDirectory() const { return isDirectory_; }
+     bool isDirectory() const { return isDirectory_; }
 
-    [[nodiscard]] const char* name()
+     const char* name()
     {
         nameCache_ = path_.filename().generic_string();
         return nameCache_.c_str();
     }
 
-    [[nodiscard]] File openNextFile()
+     File openNextFile()
     {
         if (!isDirectory_ || directoryEntryIndex_ >= directoryEntries_.size())
         {
@@ -72,7 +72,7 @@ class File
         return File(entryPath, std::ios::in);
     }
 
-    [[nodiscard]] std::size_t size()
+     std::size_t size()
     {
         const std::streampos currentPosition = stream_.tellg();
         stream_.seekg(0, std::ios::end);
@@ -81,7 +81,7 @@ class File
         return endPosition >= 0 ? static_cast<std::size_t>(endPosition) : 0;
     }
 
-    [[nodiscard]] std::size_t readBytes(char* buffer, std::size_t length)
+     std::size_t readBytes(char* buffer, std::size_t length)
     {
         if (length == 0)
         {
@@ -92,7 +92,7 @@ class File
         return static_cast<std::size_t>(stream_.gcount());
     }
 
-    [[nodiscard]] std::size_t write(const uint8_t* content, std::size_t length)
+     std::size_t write(const uint8_t* content, std::size_t length)
     {
         if (length == 0)
         {
@@ -134,7 +134,7 @@ class FS
 
     void setRootPath(std::filesystem::path rootPath) { rootPath_ = std::move(rootPath); }
 
-    [[nodiscard]] bool begin()
+     bool begin()
     {
         if (rootPath_.empty())
         {
@@ -146,25 +146,25 @@ class FS
         return !errorCode;
     }
 
-    [[nodiscard]] bool exists(const char* path) const { return std::filesystem::exists(resolve(path)); }
+     bool exists(const char* path) const { return std::filesystem::exists(resolve(path)); }
 
-    [[nodiscard]] bool mkdir(const char* path)
+     bool mkdir(const char* path)
     {
         std::error_code errorCode;
         std::filesystem::create_directories(resolve(path), errorCode);
         return !errorCode;
     }
 
-    [[nodiscard]] File open(const char* path, const char* mode) { return open(resolve(path), mode); }
+     File open(const char* path, const char* mode) { return open(resolve(path), mode); }
 
-    [[nodiscard]] bool remove(const char* path)
+     bool remove(const char* path)
     {
         std::error_code errorCode;
         const bool removed = std::filesystem::remove(resolve(path), errorCode);
         return !errorCode && removed;
     }
 
-    [[nodiscard]] bool rename(const char* from, const char* to)
+     bool rename(const char* from, const char* to)
     {
         std::error_code errorCode;
         const std::filesystem::path fromPath = resolve(from);
@@ -180,7 +180,7 @@ class FS
     }
 
   private:
-    [[nodiscard]] File open(const std::filesystem::path& path, const char* mode)
+     File open(const std::filesystem::path& path, const char* mode)
     {
         if (std::filesystem::is_directory(path))
         {
@@ -211,7 +211,7 @@ class FS
         return File(path, openMode);
     }
 
-    [[nodiscard]] std::filesystem::path resolve(const char* path) const
+     std::filesystem::path resolve(const char* path) const
     {
         std::string normalized = path != nullptr ? path : "";
         while (!normalized.empty() && (normalized.front() == '/' || normalized.front() == '\\'))

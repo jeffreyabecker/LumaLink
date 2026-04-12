@@ -42,7 +42,7 @@ struct ClockedOutputVariant : public OutputDefinitionVariant
     std::optional<std::string> colorOrder = std::nullopt;
     std::optional<std::string> protocolColorModel = std::nullopt;
 
-    [[nodiscard]] bool operator==(const ClockedOutputVariant& other) const = default;
+     bool operator==(const ClockedOutputVariant& other) const = default;
 };
 
 using ClockedOutputVariantSpec = lumalink::json::spec::object<
@@ -62,7 +62,7 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
     {
     }
 
-    [[nodiscard]] json::expected<std::any> decode(const OutputDefinition& definition,
+     json::expected<std::any> decode(const OutputDefinition& definition,
                                                   JsonObjectConst config) const override
     {
         if (definition.info.type != type())
@@ -90,7 +90,7 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
         return lumalink::json::serialize<ClockedOutputVariantSpec>(*parsed, destination);
     }
 
-    [[nodiscard]] json::expected_void emitSchema(JsonVariant destination) const override
+     json::expected_void emitSchema(JsonVariant destination) const override
     {
         return lumalink::json::generate_schema<ClockedOutputVariantSpec>(destination);
     }

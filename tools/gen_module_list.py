@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/module/ModuleRegistry.h from modules.json + per-module metadata."""
+"""Generate the ModuleRegistry.h header from the CMake-selected module manifest and per-module metadata."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from module_config import ModuleSpec, load_selected_modules, parse_modules
+from module_config import ModuleSpec, load_selected_modules
 
 
 
@@ -240,7 +240,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
             "{",
             "",
             "// Module registration order is dependency-safe and must be preserved by ModuleManager.",
-            "[[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)",
+            " inline bool initializeModules(ModuleManager& moduleManager)",
             "{",
         ]
     )
@@ -257,8 +257,12 @@ def _render_registry(modules: list[RegistryModule]) -> str:
     return "\n".join(rendered)
 
 
-def _load_enabled_firmware_modules(root: Path, target: str | None) -> list[RegistryModule]:
-    _, enabled_specs = load_selected_modules(root, target)
+def _load_enabled_firmware_modules(
+    root: Path,
+    target: str | None,
+    selection_manifest_path: Path | None = None,
+) -> list[RegistryModule]:
+    _, enabled_specs = load_selected_modules(root, target, selection_manifest_path)
 
     registry_modules: list[RegistryModule] = []
     for spec in enabled_specs:
@@ -284,8 +288,9 @@ def generate_module_registry(
     root: Path,
     target: str | None = None,
     output_path: Path | None = None,
+    selection_manifest_path: Path | None = None,
 ) -> Path:
-    ordered_modules = _load_enabled_firmware_modules(root, target)
+    ordered_modules = _load_enabled_firmware_modules(root, target, selection_manifest_path)
     if output_path is None:
         output_path = root / "src" / "module" / "ModuleRegistry.h"
     else:
@@ -316,6 +321,12 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Output path for the generated registry header. Defaults to src/module/ModuleRegistry.h.",
     )
+    parser.add_argument(
+        "--selection-manifest",
+        type=Path,
+        required=True,
+        help="CMake-generated selected-module manifest.",
+    )
     return parser.parse_args()
 
 
@@ -324,7 +335,7 @@ def main() -> int:
     root = args.root.resolve()
 
     try:
-        output = generate_module_registry(root, args.target, args.output)
+        output = generate_module_registry(root, args.target, args.output, args.selection_manifest)
         print(f"[gen-module-list] Wrote {output.relative_to(root)}")
         return 0
     except ValueError as error:

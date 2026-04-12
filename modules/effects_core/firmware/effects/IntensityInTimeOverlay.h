@@ -21,9 +21,9 @@ class IntensityInTimeOverlay : public BaseEffect
 
     IntensityInTimeOverlay() = default;
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return effects_helper::computeRateBasedScheduleHint(settings_.cycleRate);
     }
@@ -86,7 +86,7 @@ class IntensityInTimeOverlay : public BaseEffect
         }
 
       private:
-        [[nodiscard]] static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addCycleDurationValue(effects_helper::CycleRateParameterId,
@@ -109,12 +109,12 @@ class IntensityInTimeOverlay : public BaseEffect
         }
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
+     static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
         return effects_helper::makeDefaultSampleOptions();
     }
 
-    [[nodiscard]] waveform_engine::Settings makeWaveformSettings() const
+     waveform_engine::Settings makeWaveformSettings() const
     {
         return waveform_engine::Settings{
             .cycleRate = settings_.cycleRate,

@@ -3,7 +3,7 @@
 #include "LumaLinkBuild.h"
 
 #include "config/DeviceConfig.h"
-#include "module/ModuleRegistry.h"
+#include <module/ModuleRegistry.h>
 #include "render/RenderTiming.h"
 
 namespace lumalink
@@ -25,20 +25,32 @@ static constexpr uint32_t RenderTaskPriority = LUMALINK_RENDER_TASK_PRIORITY;
 static constexpr std::string_view RenderTaskName = "render.loop";
 static constexpr std::string_view RenderTaskOwner = "App";
 
+void registerDefaultHardwarePools(HardwareManager& hardwareManager)
+{
+    (void)hardwareManager.registerPool(HardwareResourcePool{"gpioPin", GpioPinCount, 0, GpioPinCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"pioUnit", PioUnitCount, 0, PioUnitCount, true});
+    (void)hardwareManager.registerPool(
+        HardwareResourcePool{"pioStateMachine", PioStateMachineCount, 0, PioStateMachineCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"dmaChannel", DmaChannelCount, 0, DmaChannelCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"spiBus", SpiBusCount, 0, SpiBusCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"i2cBus", I2cBusCount, 0, I2cBusCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"uart", UartCount, 0, UartCount, true});
+    (void)hardwareManager.registerPool(HardwareResourcePool{"pwmSlice", PwmSliceCount, 0, PwmSliceCount, true});
+}
+
 } // namespace
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
       runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
-      configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
-      paletteManager_(configurationManager_), sceneManager_(configurationManager_),
-      presetValueStore_(configurationManager_), effectManager_(), renderingManager_(configurationManager_),
-      sceneApplicationService_(sceneManager_, effectManager_, renderingManager_, dependencies.runtimeControl),
+            configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(),
+            sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
+            renderingManager_(configurationManager_),
+            sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, dependencies.runtimeControl),
       systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),
-      renderPipeline_(renderCommandQueue_, outputFactory_, &effectManager_, &paletteManager_, logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
 {
-    renderingManager_.bindEffectManager(effectManager_);
+    renderingManager_.bindEffectManager(effectRegistrationProvider_);
     renderingManager_.bindOutputFactory(outputFactory_);
     renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
 }
@@ -68,14 +80,16 @@ void App::setUp()
     (void)initializeModules(moduleManager_);
 
     (void)ensureRenderTaskRegistered();
+    (void)registerKernelOutputTypes();
+    renderPipeline_.reset();
 
     services_ = ServiceRegistry{};
     refreshServices(services_);
     (void)moduleManager_.initialize(services_);
 
     (void)configurationManager_.begin();
+    registerDefaultHardwarePools(hardwareManager_);
     (void)hardwareManager_.begin();
-    (void)paletteManager_.begin();
     (void)sceneManager_.begin();
     (void)presetValueStore_.begin();
     (void)renderingManager_.begin();
@@ -111,8 +125,16 @@ bool App::start()
         return false;
     }
 
+    const auto* effectRegistrations =
+        services_.find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag);
+    const auto* paletteCreator = services_.find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag);
+    renderPipeline_.emplace(renderCommandQueue_, outputFactory_, effectRegistrations, paletteCreator, logger_);
+    refreshServices(services_);
+
     if (!tasks_.startAll())
     {
+        renderPipeline_.reset();
+        refreshServices(services_);
         tasks_.requestStop();
         tasks_.join();
         modulesStarted_ = true;
@@ -140,7 +162,10 @@ void App::join()
 
 void App::runRenderIteration()
 {
-    (void)renderPipeline_.loop();
+    if (renderPipeline_.has_value())
+    {
+        (void)renderPipeline_->loop();
+    }
 }
 
 void App::loop()
@@ -171,6 +196,16 @@ bool App::ensureRenderTaskRegistered()
         RenderTaskStackSize, RenderTaskPriority, KernelTaskCore::Core1);
 }
 
+bool App::registerKernelOutputTypes()
+{
+    if (outputFactory_.findDescriptor(debugOnlyOutputTypeDescriptor_.type()) != nullptr)
+    {
+        return true;
+    }
+
+    return outputFactory_.registerOutputType(debugOnlyOutputTypeDescriptor_);
+}
+
 ConfigurationManager& App::configurationManager()
 {
     return configurationManager_;
@@ -183,7 +218,7 @@ HardwareManager& App::hardwareManager()
 
 PaletteCatalogStore& App::palettes()
 {
-    return paletteManager_;
+    return *services_.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
 }
 
 SceneManager& App::scenes()
@@ -198,7 +233,7 @@ PresetValueStore& App::presetValueStore()
 
 EffectManager& App::effects()
 {
-    return effectManager_;
+    return *services_.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
 }
 
 RenderingManager& App::renderingManager()
@@ -223,7 +258,7 @@ OutputFactory& App::outputFactory()
 
 RenderPipeline& App::renderPipeline()
 {
-    return renderPipeline_;
+    return *renderPipeline_;
 }
 
 Tasks& App::tasks()
@@ -238,8 +273,18 @@ Logger& App::logger()
 
 void App::refreshServices(ServiceRegistry& services) const
 {
-    services.set(ServiceRegistry::EffectManagerServiceTag, const_cast<EffectManager*>(&effectManager_));
-    services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, const_cast<PaletteCatalogStore*>(&paletteManager_));
+    services.set(ServiceRegistry::ConfigurationManagerServiceTag,
+                 const_cast<ConfigurationManager*>(&configurationManager_));
+    if (services.find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag) == nullptr)
+    {
+        services.set(ServiceRegistry::IFindEffectRegistrationsServiceTag,
+                     const_cast<DefaultEffectRegistrationProvider*>(&effectRegistrationProvider_));
+    }
+    if (services.find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag) == nullptr)
+    {
+        services.set(ServiceRegistry::ICreatePalettesServiceTag,
+                     const_cast<DefaultPaletteCreator*>(&paletteCreator_));
+    }
     services.set(ServiceRegistry::SceneManagerServiceTag, const_cast<SceneManager*>(&sceneManager_));
     services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
     services.set(ServiceRegistry::HardwareManagerServiceTag, const_cast<HardwareManager*>(&hardwareManager_));
@@ -248,7 +293,8 @@ void App::refreshServices(ServiceRegistry& services) const
                  const_cast<SceneApplicationService*>(&sceneApplicationService_));
     services.set(ServiceRegistry::SystemControlServiceTag, const_cast<SystemControlService*>(&systemControlService_));
     services.set(ServiceRegistry::OutputFactoryServiceTag, const_cast<OutputFactory*>(&outputFactory_));
-    services.set(ServiceRegistry::RenderPipelineServiceTag, const_cast<RenderPipeline*>(&renderPipeline_));
+    services.set(ServiceRegistry::RenderPipelineServiceTag,
+                 renderPipeline_.has_value() ? const_cast<RenderPipeline*>(&*renderPipeline_) : nullptr);
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
     services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
@@ -266,6 +312,8 @@ void App::shutdownModules()
 
     refreshServices(services_);
     moduleManager_.shutdown(services_);
+    renderPipeline_.reset();
+    refreshServices(services_);
     modulesShutdown_ = true;
     modulesStarted_ = false;
     started_ = false;

@@ -33,7 +33,7 @@ struct OutputsConfig
 {
     std::vector<OutputDefinition> outputs;
 
-    [[nodiscard]] bool operator==(const OutputsConfig& other) const = default;
+     bool operator==(const OutputsConfig& other) const = default;
 };
 
 using OutputsConfigDocumentSpec = lumalink::json::spec::object<
@@ -59,7 +59,7 @@ struct SegmentRunConfig
     uint32_t physicalStart = 0;
     uint32_t physicalLength = 0;
 
-    [[nodiscard]] bool operator==(const SegmentRunConfig& other) const = default;
+     bool operator==(const SegmentRunConfig& other) const = default;
 };
 
 struct SegmentDefinitionConfig
@@ -69,14 +69,14 @@ struct SegmentDefinitionConfig
     bool curated = false;
     std::vector<SegmentRunConfig> runs;
 
-    [[nodiscard]] bool operator==(const SegmentDefinitionConfig& other) const = default;
+     bool operator==(const SegmentDefinitionConfig& other) const = default;
 };
 
 struct SegmentConfig
 {
     std::vector<SegmentDefinitionConfig> segments;
 
-    [[nodiscard]] bool operator==(const SegmentConfig& other) const = default;
+     bool operator==(const SegmentConfig& other) const = default;
 };
 
 using RenderStateConfigParameterValue = render::EffectParameterValue;
@@ -86,7 +86,7 @@ struct RenderEffectParameterConfig
     std::string id;
     RenderStateConfigParameterValue value = int32_t{0};
 
-    [[nodiscard]] bool operator==(const RenderEffectParameterConfig& other) const = default;
+     bool operator==(const RenderEffectParameterConfig& other) const = default;
 };
 
 using RenderPaletteParameterConfig = RenderEffectParameterConfig;
@@ -101,7 +101,7 @@ struct RenderEffectStageConfig
     std::vector<RenderEffectParameterConfig> parameters;
     bool enabled = true;
 
-    [[nodiscard]] bool operator==(const RenderEffectStageConfig& other) const = default;
+     bool operator==(const RenderEffectStageConfig& other) const = default;
 };
 
 using RenderEffectStageConfigSpec = lumalink::json::spec::object<
@@ -118,7 +118,7 @@ struct SegmentRenderStateConfig
     std::vector<RenderPaletteParameterConfig> paletteParameters;
     std::vector<RenderEffectStageConfig> effectStages;
 
-    [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const
+     bool operator==(const SegmentRenderStateConfig& other) const
     {
         return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
                paletteSource == other.paletteSource && paletteParameters == other.paletteParameters &&
@@ -138,7 +138,7 @@ struct RenderStateConfig
 {
     std::vector<SegmentRenderStateConfig> segments;
 
-    [[nodiscard]] bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
+     bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
 };
 
 using RenderStateConfigDocumentSpec = lumalink::json::spec::object<

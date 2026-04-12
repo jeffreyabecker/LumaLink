@@ -10,7 +10,7 @@
 
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
 
 using lumalink::ConfigurationManager;
 using lumalink::SceneAbstractParameterDescriptor;
@@ -512,8 +512,9 @@ void test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_b
     TEST_ASSERT_EQUAL_UINT32(1, scene->stages.size());
     TEST_ASSERT_EQUAL_STRING("speed", scene->abstractParameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("colorloop", scene->stages[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, sceneManager.homepageSceneIds().size());
-    TEST_ASSERT_EQUAL_STRING("temporal_rainbow_breath", sceneManager.homepageSceneIds()[0].c_str());
+    const std::vector<std::string> homepageSceneIds = sceneManager.homepageSceneIds();
+    TEST_ASSERT_EQUAL_UINT32(1, homepageSceneIds.size());
+    TEST_ASSERT_EQUAL_STRING("temporal_rainbow_breath", homepageSceneIds[0].c_str());
 }
 
 void test_scene_manager_rejects_invalid_scene_document_mutations()
@@ -595,18 +596,21 @@ void test_scene_manager_remove_prunes_homepage_curation_and_persists_result()
     TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("sunset_wave", "Sunset Wave")));
     TEST_ASSERT_TRUE(
         sceneManager.setHomepageSceneIds({"aurora_slow_rise", "sunset_wave", "aurora_slow_rise", "missing"}));
-    TEST_ASSERT_EQUAL_UINT32(2, sceneManager.homepageSceneIds().size());
+    std::vector<std::string> homepageSceneIds = sceneManager.homepageSceneIds();
+    TEST_ASSERT_EQUAL_UINT32(2, homepageSceneIds.size());
 
     TEST_ASSERT_TRUE(sceneManager.removeScene("aurora_slow_rise"));
     TEST_ASSERT_FALSE(sceneManager.findScene("aurora_slow_rise").has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, sceneManager.homepageSceneIds().size());
-    TEST_ASSERT_EQUAL_STRING("sunset_wave", sceneManager.homepageSceneIds()[0].c_str());
+    homepageSceneIds = sceneManager.homepageSceneIds();
+    TEST_ASSERT_EQUAL_UINT32(1, homepageSceneIds.size());
+    TEST_ASSERT_EQUAL_STRING("sunset_wave", homepageSceneIds[0].c_str());
 
     SceneManager reloadedManager(configManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
     TEST_ASSERT_FALSE(reloadedManager.findScene("aurora_slow_rise").has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, reloadedManager.homepageSceneIds().size());
-    TEST_ASSERT_EQUAL_STRING("sunset_wave", reloadedManager.homepageSceneIds()[0].c_str());
+    homepageSceneIds = reloadedManager.homepageSceneIds();
+    TEST_ASSERT_EQUAL_UINT32(1, homepageSceneIds.size());
+    TEST_ASSERT_EQUAL_STRING("sunset_wave", homepageSceneIds[0].c_str());
 }
 
 void test_scene_manager_parses_stage_parameters_without_abstract_parameters()

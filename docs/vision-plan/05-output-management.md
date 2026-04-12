@@ -22,7 +22,7 @@ Color policy:
 - LumaWave protocol descriptors perform narrowing/remapping to wire formats (`RGB`, `RGBW`, etc.) as needed.
 - PicoLED does not pre-narrow to per-strip component widths before handing data to LumaWave.
 
-Required compile flags (PlatformIO `build_flags`):
+Required compile-time overrides:
 
 - `-D LW_COLOR_MINIMUM_COMPONENT_COUNT=5`
 - `-D LW_COLOR_MINIMUM_COMPONENT_SIZE=16`

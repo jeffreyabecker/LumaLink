@@ -219,7 +219,7 @@ Use this section as the concrete symbol-level rename inventory for the project-o
 | Current Symbol Surface | Target Symbol Surface | Representative Files | Status | Notes |
 |---|---|---|---|---|
 | local or project-owned `Color` alias over `lw::Color` | direct `lw::Rgbcw16Color` or direct canonical `lw::Color` usage, depending on owning contract | `src/ColorTypes.h`, `modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h` | todo | Resolve whether `src/ColorTypes.h` survives as a true domain-owned color contract or is removed as an alias layer. |
-| project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | `src/module/OutputTypeDescriptor.h`, `src/render/OutputFactory.h`, `modules/outputs/firmware/DebugOnlyOutput.h`, `test/test_native/test_a3_output_factory.cpp` | todo | Keep wrappers only where they encode ownership or behavior beyond type renaming. |
+| project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | `src/module/OutputTypeDescriptor.h`, `src/render/OutputFactory.h`, `src/kernel/DebugOnlyOutput.h`, `test/test_native/test_a3_output_factory.cpp` | todo | Keep wrappers only where they encode ownership or behavior beyond type renaming. |
 | project-owned aliases over palette sampling helper types | direct `lw::colors::palettes::*` usage | `src/render/FillEffect.h`, `modules/effects_core/firmware/WipeTravelEffect.h`, `test/test_native/test_a4_fill_effect.cpp` | todo | Large fan-out, but mostly mechanical once root namespace churn is stable. |
 
 ### Filesystem Test Fixture Cutover Set
@@ -362,7 +362,7 @@ These files or manifests fan out to many call sites and should be treated as fir
 | `src/platform/HttpServerAdvancedCompat.h` | old dependency umbrella and alias seam | remove in favor of direct `LumaLinkHttp.h` or `LumaLinkPlatform.h` usage | todo | Critical no-shim cutover point. Do not replace it with a new compatibility seam. |
 | `tools/gen_module_list.py` | emits `namespace PicoLED` into generated registry | emit canonical `LumaLink` namespace | todo | Regenerates `src/module/ModuleRegistry.h`. |
 | `modules/*/module.json` and `docs/schemas/module.template.json` | module metadata namespace is `PicoLED` | canonical module namespace metadata | todo | Stops new generated code from reintroducing old names. |
-| `pio/common.ini` | old package wiring and include paths | direct `lumalink::http` and `lumalink::platform` dependency wiring | doing | The `lumalink-platform` reference has started; full package cutover still pending. |
+| build configuration files | old package wiring and include paths | direct `lumalink::http` and `lumalink::platform` dependency wiring | doing | The `lumalink-platform` reference has started; full package cutover still pending. |
 
 ## Product Identity Surfaces
 
@@ -398,8 +398,8 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 | Area | Current Surface | Target Replacement | Status | Representative Files |
 |---|---|---|---|---|
-| HTTP library package | `pico-httpserveradvanced`, `adv-http`, old package urls or paths | canonical `lumalink::http` package | blocked | `pio/common.ini`, docs samples, generated build metadata |
-| Platform package | partial old in-tree or old package references | canonical `lumalink::platform` package | doing | `pio/common.ini`, platform seams, tests |
+| HTTP library package | `pico-httpserveradvanced`, `adv-http`, old package urls or paths | canonical `lumalink::http` package | blocked | build config, docs samples, generated build metadata |
+| Platform package | partial old in-tree or old package references | canonical `lumalink::platform` package | doing | build config, platform seams, tests |
 | HTTP umbrella include | `HttpServerAdvancedCompat.h` | direct `LumaLinkHttp.h` usage | todo | `src/kernel/ConfigurationManager.cpp`, `src/kernel/SceneManager.cpp`, `modules/render_stream/firmware/*`, tests |
 | Platform umbrella include | direct old internal platform headers or old namespace references | direct `LumaLinkPlatform.h` usage | todo | `src/platform/*`, platform adapters, tests |
 | Internal dependency includes | `<httpadv/...>`, old platform transport or websocket headers | no internal includes in PicoLED | todo | `src/platform/HttpServerAdvancedCompat.h`, any future direct call sites |

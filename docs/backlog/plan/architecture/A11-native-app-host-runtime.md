@@ -38,7 +38,7 @@ What is still missing is the actual host-runtime architecture behind `native_app
 - `native_app` now uses a durable host data-root policy rather than a temp-root default.
 - `src/kernel/Tasks.cpp` is now the project-owned task seam, with host-backed execution underneath.
 - `src/msgbus/` is still a parallel-port seam instead of the live native control root.
-- `pio/env_native_app.ini` now gives us a dedicated build target, but not yet a dedicated host-control runtime architecture, verification lane, or packaging model.
+- The native app target now gives us a dedicated build target, but not yet a dedicated host-control runtime architecture, verification lane, or packaging model.
 
 ## Required Capabilities
 

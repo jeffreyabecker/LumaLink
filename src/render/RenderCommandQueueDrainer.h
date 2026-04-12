@@ -14,7 +14,7 @@ class RenderCommandQueueDrainer
 
     RenderCommandQueueDrainer(IRenderCommandQueue& renderCommandQueue, ApplyCommandFn applyCommand);
 
-    [[nodiscard]] bool drain();
+     bool drain();
 
   private:
     IRenderCommandQueue& renderCommandQueue_;

@@ -133,7 +133,7 @@ The target decomposition is:
 - `src/modules/fire/FireModule.h` and `src/modules/fire/FireModule.cpp` register the palette and overlay in one `effects.fire` module
 - `test/test_a4_fire_chroma_palette/test_main.cpp` validates encoded hotspot stops, time variance, metadata scrubbing, and derived fallback
 - `test/test_a1_kernel_lifecycle/test_main.cpp` and `test/test_a7_module_catalog/test_main.cpp` were updated to reflect the additional built-in fire palette and module
-- validated with `pio test -e native -f test_a4_fire_chroma_palette -f test_a1_kernel_lifecycle -f test_a7_module_catalog`
+- validated with the native targeted test lane for `test_a4_fire_chroma_palette`, `test_a1_kernel_lifecycle`, and `test_a7_module_catalog`
 
 ## Source References
 

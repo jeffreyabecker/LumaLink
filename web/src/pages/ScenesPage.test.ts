@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { EffectCatalogEntry, SceneBuiltInLookupDefinition, SceneDefinitionRecord } from '@src/api/generated-client';
+import type { EffectCatalogEntry, SceneBuiltInLookupDefinition, SceneDefinitionRecord } from '../../../modules/scene_management/web/composables/useScenes';
 
 const scenesStateMock = {
     scenes: ref<Array<SceneDefinitionRecord>>([
@@ -32,7 +32,7 @@ const scenesStateMock = {
             displayName: 'Fire',
             sourceModule: 'fire',
             description: 'Animated fire source.',
-            tags: ['source'],
+            tags: 'source',
             parameters: [
                 {
                     id: 'speed',

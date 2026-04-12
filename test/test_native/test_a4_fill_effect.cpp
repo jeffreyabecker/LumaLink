@@ -13,7 +13,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectParameters.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 
 namespace
 {
@@ -28,9 +28,9 @@ class PixelSurface
     const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
-    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
+     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
     std::vector<lw::Color> pixels_{};
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
@@ -46,7 +46,7 @@ class TrackingPalette final : public lumalink::RuntimePaletteInterface
     {
     }
 
-    [[nodiscard]] StopsView stops() const override { return palette_.stops(); }
+     StopsView stops() const override { return palette_.stops(); }
 
     void update(const uint32_t step) override
     {
@@ -353,7 +353,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
         }
 
       private:
-        [[nodiscard]] static lumalink::render::effects_helper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
+         static lumalink::render::effects_helper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
         {
             return lumalink::render::effects_helper::ParameterApplicatorBuilder<SamplingSettings>()
                 .addEnumValue(lumalink::render::effects_helper::WrapModeParameterId,

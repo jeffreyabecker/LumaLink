@@ -26,7 +26,7 @@ struct SerializableDeviceConfig
     std::string name = "lumalink";
     std::string version = ProjectVersion;
 
-    [[nodiscard]] static SerializableDeviceConfig fromJsonObject(const JsonObjectConst& json)
+     static SerializableDeviceConfig fromJsonObject(const JsonObjectConst& json)
     {
         SerializableDeviceConfig config;
         config.name = json["name"] | "lumalink";
@@ -34,7 +34,7 @@ struct SerializableDeviceConfig
         return config;
     }
 
-    [[nodiscard]] JsonObject toJsonObject() const
+     JsonObject toJsonObject() const
     {
         static JsonDocument document;
         document.clear();
@@ -45,7 +45,7 @@ struct SerializableDeviceConfig
     }
 };
 
-[[nodiscard]] std::vector<uint8_t> encodeJsonDocument(const JsonDocument& document)
+ std::vector<uint8_t> encodeJsonDocument(const JsonDocument& document)
 {
     const size_t contentSize = measureJson(document);
     std::vector<uint8_t> content(contentSize);
@@ -59,14 +59,14 @@ struct SerializableDeviceConfig
     return content;
 }
 
-[[nodiscard]] bool writeJsonDocument(ConfigurationManager& manager, const std::string_view documentKey,
+ bool writeJsonDocument(ConfigurationManager& manager, const std::string_view documentKey,
                                      const JsonDocument& document)
 {
     const std::vector<uint8_t> content = encodeJsonDocument(document);
     return manager.writeDocument(documentKey, std::span<const uint8_t>(content.data(), content.size()));
 }
 
-[[nodiscard]] JsonDocument readJsonDocument(ConfigurationManager& manager, const std::string_view documentKey)
+ JsonDocument readJsonDocument(ConfigurationManager& manager, const std::string_view documentKey)
 {
     JsonDocument document;
     const ConfigDocument stored = manager.readDocument(documentKey);
@@ -84,7 +84,7 @@ struct SerializableDeviceConfig
     return document;
 }
 
-[[nodiscard]] bool writeSerializableDeviceConfig(ConfigurationManager& manager, const SerializableDeviceConfig& config)
+ bool writeSerializableDeviceConfig(ConfigurationManager& manager, const SerializableDeviceConfig& config)
 {
     JsonDocument document;
     document["name"] = config.name.c_str();
@@ -92,7 +92,7 @@ struct SerializableDeviceConfig
     return writeJsonDocument(manager, DeviceDocumentKey, document);
 }
 
-[[nodiscard]] SerializableDeviceConfig
+ SerializableDeviceConfig
 readSerializableDeviceConfig(ConfigurationManager& manager,
                              const SerializableDeviceConfig& fallback = SerializableDeviceConfig{})
 {

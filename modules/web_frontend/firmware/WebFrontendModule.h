@@ -22,7 +22,7 @@ class WebFrontendModule : public Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
-    [[nodiscard]] bool configureStaticServing();
+     bool configureStaticServing();
 
     lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
     lumalink::http::server::HttpServerBase* server_ = nullptr;

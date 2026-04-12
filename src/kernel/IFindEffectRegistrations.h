@@ -11,7 +11,7 @@ class IFindEffectRegistrations
 {
   public:
     virtual ~IFindEffectRegistrations() = default;
-    [[nodiscard]] virtual const render::EffectRegistration* find(std::string_view effectId) const = 0;
+     virtual const render::EffectRegistration* find(std::string_view effectId) const = 0;
 };
 class DefaultEffectRegistrationProvider : public IFindEffectRegistrations
 {
@@ -28,7 +28,7 @@ class DefaultEffectRegistrationProvider : public IFindEffectRegistrations
   public:
     DefaultEffectRegistrationProvider() = default;
 
-    [[nodiscard]] const render::EffectRegistration* find(std::string_view effectId) const override
+     const render::EffectRegistration* find(std::string_view effectId) const override
     {
         return &defaultEffectRegistration_;
     }

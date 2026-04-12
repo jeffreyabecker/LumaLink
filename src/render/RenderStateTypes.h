@@ -64,7 +64,7 @@ struct ConfiguredRenderEffectStage
     std::vector<RenderEffectParameterDto> parameterValues{};
     bool enabled = true;
 
-    [[nodiscard]] bool operator==(const ConfiguredRenderEffectStage& other) const = default;
+     bool operator==(const ConfiguredRenderEffectStage& other) const = default;
 };
 
 struct ConfiguredRenderSegmentState
@@ -76,10 +76,10 @@ struct ConfiguredRenderSegmentState
     std::vector<RenderPaletteParameterDto> paletteParameters{};
     std::vector<ConfiguredRenderEffectStage> effectStages{};
 
-    [[nodiscard]] bool operator==(const ConfiguredRenderSegmentState& other) const = default;
+     bool operator==(const ConfiguredRenderSegmentState& other) const = default;
 };
 
-[[nodiscard]] inline ConfiguredRenderEffectStage
+ inline ConfiguredRenderEffectStage
 makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
                                 std::vector<RenderEffectParameterDto> parameterValues = {}, const bool enabled = true)
 {

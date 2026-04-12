@@ -119,7 +119,7 @@ private:
 ## Compiler Constants and Macros
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
-- Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- Use macros primarily as compile-time override hooks for build-system compile definitions and target flags.
 - For target selection and module gating, include `LumaLinkBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
 - Use `LUMALINK_PLATFORM_ARDUINO` or `LUMALINK_PLATFORM_NATIVE` to select platform adapters, `LUMALINK_ENTRY_*` macros to guard entrypoints, and `LUMALINK_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
 - Treat the raw environment macros as environment-owned build inputs rather than as the preferred condition surface for new code.
@@ -164,7 +164,7 @@ Exception: `ConfigurationManager` itself is the root provider and therefore does
 | `auto` (where clear) | Explicit types for iterators | Reduces noise |
 | Range-based `for` | Index-based loops | Intent is clear |
 | `std::array<T,N>` | C arrays `T[N]` | Bounds-checked, `.size()`, no decay |
-| `[[nodiscard]]` | Comments saying "check return" | Compiler-enforced |
+| `` | Comments saying "check return" | Compiler-enforced |
 | Smart pointers | Raw `new`/`delete` | Ownership is explicit |
 | `std::from_chars()` | `atoi` / `strtol` / hand-rolled digit loops | Non-allocating, explicit error handling |
 
@@ -240,7 +240,7 @@ public:
         if (acquired_) xSemaphoreGive(mutex_);
     }
 
-    [[nodiscard]] bool acquired() const { return acquired_; }
+     bool acquired() const { return acquired_; }
 
     MutexGuard(const MutexGuard&) = delete;
     MutexGuard& operator=(const MutexGuard&) = delete;
@@ -294,11 +294,11 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - Put surviving transport-neutral helpers under their owning domains such as `src/render/` or `src/util/` instead of recreating a generic cross-domain control runtime folder.
 - If a future replacement backlog introduces a new shared control runtime, it should arrive as explicit new architecture rather than by restoring deleted msgbus-era files.
 
-## `[[nodiscard]]` Usage
+## `` Usage
 
-- Use `[[nodiscard]]` when ignoring a value would usually indicate a bug, lost error, or violated contract.
-- Do not add `[[nodiscard]]` broadly just to silence warnings or force every helper call site to consume a return value.
-- Small codec helpers, convenience accessors, and other obvious value-producing functions do not need `[[nodiscard]]` by default unless discarding their result is semantically dangerous.
+- Use `` when ignoring a value would usually indicate a bug, lost error, or violated contract.
+- Do not add `` broadly just to silence warnings or force every helper call site to consume a return value.
+- Small codec helpers, convenience accessors, and other obvious value-producing functions do not need `` by default unless discarding their result is semantically dangerous.
 
 ---
 
@@ -314,7 +314,7 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 /// @param c2 Second color (returned when blend == 255)
 /// @param blend Interpolation factor [0..255]
 /// @return The blended color
-[[nodiscard]] constexpr Color colorBlend(Color c1, Color c2, uint8_t blend);
+ constexpr Color colorBlend(Color c1, Color c2, uint8_t blend);
 ```
 
 ---

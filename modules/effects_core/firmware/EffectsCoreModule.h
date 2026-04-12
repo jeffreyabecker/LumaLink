@@ -1,9 +1,23 @@
 #pragma once
 
+#include <memory>
+
 #include "module/Module.h"
 
 namespace lumalink
 {
+namespace module::http
+{
+class CatalogController;
+class RenderingController;
+class RenderingService;
+class SceneController;
+} // namespace module::http
+
+class ConfigurationManager;
+class EffectManager;
+class PaletteCatalogStore;
+
 class EffectsCoreModule : public Module
 {
   public:
@@ -36,8 +50,22 @@ class EffectsCoreModule : public Module
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 
     EffectsCoreModule();
+    ~EffectsCoreModule() override;
 
-    bool configure(ServiceRegistry& services);
+    bool initialize(ServiceRegistry& services) override;
+    bool configure(ServiceRegistry& services) override;
+    void shutdown(ServiceRegistry& services) override;
+
+  private:
+    void publishOwnedServices(ServiceRegistry& services) const;
+
+    std::unique_ptr<EffectManager> effectManager_{};
+    std::unique_ptr<PaletteCatalogStore> paletteCatalogStore_{};
+    std::unique_ptr<module::http::RenderingService> renderingService_{};
+    std::unique_ptr<module::http::RenderingController> renderingController_{};
+    std::unique_ptr<module::http::CatalogController> catalogController_{};
+    std::unique_ptr<module::http::SceneController> sceneController_{};
+    bool routesRegistered_ = false;
 };
 
 } // namespace lumalink

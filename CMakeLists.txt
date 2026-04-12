@@ -1,9 +1,14 @@
 cmake_minimum_required(VERSION 3.30)
 
+if(WIN32 AND NOT MSVC)
+    set(CMAKE_NINJA_FORCE_RESPONSE_FILE ON CACHE BOOL "Force Ninja response files for long MinGW command lines" FORCE)
+endif()
+
 project(PicoLEDNative LANGUAGES C CXX)
 
 include(CTest)
 include(FetchContent)
+include(cmake/ModuleMetadata.cmake)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +20,138 @@ option(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant with
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+set(PICOLED_ENABLED_MODULES_NATIVE_APP
+    network
+    outputs
+    http
+    effects_core
+    fire
+    presets
+    render_stream
+    web_frontend
+    palette_management
+    scene_management
+)
+set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
+    network
+    outputs
+    http
+    effects_core
+    fire
+    presets
+    render_stream
+)
+set(PICOLED_ENABLED_MODULES_PICO2W
+    network
+    outputs
+    http
+    effects_core
+    fire
+    presets
+    render_stream
+    web_frontend
+    palette_management
+    scene_management
+)
+# BLD-41: Enabled-module lists live inline here in root CMakeLists.txt; this is intentional.
+# CMake owns active module selection.  Moving lists to presets or profile files would
+# split selection authority across files without adding clarity.  Profiles that need
+# different module sets get separate list variables here.
+#
+# BLD-40: The pico2w profile is a metadata-only profile in root CMake.
+# The embedded PlatformIO firmware build is NOT driven by this CMakeLists.txt.
+# The pico2w profile exists here to produce a correct selected-module manifest and
+# web alias map for the pico2w target without compiling embedded firmware.
+
 file(GLOB_RECURSE PROJECT_MODULE_METADATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/module.json")
+file(GLOB PICOLED_MODULE_DECLARATIONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/Module.cmake")
+
+foreach(module_declaration IN LISTS PICOLED_MODULE_DECLARATIONS)
+    include("${module_declaration}")
+endforeach()
+
+set(PICOLED_DECLARED_MODULE_MANIFEST
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/module/module-declarations.generated.json"
+)
+lumalink_write_declared_module_manifest(OUTPUT_PATH "${PICOLED_DECLARED_MODULE_MANIFEST}")
+
+execute_process(
+    COMMAND
+        "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_module_metadata.py"
+        --root "${CMAKE_CURRENT_SOURCE_DIR}"
+        --declared-manifest "${PICOLED_DECLARED_MODULE_MANIFEST}"
+    RESULT_VARIABLE picoled_module_metadata_validation_result
+    OUTPUT_VARIABLE picoled_module_metadata_validation_stdout
+    ERROR_VARIABLE picoled_module_metadata_validation_stderr
+)
+
+if(NOT picoled_module_metadata_validation_result EQUAL 0)
+    message(FATAL_ERROR
+        "Module metadata validation failed.\n"
+        "${picoled_module_metadata_validation_stdout}"
+        "${picoled_module_metadata_validation_stderr}"
+    )
+endif()
+
+function(get_picoled_enabled_modules active_target out_var)
+    if(active_target STREQUAL "native_app")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_APP})
+    elseif(active_target STREQUAL "native_tests")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_TESTS})
+    elseif(active_target STREQUAL "pico2w")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_PICO2W})
+    else()
+        message(FATAL_ERROR "Unsupported active target '${active_target}'.")
+    endif()
+
+    set(${out_var} "${enabled_modules}" PARENT_SCOPE)
+endfunction()
+
+function(configure_picoled_module_profile active_target)
+    get_picoled_enabled_modules("${active_target}" enabled_modules)
+
+    set(profile_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
+    set(selection_manifest "${profile_dir}/module/module-selection.generated.json")
+
+    lumalink_write_module_selection_manifest(
+        "${active_target}"
+        ENABLED_MODULES ${enabled_modules}
+        OUTPUT_PATH "${selection_manifest}"
+    )
+
+    set_property(GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
+
+    add_custom_target(web_module_aliases_${active_target}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
+            --root "${CMAKE_CURRENT_SOURCE_DIR}"
+            --target "${active_target}"
+            --selection-manifest "${selection_manifest}"
+            --output "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated/module-aliases.generated.json"
+        DEPENDS
+            "${selection_manifest}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
+            ${PROJECT_MODULE_METADATA}
+        VERBATIM
+    )
+endfunction()
+
+configure_picoled_module_profile(native_app)
+configure_picoled_module_profile(native_tests)
+configure_picoled_module_profile(pico2w)
+
+# BLD-43: Configure-time module selection summary.
+# These messages make the resolved module set inspectable from configure output
+# without needing to read generated manifests or CMake internals.
+foreach(_picoled_diag_target IN ITEMS native_app native_tests pico2w)
+    get_picoled_enabled_modules("${_picoled_diag_target}" _picoled_diag_modules)
+    string(JOIN ", " _picoled_diag_list ${_picoled_diag_modules})
+    message(STATUS "PicoLED [${_picoled_diag_target}] modules: ${_picoled_diag_list}")
+endforeach()
+unset(_picoled_diag_target)
+unset(_picoled_diag_modules)
+unset(_picoled_diag_list)
 
 set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from PicoLED" FORCE)
 set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the PicoLED superbuild" FORCE)
@@ -116,18 +252,40 @@ list(REMOVE_ITEM PICOLED_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/ArduinoBoardIndicator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/ArduinoRuntimeBootstrap.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/FreeRTOSTaskRuntime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeRuntimeBootstrap.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeRuntimeHost.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeTaskRuntime.cpp"
 )
 
-file(GLOB PICOLED_MODULE_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/firmware/*.cpp"
+set(PICOLED_NATIVE_RUNTIME_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeBootstrap.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeHost.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeTaskRuntime.cpp"
 )
-file(GLOB PICOLED_MODULE_INCLUDE_DIRS LIST_DIRECTORIES true CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/firmware"
+set(PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware"
 )
+# BLD-42: modules/native_runtime/ is a deliberate build exception.
+# It has no Module.cmake declaration and is not part of the enabled-module selection system.
+# Its sources are always linked into every native build target; no per-target gating is needed
+# because native_runtime is only ever compiled in native (non-Arduino) builds.
+# If native_runtime ever needs to be conditionally excluded, add a Module.cmake and move it
+# into the normal enabled-module flow at that time.
 
 function(add_picoled_native_support_library target_name active_target)
     set(registry_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
     set(registry_file "${registry_dir}/module/ModuleRegistry.h")
+    get_property(selection_manifest GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST")
+
+    get_picoled_enabled_modules("${active_target}" enabled_modules)
+
+    lumalink_collect_modules(
+        "${active_target}"
+        ENABLED_MODULES ${enabled_modules}
+        ORDERED_MODULES_OUT selected_modules
+        SOURCES_OUT selected_module_sources
+        INCLUDE_DIRS_OUT selected_module_include_dirs
+    )
 
     add_custom_command(
         OUTPUT "${registry_file}"
@@ -135,10 +293,11 @@ function(add_picoled_native_support_library target_name active_target)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_module_list.py"
             --root "${CMAKE_CURRENT_SOURCE_DIR}"
             --target "${active_target}"
+            --selection-manifest "${selection_manifest}"
             --output "${registry_file}"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         DEPENDS
-            "${CMAKE_CURRENT_SOURCE_DIR}/modules.json"
+            "${selection_manifest}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_module_list.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
             ${PROJECT_MODULE_METADATA}
@@ -150,7 +309,8 @@ function(add_picoled_native_support_library target_name active_target)
 
     add_library(${target_name} STATIC
         ${PICOLED_CORE_SOURCES}
-        ${PICOLED_MODULE_SOURCES}
+        ${PICOLED_NATIVE_RUNTIME_SOURCES}
+        ${selected_module_sources}
     )
     add_dependencies(${target_name} ${target_name}_module_registry)
 
@@ -160,7 +320,8 @@ function(add_picoled_native_support_library target_name active_target)
             "${CMAKE_CURRENT_SOURCE_DIR}"
             "${CMAKE_CURRENT_SOURCE_DIR}/include"
             "${CMAKE_CURRENT_SOURCE_DIR}/src"
-            ${PICOLED_MODULE_INCLUDE_DIRS}
+                ${PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS}
+                ${selected_module_include_dirs}
     )
 
     target_compile_definitions(${target_name}
@@ -220,7 +381,7 @@ if(PICOLED_BUILD_NATIVE_APP)
     )
 
     add_executable(lumalink_native_app
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/main_native.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/main_native.cpp"
     )
     target_link_libraries(lumalink_native_app PRIVATE lumalink_native_app_common)
     target_compile_definitions(lumalink_native_app PRIVATE NATIVE_APP LUMALINK_ENTRY_NATIVE_APP=1)

@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
-#include "modules/outputs/firmware/DebugOnlyOutput.h"
+#include "kernel/DebugOnlyOutput.h"
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
 #include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
@@ -48,7 +48,7 @@ struct LightOutputOptions
     std::vector<std::pair<char, uint8_t>> channelPins{};
 };
 
-[[nodiscard]] inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
+ inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
 {
     OutputDefinition definition;
     definition.key = options.key;
@@ -108,7 +108,7 @@ struct LightOutputOptions
     return definition;
 }
 
-[[nodiscard]] inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
+ inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
 {
     OutputDefinition definition;
     definition.key = options.key;

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type {
-    HardwareSnapshotResponse,
-    OutputCapability,
-    OutputDefinition,
-} from '@src/api/generated-client';
 import ActionGroup from '@src/components/ActionGroup.vue';
 import DraftBadge from '@src/components/DraftBadge.vue';
 
@@ -13,6 +8,9 @@ import {
     buildOutputConfigDefaults,
     getOutputAvailability,
     getOutputCapability,
+  type HardwareSnapshot,
+  type OutputCapability,
+  type OutputDraft,
 } from '../../composables/useOutputs';
 
 type OutputEditorMode = 'create' | 'edit' | null;
@@ -104,14 +102,14 @@ function createSchemaField(id: string, schema: unknown, requiredFields: Readonly
 }
 
 const props = defineProps<{
-    draft: OutputDefinition;
+  draft: OutputDraft;
     mode: OutputEditorMode;
     capabilities: ReadonlyArray<OutputCapability>;
-    hardware: HardwareSnapshotResponse | null;
+  hardware: HardwareSnapshot | null;
 }>();
 
 const emit = defineEmits<{
-    patch: [patch: Partial<OutputDefinition>];
+  patch: [patch: Partial<OutputDraft>];
     save: [];
     delete: [];
     discard: [];

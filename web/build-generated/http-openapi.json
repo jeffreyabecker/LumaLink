@@ -728,78 +728,9 @@
         }
       }
     },
-    "/api/palettes/saved": {
-      "get": {
-        "operationId": "listStoppedPalettes",
-        "summary": "List saved palettes",
-        "description": "Lists persisted saved palette records.",
-        "responses": {
-          "200": {
-            "description": "Saved palettes.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/palettes/saved/{paletteId}": {
-      "get": {
-        "operationId": "getStoppedPalette",
-        "summary": "Get a saved palette",
-        "description": "Returns a persisted saved palette by id.",
-        "parameters": [
-          {
-            "name": "paletteId",
-            "in": "path",
-            "required": true,
-            "description": "Saved palette id.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Saved palette.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaletteCatalogEntry"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Saved palette was not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
+    "/api/palettes/{paletteId}": {
       "put": {
-        "operationId": "upsertStoppedPalette",
+        "operationId": "upsertPalette",
         "summary": "Store a saved palette",
         "description": "Creates or updates a persisted saved palette at the provided id.",
         "parameters": [
@@ -829,7 +760,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteId"
+                  "$ref": "#/components/schemas/PaletteId"
                 }
               }
             }
@@ -881,7 +812,7 @@
         }
       },
       "delete": {
-        "operationId": "removeStoppedPalette",
+        "operationId": "removePalette",
         "summary": "Remove a saved palette",
         "description": "Removes a persisted saved palette by id.",
         "parameters": [
@@ -901,7 +832,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StoppedPaletteId"
+                  "$ref": "#/components/schemas/PaletteId"
                 }
               }
             }
@@ -2424,157 +2355,7 @@
           ]
         }
       },
-      "StoppedPaletteList": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "enum": [
-                "generator",
-                "stopped"
-              ]
-            },
-            "id": {
-              "type": "string"
-            },
-            "displayName": {
-              "type": "string"
-            },
-            "stops": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "parameters": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "displayName": {
-                    "type": "string"
-                  },
-                  "icon": {
-                    "type": "string"
-                  },
-                  "valueType": {
-                    "type": "string",
-                    "enum": [
-                      "integer",
-                      "float",
-                      "boolean",
-                      "enum",
-                      "color"
-                    ]
-                  },
-                  "controlType": {
-                    "type": "string",
-                    "enum": [
-                      "auto",
-                      "slider",
-                      "numeric",
-                      "color-picker",
-                      "radio",
-                      "select"
-                    ]
-                  },
-                  "initialValue": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "minValue": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "number"
-                      }
-                    ]
-                  },
-                  "maxValue": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "number"
-                      }
-                    ]
-                  },
-                  "options": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "displayName": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "displayName"
-                      ]
-                    }
-                  },
-                  "unit": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "id",
-                  "displayName",
-                  "icon",
-                  "valueType",
-                  "controlType",
-                  "initialValue",
-                  "minValue",
-                  "maxValue",
-                  "options"
-                ]
-              }
-            }
-          },
-          "required": [
-            "kind",
-            "id",
-            "displayName",
-            "parameters"
-          ]
-        }
-      },
-      "StoppedPaletteId": {
+      "PaletteId": {
         "type": "string"
       },
       "HomepagePaletteCuration": {

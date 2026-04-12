@@ -11,6 +11,19 @@ using lumalink::HardwareClaimRequest;
 using lumalink::HardwareManager;
 using lumalink::test::HostFsFixture;
 
+namespace
+{
+
+void registerTestPools(HardwareManager& hardwareManager)
+{
+    TEST_ASSERT_TRUE(hardwareManager.registerPool(
+        lumalink::HardwareResourcePool{"gpioPin", lumalink::GpioPinCount, 0, lumalink::GpioPinCount, true}));
+    TEST_ASSERT_TRUE(hardwareManager.registerPool(lumalink::HardwareResourcePool{
+        "pioStateMachine", lumalink::PioStateMachineCount, 0, lumalink::PioStateMachineCount, true}));
+}
+
+} // namespace
+
 static void localSetUp()
 {
 }
@@ -23,9 +36,10 @@ void test_hardware_manager_exposes_platform_resource_inventory()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    HardwareManager hardwareManager(configurationManager);
+    HardwareManager hardwareManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
     TEST_ASSERT_TRUE(hardwareManager.ready());
     TEST_ASSERT_GREATER_THAN_UINT32(0, hardwareManager.resourcePools().size());
@@ -42,9 +56,10 @@ void test_hardware_manager_prevents_conflicting_claims()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    HardwareManager hardwareManager(configurationManager);
+    HardwareManager hardwareManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
@@ -75,9 +90,10 @@ void test_hardware_manager_releases_by_owner()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    HardwareManager hardwareManager(configurationManager);
+    HardwareManager hardwareManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
@@ -109,9 +125,10 @@ void test_hardware_manager_can_query_allocations_for_specific_owner()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    HardwareManager hardwareManager(configurationManager);
+    HardwareManager hardwareManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
     TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
@@ -151,6 +168,45 @@ void test_hardware_manager_can_query_allocations_for_specific_owner()
     TEST_ASSERT_EQUAL_STRING("moduleInstance", ownerAllocations[0].owner.c_str());
 }
 
+void test_hardware_manager_can_register_additional_pool_types()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    HardwareManager hardwareManager;
+
+    registerTestPools(hardwareManager);
+    TEST_ASSERT_TRUE(hardwareManager.registerPool(lumalink::HardwareResourcePool{
+        .resourceType = "adcChannel",
+        .totalCount = 4,
+        .allocatedCount = 0,
+        .availableCount = 0,
+        .individuallyAddressable = true,
+    }));
+    TEST_ASSERT_FALSE(hardwareManager.registerPool(lumalink::HardwareResourcePool{
+        .resourceType = "adcChannel",
+        .totalCount = 4,
+        .allocatedCount = 0,
+        .availableCount = 0,
+        .individuallyAddressable = true,
+    }));
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(hardwareManager.begin());
+    TEST_ASSERT_EQUAL_UINT32(4, hardwareManager.totalCount("adcChannel"));
+    TEST_ASSERT_EQUAL_UINT32(4, hardwareManager.availableCount("adcChannel"));
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .resourceType = "adcChannel",
+        .index = 1,
+        .owner = "sensorModule",
+        .ownerKey = "ambient",
+        .purpose = "analog-input",
+    }));
+
+    TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocatedCount("adcChannel"));
+    TEST_ASSERT_EQUAL_UINT32(3, hardwareManager.availableCount("adcChannel"));
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
@@ -158,6 +214,7 @@ static int runUnitySuite()
     RUN_TEST(test_hardware_manager_prevents_conflicting_claims);
     RUN_TEST(test_hardware_manager_releases_by_owner);
     RUN_TEST(test_hardware_manager_can_query_allocations_for_specific_owner);
+    RUN_TEST(test_hardware_manager_can_register_additional_pool_types);
     return UNITY_END();
 }
 

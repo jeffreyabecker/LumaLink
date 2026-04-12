@@ -266,17 +266,15 @@ The `web_frontend_lite` module should be implemented with shared Vite infrastruc
 
 ## Build Profile
 
-### PlatformIO Environment
+### Build Target Profile
 
-A new environment in `pio/env_pico2w_cast_target.ini` (or similar):
+A dedicated firmware target profile should set:
 
-```ini
-[env:pico2w_cast_target]
-extends = env:pico2w
-build_flags =
-    ${env:pico2w.build_flags}
-    -DLUMALINK_DEVICE_ROLE_CAST_TARGET=1
+```text
+LUMALINK_DEVICE_ROLE_CAST_TARGET=1
 ```
+
+That profile can be expressed through the active build system's target-specific compile definitions.
 
 ### Module Selection
 
@@ -429,7 +427,7 @@ This reduced API surface is easiest to achieve if the current `http` module is d
 | Area | Endpoints | Reason |
 |------|-----------|--------|
 | Effects | `GET /api/effects` | No effect catalog |
-| Palettes | `GET /api/palettes`, `GET/PUT/DELETE /api/palettes/saved/*` | No palette catalog or CRUD |
+| Palettes | `GET /api/palettes`, `PUT/DELETE /api/palettes/{paletteId}` | No palette catalog or CRUD |
 | Scenes | `GET/PUT/DELETE /api/scenes/*`, `POST /api/scenes/apply` | No scene management |
 | Presets | `GET/PUT/DELETE /api/presets/value` | No preset store |
 | Render Stream | `GET /api/ws/render-state` | Optional — omit if resources scarce |

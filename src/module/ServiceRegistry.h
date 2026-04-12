@@ -7,9 +7,12 @@
 namespace lumalink
 {
 
-class EffectManager;
+class ConfigurationManager;
 class HardwareManager;
+class ICreatePalettes;
+class IFindEffectRegistrations;
 class Logger;
+class EffectManager;
 class PaletteCatalogStore;
 class PresetValueStore;
 class RenderPipeline;
@@ -23,8 +26,11 @@ class IRuntimeControlSurface;
 
 struct ServiceRegistry
 {
+    static constexpr std::string_view ConfigurationManagerServiceTag = "configuration-manager";
     static constexpr std::string_view EffectManagerServiceTag = "effect-manager";
     static constexpr std::string_view PaletteCatalogStoreServiceTag = "palette-catalog-store";
+    static constexpr std::string_view IFindEffectRegistrationsServiceTag = "effect-registrations";
+    static constexpr std::string_view ICreatePalettesServiceTag = "create-palettes";
     static constexpr std::string_view SceneManagerServiceTag = "scene-manager";
     static constexpr std::string_view SceneApplicationServiceTag = "scene-application";
     static constexpr std::string_view PresetValueStoreServiceTag = "preset-value-store";
@@ -53,7 +59,7 @@ struct ServiceRegistry
 
     template <typename T> void set(const std::string_view tag, T& service) { set(tag, &service); }
 
-    template <typename T> [[nodiscard]] T* find(const std::string_view tag) const
+    template <typename T>  T* find(const std::string_view tag) const
     {
         for (const ServiceEntry& entry : services)
         {

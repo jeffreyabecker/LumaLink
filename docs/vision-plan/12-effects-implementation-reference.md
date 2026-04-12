@@ -720,7 +720,7 @@ Each effect has associated metadata string defining parameters. See [FX.h](wled0
 - **`WLED_DISABLE_PARTICLESYSTEM1D`** - Removes 1D particle system effects
 - **`WLED_ENABLE_GIF`** - Enables GIF image effect (requires extra setup)
 
-Set these in `platformio_override.ini` or `platformio.ini` `build_flags` section.
+Set these through your active build configuration's compile definitions.
 
 ---
 

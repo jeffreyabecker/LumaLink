@@ -40,38 +40,28 @@ lumalink/
 
 Notes:
 - `src/modules/` and `web/src/modules/web_frontend/` are no longer the ownership locations for module source.
-- `web/build-generated/module-aliases.generated.json` is generated from `modules.json` and module web metadata.
-- `modules/outputs/` owns built-in output descriptor registration; platform bootstrap and adapter code remains under `src/platform/arduino/` and `src/platform/native/`.
+- `web/build-generated/module-aliases.generated.json` is generated from the active CMake-selected module manifest and module web metadata.
+- `src/kernel/` owns always-available baseline runtime descriptors such as the debug-only output; `modules/outputs/` owns module/platform-specific output descriptors.
 
 ## Repository Layout
 
 ```
 lumalink/
-├── platformio.ini              # Root PIO config — minimal, imports env files
+├── CMakePresets.json           # Configure/build/test presets
 ├── package.json                # Web UI build tooling
 ├── tsconfig.json               # TypeScript config for web UI
 ├── vite.config.ts              # Vite bundler config
-├── CMakeLists.txt              # Optional: for CLion / raw CMake users
+├── CMakeLists.txt              # Primary project build definition
 │
 ├── boards/                     # Custom board definitions
 │   ├── pico_w.json
 │   └── pico2_w.json
-│
-├── pio/                        # Modular PlatformIO configs
-│   ├── env_pico_w.ini          # RP2040 Pico W target
-│   ├── env_pico2_w.ini         # RP2350 Pico 2 W target
-│   ├── env_debug.ini           # Debug overrides
-│   ├── env_test.ini            # Test/native target
-│   └── common.ini              # Shared flags, lib_deps, build settings
 │
 ├── include/                    # Imported/external headers + C++23 backport headers
 │   ├── user_config.h           # User compile-time overrides (optional)
 │   ├── nanorange.hpp           # std::ranges-compatible polyfill for C++23 builds
 │   ├── span.hpp                # std::span polyfill for C++23 builds
 │   └── expected.hpp            # std::expected polyfill for C++23 builds
-│
-├── lib/                        # Local libraries (PlatformIO lib convention)
-│   └── README.md
 │
 ├── src/                        # Firmware source (including project-owned .h/.hpp headers)
 │   ├── main.cpp                # Entry point — wires up kernel and boots modules
@@ -240,12 +230,12 @@ Render/runtime convergence note:
 
 | Aspect | WLED | LumaLink |
 |--------|------|---------|
-| **Source root** | `wled00/` (Arduino sketch folder) | `src/` (PlatformIO standard) |
+| **Source root** | `wled00/` (Arduino sketch folder) | `src/` (project-owned source root) |
 | **Includes** | Everything in one flat directory | Organized by domain (`kernel/`, `output/`, `rendering/`, etc.) |
 | **Modules** | `usermods/` outside main source tree | `src/modules/` — first-class, inside the build, expected as Git submodules |
 | **Web UI source** | `wled00/data/` (raw HTML/JS) | `web/` (TypeScript project with its own build) |
 | **Web UI output** | `wled00/html_*.h` (compiled-in PROGMEM) | `data/www/` (LittleFS filesystem) |
-| **PIO config** | Single 1600-line `platformio.ini` | Split into `pio/*.ini` with `extra_configs` |
+| **Build config** | Single monolithic target config | CMake targets + presets |
 | **Generated files** | `html_*.h` headers in source tree | `data/www/` build output, gitignored |
 | **Tests** | Single `tools/cdata-test.js` | `test/` directory with native unit tests |
 
@@ -259,105 +249,23 @@ Render/runtime convergence note:
 - Do not add compatibility headers, forwarding headers, or dependency-internal include paths for renamed dependencies.
 - Prefer explicit project-relative include paths for firmware code (example: `#include "module/ModuleRegistry.h"`).
 
-## PlatformIO Configuration Strategy
+## CMake Configuration Strategy
 
-### Root `platformio.ini`
+### Root Build Files
 
-```ini
-[platformio]
-default_envs = pico_w
-src_dir = src
-include_dir = include
-extra_configs =
-    pio/common.ini
-    pio/env_pico_w.ini
-    pio/env_pico2_w.ini
-    pio/env_debug.ini
-    pio/env_test.ini
-```
+- `CMakeLists.txt` is the authoritative build definition.
+- `CMakePresets.json` defines the supported configure, build, and test presets.
+- `compile_commands.json` is generated for tooling and editor integration.
 
-### `pio/common.ini`
+### Target Ownership
 
-```ini
-[common]
-framework = arduino
-platform = https://github.com/maxgerhardt/platform-raspberrypi.git
-platform_packages = framework-arduinopico @ https://github.com/earlephilhower/arduino-pico.git
-
-build_flags =
-    -std=gnu++23
-    -DARDUINO_ARCH_RP2040
-    -DUSE_FREERTOS
-    -DPIO_FRAMEWORK_ARDUINO_ENABLE_RTTI
-    -Isrc
-    -Iinclude
-    -Wall
-    -Wextra
-    -Wno-unused-parameter
-
-lib_deps =
-    C:\\ode\\NpbNext
-    bblanchon/ArduinoJson @ ^7.0.0
-    ; use the canonical lumalink::http package source for your environment
-    symlink://C:/ode/lumalink-platform
-
-board_build.filesystem = littlefs
-board_build.f_cpu = 133000000L
-
-monitor_speed = 115200
-```
-
-### `pio/env_pico_w.ini`
-
-```ini
-[env:pico_w]
-extends = common
-board = rpipicow
-
-build_flags =
-    ${common.build_flags}
-    -DPICO_W
-    -DWIFI_ENABLED
-
-lib_deps =
-    ${common.lib_deps}
-```
-
-### `pio/env_pico2_w.ini`
-
-```ini
-[env:pico2_w]
-extends = common
-board = rpipico2w
-
-build_flags =
-    ${common.build_flags}
-    -DPICO2_W
-    -DWIFI_ENABLED
-    -DRISCV_CORE
-```
-
-### Adding a Custom Board
-
-Users create a new `.ini` file in `pio/` — e.g. `pio/env_my_board.ini`:
-
-```ini
-[env:my_board]
-extends = common
-board = my_custom_board
-board_build.variant = my_variant
-
-build_flags =
-    ${common.build_flags}
-    -DMY_CUSTOM_FLAG
-    -DMODULE_DISABLE_MQTT
-```
-
-This keeps the root config clean and each target self-contained.
+- Host-native validation targets live in CMake and should be the default development path.
+- Firmware-targeted configuration should be expressed as target-specific compile definitions and toolchain settings rather than separate environment-file composition.
+- New board or target variants should be introduced as named presets, toolchain options, or explicit CMake targets.
 
 ## Module Inclusion at Build Time
 
-Modules are included by default. To exclude a module, define a build flag:
+Modules are included by default. To exclude a module, define a target-owned compile definition:
 
 ```ini
 build_flags =

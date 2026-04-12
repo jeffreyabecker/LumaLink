@@ -25,9 +25,9 @@ class IRenderCommandQueue
     IRenderCommandQueue(IRenderCommandQueue&&) = default;
     IRenderCommandQueue& operator=(IRenderCommandQueue&&) = default;
 
-    [[nodiscard]] virtual bool enqueue(RenderCommandBatch&& commandBatch) = 0;
-    [[nodiscard]] virtual bool tryDequeue(RenderCommandBatch& commandBatch) = 0;
-    [[nodiscard]] virtual std::size_t count() const = 0;
+     virtual bool enqueue(RenderCommandBatch&& commandBatch) = 0;
+     virtual bool tryDequeue(RenderCommandBatch& commandBatch) = 0;
+     virtual std::size_t count() const = 0;
     virtual void clear() = 0;
 };
 

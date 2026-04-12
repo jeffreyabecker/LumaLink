@@ -1,0 +1,12 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "presets",
+  "displayName": "Presets",
+  "description": "Preset storage and preset HTTP routes.",
+  "dependencies": ["http"],
+  "firmware": {
+    "header": "Module.h",
+    "className": "Module",
+    "namespace": "lumalink::module::presets"
+  }
+}

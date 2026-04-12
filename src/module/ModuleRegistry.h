@@ -5,11 +5,12 @@
 #include "module/ModuleManager.h"
 #include "module/ModuleRegistration.h"
 
-#include "modules/effects_core/firmware/EffectsCoreModule.h"
-#include "modules/fire/firmware/FireModule.h"
 #include "modules/network/firmware/NetworkModule.h"
 #include "modules/http/firmware/Module.h"
+#include "modules/effects_core/firmware/EffectsCoreModule.h"
+#include "modules/fire/firmware/FireModule.h"
 #include "modules/outputs/firmware/OutputsModule.h"
+#include "modules/presets/firmware/Module.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 #include "modules/web_frontend/firmware/WebFrontendModule.h"
 
@@ -17,18 +18,8 @@ namespace lumalink
 {
 
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
-[[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
+ inline bool initializeModules(ModuleManager& moduleManager)
 {
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>()))
-    {
-        return false;
-    }
-
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>()))
-    {
-        return false;
-    }
-
     if (!moduleManager.add(ModuleRegistration::create<lumalink::NetworkModule>()))
     {
         return false;
@@ -39,7 +30,22 @@ namespace lumalink
         return false;
     }
 
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>()))
+    {
+        return false;
+    }
+
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>()))
+    {
+        return false;
+    }
+
     if (!moduleManager.add(ModuleRegistration::create<lumalink::OutputsModule>()))
+    {
+        return false;
+    }
+
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::presets::Module>()))
     {
         return false;
     }

@@ -11,7 +11,7 @@ class ICreatePalettes
 {
   public:
     virtual ~ICreatePalettes() = default;
-    [[nodiscard]] virtual RuntimePaletteHandle createPalette(std::string_view source) const = 0;
+     virtual RuntimePaletteHandle createPalette(std::string_view source) const = 0;
 };
 class DefaultPaletteCreator : public ICreatePalettes
 {
@@ -27,7 +27,7 @@ class DefaultPaletteCreator : public ICreatePalettes
   public:
     DefaultPaletteCreator() = default;
 
-    [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const override
+     RuntimePaletteHandle createPalette(std::string_view source) const override
     {
         return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(source.data());
     }

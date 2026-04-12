@@ -52,13 +52,13 @@ class RenderStreamModule : public Module
         std::vector<SegmentSnapshot> segments;
     };
 
-    [[nodiscard]] bool registerRoutes();
-    [[nodiscard]] bool registerTasks();
-    [[nodiscard]] bool registerRenderCallback();
+     bool registerRoutes();
+     bool registerTasks();
+     bool registerRenderCallback();
     void captureSnapshot(const RenderPipeline& pipeline);
     void broadcastLoop();
 
-    [[nodiscard]] std::vector<uint8_t> snapshotToMsgPack(uint64_t sequence,
+     std::vector<uint8_t> snapshotToMsgPack(uint64_t sequence,
                                                          const std::vector<SegmentSnapshot>& segments) const;
 
     lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;

@@ -12,7 +12,7 @@ struct TravelBlendState
     uint16_t seamPosition = 65535U;
 };
 
-[[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectRenderingContext& timingContext,
+ inline TravelBlendState computeTickTravelBlendState(const EffectRenderingContext& timingContext,
                                                                   const rendering_rate_t rate,
                                                                   const bool bounceRefill)
 {

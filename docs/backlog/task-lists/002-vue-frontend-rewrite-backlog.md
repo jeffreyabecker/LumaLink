@@ -69,7 +69,7 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 | VUE-020 | done | Create `web/src/styles/layout.css`: shell grid, responsive breakpoint media queries, max-width centering, gap/padding scaling | VUE-018 | Layout classes usable by shell components |
 | VUE-021 | done | Create `tools/gen_web_routes.py`: discover module `routes.ts` files under `modules/*/web/`, merge contributions into `web/build-generated/routes.generated.ts`; remove `tools/gen_web_page_inputs.py` and `tools/gen_web_navigation.py` | VUE-016 | Generator discovers module route files and produces valid `routes.generated.ts`; old page-inputs and navigation generators deleted |
 | VUE-022 | done | Create single SPA entry (`web/index.html` with `<div id="app">` + `<script type="module" src="./src/main.ts">`); create `web/src/main.ts` (createApp + router install + mount); create `web/src/router/index.ts` (createRouter with HTML5 history mode); create `web/src/types/routes.ts` (RouteContribution, ModuleRouteContribution interfaces); create stub `App.vue` to verify end-to-end build | VUE-016, VUE-017, VUE-018, VUE-021 | `vite build` produces valid SPA output in `data/www/`; browser-side SPA bootstrap works end to end |
-| VUE-023 | done | Verify native app and PlatformIO build hooks work with new scaffold | VUE-022 | `tools/build_web_ui.py` completes; native-app debug builds update `.app_runtime_data/www/`; native HTTP runtime serves refreshed static assets |
+| VUE-023 | done | Verify native app and build hooks work with new scaffold | VUE-022 | `tools/build_web_ui.py` completes; native-app debug builds update `.app_runtime_data/www/`; native HTTP runtime serves refreshed static assets |
 
 ## Phase 1 — Shell
 

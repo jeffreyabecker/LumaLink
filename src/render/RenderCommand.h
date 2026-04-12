@@ -36,7 +36,7 @@ class RenderCommand
   public:
     virtual ~RenderCommand() = 0;
 
-    [[nodiscard]] RenderCommandType typeCode() const { return typeCode_; }
+     RenderCommandType typeCode() const { return typeCode_; }
 
   protected:
     explicit RenderCommand(const RenderCommandType typeCode) : typeCode_(typeCode) {}

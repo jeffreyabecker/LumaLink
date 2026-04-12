@@ -8,11 +8,11 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/EffectManager.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/EffectManager.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "module/ServiceRegistry.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
@@ -20,6 +20,7 @@
 #include "modules/effects_core/firmware/effects/IntensityInTimeOverlay.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/BaseEffect.h"
+#include "render/ConfiguredRenderSegmentStateDiff.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
@@ -34,6 +35,7 @@
 using lumalink::AddSegmentRenderCommand;
 using lumalink::ConfigurationManager;
 using lumalink::ConfiguredRenderSegmentState;
+using lumalink::ConfiguredRenderSegmentStateDiff;
 using lumalink::EffectManager;
 using lumalink::EffectsCoreModule;
 using lumalink::InMemoryRenderCommandQueue;
@@ -52,9 +54,11 @@ using lumalink::SegmentDefinitionConfig;
 using lumalink::SegmentRenderMode;
 using lumalink::SegmentRunConfig;
 using lumalink::ServiceRegistry;
+using lumalink::DeleteSegmentRenderCommand;
 using lumalink::SetGlobalBrightnessRenderCommand;
 using lumalink::SetSegmentDisplayRenderCommand;
 using lumalink::SetSegmentEnabledRenderCommand;
+using lumalink::SetSegmentRenderModeRenderCommand;
 using lumalink::render::BaseEffect;
 using lumalink::test::HostFsFixture;
 using lumalink::test::StripOutputOptions;
@@ -87,11 +91,11 @@ class FakePixelBus : public lw::IPixelBus<lw::Color>
 
     void show() override { ++showCount_; }
 
-    [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
+     bool isReadyToUpdate() const override { return ready_; }
 
     void setBrightness(const BrightnessType brightness) override { brightness_ = brightness; }
 
-    [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
+     BrightnessType brightness() const override { return brightness_; }
 
     lw::PixelView<lw::Color>& pixels() override { return view_; }
 
@@ -99,12 +103,12 @@ class FakePixelBus : public lw::IPixelBus<lw::Color>
 
     void setReady(const bool ready) { ready_ = ready; }
 
-    [[nodiscard]] uint32_t showCount() const { return showCount_; }
+     uint32_t showCount() const { return showCount_; }
 
   private:
-    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
+     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
@@ -189,9 +193,9 @@ class CountingEffect : public BaseEffect
 
     explicit CountingEffect(const uint32_t scheduleHint = 10) : scheduleHint_(scheduleHint) {}
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
@@ -227,9 +231,9 @@ class LifecycleTrackingEffect : public BaseEffect
 
     explicit LifecycleTrackingEffect(const uint32_t scheduleHint) : scheduleHint_(scheduleHint) {}
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         lastReturnedScheduleHintTicks = scheduleHint_;
         return scheduleHint_;
@@ -275,9 +279,9 @@ class SolidColorEffect : public BaseEffect
     {
     }
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
@@ -320,10 +324,39 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     return segment;
 }
 
+ConfiguredRenderSegmentState requireConfiguredSegment(const RenderingManager& renderingManager,
+                                                     const std::string_view segmentKey)
+{
+    const auto configuredSegments = renderingManager.configuredSegments();
+    const auto iterator = std::find_if(configuredSegments.begin(), configuredSegments.end(),
+                                       [segmentKey](const ConfiguredRenderSegmentState& segment)
+                                       { return segment.segmentKey == segmentKey; });
+    TEST_ASSERT_TRUE(iterator != configuredSegments.end());
+    return *iterator;
+}
+
 lumalink::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
                                                      std::vector<lumalink::RenderEffectParameterDto> parameters = {})
 {
     return lumalink::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
+}
+
+bool enqueueSegmentDisplay(InMemoryRenderCommandQueue& queue, std::string segmentKey, std::vector<lw::Color> colors)
+{
+    RenderCommandBatch commands;
+    commands.push_back(std::make_unique<SetSegmentDisplayRenderCommand>(std::move(segmentKey), std::move(colors)));
+    return queue.enqueue(std::move(commands));
+}
+
+bool ensureDebugOnlyOutputDescriptor(OutputFactory& outputFactory)
+{
+    if (outputFactory.findDescriptor("debug-only") != nullptr)
+    {
+        return true;
+    }
+
+    static lumalink::DebugOnlyOutputTypeDescriptor descriptor;
+    return outputFactory.registerOutputType(descriptor);
 }
 
 void addOutputs(RenderingManager& renderingManager, const OutputsConfig& outputsConfig)
@@ -773,7 +806,9 @@ void test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled()
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expectedColor);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expectedColor);
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.enabled = false;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == lw::Color{});
@@ -817,7 +852,8 @@ void test_render_pipeline_renders_again_after_segment_transitions_to_enabled()
     TEST_ASSERT_EQUAL_UINT32(0, countingEffectPtr->renderCount);
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == lw::Color{});
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", true));
+    configuredSegment.enabled = true;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(configuredSegment)));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     TEST_ASSERT_EQUAL_UINT32(1, countingEffectPtr->renderCount);
@@ -885,7 +921,9 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("")));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.effectStages = {makeEffectStage("")};
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     std::vector<lw::Color> expected(3);
@@ -926,12 +964,14 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U,
-                                                            lumalink::ConfiguredRenderEffectStage{
-                                                                .requestedEffectId = "overlay-half",
-                                                                .parameterValues = {},
-                                                                .enabled = true,
-                                                            }));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.effectStages = {
+        lumalink::ConfiguredRenderEffectStage{
+            .requestedEffectId = "overlay-half",
+            .parameterValues = {},
+            .enabled = true,
+        }};
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
@@ -1062,7 +1102,9 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     TEST_ASSERT_NOT_NULL(effectAPtr);
     TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("count-b")));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.effectStages = {makeEffectStage("count-b")};
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     TEST_ASSERT_NOT_NULL(effectBPtr);
@@ -1188,7 +1230,9 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     std::vector<lumalink::RenderEffectParameterDto> parameters;
     parameters.push_back(lumalink::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("effects.custom", parameters)));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.effectStages = {makeEffectStage("effects.custom", parameters)};
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
@@ -1221,7 +1265,9 @@ void test_rendering_manager_publishes_segment_enabled_mutation_as_render_command
 
     renderQueue.queue.clear();
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.enabled = false;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
@@ -1261,7 +1307,9 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
     replacementStages.push_back(makeEffectStage(
         "effects.overlay.replacement", {lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.6f}}));
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStages("main", replacementStages));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.effectStages = replacementStages;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
@@ -1307,8 +1355,9 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     std::vector<lumalink::RenderEffectParameterDto> parameters;
     parameters.push_back(lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
 
-    TEST_ASSERT_TRUE(
-        renderingManager.setSegmentEffectStage("main", 1U, makeEffectStage("effects.overlay", parameters)));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
+    updatedSegment.effectStages.push_back(makeEffectStage("effects.overlay", parameters));
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
@@ -1340,6 +1389,7 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1418,7 +1468,7 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
         lw::Color{7, 8, 9, 0, 0},
     };
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
+    TEST_ASSERT_TRUE(enqueueSegmentDisplay(renderQueue.queue, "front", colors));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
     TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
@@ -1447,6 +1497,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1467,7 +1518,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
         lw::Color{70, 80, 90, 0, 0},
     };
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
+    TEST_ASSERT_TRUE(enqueueSegmentDisplay(renderQueue.queue, "front", colors));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == colors[0]);
@@ -1492,6 +1543,7 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1501,8 +1553,7 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("main", "main", 0, 3));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", true));
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     std::array<lw::Color, 3> expected{};
@@ -1529,6 +1580,7 @@ void test_render_pipeline_tracks_curated_segment_definition_transitions_without_
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1601,7 +1653,7 @@ void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
         lw::Color{10, 11, 12, 0, 0}, lw::Color{13, 14, 15, 0, 0},
     };
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("main", colors));
+    TEST_ASSERT_TRUE(enqueueSegmentDisplay(renderQueue.queue, "main", colors));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     for (std::size_t index = 0; index < colors.size(); ++index)
@@ -1633,6 +1685,7 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1658,7 +1711,7 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
         lw::Color{10, 11, 12, 0, 0}, lw::Color{13, 14, 15, 0, 0}, lw::Color{16, 17, 18, 0, 0},
     };
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
+    TEST_ASSERT_TRUE(enqueueSegmentDisplay(renderQueue.queue, "front", colors));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == colors[0]);
@@ -1699,6 +1752,7 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1723,7 +1777,7 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
         lw::Color{1, 2, 3, 4, 5},      lw::Color{6, 7, 8, 9, 10},     lw::Color{11, 12, 13, 14, 15},
         lw::Color{16, 17, 18, 19, 20}, lw::Color{21, 22, 23, 24, 25}, lw::Color{26, 27, 28, 29, 30},
     };
-    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
+    TEST_ASSERT_TRUE(enqueueSegmentDisplay(renderQueue.queue, "front", colors));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
 
@@ -1757,6 +1811,7 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(ensureDebugOnlyOutputDescriptor(outputFactory));
     TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -1948,6 +2003,88 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
     }
 }
 
+void test_configured_render_segment_state_diff_returns_empty_batch_for_equal_states()
+{
+    const ConfiguredRenderSegmentState start = makeConfiguredSegment("main", "aurora", "effects.demo");
+
+    const RenderCommandBatch commands = ConfiguredRenderSegmentStateDiff::diff(start, start);
+
+    TEST_ASSERT_TRUE(commands.empty());
+}
+
+void test_configured_render_segment_state_diff_emits_same_key_mutation_commands_in_runtime_order()
+{
+    ConfiguredRenderSegmentState start = makeConfiguredSegment("main", "aurora", "effects.original");
+    start.effectStages.push_back(makeEffectStage("effects.overlay.original"));
+
+    ConfiguredRenderSegmentState moveTo = start;
+    moveTo.enabled = false;
+    moveTo.renderMode = SegmentRenderMode::External;
+    moveTo.paletteSource = lumalink::makeFullRangeStopPaletteSource("112233", "445566");
+    moveTo.paletteParameters = {lumalink::RenderPaletteParameterDto{.id = "speed", .value = int32_t{42}}};
+    moveTo.effectStages = {makeEffectStage("effects.replacement"), makeEffectStage("effects.overlay.replacement")};
+
+    const RenderCommandBatch commands = ConfiguredRenderSegmentStateDiff::diff(start, moveTo);
+
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEnabled),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentRenderMode),
+                            static_cast<uint8_t>(commands[1]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentPalette),
+                            static_cast<uint8_t>(commands[2]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::DeleteSegmentEffectStage),
+                            static_cast<uint8_t>(commands[3]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::DeleteSegmentEffectStage),
+                            static_cast<uint8_t>(commands[4]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
+                            static_cast<uint8_t>(commands[5]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
+                            static_cast<uint8_t>(commands[6]->typeCode()));
+
+    const auto* enabledCommand = static_cast<const SetSegmentEnabledRenderCommand*>(commands[0].get());
+    const auto* renderModeCommand = static_cast<const SetSegmentRenderModeRenderCommand*>(commands[1].get());
+    const auto* deleteStageOneCommand = static_cast<const lumalink::DeleteSegmentEffectStageRenderCommand*>(commands[3].get());
+    const auto* deleteStageZeroCommand = static_cast<const lumalink::DeleteSegmentEffectStageRenderCommand*>(commands[4].get());
+    const auto* firstStageCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[5].get());
+    const auto* secondStageCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[6].get());
+
+    TEST_ASSERT_EQUAL_STRING("main", enabledCommand->segmentKey.c_str());
+    TEST_ASSERT_FALSE(enabledCommand->enabled);
+    TEST_ASSERT_EQUAL_STRING("main", renderModeCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::External),
+                            static_cast<uint8_t>(renderModeCommand->renderMode));
+    TEST_ASSERT_EQUAL_STRING("main", deleteStageOneCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, deleteStageOneCommand->stageIndex);
+    TEST_ASSERT_EQUAL_STRING("main", deleteStageZeroCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, deleteStageZeroCommand->stageIndex);
+    TEST_ASSERT_EQUAL_STRING("effects.replacement", firstStageCommand->effectStage.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, firstStageCommand->stageIndex);
+    TEST_ASSERT_EQUAL_STRING("effects.overlay.replacement",
+                             secondStageCommand->effectStage.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, secondStageCommand->stageIndex);
+}
+
+void test_configured_render_segment_state_diff_replaces_segment_when_key_changes()
+{
+    const ConfiguredRenderSegmentState start = makeConfiguredSegment("main", "aurora", "effects.original");
+    const ConfiguredRenderSegmentState moveTo = makeConfiguredSegment("accent", "cycle", "effects.replacement");
+
+    const RenderCommandBatch commands = ConfiguredRenderSegmentStateDiff::diff(start, moveTo);
+
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::DeleteSegment),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::AddSegment),
+                            static_cast<uint8_t>(commands[1]->typeCode()));
+
+    const auto* deleteCommand = static_cast<const DeleteSegmentRenderCommand*>(commands[0].get());
+    const auto* addCommand = static_cast<const AddSegmentRenderCommand*>(commands[1].get());
+    TEST_ASSERT_EQUAL_STRING("main", deleteCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("accent", addCommand->configuredSegment.segmentKey.c_str());
+    TEST_ASSERT_TRUE(addCommand->segmentDefinition == std::nullopt);
+}
+
 void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
 {
     HostFsFixture fixture;
@@ -2017,6 +2154,9 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_manager_set_segment_effect_stages_preserves_stage_order);
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
+    RUN_TEST(test_configured_render_segment_state_diff_returns_empty_batch_for_equal_states);
+    RUN_TEST(test_configured_render_segment_state_diff_emits_same_key_mutation_commands_in_runtime_order);
+    RUN_TEST(test_configured_render_segment_state_diff_replaces_segment_when_key_changes);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
     RUN_TEST(test_render_pipeline_renders_output_backed_segment_after_explicit_activation);
     RUN_TEST(test_render_pipeline_tracks_curated_segment_definition_transitions_without_state_repair);

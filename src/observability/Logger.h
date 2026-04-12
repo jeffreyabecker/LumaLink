@@ -27,7 +27,7 @@ enum class LogSinkKind : uint8_t
     Serial = 1,
 };
 
-[[nodiscard]] const char* logLevelName(LogLevel level);
+ const char* logLevelName(LogLevel level);
 
 struct LogEvent
 {
@@ -58,12 +58,12 @@ class Logger
     void clearSink();
     void setMinLevel(LogLevel minLevel);
 
-    [[nodiscard]] LogLevel minLevel() const;
-    [[nodiscard]] std::size_t capacity() const;
-    [[nodiscard]] std::size_t size() const;
-    [[nodiscard]] uint32_t droppedCount() const;
-    [[nodiscard]] uint32_t totalCount() const;
-    [[nodiscard]] uint32_t countForLevel(LogLevel level) const;
+     LogLevel minLevel() const;
+     std::size_t capacity() const;
+     std::size_t size() const;
+     uint32_t droppedCount() const;
+     uint32_t totalCount() const;
+     uint32_t countForLevel(LogLevel level) const;
 
     void log(LogEvent event);
 
@@ -74,13 +74,13 @@ class Logger
     void error(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
     void critical(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
 
-    [[nodiscard]] std::size_t snapshot(std::span<LogEvent> destination) const;
+     std::size_t snapshot(std::span<LogEvent> destination) const;
 
   private:
     static constexpr std::size_t LevelCount = 6;
 
-    [[nodiscard]] bool shouldLog(LogLevel level) const;
-    [[nodiscard]] uint32_t timestampNow() const;
+     bool shouldLog(LogLevel level) const;
+     uint32_t timestampNow() const;
     static constexpr std::size_t levelIndex(LogLevel level) { return static_cast<std::size_t>(level); }
 
     TimestampProvider timestampProvider_{};

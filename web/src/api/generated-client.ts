@@ -175,39 +175,21 @@ export const operationCatalog = {
     [],
     [],
   ),
-  listStoppedPalettes: defineOperation(
-    "listStoppedPalettes",
-    "listStoppedPalettes",
-    "rest.GET",
-    "/api/palettes/saved",
-    [],
-    [],
-  ),
-  getStoppedPalette: defineOperation(
-    "getStoppedPalette",
-    "getStoppedPalette",
-    "rest.GET",
-    "/api/palettes/saved/{paletteId}",
-    [
-      defineOperationParameter("path", "paletteId"),
-    ],
-    [],
-  ),
-  upsertStoppedPalette: defineOperation(
-    "upsertStoppedPalette",
-    "upsertStoppedPalette",
+  upsertPalette: defineOperation(
+    "upsertPalette",
+    "upsertPalette",
     "rest.PUT",
-    "/api/palettes/saved/{paletteId}",
+    "/api/palettes/{paletteId}",
     [
       defineOperationParameter("path", "paletteId"),
     ],
     ["kind", "id", "displayName", "stops", "parameters"],
   ),
-  removeStoppedPalette: defineOperation(
-    "removeStoppedPalette",
-    "removeStoppedPalette",
+  removePalette: defineOperation(
+    "removePalette",
+    "removePalette",
     "rest.DELETE",
-    "/api/palettes/saved/{paletteId}",
+    "/api/palettes/{paletteId}",
     [
       defineOperationParameter("path", "paletteId"),
     ],
@@ -494,35 +476,7 @@ export interface PaletteCatalogItem {
 
 export type PaletteCatalog = Array<PaletteCatalogItem>;
 
-export interface StoppedPaletteListItemParametersItemOptionsItem {
-  id: string;
-  displayName: string;
-}
-
-export interface StoppedPaletteListItemParametersItem {
-  id: string;
-  displayName: string;
-  icon: string;
-  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
-  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
-  initialValue: (number|boolean|string);
-  minValue: number;
-  maxValue: number;
-  options: Array<StoppedPaletteListItemParametersItemOptionsItem>;
-  unit?: (string|null);
-}
-
-export interface StoppedPaletteListItem {
-  kind: ('generator'|'stopped');
-  id: string;
-  displayName: string;
-  stops?: (string|null);
-  parameters: Array<StoppedPaletteListItemParametersItem>;
-}
-
-export type StoppedPaletteList = Array<StoppedPaletteListItem>;
-
-export type StoppedPaletteId = string;
+export type PaletteId = string;
 
 export type HomepagePaletteCuration = Array<string>;
 
@@ -708,28 +662,18 @@ export type GetPaletteCatalogRequest = undefined;
 
 export type GetPaletteCatalogResponse = PaletteCatalog;
 
-export type ListStoppedPalettesRequest = undefined;
-
-export type ListStoppedPalettesResponse = StoppedPaletteList;
-
-export interface GetStoppedPaletteRequest {
-  paletteId: string;
-}
-
-export type GetStoppedPaletteResponse = PaletteCatalogEntry;
-
-export interface UpsertStoppedPaletteRequest {
+export interface UpsertPaletteRequest {
   paletteId: string;
   body: PaletteCatalogEntry;
 }
 
-export type UpsertStoppedPaletteResponse = StoppedPaletteId;
+export type UpsertPaletteResponse = PaletteId;
 
-export interface RemoveStoppedPaletteRequest {
+export interface RemovePaletteRequest {
   paletteId: string;
 }
 
-export type RemoveStoppedPaletteResponse = StoppedPaletteId;
+export type RemovePaletteResponse = PaletteId;
 
 export type GetHomepagePaletteCurationRequest = undefined;
 
@@ -1021,24 +965,14 @@ export class GeneratedApiClient
     return this._invokeOperation<GetPaletteCatalogResponse>(operationCatalog.getPaletteCatalog);
   }
 
-  async listStoppedPalettes()
+  async upsertPalette(payload: UpsertPaletteRequest)
   {
-    return this._invokeOperation<ListStoppedPalettesResponse>(operationCatalog.listStoppedPalettes);
+    return this._invokeOperation<UpsertPaletteResponse, UpsertPaletteRequest>(operationCatalog.upsertPalette, payload);
   }
 
-  async getStoppedPalette(payload: GetStoppedPaletteRequest)
+  async removePalette(payload: RemovePaletteRequest)
   {
-    return this._invokeOperation<GetStoppedPaletteResponse, GetStoppedPaletteRequest>(operationCatalog.getStoppedPalette, payload);
-  }
-
-  async upsertStoppedPalette(payload: UpsertStoppedPaletteRequest)
-  {
-    return this._invokeOperation<UpsertStoppedPaletteResponse, UpsertStoppedPaletteRequest>(operationCatalog.upsertStoppedPalette, payload);
-  }
-
-  async removeStoppedPalette(payload: RemoveStoppedPaletteRequest)
-  {
-    return this._invokeOperation<RemoveStoppedPaletteResponse, RemoveStoppedPaletteRequest>(operationCatalog.removeStoppedPalette, payload);
+    return this._invokeOperation<RemovePaletteResponse, RemovePaletteRequest>(operationCatalog.removePalette, payload);
   }
 
   async getHomepagePaletteCuration()

@@ -69,7 +69,7 @@ public:
 
     // ─── Raw Document Access ───────────────────────────
 
-    [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);
+     ConfigDocument readDocument(std::string_view documentKey);
     bool writeDocument(std::string_view documentKey, std::span<const uint8_t> content);
     bool removeDocument(std::string_view documentKey);
 

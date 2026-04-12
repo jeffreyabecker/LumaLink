@@ -1,16 +1,54 @@
 import { computed, ref } from 'vue';
 
 import type {
-    HardwareResourcePool,
-    HardwareSnapshotResponse,
-    OutputCapability,
     OutputDefinition,
+    GetHardwareSnapshotResponse,
 } from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
 
-export type OutputDraft = OutputDefinition;
+export interface OutputCapability
+{
+    type: string;
+    description?: string;
+    configSchema?: Record<string, unknown>;
+    resourceHints?: Array<string>;
+}
+
+export interface OutputRecord
+{
+    outputKey: string;
+    title: string;
+    type: string;
+    length: number;
+    enabled: boolean;
+    config: Record<string, unknown>;
+}
+
+export type HardwareSnapshot = GetHardwareSnapshotResponse;
+export type OutputDraft = OutputRecord;
 export type OutputDraftMode = 'create' | 'edit' | null;
+
+interface OutputTransportInfo
+{
+    title?: unknown;
+    enabled?: unknown;
+    length?: unknown;
+    type?: unknown;
+}
+
+interface OutputTransport
+{
+    key?: unknown;
+    info?: OutputTransportInfo | null;
+    variant?: unknown;
+    outputKey?: unknown;
+    title?: unknown;
+    type?: unknown;
+    length?: unknown;
+    enabled?: unknown;
+    config?: unknown;
+}
 
 export interface OutputAvailability
 {
@@ -24,7 +62,71 @@ function isRecord(value: unknown): value is Record<string, unknown>
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function cloneOutput(output: OutputDefinition): OutputDefinition
+function toRecord(value: unknown)
+{
+    return isRecord(value) ? value : {};
+}
+
+function normalizeOutputDefinition(output: OutputDefinition): OutputRecord
+{
+    const candidate = output as OutputTransport;
+    const info = isRecord(candidate.info) ? candidate.info : {};
+    const variant = toRecord(candidate.variant);
+    const config = isRecord(candidate.config) ? candidate.config : variant;
+
+    const outputKey = String(candidate.key ?? candidate.outputKey ?? '').trim();
+    const title = String(info.title ?? candidate.title ?? outputKey).trim();
+    const type = String(info.type ?? candidate.type ?? '').trim();
+    const length = Math.max(1, Number(info.length ?? candidate.length ?? 1));
+    const enabled = Boolean(info.enabled ?? candidate.enabled ?? true);
+
+    return {
+        outputKey,
+        title: title || outputKey,
+        type,
+        length,
+        enabled,
+        config: { ...config },
+    };
+}
+
+function normalizeCapabilities(response: unknown): Array<OutputCapability>
+{
+    if (Array.isArray(response))
+    {
+        return response.filter(isRecord).map((entry) => ({
+            type: String(entry.type ?? ''),
+            description: typeof entry.description === 'string' ? entry.description : '',
+            configSchema: isRecord(entry.configSchema) ? entry.configSchema : undefined,
+            resourceHints: Array.isArray(entry.resourceHints)
+                ? entry.resourceHints.filter((hint): hint is string => typeof hint === 'string')
+                : [],
+        })).filter((entry) => entry.type.length > 0);
+    }
+
+    if (isRecord(response) && Array.isArray(response.capabilities))
+    {
+        return normalizeCapabilities(response.capabilities);
+    }
+
+    return [];
+}
+
+function toOutputTransport(output: OutputRecord): OutputDefinition
+{
+    return {
+        key: output.outputKey,
+        info: {
+            title: output.title,
+            enabled: output.enabled,
+            length: output.length,
+            type: output.type,
+        },
+        variant: { ...output.config },
+    } as OutputDefinition;
+}
+
+function cloneOutput(output: OutputRecord): OutputRecord
 {
     return {
         ...output,
@@ -131,7 +233,7 @@ export function buildOutputConfigDefaults(capability: OutputCapability | null)
     return Object.fromEntries(Object.entries(properties).map(([key, schema]) => [key, resolveSchemaDefault(schema)]));
 }
 
-function describeResourcePool(pool: HardwareResourcePool | undefined)
+function describeResourcePool(pool: HardwareSnapshot['resourcePools'][number] | undefined)
 {
     if (!pool)
     {
@@ -141,7 +243,7 @@ function describeResourcePool(pool: HardwareResourcePool | undefined)
     return `${pool.availableCount}/${pool.totalCount} ${pool.resourceType} available`;
 }
 
-export function getOutputAvailability(capability: OutputCapability | null, hardware: HardwareSnapshotResponse | null): OutputAvailability
+export function getOutputAvailability(capability: OutputCapability | null, hardware: HardwareSnapshot | null): OutputAvailability
 {
     if (!capability)
     {
@@ -201,24 +303,29 @@ export function getOutputAvailability(capability: OutputCapability | null, hardw
 
 export function createOutputDraft(capabilities: ReadonlyArray<OutputCapability>, partial: Partial<OutputDefinition> = {}): OutputDraft
 {
-    const capability = getOutputCapability(capabilities, partial.type ?? '') ?? capabilities[0] ?? null;
-    const outputKey = partial.outputKey ?? '';
+    const partialOutput = normalizeOutputDefinition(partial as OutputDefinition);
+    const draftType = partialOutput.type.trim();
+    const outputKey = partialOutput.outputKey.trim();
+    const draftTitle = partialOutput.title.trim();
+    const capability = getOutputCapability(capabilities, draftType) ?? capabilities[0] ?? null;
+
     return {
         outputKey,
-        title: partial.title ?? outputKey,
-        type: partial.type ?? capability?.type ?? '',
-        length: Math.max(1, Number(partial.length ?? resolveDefaultLength(capability))),
-        config: partial.config && isRecord(partial.config)
-            ? { ...partial.config }
+        title: draftTitle || outputKey,
+        type: draftType || capability?.type || '',
+        length: Math.max(1, Number(partialOutput.length ?? resolveDefaultLength(capability))),
+        enabled: partialOutput.enabled,
+        config: Object.keys(partialOutput.config).length > 0
+            ? { ...partialOutput.config }
             : buildOutputConfigDefaults(capability),
     };
 }
 
 export function useOutputs()
 {
-    const outputs = ref<Array<OutputDefinition>>([]);
+    const outputs = ref<Array<OutputRecord>>([]);
     const capabilities = ref<Array<OutputCapability>>([]);
-    const hardware = ref<HardwareSnapshotResponse | null>(null);
+    const hardware = ref<HardwareSnapshot | null>(null);
     const selectedKey = ref<string | null>(null);
     const draft = ref<OutputDraft | null>(null);
     const draftMode = ref<OutputDraftMode>(null);
@@ -253,12 +360,14 @@ export function useOutputs()
         return Promise.all([
             api.getRenderingOutputs(),
             api.getRenderingOutputCapabilities(),
-            api.getSystemHardware(),
+            api.getHardwareSnapshot(),
         ]);
     }, {
         onSuccess: ([outputsResponse, capabilitiesResponse, hardwareResponse]) => {
-            outputs.value = outputsResponse.outputs ?? [];
-            capabilities.value = capabilitiesResponse.capabilities ?? [];
+            outputs.value = Array.isArray(outputsResponse)
+                ? outputsResponse.map((output) => normalizeOutputDefinition(output))
+                : [];
+            capabilities.value = normalizeCapabilities(capabilitiesResponse);
             hardware.value = hardwareResponse;
             syncDraftFromSelection();
         },
@@ -278,7 +387,7 @@ export function useOutputs()
         }
 
         const api = await useApiClient();
-        await api.addRenderingOutput({ output: nextOutput });
+        await api.addRenderingOutput(toOutputTransport(nextOutput));
         selectedKey.value = nextOutput.outputKey;
         draft.value = null;
         draftMode.value = null;
@@ -343,6 +452,7 @@ export function useOutputs()
             title: patch.title ?? draft.value.title,
             type: patch.type ?? draft.value.type,
             length: patch.length ?? draft.value.length,
+            enabled: patch.enabled ?? draft.value.enabled,
             config: patch.config && isRecord(patch.config)
                 ? { ...patch.config }
                 : { ...draft.value.config },

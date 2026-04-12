@@ -1,17 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type {
-    HardwareSnapshotResponse,
-    OutputCapabilitiesResponse,
-    OutputsResponse,
-} from '@src/api/generated-client';
-
-import { useOutputs } from './useOutputs';
+import { useOutputs, type OutputCapability } from './useOutputs';
 
 const apiMock = {
-    getRenderingOutputs: vi.fn<() => Promise<OutputsResponse>>(),
-    getRenderingOutputCapabilities: vi.fn<() => Promise<OutputCapabilitiesResponse>>(),
-    getSystemHardware: vi.fn<() => Promise<HardwareSnapshotResponse>>(),
+    getRenderingOutputs: vi.fn<() => Promise<Array<Record<string, unknown>>>>(),
+    getRenderingOutputCapabilities: vi.fn<() => Promise<unknown>>(),
+    getHardwareSnapshot: vi.fn<() => Promise<{ resourcePools: Array<unknown>; allocations: Array<unknown> }>>(),
     addRenderingOutput: vi.fn(),
     removeRenderingOutput: vi.fn(),
 };
@@ -20,20 +14,14 @@ vi.mock('@src/composables/useApiClient', () => ({
     useApiClient: vi.fn(async () => apiMock),
 }));
 
-function createOutputsResponse(outputs: OutputsResponse['outputs'] = [])
+function createOutputsResponse(outputs: Array<Record<string, unknown>> = [])
 {
-    return {
-        schemaVersion: 1,
-        stateVersion: 1,
-        outputs,
-    } satisfies OutputsResponse;
+    return outputs;
 }
 
 function createCapabilitiesResponse(types: Array<string> = ['debug-only'])
 {
     return {
-        schemaVersion: 1,
-        capabilityVersion: 1,
         capabilities: types.map((type) => ({
             type,
             description: `${type} output`,
@@ -54,14 +42,12 @@ function createCapabilitiesResponse(types: Array<string> = ['debug-only'])
             },
             resourceHints: [],
         })),
-    } satisfies OutputCapabilitiesResponse;
+    } satisfies { capabilities: Array<OutputCapability> };
 }
 
-function createHardwareResponse(): HardwareSnapshotResponse
+function createHardwareResponse()
 {
     return {
-        schemaVersion: 1,
-        stateVersion: 1,
         resourcePools: [],
         allocations: [],
     };
@@ -75,15 +61,18 @@ describe('useOutputs', () => {
     it('loads outputs and hydrates ready state', async () => {
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main strip',
-                type: 'debug-only',
-                length: 24,
-                config: { pin: 2 },
+                key: 'out0',
+                info: {
+                    title: 'Main strip',
+                    enabled: true,
+                    type: 'debug-only',
+                    length: 24,
+                },
+                variant: { pin: 2 },
             },
         ]));
         apiMock.getRenderingOutputCapabilities.mockResolvedValue(createCapabilitiesResponse());
-        apiMock.getSystemHardware.mockResolvedValue(createHardwareResponse());
+        apiMock.getHardwareSnapshot.mockResolvedValue(createHardwareResponse());
 
         const store = useOutputs();
         await store.load();
@@ -97,7 +86,7 @@ describe('useOutputs', () => {
     it('starts and discards a create draft', async () => {
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse());
         apiMock.getRenderingOutputCapabilities.mockResolvedValue(createCapabilitiesResponse(['debug-only', 'ws2812']));
-        apiMock.getSystemHardware.mockResolvedValue(createHardwareResponse());
+        apiMock.getHardwareSnapshot.mockResolvedValue(createHardwareResponse());
 
         const store = useOutputs();
         await store.load();
@@ -123,16 +112,19 @@ describe('useOutputs', () => {
             .mockResolvedValueOnce(createOutputsResponse())
             .mockResolvedValueOnce(createOutputsResponse([
                 {
-                    outputKey: 'out1',
-                    title: 'Desk strip',
-                    type: 'debug-only',
-                    length: 60,
-                    config: { pin: 12 },
+                    key: 'out1',
+                    info: {
+                        title: 'Desk strip',
+                        enabled: true,
+                        type: 'debug-only',
+                        length: 60,
+                    },
+                    variant: { pin: 12 },
                 },
             ]));
         apiMock.getRenderingOutputCapabilities.mockResolvedValue(createCapabilitiesResponse());
-        apiMock.getSystemHardware.mockResolvedValue(createHardwareResponse());
-        apiMock.addRenderingOutput.mockResolvedValue({ schemaVersion: 1, stateVersion: 2 });
+            apiMock.getHardwareSnapshot.mockResolvedValue(createHardwareResponse());
+            apiMock.addRenderingOutput.mockResolvedValue('updated');
 
         const store = useOutputs();
         await store.load();
@@ -147,13 +139,14 @@ describe('useOutputs', () => {
         await store.save();
 
         expect(apiMock.addRenderingOutput).toHaveBeenCalledWith({
-            output: {
-                outputKey: 'out1',
+            key: 'out1',
+            info: {
                 title: 'Desk strip',
+                enabled: true,
                 type: 'debug-only',
                 length: 60,
-                config: { pin: 12 },
             },
+            variant: { pin: 12 },
         });
         expect(store.selectedKey.value).toBe('out1');
         expect(store.draftMode.value).toBe('edit');
@@ -164,17 +157,20 @@ describe('useOutputs', () => {
         apiMock.getRenderingOutputs
             .mockResolvedValueOnce(createOutputsResponse([
                 {
-                    outputKey: 'out0',
-                    title: 'Main strip',
-                    type: 'debug-only',
-                    length: 24,
-                    config: { pin: 2 },
+                    key: 'out0',
+                    info: {
+                        title: 'Main strip',
+                        enabled: true,
+                        type: 'debug-only',
+                        length: 24,
+                    },
+                    variant: { pin: 2 },
                 },
             ]))
             .mockResolvedValueOnce(createOutputsResponse());
         apiMock.getRenderingOutputCapabilities.mockResolvedValue(createCapabilitiesResponse());
-        apiMock.getSystemHardware.mockResolvedValue(createHardwareResponse());
-        apiMock.removeRenderingOutput.mockResolvedValue({ schemaVersion: 1, stateVersion: 2 });
+        apiMock.getHardwareSnapshot.mockResolvedValue(createHardwareResponse());
+        apiMock.removeRenderingOutput.mockResolvedValue('deleted');
 
         const store = useOutputs();
         await store.load();

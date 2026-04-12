@@ -1,13 +1,15 @@
 #pragma once
 
-#include <optional>
+#include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/ConfiguredRenderStateStore.h"
 #include "kernel/EffectRegistration.h"
+#include "kernel/IFindEffectRegistrations.h"
 #include "render/RenderCommandQueue.h"
 
 namespace lumalink
@@ -16,107 +18,69 @@ namespace lumalink
 class RenderingManager;
 class OutputFactory;
 
-class EffectManager;
-
 class RenderingManager
 {
   public:
     explicit RenderingManager(ConfigurationManager& configurationManager);
 
-    void bindEffectManager(const EffectManager& effectManager);
+    void bindEffectManager(const IFindEffectRegistrations& effectManager);
     void bindOutputFactory(const OutputFactory& outputFactory);
     void bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue);
     bool begin();
-    [[nodiscard]] bool ready() const;
+    bool ready() const;
 
-    [[nodiscard]] bool addOutput(OutputDefinition outputConfig);
-    [[nodiscard]] bool removeOutput(std::string_view outputKey);
-    [[nodiscard]] bool addSegmentDefinition(SegmentDefinitionConfig segmentDefinition);
-    [[nodiscard]] bool removeSegmentDefinition(std::string_view segmentKey);
-    [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
-    [[nodiscard]] bool removeSegment(std::string_view segmentKey);
-    [[nodiscard]] bool clear();
-    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, bool enabled);
-    [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
-    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                                         std::vector<RenderPaletteParameterDto> paletteParameters = {});
-    [[nodiscard]] bool setSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
-                                             ConfiguredRenderEffectStage effectStage);
-    [[nodiscard]] bool removeSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex);
-    [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
-                                              std::vector<ConfiguredRenderEffectStage> effectStages);
-    [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<lw::Color> colors);
-    [[nodiscard]] bool stageSegment(ConfiguredRenderSegmentState segment);
-    [[nodiscard]] bool stageRemoveSegment(std::string_view segmentKey);
-    [[nodiscard]] bool stageClearSegments();
-    [[nodiscard]] bool stageSegmentEnabled(std::string_view segmentKey, bool enabled);
-    [[nodiscard]] bool stageSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
-    [[nodiscard]] bool stageSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                                           std::vector<RenderPaletteParameterDto> paletteParameters = {});
-    [[nodiscard]] bool stageSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
-                                               ConfiguredRenderEffectStage effectStage);
-    [[nodiscard]] bool stageRemoveSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex);
-    [[nodiscard]] bool stageSegmentEffectStages(std::string_view segmentKey,
-                                                std::vector<ConfiguredRenderEffectStage> effectStages);
-    [[nodiscard]] bool applyStagedSegments();
-    [[nodiscard]] bool discardStagedSegments();
-    [[nodiscard]] bool hasStagedSegments() const { return stagedState_.has_value(); }
-    [[nodiscard]] uint32_t stagedStateVersion() const
-    {
-        return stagedState_.has_value() ? stagedState_->stateVersion() : configuredState_.stateVersion();
-    }
-    [[nodiscard]] bool setGlobalLightEnabled(bool enabled);
-    [[nodiscard]] bool setGlobalBrightness(lw::Color::ComponentType brightness);
-    [[nodiscard]] uint32_t stateVersion() const;
-    [[nodiscard]] uint32_t globalLightStateVersion() const { return globalLightStateVersion_; }
-    [[nodiscard]] bool globalLightEnabled() const { return globalLightEnabled_; }
-    [[nodiscard]] lw::Color::ComponentType globalBrightness() const { return globalBrightness_; }
-    [[nodiscard]] const OutputsConfig& outputsConfig() const { return outputsConfig_; }
-    [[nodiscard]] const SegmentConfig& segmentConfig() const { return segmentConfig_; }
-    [[nodiscard]] std::span<const ConfiguredRenderSegmentState> configuredSegments() const
-    {
-        return configuredState_.segments();
-    }
-    [[nodiscard]] std::span<const ConfiguredRenderSegmentState> effectiveSegments() const
-    {
-        return stagedState_.has_value() ? std::span<const ConfiguredRenderSegmentState>(stagedState_->segments())
-                                        : std::span<const ConfiguredRenderSegmentState>(configuredState_.segments());
-    }
+    bool addOutput(OutputDefinition outputConfig);
+    bool removeOutput(std::string_view outputKey);
+    bool addSegmentDefinition(SegmentDefinitionConfig segmentDefinition);
+    bool removeSegmentDefinition(std::string_view segmentKey);
+
+    bool upsertSegment(ConfiguredRenderSegmentState segment);
+    bool removeSegment(std::string_view segmentKey);
+    bool setGlobalLightEnabled(bool enabled);
+    bool setGlobalBrightness(lw::Color::ComponentType brightness);
+    bool globalLightEnabled() const { return globalLightEnabled_; }
+    lw::Color::ComponentType globalBrightness() const { return globalBrightness_; }
+    uint32_t configuredSegmentVersion() const { return configuredSegmentVersion_; }
+    uint32_t outputVersion() const { return outputVersion_; }
+    uint32_t segmentDefinitionVersion() const { return segmentDefinitionVersion_; }
+    uint32_t globalLightVersion() const { return globalLightStateVersion_; }
+    const OutputsConfig& outputsConfig() const { return outputsConfig_; }
+    const SegmentConfig& segmentConfig() const { return segmentConfig_; }
+    std::span<const ConfiguredRenderSegmentState> configuredSegments() const { return configuredSegments_; }
 
   private:
-    [[nodiscard]] uint32_t outputGeneration() const;
-    [[nodiscard]] uint32_t mappingGeneration() const;
-    [[nodiscard]] bool hasOutputDefinition(std::string_view outputKey) const;
-    [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
+    bool hasOutputDefinition(std::string_view outputKey) const;
+    bool hasSegmentDefinition(std::string_view segmentKey) const;
+    bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
+    bool shouldPublishRuntimeSegment(std::string_view segmentKey) const;
     void removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
-                                      ConfiguredRenderStateStore& configuredState) const;
+                                      std::vector<ConfiguredRenderSegmentState>& configuredSegments,
+                                      uint32_t& configuredSegmentVersion) const;
     void publishFullState();
     void appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment, RenderCommandBatch& commands) const;
-    void publishConfiguredSegmentChanges(const std::vector<ConfiguredRenderSegmentState>& previousSegments,
-                                         const std::vector<ConfiguredRenderSegmentState>& currentSegments);
-    [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateStore& configuredState);
-    [[nodiscard]] bool normalizeEffectStage(std::string effectId,
-                                            std::vector<RenderEffectParameterDto> effectParameters,
-                                            ConfiguredRenderEffectStage& normalizedStage) const;
-    [[nodiscard]] bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
-                                             std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
-    [[nodiscard]] bool canonicalizeParameterValue(const render::EffectParameterDescriptor& descriptor,
-                                                  const render::EffectParameterValue& value,
-                                                  render::EffectParameterValue& normalizedValue) const;
-    [[nodiscard]] std::vector<std::string> resolveSegmentMutationTargets(std::string_view segmentKey) const;
-    [[nodiscard]] ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
-    [[nodiscard]] SegmentRenderStateConfig
-    toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
+    void publishConfiguredSegmentChange(const ConfiguredRenderSegmentState* previousSegment,
+                                        const ConfiguredRenderSegmentState* currentSegment);
+    bool persistConfiguredState(std::span<const ConfiguredRenderSegmentState> configuredSegments);
+    bool normalizeEffectStage(std::string effectId, std::vector<RenderEffectParameterDto> effectParameters,
+                              ConfiguredRenderEffectStage& normalizedStage) const;
+    bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
+                               std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
+    bool canonicalizeParameterValue(const render::EffectParameterDescriptor& descriptor,
+                                    const render::EffectParameterValue& value,
+                                    render::EffectParameterValue& normalizedValue) const;
+    ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
+    SegmentRenderStateConfig toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
 
     ConfigurationManager& configurationManager_;
-    const EffectManager* effectManager_ = nullptr;
+    const IFindEffectRegistrations* effectManager_ = nullptr;
     const OutputFactory* outputFactory_ = nullptr;
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
-    ConfiguredRenderStateStore configuredState_{};
-    std::optional<ConfiguredRenderStateStore> stagedState_{};
+    std::vector<ConfiguredRenderSegmentState> configuredSegments_{};
+    uint32_t configuredSegmentVersion_ = 0;
+    uint32_t outputVersion_ = 0;
+    uint32_t segmentDefinitionVersion_ = 0;
     uint32_t globalLightStateVersion_ = 0;
     bool globalLightEnabled_ = true;
     lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;

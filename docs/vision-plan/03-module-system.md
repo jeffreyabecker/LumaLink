@@ -2,24 +2,20 @@
 
 ## Current Build-Time Module Model
 
-Module enablement and registration are config-driven.
+Module selection and registration are CMake-driven.
 
-- `modules.json` at repo root is the global module list and enablement source.
-- Each module directory provides `module.json` metadata.
-- `tools/gen_module_list.py` reads both files and generates `src/module/ModuleRegistry.h`.
-- `tools/gen_web_module_aliases.py` generates `web/build-generated/module-aliases.generated.json` for Vite alias resolution.
+- Root `CMakeLists.txt` owns the enabled-module lists per build profile (`PICOLED_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`). These lists are the sole authority for which modules are active.
+- Every module provides `modules/<name>/Module.cmake` declaring sources, include roots, optional `TARGETS` restriction, and optional `WEB_DIRECTORY`.
+- `cmake/ModuleMetadata.cmake` aggregates all declarations and emits per-target selected-module manifests at configure time under `out/build/<preset>/generated/<target>/module/module-selection.generated.json`.
+- `tools/gen_module_list.py` reads the manifest to emit `ModuleRegistry.h`.
+- `tools/gen_web_module_aliases.py` reads the manifest to emit `web/build-generated/module-aliases.generated.json` for Vite alias resolution.
 
-`modules.json` entries support both local module paths and external git sources:
-
-- Local module:
-    - `name`, `path`, `enabled`, optional `targets`
-- External module:
-    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `targets`
+`modules.json` at repo root is the module catalog and compatibility metadata source. It is validated at configure time for parity with `Module.cmake` declarations. It is not the active build-selection authority.
 
 Per-module `module.json` metadata defines:
 
 - `name`, `displayName`, `description`
-- `dependencies` for dependency ordering and validation
+- `dependencies` for dependency ordering in `gen_module_list.py`
 - `firmware` metadata (`header`, `className`, `namespace`) when firmware code exists
 - `web` metadata (`navigation`) for shell-facing navigation contributions when needed
 
@@ -27,20 +23,19 @@ Selected modules that provide a `modules/<name>/web/` directory are included in 
 
 Build tooling guarantees:
 
-- Dependency validation (missing dependency, disabled dependency, and cycle detection)
-- Deterministic dependency-safe module registration order
-- Build-target gating for target-specific modules (for example `pico2w`, `native_app`, or `native_tests`)
+- Dependency validation (missing dependency, disabled dependency, and cycle detection) enforced at configure time by CMake
+- Deterministic dependency-safe module registration order produced by `lumalink_collect_modules()` and preserved in the manifest
+- Build-target gating for target-specific modules via `TARGETS` restrictions in `Module.cmake`
+- Configure-time parity validation between `Module.cmake` declarations and `modules.json`
 
-External module support:
-
-- Modules with a `git` field are fetched into `.modules/<name>/`.
-- The selected `ref` is checked out and treated the same as a local module path for generation.
+See `docs/usage/selected-module-manifest-contract.md` for the full manifest schema and consumer contracts.
+See `docs/vision-plan/09-build-system.md` for the complete build pipeline and workflow reference.
 
 ## Overview
 
 The Module is the fundamental organizational and extensibility unit in PicoLED. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, PicoLED modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.
 
-Module selection is entirely a **build-time concern**. One of the primary targets is embedded devices (Raspberry Pi Pico 2 W) which do not support dynamic module load/unload. Changing the module set requires producing a different build; `modules.json` and per-module compile flags control which modules are compiled into a given firmware image.
+Module selection is entirely a **build-time concern**. One of the primary targets is embedded devices (Raspberry Pi Pico 2 W) which do not support dynamic module load/unload. Changing the module set requires producing a different build; the active CMake profile owns compiled-module selection and generator inputs, while `modules.json` remains module catalog metadata rather than a target-selection authority.
 
 ---
 
@@ -57,7 +52,7 @@ Module selection is entirely a **build-time concern**. One of the primary target
 
 ## Module Base Class
 
-The module base class defines identity, criticality, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by `modules.json` and `LUMALINK_ENABLE_MODULE_*` flags.
+The module base class defines identity, criticality, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by the CMake enabled-module lists and `Module.cmake` declarations.
 
 ```cpp
 namespace PicoLED
@@ -77,8 +72,8 @@ public:
     Module& operator=(const Module&) = delete;
 
     // ─── Identity ──────────────────────────────────────────────
-    [[nodiscard]] std::string_view name() const { return name_; }
-    [[nodiscard]] bool isCritical() const { return critical_; }
+     std::string_view name() const { return name_; }
+     bool isCritical() const { return critical_; }
 
     // ─── Lifecycle Hooks ───────────────────────────────────────
 
@@ -180,7 +175,7 @@ class ModuleManager
 public:
     /// Find a module's typed data by the data struct's TypeId.
     template <typename TData>
-    [[nodiscard]] TData* getData() const
+     TData* getData() const
     {
         for (auto& mod : modules_)
         {
@@ -192,7 +187,7 @@ public:
     }
 
     /// Find a module by name.
-    [[nodiscard]] Module* find(std::string_view name) const
+     Module* find(std::string_view name) const
     {
         for (auto& mod : modules_)
         {
@@ -203,95 +198,39 @@ public:
 
     /// Find a module by type.
     template <typename TModule>
-    [[nodiscard]] TModule* find() const
+     TModule* find() const
     {
         for (auto& mod : modules_)
-        {
-            auto* typed = dynamic_cast<TModule*>(mod.get());
-            if (typed) return typed;
-        }
-        return nullptr;
-    }
-    // ...
-};
-```
-
----
-
 ## Event Bus
 
 Modules communicate through a lightweight event bus. Events are value types dispatched synchronously within the startup/control task, or queued across tasks.
-
-```cpp
-// ModuleEvent.h
-
-namespace PicoLED
 {
-
 namespace EventId
 {
-    // Kernel events
-    static constexpr uint32_t ConfigChanged = 1;
-    static constexpr uint32_t StateChanged = 2;
     static constexpr uint32_t PresetApplied = 3;
     static constexpr uint32_t RebootRequested = 4;
-
-    // Network events
-    static constexpr uint32_t WiFiConnected = 100;
-    static constexpr uint32_t WiFiDisconnected = 101;
-    static constexpr uint32_t MqttConnected = 102;
     static constexpr uint32_t MqttMessage = 103;
-
-    // Rendering events
-    static constexpr uint32_t FrameRendered = 200;
-    static constexpr uint32_t SegmentsChanged = 201;
-    static constexpr uint32_t BusesChanged = 202;
 
     // User interaction
     static constexpr uint32_t ButtonPressed = 300;
     static constexpr uint32_t ButtonLongPressed = 301;
-
-    // Module-defined events start here
-    static constexpr uint32_t UserDefined = 1000;
-}
-
-struct ModuleEvent
-{
     uint32_t type;
     std::string_view source;      // Name of the module that emitted it
 
-    // Optional payload — small inline storage
-    union
-    {
-        uint32_t u32;
-        int32_t  i32;
-        float    f32;
+    ## Current Build-Time Module Model
         void*    ptr;
     } payload{};
 };
-
-} // namespace PicoLED
-```
-
-### Broadcasting & Receiving
 
 ```cpp
 // Broadcasting an event:
 void WiFiModule::onConnect()
 {
-    kernel.modules().broadcast(ModuleEvent {
-        .type = EventId::WiFiConnected,
-        .source = name(),
-    });
 }
 
 // Receiving an event:
 void MqttModule::onEvent(Kernel& kernel, const ModuleEvent& event)
 {
-    if (event.type == EventId::WiFiConnected)
-    {
-        reconnectMqtt();
-    }
 }
 ```
 
@@ -354,16 +293,16 @@ public:
     void drainEventQueue(Kernel& kernel); // called at start of loop
 
     // ─── Lookup ───────────────────────────────────────────
-    [[nodiscard]] Module* find(std::string_view name) const;
+     Module* find(std::string_view name) const;
 
     template <typename TModule>
-    [[nodiscard]] TModule* find() const;
+     TModule* find() const;
 
     template <typename TData>
-    [[nodiscard]] TData* getData() const;
+     TData* getData() const;
 
     // ─── Iteration ────────────────────────────────────────
-    [[nodiscard]] std::span<const std::unique_ptr<Module>> all() const
+     std::span<const std::unique_ptr<Module>> all() const
     {
         return modules_;
     }

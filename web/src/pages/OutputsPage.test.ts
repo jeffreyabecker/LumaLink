@@ -2,15 +2,16 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { HardwareSnapshotResponse, OutputCapability, OutputDefinition } from '@src/api/generated-client';
+import type { HardwareSnapshot, OutputCapability, OutputRecord } from '../../../modules/web_frontend/web/composables/useOutputs';
 
 const outputsStateMock = {
-    outputs: ref<Array<OutputDefinition>>([
+    outputs: ref<Array<OutputRecord>>([
         {
             outputKey: 'out0',
             title: 'Main strip',
             type: 'debug-only',
             length: 24,
+            enabled: true,
             config: { pin: 2 },
         },
     ]),
@@ -40,27 +41,27 @@ const outputsStateMock = {
             resourceHints: [],
         },
     ]),
-    hardware: ref<HardwareSnapshotResponse | null>({
-        schemaVersion: 1,
-        stateVersion: 1,
+    hardware: ref<HardwareSnapshot | null>({
         resourcePools: [],
         allocations: [],
     }),
     status: ref<'loading' | 'ready' | 'error'>('ready'),
     error: ref<string | null>(null),
     selectedKey: ref<string | null>('out0'),
-    selectedOutput: ref<OutputDefinition | null>({
+    selectedOutput: ref<OutputRecord | null>({
         outputKey: 'out0',
         title: 'Main strip',
         type: 'debug-only',
         length: 24,
+        enabled: true,
         config: { pin: 2 },
     }),
-    draft: ref<OutputDefinition | null>({
+    draft: ref<OutputRecord | null>({
         outputKey: 'out0',
         title: 'Main strip',
         type: 'debug-only',
         length: 24,
+        enabled: true,
         config: { pin: 2, enabled: true },
     }),
     draftMode: ref<'create' | 'edit' | null>('edit'),

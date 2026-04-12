@@ -2,10 +2,11 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { OutputDefinition, SegmentsOverviewItem } from '@src/api/generated-client';
+import type { OutputRecord } from '../../../modules/web_frontend/web/composables/useOutputs';
+import type { SegmentOverviewItem } from '../../../modules/web_frontend/web/composables/useSegments';
 
 const segmentsStateMock = {
-    segments: ref<Array<SegmentsOverviewItem>>([
+    segments: ref<Array<SegmentOverviewItem>>([
         {
             segment: {
                 segmentKey: 'seg0',
@@ -22,19 +23,20 @@ const segmentsStateMock = {
             active: false,
         },
     ]),
-    outputs: ref<Array<OutputDefinition>>([
+    outputs: ref<Array<OutputRecord>>([
         {
             outputKey: 'out0',
             title: 'Main output',
-            type: 'debug-only',
+            type: '',
             length: 64,
+            enabled: true,
             config: {},
         },
     ]),
     status: ref<'loading' | 'ready' | 'error'>('ready'),
     error: ref<string | null>(null),
     selectedKey: ref<string | null>('seg0'),
-    selectedSegment: ref<SegmentsOverviewItem | null>(null),
+    selectedSegment: ref<SegmentOverviewItem | null>(null),
     draft: ref({
         segmentKey: 'seg0',
         title: 'Main segment',
@@ -104,11 +106,9 @@ describe('SegmentEditor', () => {
         expect(wrapper.text()).toContain('Main segment');
         expect(wrapper.text()).toContain('Runs');
         expect(wrapper.text()).toContain('Show on home');
-        expect(wrapper.text()).toContain('Enabled');
 
         await wrapper.findAll('input[type="text"]')[0]!.setValue('Desk segment');
         await wrapper.findAll('input[type="checkbox"]')[0]!.setValue(true);
-        await wrapper.findAll('input[type="checkbox"]')[1]!.setValue(true);
         await wrapper.findAll('input[type="number"]')[0]!.setValue('4');
         await wrapper.get('.editor-action-primary').trigger('click');
         await wrapper.get('.editor-action-danger').trigger('click');
@@ -116,7 +116,6 @@ describe('SegmentEditor', () => {
 
         expect(wrapper.emitted('patch')?.[0]).toEqual([{ title: 'Desk segment' }]);
         expect(wrapper.emitted('patch')?.[1]).toEqual([{ curated: true }]);
-        expect(wrapper.emitted('toggleActive')).toEqual([[true]]);
         expect(wrapper.emitted('patch')?.[2]).toEqual([{ runs: [{ outputKey: 'out0', pixelStart: 4, pixelLength: 24 }] }]);
         expect(wrapper.emitted('save')).toHaveLength(1);
         expect(wrapper.emitted('delete')).toHaveLength(1);
@@ -155,10 +154,8 @@ describe('SegmentsPage', () => {
 
         await wrapper.get('.segment-card').trigger('click');
         await wrapper.get('.editor-action-primary').trigger('click');
-        await wrapper.findAll('input[type="checkbox"]')[1]!.setValue(true);
 
         expect(segmentsStateMock.select).toHaveBeenCalledWith('seg0');
         expect(segmentsStateMock.save).toHaveBeenCalledTimes(1);
-        expect(segmentsStateMock.setActive).toHaveBeenCalledWith('seg0', true);
     });
 });

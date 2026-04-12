@@ -32,11 +32,12 @@ The frontend build is derived from a small set of authoritative inputs.
 
 ### Build Selection
 
-- `modules.json` defines which modules participate in the current build.
+- The active selected-module manifest (emitted by CMake per profile) defines which modules participate in the current build.
+- `modules.json` is module catalog metadata only; it is not used to decide the selected frontend module set.
 - Each module provides `modules/<module-name>/module.json` metadata.
-- Module inclusion is gated by build configuration and module metadata, not runtime discovery.
+- Module inclusion is gated by the CMake enabled-module lists and `Module.cmake` declarations, not runtime discovery.
 - The entire browser-frontend build is gated by the `web_frontend` module.
-- If `web_frontend` is not selected in `modules.json`, the web UI build should be skipped and no browser frontend assets should be emitted for that build.
+- If `web_frontend` is not selected in the active CMake profile, the web UI build should be skipped and no browser frontend assets should be emitted for that build.
 
 ### Frontend Source Ownership
 
@@ -45,17 +46,19 @@ The frontend build is derived from a small set of authoritative inputs.
 - `web/build-generated/` is reserved for build-only generated integration artifacts, not as a module ownership location.
 - Module-owned runtime code should import shell-owned shared code through the stable `@shell/...` alias and module-owned code through `@modules/<module-name>/...` aliases instead of walking relative paths across ownership boundaries.
 
+
 ### Build Tooling
 
 - `web_frontend` is the build gate for the browser UI. Other modules may contribute frontend code or module-owned shell pages only when that module is enabled.
-- `tools/gen_web_module_aliases.py` reads the build-selected module set and produces frontend alias metadata.
+- Root CMake emits a per-profile selected-module manifest.
+- `tools/gen_web_module_aliases.py` reads that selected-module manifest and produces frontend alias metadata.
 - Frontend generators should emit page inputs from discovered HTML files and navigation metadata from that page inventory plus shell-owned root policy.
 - Vite consumes generated metadata and compiles the shell plus module-owned frontend code into static output only for builds where `web_frontend` is enabled.
 
 ## High-Level Pipeline
 
 ```text
-modules.json + modules/*/module.json
+selected-module manifest + modules/*/module.json
   -> check whether web_frontend is enabled
     -> if disabled: skip browser frontend build
     -> if enabled:
@@ -84,7 +87,7 @@ The current target model is not server-side HTML composition and not module-owne
 
 Before Vite processes the generated HTML entry set, project tooling prepares the build inputs:
 
-- selected modules from `modules.json`,
+- selected modules from the CMake-generated manifest,
 - per-module `module.json`,
 - generated alias metadata,
 - generated navigation metadata,
@@ -618,7 +621,7 @@ This artifact is for diagnostics and testing. It does not make invalid metadata 
 
 The generator should consume only:
 
-- selected modules from `modules.json`,
+- selected modules from the CMake-generated selected-module manifest,
 - the enabled or disabled state of the `web_frontend` module,
 - resolved module paths,
 - each selected module's `web/` directory,

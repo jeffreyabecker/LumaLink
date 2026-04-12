@@ -1,22 +1,16 @@
 import { computed, ref } from 'vue';
 
 import type {
-    EffectCatalogEntry,
-    EffectCatalogResponse,
-    HomepageSceneCurationResponse,
-    PaletteCatalogEntry,
-    PaletteCatalogResponse,
-    ScalarValue,
-    SceneAbstractParameterDescriptor,
-    SceneBuiltInLookupDefinition,
-    SceneBuiltInLookupListResponse,
-    SceneDefinitionRecord,
-    SceneExpressionValue,
-    SceneLibraryListResponse,
-    SceneLookupChoice,
-    SceneReferenceValue,
-    SceneStageParameterValue,
-    SceneStageRecord,
+    GetEffectCatalogResponse,
+    GetHomepageSceneIdsResponse,
+    GetPaletteCatalogResponse,
+    ListScenesResponse,
+    SceneDefinitionDocument,
+    SceneDefinitionDocumentAbstractParametersItem,
+    SceneDefinitionDocumentAbstractParametersItemChoicesItem,
+    SceneDefinitionDocumentStagesItemParametersItem,
+    SceneDefinitionDocumentStagesItemParametersItemValueOption2,
+    SceneDefinitionDocumentStagesItemParametersItemValueOption3,
 } from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
@@ -24,6 +18,42 @@ import { usePageData } from '@src/composables/usePageData';
 export type SceneVisibilityFilter = 'all' | 'curated' | 'hidden';
 export type SceneDraftMode = 'create' | 'edit' | null;
 export type SceneBindingMode = 'literal' | 'expression' | 'reference';
+
+export type EffectCatalogEntry = GetEffectCatalogResponse[number];
+export type EffectParameterDescriptor = EffectCatalogEntry['parameters'][number];
+export type PaletteCatalogEntry = GetPaletteCatalogResponse[number];
+export type SceneLookupChoice = SceneDefinitionDocumentAbstractParametersItemChoicesItem;
+export type SceneAbstractParameterDescriptor = SceneDefinitionDocumentAbstractParametersItem;
+export type ScalarValue = number | boolean | string;
+export type SceneExpressionValue = SceneDefinitionDocumentStagesItemParametersItemValueOption2;
+export type SceneReferenceValue = SceneDefinitionDocumentStagesItemParametersItemValueOption3;
+export type SceneStageParameterValue = ScalarValue | SceneExpressionValue | SceneReferenceValue;
+
+export interface SceneBuiltInLookupDefinition
+{
+    builtInType: string;
+    choices: Array<SceneLookupChoice>;
+}
+
+export interface SceneStageRecord
+{
+    stageIndex: number;
+    effectId: string;
+    parameters: Record<string, SceneStageParameterValue>;
+}
+
+export interface SceneDefinitionRecord
+{
+    schemaVersion: number;
+    kind: string;
+    id: string;
+    displayName: string;
+    description: string;
+    tags: Array<string>;
+    version: number;
+    abstractParameters: Array<SceneAbstractParameterDescriptor>;
+    stages: Array<SceneStageRecord>;
+}
 
 export interface SceneDraft extends SceneDefinitionRecord
 {
@@ -38,6 +68,67 @@ export interface SceneValidationDiagnostic
     note: string;
 }
 
+function normalizeSceneStageParameterValue(value: SceneDefinitionDocumentStagesItemParametersItem['value']): SceneStageParameterValue
+{
+    if (value !== null && typeof value === 'object' && !Array.isArray(value))
+    {
+        if ('expr' in value && typeof value.expr === 'string')
+        {
+            return { expr: value.expr };
+        }
+
+        if ('ref' in value && typeof value.ref === 'string')
+        {
+            return { ref: value.ref };
+        }
+    }
+
+    return value;
+}
+
+function normalizeSceneDocument(scene: ListScenesResponse[number]): SceneDefinitionRecord
+{
+    return {
+        schemaVersion: scene.schemaVersion,
+        kind: scene.kind,
+        id: scene.id,
+        displayName: scene.displayName,
+        description: scene.description,
+        tags: [...scene.tags],
+        version: scene.version,
+        abstractParameters: scene.abstractParameters.map(cloneAbstractParameter),
+        stages: scene.stages.map((stage) => ({
+            stageIndex: stage.stageIndex,
+            effectId: stage.effectId,
+            parameters: Object.fromEntries(
+                stage.parameters.map((parameter) => [parameter.parameterId, normalizeSceneStageParameterValue(parameter.value)]),
+            ),
+        })),
+    };
+}
+
+function toSceneDefinitionDocument(record: SceneDefinitionRecord): SceneDefinitionDocument
+{
+    return {
+        schemaVersion: record.schemaVersion,
+        kind: record.kind,
+        id: record.id,
+        displayName: record.displayName,
+        description: record.description,
+        tags: [...record.tags],
+        version: record.version,
+        abstractParameters: record.abstractParameters.map(cloneAbstractParameter),
+        stages: record.stages.map((stage) => ({
+            stageIndex: stage.stageIndex,
+            effectId: stage.effectId,
+            parameters: Object.entries(stage.parameters ?? {}).map(([parameterId, value]) => ({
+                parameterId,
+                value: cloneStageParameterValue(value),
+            })),
+        })),
+    };
+}
+
 function cloneLookupChoice(choice: SceneLookupChoice): SceneLookupChoice
 {
     return {
@@ -50,12 +141,12 @@ function cloneScalarValue<TValue extends ScalarValue>(value: TValue): TValue
 {
     if (Array.isArray(value))
     {
-        return value.map((entry) => cloneScalarValue(entry as ScalarValue)) as TValue;
+        return value.map((entry) => cloneScalarValue(entry as ScalarValue)) as unknown as TValue;
     }
 
     if (value !== null && typeof value === 'object')
     {
-        return { ...(value as Record<string, unknown>) } as TValue;
+        return { ...(value as Record<string, unknown>) } as unknown as TValue;
     }
 
     return value;
@@ -436,7 +527,7 @@ export function getSceneValidationDiagnostics(
                 });
             }
 
-            if (parameter.builtInType && !builtInLookup)
+            if (parameter.builtInType && !builtInLookup && builtInLookups.length > 0)
             {
                 diagnostics.push({
                     id: `${prefix}-lookup-missing`,
@@ -643,7 +734,6 @@ export function useScenes()
             api.getPaletteCatalog(),
             api.listScenes(),
             api.getHomepageSceneIds(),
-            api.listSceneBuiltInLookups(),
         ] as const);
     }, {
         onSuccess: ([
@@ -651,19 +741,17 @@ export function useScenes()
             paletteCatalogResponse,
             scenesResponse,
             homepageResponse,
-            lookupsResponse,
         ]: [
-            EffectCatalogResponse,
-            PaletteCatalogResponse,
-            SceneLibraryListResponse,
-            HomepageSceneCurationResponse,
-            SceneBuiltInLookupListResponse,
+            GetEffectCatalogResponse,
+            GetPaletteCatalogResponse,
+            ListScenesResponse,
+            GetHomepageSceneIdsResponse,
         ]) => {
-            effectCatalog.value = effectCatalogResponse.effects ?? [];
-            paletteCatalog.value = paletteCatalogResponse.palettes ?? [];
-            scenes.value = [...(scenesResponse.scenes ?? [])].sort(compareSceneNames);
-            homepageSceneIds.value = ensureSceneIds(homepageResponse.sceneIds ?? []);
-            builtInLookups.value = lookupsResponse.builtInLookups ?? [];
+            effectCatalog.value = effectCatalogResponse ?? [];
+            paletteCatalog.value = paletteCatalogResponse ?? [];
+            scenes.value = [...(scenesResponse ?? [])].map((scene) => normalizeSceneDocument(scene)).sort(compareSceneNames);
+            homepageSceneIds.value = ensureSceneIds(homepageResponse ?? []);
+            builtInLookups.value = [];
 
             if (selectedKey.value && !scenes.value.some((scene) => scene.id === selectedKey.value))
             {
@@ -775,7 +863,10 @@ export function useScenes()
             stages: draft.value.stages.map((stage, index) => normalizeSceneStage(stage, index)),
         };
 
-        await api.upsertSceneDefinition(nextRecord);
+        await api.upsertSceneDefinition({
+            sceneId: nextRecord.id,
+            body: toSceneDefinitionDocument(nextRecord),
+        });
 
         const nextHomepageIds = draft.value.curated
             ? ensureSceneIds([...homepageSceneIds.value, nextRecord.id])

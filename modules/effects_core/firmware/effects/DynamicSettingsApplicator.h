@@ -125,9 +125,9 @@ template <typename TSettings> class ParameterApplicatorBuilder
         return *this;
     }
 
-    [[nodiscard]] ParameterApplicatorMap<TSettings> build() && { return std::move(applicators_); }
+     ParameterApplicatorMap<TSettings> build() && { return std::move(applicators_); }
 
-    [[nodiscard]] ParameterApplicatorMap<TSettings> build() const& { return applicators_; }
+     ParameterApplicatorMap<TSettings> build() const& { return applicators_; }
 };
 
 template <typename TSettings> class DynamicSettingsApplicator

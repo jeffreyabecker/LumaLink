@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "./module-selection-manifest.schema.json",
+  "title": "LumaLink Selected-Module Manifest",
+  "description": "Per-target build artifact emitted by cmake/ModuleMetadata.cmake at configure time. Consumed by tools/gen_module_list.py, tools/gen_web_module_aliases.py, and associated tests. This file is an internal build artifact: it is written under out/build/<preset>/generated/<target>/module/ and is not checked into the repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "generatedBy", "target", "selectedModules", "selectedSources", "selectedIncludeDirs"],
+  "properties": {
+    "contractVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Schema version. Must be 1 for this schema. Increment when the manifest structure changes in a breaking way."
+    },
+    "generatedBy": {
+      "type": "string",
+      "description": "Identifier of the generator that produced this manifest. Expected value: cmake/ModuleMetadata.cmake."
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Active build target for which modules were selected. One of: native_app, native_tests, pico2w."
+    },
+    "selectedModules": {
+      "type": "array",
+      "description": "Dependency-safe topologically ordered list of selected module entries.",
+      "items": {
+        "$ref": "#/$defs/selectedModuleEntry"
+      }
+    },
+    "selectedSources": {
+      "type": "array",
+      "description": "Aggregated list of all source file paths (relative to repository root) contributed by the selected modules.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "selectedIncludeDirs": {
+      "type": "array",
+      "description": "Aggregated list of all include directory paths (relative to repository root) contributed by the selected modules.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "selectedModuleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "path", "dependencies", "webDirectory"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Module name as declared in Module.cmake."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to the module root directory relative to the repository root."
+        },
+        "dependencies": {
+          "type": "array",
+          "description": "Direct module dependencies as declared in Module.cmake.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "webDirectory": {
+          "type": ["string", "null"],
+          "description": "Path to the module web directory relative to the repository root, or null if the module has no web assets."
+        }
+      }
+    }
+  }
+}

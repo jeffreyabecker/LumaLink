@@ -1,10 +1,8 @@
 import { computed, ref } from 'vue';
 
 import type {
-    HomepagePaletteCurationResponse,
+    GetHomepagePaletteCurationResponse,
     PaletteCatalogEntry,
-    PaletteCatalogResponse,
-    StoppedPaletteListResponse,
 } from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
@@ -316,17 +314,14 @@ export function usePalettes()
         const api = await useApiClient();
         return Promise.all([
             api.getPaletteCatalog(),
-            api.listStoppedPalettes(),
             api.getHomepagePaletteCuration(),
         ] as const);
     }, {
-        onSuccess: ([paletteCatalogResponse, stoppedPaletteResponse, homepageResponse]: [PaletteCatalogResponse, StoppedPaletteListResponse, HomepagePaletteCurationResponse]) => {
-            const nextSavedPalettes = stoppedPaletteResponse.palettes ?? [];
-            const savedPaletteIds = new Set<string>(nextSavedPalettes.map((palette) => palette.id));
-
-            savedPalettes.value = nextSavedPalettes;
-            builtinPalettes.value = (paletteCatalogResponse.palettes ?? []).filter((palette) => !savedPaletteIds.has(palette.id));
-            homepagePaletteIds.value = ensurePaletteIds(homepageResponse.paletteIds ?? []);
+        onSuccess: ([paletteCatalogResponse, homepageResponse]: [Array<PaletteCatalogEntry>, GetHomepagePaletteCurationResponse]) => {
+            const allPalettes = paletteCatalogResponse ?? [];
+            savedPalettes.value = allPalettes.filter((palette) => palette.kind === 'stopped');
+            builtinPalettes.value = allPalettes.filter((palette) => palette.kind !== 'stopped');
+            homepagePaletteIds.value = ensurePaletteIds(homepageResponse ?? []);
 
             if (selectedKey.value && !selectedSavedPalette.value && !selectedBuiltinPalette.value)
             {
@@ -471,12 +466,15 @@ export function usePalettes()
 
         const paletteId = draft.value.id || createUniquePaletteId(draft.value.displayName, usedIds);
         const api = await useApiClient();
-        await api.upsertStoppedPalette({
-            kind: 'stopped',
-            id: paletteId,
-            displayName: draft.value.displayName.trim(),
-            parameters: [],
-            stops: serializePaletteStops(draft.value.stops),
+        await api.upsertPalette({
+            paletteId,
+            body: {
+                kind: 'stopped',
+                id: paletteId,
+                displayName: draft.value.displayName.trim(),
+                parameters: [],
+                stops: serializePaletteStops(draft.value.stops),
+            },
         });
 
         const nextHomepageIds = draft.value.curated
@@ -496,7 +494,7 @@ export function usePalettes()
     async function remove(key: string)
     {
         const api = await useApiClient();
-        await api.removeStoppedPalette({ paletteId: key });
+        await api.removePalette({ paletteId: key });
 
         if (selectedKey.value === key)
         {

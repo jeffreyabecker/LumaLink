@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type {
-    HardwareSnapshotResponse,
-    OutputCapability,
-    OutputDefinition,
-} from '@src/api/generated-client';
-
-import { getOutputAvailability, getOutputCapability } from '../../composables/useOutputs';
+import {
+  getOutputAvailability,
+  getOutputCapability,
+  type HardwareSnapshot,
+  type OutputCapability,
+  type OutputRecord,
+} from '../../composables/useOutputs';
 
 const props = defineProps<{
-    outputs: ReadonlyArray<OutputDefinition>;
+  outputs: ReadonlyArray<OutputRecord>;
     selectedKey: string | null;
     capabilities: ReadonlyArray<OutputCapability>;
-    hardware: HardwareSnapshotResponse | null;
+  hardware: HardwareSnapshot | null;
 }>();
 
 const emit = defineEmits<{
@@ -23,7 +23,7 @@ const emit = defineEmits<{
 
 const orderedOutputs = computed(() => [...props.outputs].sort((left, right) => left.title.localeCompare(right.title) || left.outputKey.localeCompare(right.outputKey)));
 
-function getAvailability(output: OutputDefinition)
+function getAvailability(output: OutputRecord)
 {
     return getOutputAvailability(getOutputCapability(props.capabilities, output.type), props.hardware);
 }

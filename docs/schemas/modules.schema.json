@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "./modules.schema.json",
   "title": "LumaLink Modules Config",
-  "description": "Top-level module enablement and source configuration.",
+  "description": "Top-level module catalog and compatibility metadata for external tooling; active build selection is owned by CMake profiles.",
   "type": "object",
   "additionalProperties": false,
   "required": ["modules"],
@@ -46,6 +46,7 @@
         },
         "targets": {
           "type": "object",
+          "description": "Optional compatibility metadata for external tooling. This does not select the active module set for CMake builds.",
           "additionalProperties": false,
           "properties": {
             "include": {

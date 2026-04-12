@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { SegmentsOverviewItem } from '@src/api/generated-client';
-
-import { describeSegmentRuns, getSegmentPixelCoverage } from '../../composables/useSegments';
+import { describeSegmentRuns, getSegmentPixelCoverage, type SegmentOverviewItem } from '../../composables/useSegments';
 
 const props = defineProps<{
-    segments: ReadonlyArray<SegmentsOverviewItem>;
+  segments: ReadonlyArray<SegmentOverviewItem>;
     selectedKey: string | null;
 }>();
 

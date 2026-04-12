@@ -1,0 +1,62 @@
+#include "modules/presets/firmware/Module.h"
+
+#include "modules/presets/firmware/PresetController.h"
+#include "modules/presets/firmware/PresetValueStore.h"
+
+namespace lumalink::module::presets
+{
+
+Module::Module() : lumalink::Module(ModuleName, false)
+{
+}
+
+Module::~Module() = default;
+
+bool Module::initialize(ServiceRegistry& services)
+{
+    refreshDependencies(services);
+    return true;
+}
+
+bool Module::configure(ServiceRegistry& services)
+{
+    refreshDependencies(services);
+    return ensureRoutes();
+}
+
+void Module::shutdown(ServiceRegistry&)
+{
+    presetController_.reset();
+    routesRegistered_ = false;
+}
+
+void Module::refreshDependencies(ServiceRegistry& services)
+{
+    presetValueStore_ = services.find<lumalink::PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
+    httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+    openApiBuilder_ =
+        services.find<lumalink::module::http::openapi::OpenApiBuilder>(ServiceRegistry::HttpOpenApiAccessorServiceTag);
+}
+
+bool Module::ensureRoutes()
+{
+    if (routesRegistered_)
+    {
+        return true;
+    }
+
+    if (presetValueStore_ == nullptr || httpConfig_ == nullptr)
+    {
+        return false;
+    }
+
+    if (presetController_ == nullptr)
+    {
+        presetController_ = std::make_unique<lumalink::module::http::PresetController>(*presetValueStore_);
+    }
+
+    routesRegistered_ = presetController_->setup(*httpConfig_, openApiBuilder_);
+    return routesRegistered_;
+}
+
+} // namespace lumalink::module::presets

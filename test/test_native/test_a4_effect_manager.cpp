@@ -5,7 +5,7 @@
 #include <memory>
 #include <variant>
 
-#include "kernel/EffectManager.h"
+#include "modules/effects_core/firmware/EffectManager.h"
 
 using lumalink::EffectManager;
 using lumalink::render::BaseEffect;
@@ -27,9 +27,9 @@ class TestEffect : public BaseEffect
 
     explicit TestEffect(const uint32_t scheduleHint = 1) : scheduleHint_(scheduleHint) {}
 
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
+     uint32_t computeScheduleHint(const lumalink::render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }

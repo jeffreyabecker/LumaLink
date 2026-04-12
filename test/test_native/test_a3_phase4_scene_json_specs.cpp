@@ -12,7 +12,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "kernel/SceneJsonSpecs.h"
+#include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 
 namespace
 {

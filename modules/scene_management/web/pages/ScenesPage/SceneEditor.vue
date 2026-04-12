@@ -3,9 +3,15 @@ import { computed } from 'vue';
 
 import ActionGroup from '@src/components/ActionGroup.vue';
 import DraftBadge from '@src/components/DraftBadge.vue';
-import type { EffectCatalogEntry, SceneBuiltInLookupDefinition } from '@src/api/generated-client';
 
-import { getSceneValidationDiagnostics, parseSceneTags, serializeSceneTags, type SceneDraft } from '../../composables/useScenes';
+import {
+  getSceneValidationDiagnostics,
+  parseSceneTags,
+  serializeSceneTags,
+  type EffectCatalogEntry,
+  type SceneBuiltInLookupDefinition,
+  type SceneDraft,
+} from '../../composables/useScenes';
 import AbstractParameterEditor from './AbstractParameterEditor.vue';
 import SceneStageEditor from './SceneStageEditor.vue';
 

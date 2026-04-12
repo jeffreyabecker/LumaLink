@@ -38,17 +38,17 @@ class ConfigurationManager
     static constexpr DocumentFormat PreferredDocumentFormat =
         LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT == 0 ? DocumentFormat::Json : DocumentFormat::MessagePack;
 
-    [[nodiscard]] static std::string documentKeyFor(std::string_view rootPath, std::string_view key);
-    [[nodiscard]] static std::string normalizeDocumentKey(std::string_view documentKey)
+     static std::string documentKeyFor(std::string_view rootPath, std::string_view key);
+     static std::string normalizeDocumentKey(std::string_view documentKey)
     {
         return baseDocumentKey(documentKey);
     }
 
     bool begin();
-    [[nodiscard]] bool ready() const;
-    [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);
+     bool ready() const;
+     ConfigDocument readDocument(std::string_view documentKey);
     template <typename TDocument, typename TDocumentSpec>
-    [[nodiscard]] std::optional<TDocument> readDocumentModel(std::string_view documentKey)
+     std::optional<TDocument> readDocumentModel(std::string_view documentKey)
     {
         if (hasKnownExtension(documentKey))
         {
@@ -154,16 +154,16 @@ class ConfigurationManager
         return removed;
     }
 
-    [[nodiscard]] std::vector<std::string> listDocuments(std::string_view directoryKey) const;
+     std::vector<std::string> listDocuments(std::string_view directoryKey) const;
 
   private:
-    [[nodiscard]] static bool hasKnownExtension(std::string_view documentKey)
+     static bool hasKnownExtension(std::string_view documentKey)
     {
         return endsWith(documentKey, JsonExtension) || endsWith(documentKey, MessagePackExtension) ||
                endsWith(documentKey, LegacyMessagePackExtension);
     }
 
-    [[nodiscard]] static DocumentFormat formatForDocumentKey(std::string_view documentKey)
+     static DocumentFormat formatForDocumentKey(std::string_view documentKey)
     {
         if (endsWith(documentKey, JsonExtension))
         {
@@ -173,7 +173,7 @@ class ConfigurationManager
         return DocumentFormat::MessagePack;
     }
 
-    [[nodiscard]] static std::string baseDocumentKey(std::string_view documentKey)
+     static std::string baseDocumentKey(std::string_view documentKey)
     {
         if (endsWith(documentKey, JsonExtension))
         {
@@ -193,24 +193,24 @@ class ConfigurationManager
         return std::string(documentKey);
     }
 
-    [[nodiscard]] static std::string withExtension(const std::string& baseKey, const DocumentFormat format)
+     static std::string withExtension(const std::string& baseKey, const DocumentFormat format)
     {
         return baseKey + std::string(format == DocumentFormat::Json ? JsonExtension : MessagePackExtension);
     }
 
-    [[nodiscard]] static std::string withLegacyMessagePackExtension(const std::string& baseKey)
+     static std::string withLegacyMessagePackExtension(const std::string& baseKey)
     {
         return baseKey + std::string(LegacyMessagePackExtension);
     }
 
     template <typename TDocument, typename TDocumentSpec>
-    [[nodiscard]] std::optional<TDocument> readDocumentModelAtPath(std::string_view documentPath)
+     std::optional<TDocument> readDocumentModelAtPath(std::string_view documentPath)
     {
         return readDocumentModelAtPath<TDocument, TDocumentSpec>(documentPath, formatForDocumentKey(documentPath));
     }
 
     template <typename TDocument, typename TDocumentSpec>
-    [[nodiscard]] std::optional<TDocument> readDocumentModelAtPath(std::string_view documentPath,
+     std::optional<TDocument> readDocumentModelAtPath(std::string_view documentPath,
                                                                    const DocumentFormat format)
     {
         const ConfigDocument configDocument = readDocument(documentPath);
@@ -238,7 +238,7 @@ class ConfigurationManager
         return decoded.has_value() ? std::optional<TDocument>(std::move(decoded.value())) : std::nullopt;
     }
 
-    [[nodiscard]] static std::optional<std::vector<uint8_t>> serializeDocument(const JsonDocument& document,
+     static std::optional<std::vector<uint8_t>> serializeDocument(const JsonDocument& document,
                                                                                const DocumentFormat format)
     {
         const std::size_t contentSize =
@@ -258,7 +258,7 @@ class ConfigurationManager
         return content;
     }
 
-    [[nodiscard]] static bool endsWith(std::string_view value, std::string_view suffix)
+     static bool endsWith(std::string_view value, std::string_view suffix)
     {
         return value.size() >= suffix.size() && value.substr(value.size() - suffix.size()) == suffix;
     }
@@ -283,8 +283,8 @@ class ConfigurationManager
         return removed;
     }
 
-    [[nodiscard]] bool ensureParentDirectory(std::string_view documentKey);
-    [[nodiscard]] std::string documentPath(std::string_view documentKey) const;
+     bool ensureParentDirectory(std::string_view documentKey);
+     std::string documentPath(std::string_view documentKey) const;
 
     static constexpr std::string_view JsonExtension = ".json";
     static constexpr std::string_view MessagePackExtension = ".mpk";

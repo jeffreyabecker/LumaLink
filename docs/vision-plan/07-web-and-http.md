@@ -149,10 +149,9 @@ Preset note:
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
-| `GET` | `/api/palettes/saved` | List persisted saved palette records |
-| `GET` | `/api/palettes/saved/{paletteId}` | Read one persisted saved palette by id |
-| `PUT` | `/api/palettes/saved/{paletteId}` | Create or update one persisted saved palette |
-| `DELETE` | `/api/palettes/saved/{paletteId}` | Remove one persisted saved palette |
+| `GET` | `/api/palettes` | List the full palette catalog, including built-in and persisted saved palettes |
+| `PUT` | `/api/palettes/{paletteId}` | Create or update one persisted saved palette |
+| `DELETE` | `/api/palettes/{paletteId}` | Remove one persisted saved palette |
 | `GET` | `/api/palettes/homepage` | Read homepage palette curation ids |
 | `PUT` | `/api/palettes/homepage` | Replace homepage palette curation ids |
 | `GET` | `/api/scenes/saved` | List persisted Scene-definition library records |
@@ -642,7 +641,7 @@ Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cach
 | **HTTP server** | ESPAsyncWebServer | `lumalink::http` (pipeline-based) |
 | **Web framework** | None (raw HTML/JS) | Vanilla JS + Web Components + Vite |
 | **Content serving** | PROGMEM gzip arrays + FS override | LittleFS via StaticFiles handler |
-| **UI rebuild** | Full firmware rebuild (`npm run build` + `pio run`) | `npm run build` only (or upload files) |
+| **UI rebuild** | Full runtime rebuild after asset regeneration | `npm run build` only (or upload files) |
 | **Route registration** | Centralized in `wled_server.cpp` | Modules register via `configureRoutes()` |
 | **JSON handling** | Raw string building + ArduinoJson | `JsonResponse::create()` + ArduinoJson 7 |
 | **Settings pages** | 10+ separate HTML files with `GetV()` JS injection | Static shell with generated route/navigation metadata and data-driven forms |

@@ -115,7 +115,7 @@ public:
     bool applyConfiguredChange(const RenderingMutation& mutation);
     bool enqueuePlannedCommands(IRenderCommandQueue& queue);
 
-    [[nodiscard]] ConfiguredRenderStateSnapshot configuredSnapshot() const;
+     ConfiguredRenderStateSnapshot configuredSnapshot() const;
 
 private:
     ConfigurationManager& _config;
@@ -214,7 +214,7 @@ public:
     void fill(Color color);
 
     /// Number of virtual pixels (accounting for grouping, spacing, mirror).
-    [[nodiscard]] uint16_t virtualLength() const;
+     uint16_t virtualLength() const;
 
 private:
     RenderingManager& outputs_;
@@ -346,7 +346,7 @@ public:
     std::vector<EffectParameterValue> params;
 
     /// Get a parameter value by id, or return a default.
-    [[nodiscard]] int32_t getParam(std::string_view id, int32_t defaultVal = 0) const;
+     int32_t getParam(std::string_view id, int32_t defaultVal = 0) const;
 
     /// Set a parameter value by id.
     void setParam(std::string_view id, int32_t value);
@@ -364,26 +364,26 @@ public:
     virtual ~Effect() = default;
 
     /// Human-readable name.
-    [[nodiscard]] virtual std::string_view name() const = 0;
+     virtual std::string_view name() const = 0;
 
     /// Unique identifier for serialization (e.g. "fire", "rainbow_chase").
-    [[nodiscard]] virtual std::string_view id() const = 0;
+     virtual std::string_view id() const = 0;
 
     /// Parameter descriptors — defines the UI controls this effect exposes.
-    [[nodiscard]] virtual std::span<const EffectParameterDescriptor> parameters() const
+     virtual std::span<const EffectParameterDescriptor> parameters() const
     {
         return {};
     }
 
     /// Tags for categorization and search.
-    [[nodiscard]] virtual std::span<const std::string_view> tags() const
+     virtual std::span<const std::string_view> tags() const
     {
         return {};
     }
 
     /// Create a new live instance of this effect.
     /// The returned instance owns its own state and is bound to one segment.
-    [[nodiscard]] virtual std::unique_ptr<EffectInstance> createInstance() const = 0;
+     virtual std::unique_ptr<EffectInstance> createInstance() const = 0;
 };
 ```
 
@@ -496,13 +496,13 @@ public:
     void registerEffect(std::unique_ptr<Effect> effect);
 
     /// Look up an effect registration by string id (e.g. "fire").
-    [[nodiscard]] const Effect* findRegistration(std::string_view id) const;
+     const Effect* findRegistration(std::string_view id) const;
 
     /// All registered effect types (for UI metadata).
-    [[nodiscard]] std::span<const std::unique_ptr<Effect>> registrations() const;
+     std::span<const std::unique_ptr<Effect>> registrations() const;
 
     /// Total registered effect types.
-    [[nodiscard]] uint16_t registrationCount() const;
+     uint16_t registrationCount() const;
 
     /// Serialize all effect metadata as JSON (names, ids, params, tags).
     void serializeMetadata(JsonArray& out) const;
@@ -514,7 +514,7 @@ public:
     /// Create a new live instance of an effect type.
     /// Initialises parameter values from the registration's defaults.
     /// Returns nullptr if the effect id is unknown.
-    [[nodiscard]] std::unique_ptr<EffectInstance> createInstance(
+     std::unique_ptr<EffectInstance> createInstance(
         std::string_view effectId) const;
 
     /// Convenience: create and bind an instance to a segment.
@@ -604,17 +604,17 @@ public:
     void removeStopNearest(uint8_t position);
 
     /// Access all stops (sorted by position).
-    [[nodiscard]] std::span<const GradientStop> stops() const;
+     std::span<const GradientStop> stops() const;
 
     /// Number of stops.
-    [[nodiscard]] uint16_t size() const;
+     uint16_t size() const;
 
     /// Sample the palette at a position [0..255].
     /// Linearly interpolates between the two surrounding stops.
     /// @param position  Position along the gradient (0–255).
     /// @param brightness  Applied as a post-multiply (0–255).
     /// @param wrap  If true, wraps around (stop 255 blends into stop 0).
-    [[nodiscard]] Color sample(uint8_t position,
+     Color sample(uint8_t position,
                                 uint8_t brightness = 255,
                                 bool wrap = true) const;
 
@@ -671,10 +671,10 @@ public:
     explicit PaletteCatalogStore(ConfigurationManager& config);
 
     bool begin();
-    [[nodiscard]] bool ready() const;
-    [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
+     bool ready() const;
+     std::span<const PaletteDefinitionConfig> palettes() const;
     bool registerPalette(PaletteDefinitionConfig palette, RuntimePaletteFactory factory);
-    [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view paletteId) const;
+     RuntimePaletteHandle createPalette(std::string_view paletteId) const;
 };
 ```
 
@@ -744,10 +744,10 @@ public:
     void loop(Kernel& kernel);
 
     /// Passive applied-state observation for diagnostics and queries.
-    [[nodiscard]] AppliedRenderStateSnapshot snapshot() const;
+     AppliedRenderStateSnapshot snapshot() const;
 
     /// Get actual measured FPS.
-    [[nodiscard]] uint16_t measuredFps() const;
+     uint16_t measuredFps() const;
 
 private:
     void drainCommandQueue();
@@ -816,16 +816,16 @@ struct Color
     static constexpr Color fromU32(uint32_t packed);
 
     /// Pack to 32-bit WRGB.
-    [[nodiscard]] constexpr uint32_t toU32() const;
+     constexpr uint32_t toU32() const;
 
     /// Blend toward another color.
-    [[nodiscard]] constexpr Color blend(Color other, uint8_t amount) const;
+     constexpr Color blend(Color other, uint8_t amount) const;
 
     /// Fade toward black.
-    [[nodiscard]] constexpr Color fade(uint8_t amount) const;
+     constexpr Color fade(uint8_t amount) const;
 
     /// Additive blend with saturation clamping.
-    [[nodiscard]] constexpr Color add(Color other) const;
+     constexpr Color add(Color other) const;
 
     static constexpr Color Black   {0, 0, 0, 0};
     static constexpr Color White   {255, 255, 255, 0};

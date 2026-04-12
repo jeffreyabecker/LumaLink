@@ -80,7 +80,7 @@ class DiagnosticsService
 public:
     void publish(const DiagnosticEvent& evt);
     void snapshot(JsonObject out) const;
-    [[nodiscard]] uint32_t droppedEventCount() const;
+     uint32_t droppedEventCount() const;
 };
 
 class Logger

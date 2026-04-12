@@ -11,7 +11,7 @@
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
-#include "kernel/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/PaletteCatalogStore.h"
 
 namespace
 {
@@ -26,9 +26,9 @@ class PixelSurface
     const std::vector<lw::Color>& pixels() const { return pixels_; }
 
   private:
-    [[nodiscard]] lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
+     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
     std::vector<lw::Color> pixels_{};
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};

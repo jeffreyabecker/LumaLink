@@ -444,7 +444,7 @@ void logStackWatermarks(const Kernel &kernel)
 
 ## FreeRTOS Configuration
 
-The project's FreeRTOS configuration is set via build flags in `pio/common.ini`:
+The project's FreeRTOS configuration is set via target compile definitions in the active build configuration:
 
 | Flag                         | Value   | Purpose                                                     |
 |------------------------------|---------|-------------------------------------------------------------|

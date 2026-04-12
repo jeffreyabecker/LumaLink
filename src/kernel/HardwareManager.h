@@ -1,12 +1,12 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <array>
 #include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
-
-#include "kernel/ConfigurationManager.h"
 
 namespace lumalink
 {
@@ -21,7 +21,7 @@ struct HardwareResourcePool
     uint16_t availableCount = 0;
     bool individuallyAddressable;
 
-    [[nodiscard]] bool operator==(const HardwareResourcePool& other) const = default;
+     bool operator==(const HardwareResourcePool& other) const = default;
 };
 
 struct HardwareAllocation
@@ -32,7 +32,7 @@ struct HardwareAllocation
     std::string ownerKey;
     std::string purpose;
 
-    [[nodiscard]] bool operator==(const HardwareAllocation& other) const = default;
+     bool operator==(const HardwareAllocation& other) const = default;
 };
 using HardwareResourcePoolSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"resourceType", lumalink::json::spec::string<>>,
@@ -117,37 +117,37 @@ static constexpr uint16_t PwmSliceCount = LUMALINK_PWM_SLICE_COUNT;
 class HardwareManager
 {
   public:
-    explicit HardwareManager(ConfigurationManager& configManager);
+    HardwareManager() = default;
+    bool registerPool(HardwareResourcePool pool);
     bool begin();
-    [[nodiscard]] bool ready() const;
+     bool ready() const;
 
-    [[nodiscard]] std::span<const HardwareResourcePool> resourcePools() const;
-    [[nodiscard]] std::span<const HardwareAllocation> allocations() const;
-    [[nodiscard]] uint16_t totalCount(HardwareResourceType resourceType) const;
-    [[nodiscard]] uint16_t allocatedCount(HardwareResourceType resourceType) const;
-    [[nodiscard]] uint16_t availableCount(HardwareResourceType resourceType) const;
-    [[nodiscard]] std::size_t allocationCountFor(std::string_view owner, std::string_view ownerKey) const;
-    [[nodiscard]] std::size_t allocationsFor(std::string_view owner, std::string_view ownerKey,
+     std::span<const HardwareResourcePool> resourcePools() const;
+     std::span<const HardwareAllocation> allocations() const;
+     uint16_t totalCount(HardwareResourceType resourceType) const;
+     uint16_t allocatedCount(HardwareResourceType resourceType) const;
+     uint16_t availableCount(HardwareResourceType resourceType) const;
+     std::size_t allocationCountFor(std::string_view owner, std::string_view ownerKey) const;
+     std::size_t allocationsFor(std::string_view owner, std::string_view ownerKey,
                                              std::span<HardwareAllocation> destination) const;
-    [[nodiscard]] bool isAllocated(HardwareResourceType resourceType, uint16_t index) const;
-    [[nodiscard]] bool allocate(const HardwareClaimRequest& request);
-    [[nodiscard]] bool release(HardwareResourceType resourceType, uint16_t index, std::string_view owner,
+     bool isAllocated(HardwareResourceType resourceType, uint16_t index) const;
+     bool allocate(const HardwareClaimRequest& request);
+     bool release(HardwareResourceType resourceType, uint16_t index, std::string_view owner,
                                std::string_view ownerKey);
     void releaseAll(std::string_view owner, std::string_view ownerKey);
 
   private:
-    static constexpr std::size_t MaxResourcePools = 8;
+    static constexpr std::size_t MaxResourcePools = 16;
     static constexpr std::size_t MaxAllocations = 64;
 
     void reservePlatformResources();
     void refreshResourcePoolAvailability();
-    [[nodiscard]] bool isOwnedBy(const HardwareAllocation& allocation, std::string_view owner,
+     bool isOwnedBy(const HardwareAllocation& allocation, std::string_view owner,
                                  std::string_view ownerKey) const;
-    [[nodiscard]] bool supports(HardwareResourceType resourceType, uint16_t index) const;
-    [[nodiscard]] int findAllocation(HardwareResourceType resourceType, uint16_t index) const;
+     bool supports(HardwareResourceType resourceType, uint16_t index) const;
+     int findAllocation(HardwareResourceType resourceType, uint16_t index) const;
     static void copyLabel(std::string& destination, std::string_view source);
 
-    ConfigurationManager& configManager_;
     bool initialized_ = false;
     std::array<HardwareResourcePool, MaxResourcePools> resourcePools_{};
     std::size_t resourcePoolCount_ = 0;

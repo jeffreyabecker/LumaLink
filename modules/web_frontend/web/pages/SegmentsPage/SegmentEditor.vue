@@ -1,28 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { OutputDefinition, SegmentRun } from '@src/api/generated-client';
 import ActionGroup from '@src/components/ActionGroup.vue';
 import DraftBadge from '@src/components/DraftBadge.vue';
 
-import type { SegmentDraft } from '../../composables/useSegments';
+import type { OutputRecord } from '../../composables/useOutputs';
 import {
   describeSegmentRuns,
   getSegmentPixelCoverage,
   getSegmentRunBoundsError,
   getSegmentRunOverlapError,
+  type SegmentDraft,
+  type SegmentRun,
 } from '../../composables/useSegments';
 
 const props = defineProps<{
     draft: SegmentDraft;
     mode: 'create' | 'edit' | null;
-    outputs: ReadonlyArray<OutputDefinition>;
-    active: boolean;
+  outputs: ReadonlyArray<OutputRecord>;
 }>();
 
 const emit = defineEmits<{
     patch: [patch: Partial<SegmentDraft>];
-    toggleActive: [enabled: boolean];
     save: [];
     delete: [];
     discard: [];
@@ -110,10 +109,6 @@ function removeRun(index: number)
         <input :checked="draft.curated" type="checkbox" @change="emit('patch', { curated: ($event.target as HTMLInputElement).checked })">
       </label>
 
-      <label v-if="mode === 'edit'" class="segment-field segment-field-checkbox">
-        <span>Enabled</span>
-        <input :checked="active" type="checkbox" @change="emit('toggleActive', ($event.target as HTMLInputElement).checked)">
-      </label>
     </div>
 
     <p v-if="overlapError || boundsError" class="segment-editor-error">{{ overlapError || boundsError }}</p>

@@ -40,7 +40,7 @@ struct HardwareSnapshot
     std::vector<HardwareResourcePool> resourcePools;
     std::vector<HardwareAllocation> allocations;
 
-    [[nodiscard]] bool operator==(const HardwareSnapshot& other) const = default;
+     bool operator==(const HardwareSnapshot& other) const = default;
 };
 
 using HardwareSnapshotSpec = lumalink::json::spec::object<
@@ -90,15 +90,15 @@ class SystemControlService
   public:
     SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
                          IRuntimeControlSurface* runtimeControl);
-    [[nodiscard]] SystemStatus getSystemStatus() const;
-    [[nodiscard]] std::span<const HardwareResourcePool> resourcePools() const;
-    [[nodiscard]] std::span<const HardwareAllocation> allocations() const;
-    [[nodiscard]] uint16_t allocatedCount(const HardwareResourceType& resourceType) const;
-    [[nodiscard]] uint16_t availableCount(const HardwareResourceType& resourceType) const;
-    [[nodiscard]] SystemControlMutationResult setGlobalLightPower(bool enabled) const;
-    [[nodiscard]] SystemControlMutationResult setGlobalBrightness(uint32_t brightness) const;
-    [[nodiscard]] SystemControlMutationResult requestShutdown() const;
-    [[nodiscard]] SystemControlMutationResult requestReboot() const;
+     SystemStatus getSystemStatus() const;
+     std::span<const HardwareResourcePool> resourcePools() const;
+     std::span<const HardwareAllocation> allocations() const;
+     uint16_t allocatedCount(const HardwareResourceType& resourceType) const;
+     uint16_t availableCount(const HardwareResourceType& resourceType) const;
+     SystemControlMutationResult setGlobalLightPower(bool enabled) const;
+     SystemControlMutationResult setGlobalBrightness(uint32_t brightness) const;
+     SystemControlMutationResult requestShutdown() const;
+     SystemControlMutationResult requestReboot() const;
 
   private:
     RenderingManager& renderingManager_;

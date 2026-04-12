@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate web module alias metadata from modules.json and per-module module.json."""
+"""Generate web module alias metadata from the CMake-selected module manifest and per-module module.json."""
 
 from __future__ import annotations
 
@@ -9,7 +9,23 @@ import sys
 from pathlib import Path
 
 from module_config import has_selected_module, load_selected_modules
-from web_build_diagnostics import WebBuildDiagnosticError
+
+
+class WebBuildDiagnosticError(ValueError):
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        source_module: str | None = None,
+        metadata_path: Path | None = None,
+        field: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.source_module = source_module
+        self.metadata_path = metadata_path
+        self.field = field
 
 
 def _fail(
@@ -34,8 +50,12 @@ def _load_json(path: Path) -> dict:
         return json.load(handle)
 
 
-def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
-    _, items = load_selected_modules(repo_root, target)
+def _collect_aliases(
+    repo_root: Path,
+    target: str | None,
+    selection_manifest_path: Path | None = None,
+) -> dict[str, str]:
+    _, items = load_selected_modules(repo_root, target, selection_manifest_path)
     aliases: dict[str, str] = {}
     for spec in items:
         name = spec.name
@@ -72,13 +92,27 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
     return aliases
 
 
-def generate_alias_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
-    resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
+def generate_alias_file(
+    repo_root: Path,
+    target: str | None = None,
+    output_path: Path | None = None,
+    selection_manifest_path: Path | None = None,
+) -> tuple[Path, bool]:
+    resolved_target, web_frontend_selected = has_selected_module(
+        repo_root,
+        "web_frontend",
+        target,
+        selection_manifest_path,
+    )
     alias_map: dict[str, str] = {}
     if web_frontend_selected:
-        alias_map = _collect_aliases(repo_root, resolved_target)
+        alias_map = _collect_aliases(repo_root, resolved_target, selection_manifest_path)
 
-    output_path = repo_root / "web" / "build-generated" / "module-aliases.generated.json"
+    if output_path is None:
+        output_path = repo_root / "web" / "build-generated" / "module-aliases.generated.json"
+    else:
+        output_path = output_path.resolve()
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {
@@ -106,6 +140,18 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Active build target name. Defaults to LUMALINK_BUILD_TARGET or PIOENV when set.",
     )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Optional output path. Defaults to web/build-generated/module-aliases.generated.json.",
+    )
+    parser.add_argument(
+        "--selection-manifest",
+        type=Path,
+        required=True,
+        help="CMake-generated selected-module manifest.",
+    )
     return parser.parse_args()
 
 
@@ -113,7 +159,12 @@ def main() -> int:
     args = _parse_args()
     repo_root = args.root.resolve()
     try:
-        output, web_frontend_selected = generate_alias_file(repo_root, args.target)
+        output, web_frontend_selected = generate_alias_file(
+            repo_root,
+            args.target,
+            args.output,
+            args.selection_manifest,
+        )
         if web_frontend_selected:
             print(f"[gen-web-module-aliases] Wrote {output.relative_to(repo_root)}")
         else:
