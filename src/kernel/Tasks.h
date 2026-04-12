@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+#include "platform/IRuntime.h"
+
 namespace lumalink
 {
 
@@ -19,33 +21,14 @@ enum class KernelTaskCore : int8_t
     Core1 = 1,
 };
 
-struct KernelTaskRegistration;
-
-class ITaskRuntime
-{
-  public:
-    using TickCount = uint32_t;
-
-    virtual ~ITaskRuntime() = default;
-
-     virtual bool start(KernelTaskRegistration& task) = 0;
-     virtual TickCount currentTickCount() const = 0;
-     virtual TickCount millisecondsToTicks(uint32_t milliseconds) const = 0;
-    virtual void delay(TickCount ticks) const = 0;
-    virtual void yield() const = 0;
-    virtual void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const = 0;
-    virtual void requestStop() = 0;
-    virtual void join() = 0;
-};
-
 class TaskContext
 {
   public:
-    using TickCount = ITaskRuntime::TickCount;
+        using TickCount = IRuntime::TickCount;
 
-    explicit TaskContext(ITaskRuntime* runtime = nullptr) : runtime_(runtime) {}
+        explicit TaskContext(IRuntime* runtime = nullptr) : runtime_(runtime) {}
 
-    void setRuntime(ITaskRuntime* runtime) { runtime_ = runtime; }
+        void setRuntime(IRuntime* runtime) { runtime_ = runtime; }
 
     void requestStop() { stopRequested_.store(true); }
 
@@ -85,7 +68,7 @@ class TaskContext
     }
 
   private:
-    ITaskRuntime* runtime_ = nullptr;
+        IRuntime* runtime_ = nullptr;
     std::atomic<bool> stopRequested_ = false;
 };
 
@@ -111,9 +94,9 @@ struct KernelTaskRegistration
 class Tasks
 {
   public:
-    explicit Tasks(ITaskRuntime* runtime = nullptr);
+        explicit Tasks(IRuntime* runtime = nullptr);
 
-    void setRuntime(ITaskRuntime* runtime);
+        void setRuntime(IRuntime* runtime);
      bool registerTask(KernelTaskRegistration task);
      bool registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
                                     uint32_t stackSizeWords = 2048, uint32_t priority = 1,
@@ -130,7 +113,7 @@ class Tasks
      KernelTaskRegistration* findTask(std::string_view name);
      const KernelTaskRegistration* findTask(std::string_view name) const;
 
-    ITaskRuntime* runtime_ = nullptr;
+    IRuntime* runtime_ = nullptr;
     bool started_ = false;
     std::vector<KernelTaskRegistration> registrations_{};
 };

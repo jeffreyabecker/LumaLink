@@ -24,8 +24,7 @@
 #include "App.h"
 #include "module/ServiceRegistry.h"
 #include "observability/Logger.h"
-#include "platform/IRuntimeControlSurface.h"
-#include "platform/IRuntimeServices.h"
+#include "platform/IRuntime.h"
 #include "NativeTaskRuntime.h"
 
 namespace lumalink
@@ -96,7 +95,7 @@ struct NativeRuntimeReport
     std::vector<std::string> diagnostics{};
 };
 
-class NativeRuntimeHost : public IRuntimeControlSurface, public IRuntimeServices
+class NativeRuntimeHost : public IRuntime
 {
   public:
     static std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
@@ -108,16 +107,21 @@ class NativeRuntimeHost : public IRuntimeControlSurface, public IRuntimeServices
      NativeRuntimeReport run();
      NativeRuntimeReport stop();
 
-    void requestStop();
+    void requestStop() override;
      App& app();
      Logger& logger();
      const NativePathPolicy& paths() const;
 
+    bool start(KernelTaskRegistration& task) override;
+     TickCount currentTickCount() const override;
+     TickCount millisecondsToTicks(uint32_t milliseconds) const override;
+    void delay(TickCount ticks) const override;
+    void yield() const override;
+    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override;
+    void join() override;
      RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;
-    ITaskRuntime* taskRuntime() override;
-    IRuntimeControlSurface* runtimeControl() override;
     std::unique_ptr<IRenderCommandQueue> createRenderCommandQueue() override;
 
   private:

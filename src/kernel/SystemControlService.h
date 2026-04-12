@@ -5,7 +5,7 @@
 #include <array>
 #include "kernel/HardwareManager.h"
 #include "kernel/RenderingManager.h"
-#include "platform/IRuntimeControlSurface.h"
+#include "platform/IRuntime.h"
 
 namespace lumalink
 {
@@ -82,7 +82,7 @@ class SystemControlService
 {
   public:
     SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
-                         IRuntimeControlSurface* runtimeControl);
+                                                 IRuntime* runtime);
      SystemStatus getSystemStatus() const;
      std::span<const HardwareResourcePool> resourcePools() const;
      std::span<const HardwareAllocation> allocations() const;
@@ -96,7 +96,7 @@ class SystemControlService
   private:
     RenderingManager& renderingManager_;
     const HardwareManager& hardwareManager_;
-    IRuntimeControlSurface* runtimeControl_ = nullptr;
+        IRuntime* runtime_ = nullptr;
 };
 
 } // namespace lumalink

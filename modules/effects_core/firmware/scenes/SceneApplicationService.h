@@ -10,7 +10,7 @@
 #include "kernel/IFindEffectRegistrations.h"
 #include "kernel/RenderingManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
-#include "platform/IRuntimeControlSurface.h"
+#include "platform/IRuntime.h"
 
 namespace lumalink
 {
@@ -64,7 +64,7 @@ class SceneApplicationService
 {
   public:
     SceneApplicationService(const SceneManager& sceneManager, const IFindEffectRegistrations& effectManager,
-                            RenderingManager& renderingManager, IRuntimeControlSurface* runtimeControl);
+                                                        RenderingManager& renderingManager, IRuntime* runtime);
 
     void bindEffectManager(const IFindEffectRegistrations& effectManager);
 
@@ -74,7 +74,7 @@ class SceneApplicationService
     const SceneManager& sceneManager_;
     const IFindEffectRegistrations* effectManager_ = nullptr;
     RenderingManager& renderingManager_;
-    IRuntimeControlSurface* runtimeControl_ = nullptr;
+        IRuntime* runtime_ = nullptr;
 };
 
 } // namespace lumalink

@@ -7,10 +7,9 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
-#include "modules/native_runtime/firmware/NativeTaskRuntime.h"
 #include "observability/Logger.h"
 #include <lumalink/platform/TransportFactory.h>
-#include "platform/IRuntimeServices.h"
+#include "platform/IRuntime.h"
 #include "platform/native/NativeThreadSafeQueue.h"
 #include "test/support/include/OutputTestBuilders.h"
 
@@ -37,43 +36,27 @@ using lumalink::test::StripOutputOptions;
 namespace
 {
 
-class RuntimeControlStub : public lumalink::IRuntimeControlSurface
+class RuntimeStub final : public lumalink::IRuntime
 {
   public:
+    bool start(lumalink::KernelTaskRegistration&) override { return true; }
+    TickCount currentTickCount() const override { return 0; }
+    TickCount millisecondsToTicks(uint32_t milliseconds) const override { return milliseconds; }
+    void delay(TickCount) const override {}
+    void yield() const override {}
+    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override { lastWakeTime += periodTicks; }
+    void requestStop() override {}
+    void join() override {}
      RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
     bool requestOrderlyShutdown() override { return true; }
     bool requestReboot() override { return true; }
-
-    RuntimeControlSnapshot snapshot_{};
-};
-
-class RuntimeServicesStub final : public lumalink::IRuntimeServices
-{
-  public:
-    RuntimeServicesStub(lumalink::ITaskRuntime& taskRuntime, lumalink::IRuntimeControlSurface& runtimeControl)
-        : taskRuntime_(&taskRuntime), runtimeControl_(&runtimeControl)
-    {
-    }
-
-    lumalink::ITaskRuntime* taskRuntime() override
-    {
-        return taskRuntime_;
-    }
-
-    lumalink::IRuntimeControlSurface* runtimeControl() override
-    {
-        return runtimeControl_;
-    }
-
     std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
     {
         return std::make_unique<lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch>>(
             lumalink::RenderCommandQueueDepth);
     }
 
-  private:
-    lumalink::ITaskRuntime* taskRuntime_ = nullptr;
-    lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
+    RuntimeControlSnapshot snapshot_{};
 };
 
 class SceneApplicationFixture
@@ -85,8 +68,8 @@ class SceneApplicationFixture
                                         {
                         lumalink::ServiceRegistry services;
                         services.set(lumalink::ServiceRegistry::FileSystemServiceTag, hostFs_.filesystem());
-                        services.set(lumalink::ServiceRegistry::RuntimeServicesServiceTag,
-                                                                         static_cast<lumalink::IRuntimeServices*>(&runtimeServices_));
+                        services.set(lumalink::ServiceRegistry::RuntimeServiceTag,
+                                                                         static_cast<lumalink::IRuntime*>(&runtime_));
                         services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
                                  static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                         services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, httpListenPort_);
@@ -95,7 +78,7 @@ class SceneApplicationFixture
                     app_(AppDependencies{.logger = logger_, .services = services_, .configPath = hostFs_.configRoot().c_str()})
     {
         logger_.setSink(lumalink::nilLogSink);
-        runtimeControl_.snapshot_.millisecondsPerTick = 25;
+        runtime_.snapshot_.millisecondsPerTick = 25;
     }
 
     void setUp()
@@ -167,9 +150,7 @@ class SceneApplicationFixture
     lumalink::platform::TransportFactory transportFactory_{};
     uint16_t httpListenPort_ = 80;
     lumalink::ServiceRegistry services_{};
-    lumalink::NativeTaskRuntime taskRuntime_{};
-    RuntimeControlStub runtimeControl_{};
-    RuntimeServicesStub runtimeServices_{taskRuntime_, runtimeControl_};
+    RuntimeStub runtime_{};
     App app_;
 };
 

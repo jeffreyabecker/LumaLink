@@ -281,7 +281,7 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
                     ServiceRegistry services;
                     services.set(ServiceRegistry::FileSystemServiceTag,
                                  static_cast<lumalink::platform::filesystem::IFileSystem&>(filesystem_));
-                    services.set(ServiceRegistry::RuntimeServicesServiceTag, static_cast<IRuntimeServices*>(this));
+                    services.set(ServiceRegistry::RuntimeServiceTag, static_cast<IRuntime*>(this));
                     services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
                                  static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                     services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, options_.httpListenPort);
@@ -291,14 +291,34 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
 {
 }
 
-ITaskRuntime* NativeRuntimeHost::taskRuntime()
+bool NativeRuntimeHost::start(KernelTaskRegistration& task)
 {
-    return &taskRuntime_;
+    return taskRuntime_.start(task);
 }
 
-IRuntimeControlSurface* NativeRuntimeHost::runtimeControl()
+NativeRuntimeHost::TickCount NativeRuntimeHost::currentTickCount() const
 {
-    return this;
+    return taskRuntime_.currentTickCount();
+}
+
+NativeRuntimeHost::TickCount NativeRuntimeHost::millisecondsToTicks(const uint32_t milliseconds) const
+{
+    return taskRuntime_.millisecondsToTicks(milliseconds);
+}
+
+void NativeRuntimeHost::delay(const TickCount ticks) const
+{
+    taskRuntime_.delay(ticks);
+}
+
+void NativeRuntimeHost::yield() const
+{
+    taskRuntime_.yield();
+}
+
+void NativeRuntimeHost::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
+{
+    taskRuntime_.delayUntil(lastWakeTime, periodTicks);
 }
 
 std::unique_ptr<IRenderCommandQueue> NativeRuntimeHost::createRenderCommandQueue()
@@ -385,6 +405,12 @@ NativeRuntimeReport NativeRuntimeHost::stop()
 void NativeRuntimeHost::requestStop()
 {
     stopRequested_.store(true);
+    taskRuntime_.requestStop();
+}
+
+void NativeRuntimeHost::join()
+{
+    taskRuntime_.join();
 }
 
 RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const

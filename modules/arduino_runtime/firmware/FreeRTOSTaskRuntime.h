@@ -4,12 +4,12 @@
 
 #if LUMALINK_PLATFORM_ARDUINO
 
-#include "kernel/Tasks.h"
+#include "platform/IRuntime.h"
 
 namespace lumalink
 {
 
-class FreeRTOSTaskRuntime final : public ITaskRuntime
+class FreeRTOSTaskRuntime final : public IRuntime
 {
   public:
      bool start(KernelTaskRegistration& task) override;
@@ -20,6 +20,10 @@ class FreeRTOSTaskRuntime final : public ITaskRuntime
     void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override;
     void requestStop() override;
     void join() override;
+     RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
+    bool requestOrderlyShutdown() override;
+    bool requestReboot() override;
+    std::unique_ptr<IRenderCommandQueue> createRenderCommandQueue() override;
 };
 
 } // namespace lumalink

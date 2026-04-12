@@ -2,12 +2,13 @@
 
 #include <unity.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "kernel/Tasks.h"
 
-using lumalink::ITaskRuntime;
+using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;
 using lumalink::TaskContext;
 using lumalink::Tasks;
@@ -15,7 +16,7 @@ using lumalink::Tasks;
 namespace
 {
 
-class FakeTaskRuntime final : public ITaskRuntime
+class FakeTaskRuntime final : public IRuntime
 {
   public:
     explicit FakeTaskRuntime(const TickCount tickBase = 0) : tickBase_(tickBase)
@@ -61,6 +62,26 @@ class FakeTaskRuntime final : public ITaskRuntime
     void join() override
     {
         ++joinCalls;
+    }
+
+    lumalink::RuntimeControlSnapshot getRuntimeControlSnapshot() const override
+    {
+        return lumalink::RuntimeControlSnapshot{};
+    }
+
+    bool requestOrderlyShutdown() override
+    {
+        return false;
+    }
+
+    bool requestReboot() override
+    {
+        return false;
+    }
+
+    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
+    {
+        return {};
     }
 
     std::vector<std::string> startedTasks{};

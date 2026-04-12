@@ -429,9 +429,9 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectReg
 SceneApplicationService::SceneApplicationService(const SceneManager& sceneManager,
                                                  const IFindEffectRegistrations& effectManager,
                                                  RenderingManager& renderingManager,
-                                                 IRuntimeControlSurface* runtimeControl)
+                                 IRuntime* runtime)
     : sceneManager_(sceneManager), effectManager_(&effectManager), renderingManager_(renderingManager),
-      runtimeControl_(runtimeControl)
+    runtime_(runtime)
 {
 }
 
@@ -460,7 +460,7 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     }
 
     const RuntimeControlSnapshot runtimeSnapshot =
-        runtimeControl_ == nullptr ? RuntimeControlSnapshot{} : runtimeControl_->getRuntimeControlSnapshot();
+        runtime_ == nullptr ? RuntimeControlSnapshot{} : runtime_->getRuntimeControlSnapshot();
 
     if (effectManager_ == nullptr)
     {

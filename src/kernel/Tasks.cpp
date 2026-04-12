@@ -6,7 +6,7 @@
 namespace lumalink
 {
 
-Tasks::Tasks(ITaskRuntime* runtime) : runtime_(runtime)
+Tasks::Tasks(IRuntime* runtime) : runtime_(runtime)
 {
 }
 
@@ -28,7 +28,7 @@ namespace
 
 } // namespace
 
-void Tasks::setRuntime(ITaskRuntime* runtime)
+void Tasks::setRuntime(IRuntime* runtime)
 {
     if (started_)
     {

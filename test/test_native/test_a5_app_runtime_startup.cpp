@@ -14,12 +14,12 @@
 #include "App.h"
 #include "HostFsFixture.h"
 #include "observability/Logger.h"
-#include "platform/IRuntimeServices.h"
+#include "platform/IRuntime.h"
 #include "platform/native/NativeThreadSafeQueue.h"
 
 using lumalink::App;
 using lumalink::AppDependencies;
-using lumalink::ITaskRuntime;
+using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;
 using lumalink::Logger;
 using lumalink::RuntimeControlSnapshot;
@@ -102,32 +102,7 @@ class FakeTransportFactory final : public lumalink::platform::transport::ITransp
     FakeServer* lastServer = nullptr;
 };
 
-class RuntimeControlStub final : public lumalink::IRuntimeControlSurface
-{
-  public:
-    RuntimeControlSnapshot getRuntimeControlSnapshot() const override
-    {
-        return snapshot_;
-    }
-
-    bool requestOrderlyShutdown() override
-    {
-        orderlyShutdownRequested = true;
-        return true;
-    }
-
-    bool requestReboot() override
-    {
-        rebootRequested = true;
-        return true;
-    }
-
-    RuntimeControlSnapshot snapshot_{};
-    bool orderlyShutdownRequested = false;
-    bool rebootRequested = false;
-};
-
-class RecordingTaskRuntime final : public ITaskRuntime
+class RuntimeStub final : public IRuntime
 {
   public:
     bool start(KernelTaskRegistration& task) override
@@ -171,27 +146,21 @@ class RecordingTaskRuntime final : public ITaskRuntime
         joinCalled = true;
     }
 
-    std::vector<std::string> startedTaskNames{};
-    bool stopRequested = false;
-    bool joinCalled = false;
-};
-
-class RuntimeServicesStub final : public lumalink::IRuntimeServices
-{
-  public:
-    RuntimeServicesStub(ITaskRuntime& taskRuntime, lumalink::IRuntimeControlSurface& runtimeControl)
-        : taskRuntime_(&taskRuntime), runtimeControl_(&runtimeControl)
+    RuntimeControlSnapshot getRuntimeControlSnapshot() const override
     {
+        return snapshot_;
     }
 
-    ITaskRuntime* taskRuntime() override
+    bool requestOrderlyShutdown() override
     {
-        return taskRuntime_;
+        orderlyShutdownRequested = true;
+        return true;
     }
 
-    lumalink::IRuntimeControlSurface* runtimeControl() override
+    bool requestReboot() override
     {
-        return runtimeControl_;
+        rebootRequested = true;
+        return true;
     }
 
     std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
@@ -201,11 +170,13 @@ class RuntimeServicesStub final : public lumalink::IRuntimeServices
             lumalink::RenderCommandQueueDepth);
     }
 
+    std::vector<std::string> startedTaskNames{};
+    bool stopRequested = false;
+    bool joinCalled = false;
+    RuntimeControlSnapshot snapshot_{};
+    bool orderlyShutdownRequested = false;
+    bool rebootRequested = false;
     int queueCreateCount = 0;
-
-  private:
-    ITaskRuntime* taskRuntime_ = nullptr;
-    lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
 };
 
 class AppStartupFixture
@@ -217,8 +188,8 @@ class AppStartupFixture
                     {
                         lumalink::ServiceRegistry services;
                         services.set(lumalink::ServiceRegistry::FileSystemServiceTag, hostFs_.filesystem());
-                        services.set(lumalink::ServiceRegistry::RuntimeServicesServiceTag,
-                                     static_cast<lumalink::IRuntimeServices*>(&runtimeServices_));
+                        services.set(lumalink::ServiceRegistry::RuntimeServiceTag,
+                                     static_cast<lumalink::IRuntime*>(&runtime_));
                         services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
                                      static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                         services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, httpListenPort_);
@@ -227,7 +198,7 @@ class AppStartupFixture
           app_(AppDependencies{.logger = logger_, .services = services_, .configPath = hostFs_.configRoot().c_str()})
     {
         logger_.setSink(lumalink::nilLogSink);
-        runtimeControl_.snapshot_.millisecondsPerTick = 25;
+        runtime_.snapshot_.millisecondsPerTick = 25;
     }
 
     void setUp()
@@ -241,9 +212,7 @@ class AppStartupFixture
     FakeTransportFactory transportFactory_{};
     std::uint16_t httpListenPort_ = 18123;
     lumalink::ServiceRegistry services_{};
-    RecordingTaskRuntime taskRuntime_{};
-    RuntimeControlStub runtimeControl_{};
-    RuntimeServicesStub runtimeServices_{taskRuntime_, runtimeControl_};
+    RuntimeStub runtime_{};
     App app_;
 };
 
@@ -268,8 +237,8 @@ static void localTearDown()
 
 void test_app_setup_uses_bootstrap_platform_services_without_globals()
 {
-    auto* runtimeServices =
-        ActiveFixture->services_.find<lumalink::IRuntimeServices>(lumalink::ServiceRegistry::RuntimeServicesServiceTag);
+    auto* runtime = ActiveFixture->services_.find<lumalink::IRuntime>(
+        lumalink::ServiceRegistry::RuntimeServiceTag);
     auto* filesystem = ActiveFixture->services_.find<lumalink::platform::filesystem::IFileSystem>(
         lumalink::ServiceRegistry::FileSystemServiceTag);
     auto* transportFactory = ActiveFixture->services_.find<lumalink::platform::transport::ITransportFactory>(
@@ -279,7 +248,7 @@ void test_app_setup_uses_bootstrap_platform_services_without_globals()
     auto* httpConfig = ActiveFixture->services_.find<lumalink::http::server::WebServerConfig>(
         lumalink::ServiceRegistry::HttpServerConfigServiceTag);
 
-    TEST_ASSERT_EQUAL_PTR(&ActiveFixture->runtimeServices_, runtimeServices);
+    TEST_ASSERT_EQUAL_PTR(&ActiveFixture->runtime_, runtime);
     TEST_ASSERT_EQUAL_PTR(&ActiveFixture->transportFactory_, transportFactory);
     TEST_ASSERT_NOT_NULL(filesystem);
     TEST_ASSERT_NOT_NULL(httpServer);
@@ -287,7 +256,7 @@ void test_app_setup_uses_bootstrap_platform_services_without_globals()
     TEST_ASSERT_EQUAL_INT(1, ActiveFixture->transportFactory_.createServerCallCount);
     TEST_ASSERT_NOT_NULL(ActiveFixture->transportFactory_.lastServer);
     TEST_ASSERT_EQUAL_INT(0, ActiveFixture->transportFactory_.lastServer->beginCount);
-    TEST_ASSERT_EQUAL_INT(1, ActiveFixture->runtimeServices_.queueCreateCount);
+    TEST_ASSERT_EQUAL_INT(1, ActiveFixture->runtime_.queueCreateCount);
     TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().hasTask(RenderLoopTaskName));
     TEST_ASSERT_FALSE(ActiveFixture->app_.tasks().isTaskStarted(RenderLoopTaskName));
 }
@@ -306,9 +275,9 @@ void test_app_start_registers_module_tasks_before_runtime_start_all()
     TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().isTaskStarted(RenderLoopTaskName));
     TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().isTaskStarted(HttpServerTaskName));
     TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().isTaskStarted(RenderStreamTaskName));
-    TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->taskRuntime_.startedTaskNames, RenderLoopTaskName));
-    TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->taskRuntime_.startedTaskNames, HttpServerTaskName));
-    TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->taskRuntime_.startedTaskNames, RenderStreamTaskName));
+    TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->runtime_.startedTaskNames, RenderLoopTaskName));
+    TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->runtime_.startedTaskNames, HttpServerTaskName));
+    TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->runtime_.startedTaskNames, RenderStreamTaskName));
     TEST_ASSERT_NOT_NULL(ActiveFixture->transportFactory_.lastServer);
     TEST_ASSERT_EQUAL_INT(1, ActiveFixture->transportFactory_.lastServer->beginCount);
 }

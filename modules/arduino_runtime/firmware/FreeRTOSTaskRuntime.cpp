@@ -7,6 +7,9 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
+#include "kernel/Tasks.h"
+#include "platform/arduino/FreeRTOSRenderCommandQueue.h"
+
 namespace lumalink
 {
 
@@ -108,6 +111,30 @@ void FreeRTOSTaskRuntime::requestStop()
 
 void FreeRTOSTaskRuntime::join()
 {
+}
+
+RuntimeControlSnapshot FreeRTOSTaskRuntime::getRuntimeControlSnapshot() const
+{
+    RuntimeControlSnapshot snapshot;
+    snapshot.lifecycleState = "Running";
+    snapshot.ready = true;
+    snapshot.millisecondsPerTick = render::RenderTickPeriodMs;
+    return snapshot;
+}
+
+bool FreeRTOSTaskRuntime::requestOrderlyShutdown()
+{
+    return false;
+}
+
+bool FreeRTOSTaskRuntime::requestReboot()
+{
+    return false;
+}
+
+std::unique_ptr<IRenderCommandQueue> FreeRTOSTaskRuntime::createRenderCommandQueue()
+{
+    return std::make_unique<FreeRTOSRenderCommandQueue>();
 }
 
 } // namespace lumalink

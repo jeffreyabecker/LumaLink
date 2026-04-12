@@ -22,7 +22,7 @@
 #include "observability/Logger.h"
 #include "modules/presets/firmware/PresetValueStore.h"
 #include <LumaLinkPlatform.h>
-#include "platform/IRuntimeServices.h"
+#include "platform/IRuntime.h"
 #include "render/OutputFactory.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
@@ -79,8 +79,7 @@ class App
     Logger* logger_ = nullptr;
     ServiceRegistry* services_ = nullptr;
     lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
-    IRuntimeServices* runtimeServices_ = nullptr;
-    IRuntimeControlSurface* runtimeControl_ = nullptr;
+    IRuntime* runtime_ = nullptr;
     uint16_t httpListenPort_ = 80;
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;

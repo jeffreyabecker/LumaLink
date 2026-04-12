@@ -68,7 +68,7 @@ The current shared runtime graph starts at a host-owned bootstrap `ServiceRegist
 
 Current concrete roots in code:
 
-- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntimeServices`, transport factory, and HTTP listen-port configuration published before `App` construction
+- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntime`, transport factory, and HTTP listen-port configuration published before `App` construction
 - `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue instance acquired from runtime services, render pipeline, and task registry
 - `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime/runtime-services implementation, stop request state, bootstrap `ServiceRegistry`, and the explicit host-owned `App` instance
 
@@ -141,7 +141,7 @@ Notes:
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
 - The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven creative edits such as Scene-first assignment flows and firmware-internal render-state mutation paths. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
-- `SystemControlService` is a kernel-level aggregation seam, not a new source of truth. `RenderingManager`, `HardwareManager`, and `IRuntimeControlSurface` remain the authoritative owners for global light intent, hardware diagnostics, and runtime lifecycle state respectively.
+- `SystemControlService` is a kernel-level aggregation seam, not a new source of truth. `RenderingManager`, `HardwareManager`, and `IRuntime` remain the authoritative owners for global light intent, hardware diagnostics, and runtime lifecycle state respectively.
 - `RenderPipeline` is now materialized before module `start()` dispatch so start-time module consumers such as `RenderStreamModule` can bind once and then register their pre-start tasks without depending on a later dependency refresh.
 
 ### Output and rendering state

@@ -30,11 +30,10 @@ using lumalink::platform::filesystem::IFileSystem;
 #include <lumalink/platform/arduino/ArduinoFileAdapter.h>
 
 #include "App.h"
+#include "module/ServiceRegistry.h"
 #include "observability/BootLog.h"
 #include "ArduinoBoardIndicator.h"
 #include "FreeRTOSTaskRuntime.h"
-#include "platform/IRuntimeServices.h"
-#include "platform/arduino/FreeRTOSRenderCommandQueue.h"
 
 namespace
 {
@@ -64,36 +63,15 @@ lumalink::ArduinoBoardIndicator DefaultBoardIndicator;
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 lumalink::platform::TransportFactory DefaultTransportFactory;
 uint16_t DefaultHttpListenPort = 80;
-
-class ArduinoRuntimeServices final : public lumalink::IRuntimeServices
+lumalink::ServiceRegistry DefaultServices = []()
 {
-  public:
-    lumalink::ITaskRuntime* taskRuntime() override
-    {
-        return &DefaultTaskRuntime;
-    }
-
-    lumalink::IRuntimeControlSurface* runtimeControl() override
-    {
-        return nullptr;
-    }
-
-    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
-    {
-        return std::make_unique<lumalink::FreeRTOSRenderCommandQueue>();
-    }
-};
-
-ArduinoRuntimeServices DefaultRuntimeServices;
-ServiceRegistry DefaultServices = []()
-{
-    ServiceRegistry services;
-    services.set(ServiceRegistry::FileSystemServiceTag,
+    lumalink::ServiceRegistry services;
+    services.set(lumalink::ServiceRegistry::FileSystemServiceTag,
                  static_cast<lumalink::platform::filesystem::IFileSystem&>(DefaultFileSystem));
-    services.set(ServiceRegistry::RuntimeServicesServiceTag, static_cast<lumalink::IRuntimeServices*>(&DefaultRuntimeServices));
-    services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
+    services.set(lumalink::ServiceRegistry::RuntimeServiceTag, static_cast<lumalink::IRuntime*>(&DefaultTaskRuntime));
+    services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
                  static_cast<lumalink::platform::transport::ITransportFactory&>(DefaultTransportFactory));
-    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, DefaultHttpListenPort);
+    services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, DefaultHttpListenPort);
     return services;
 }();
 

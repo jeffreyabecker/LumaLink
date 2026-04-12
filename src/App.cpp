@@ -46,9 +46,9 @@ lumalink::platform::filesystem::IFileSystem& requireFilesystem(ServiceRegistry& 
     return *filesystem;
 }
 
-IRuntimeServices* findRuntimeServices(ServiceRegistry& services)
+IRuntime* findRuntime(ServiceRegistry& services)
 {
-    return services.find<IRuntimeServices>(ServiceRegistry::RuntimeServicesServiceTag);
+    return services.find<IRuntime>(ServiceRegistry::RuntimeServiceTag);
 }
 
 uint16_t readHttpListenPort(ServiceRegistry& services)
@@ -65,17 +65,16 @@ uint16_t readHttpListenPort(ServiceRegistry& services)
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), services_(&dependencies.services), filesystem_(&requireFilesystem(dependencies.services)),
-      runtimeServices_(findRuntimeServices(dependencies.services)),
-      runtimeControl_(runtimeServices_ != nullptr ? runtimeServices_->runtimeControl() : nullptr),
+    runtime_(findRuntime(dependencies.services)),
       httpListenPort_(readHttpListenPort(dependencies.services)),
       configurationManager_(*filesystem_, dependencies.configPath), hardwareManager_(),
       sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
       renderingManager_(configurationManager_),
-      sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, runtimeControl_),
-      systemControlService_(renderingManager_, hardwareManager_, runtimeControl_),
-      renderCommandQueue_(runtimeServices_ != nullptr ? runtimeServices_->createRenderCommandQueue() : nullptr),
+    sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, runtime_),
+    systemControlService_(renderingManager_, hardwareManager_, runtime_),
+    renderCommandQueue_(runtime_ != nullptr ? runtime_->createRenderCommandQueue() : nullptr),
       outputFactory_(logger_),
-      tasks_(runtimeServices_ != nullptr ? runtimeServices_->taskRuntime() : nullptr),
+    tasks_(runtime_),
       moduleManager_()
 {
     renderingManager_.bindEffectManager(effectRegistrationProvider_);

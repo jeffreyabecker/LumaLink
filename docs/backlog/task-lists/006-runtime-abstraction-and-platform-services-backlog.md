@@ -16,7 +16,7 @@ The current runtime graph already has partial dependency injection, but the abst
 - `AppDependencies` injects filesystem, task runtime, runtime control, and listen-port configuration, but `App` still hardcodes a platform-specific render queue member.
 - `Tasks` owns mutable task registrations and dispatches runtime start and stop operations, but it has no internal synchronization and no documented concurrency contract for registration, start, stop, join, or pending-task removal.
 - `App` publishes a wide flat `ServiceRegistry` bag and also owns several services directly, while modules both consume and publish services back into the same bag.
-- Native and Arduino task runtimes implement the same `ITaskRuntime` contract, but queue creation is separate and not modeled as part of the runtime platform surface.
+- Native and Arduino runtime backends should converge on one `IRuntime` contract that owns task execution, runtime control, and queue factory methods.
 - Transport factory creation is owned by `NetworkModule`, while HTTP server creation is owned by `http::Module`; both are platform-facing services but they are not rooted under one runtime service owner.
 - Native startup currently has more than one bootstrap root in play: a global native `App` binding under the platform bootstrap seam and an explicit host-owned `App` inside `NativeRuntimeHost`.
 
@@ -78,10 +78,9 @@ The target shape is:
 
 | Concern | Current concrete owner | Current consumers | Current notes |
 |---|---|---|---|
-| Task runtime | `NativeRuntimeHost` owns `taskRuntime_`; Arduino bootstrap owns global `DefaultTaskRuntime` | `App` owns `Tasks` and receives `ITaskRuntime*` through `AppDependencies`; runtime backends mutate `KernelTaskRegistration.started` and `nativeHandle` during `start(...)` | Task runtime is platform-owned today, but queue creation is not part of the same platform seam |
+| Runtime | `NativeRuntimeHost` owns native runtime execution and control; Arduino bootstrap owns global `DefaultTaskRuntime` as the active `IRuntime` implementation | `App` owns `Tasks` and receives `IRuntime*` through the bootstrap `ServiceRegistry`; runtime backends mutate `KernelTaskRegistration.started` and `nativeHandle` during `start(...)` | Queue creation and runtime-control requests live on the same runtime seam |
 | Render queue | `App` owns the concrete render queue member and binds it directly into `RenderingManager` and later `RenderPipeline` | `RenderingManager` enqueues render command batches; `RenderPipeline` drains them on the render task | This is currently the most obvious abstraction leak: `App` hardcodes the queue instead of receiving it from a runtime-owned factory |
 | Filesystem | `NativeRuntimeHost` owns `filesystem_`; Arduino bootstrap owns global `DefaultFileSystem` | `App` receives it through `AppDependencies`, then publishes it via `ServiceRegistry` and passes it into `ConfigurationManager` | Filesystem ownership is already platform-rooted, but access is still republished through the wide service bag |
-| Runtime control surface | `NativeRuntimeHost` implements `IRuntimeControlSurface`; Arduino bootstrap passes `nullptr` | `App` stores the pointer, republishes it via `ServiceRegistry`, and passes it into `SceneApplicationService` and `SystemControlService` | Runtime control is optional today and native-only in practice |
 | Transport factory | `NetworkModule` owns `transportFactory_` as a module-local `unique_ptr` | `NetworkModule` publishes it via `ServiceRegistry`; `http::Module` consumes it through `NetworkTransportFactoryServiceTag` | This is platform-facing service creation living in a module rather than a runtime-owned root |
 | HTTP server creation | `http::Module` owns `server_`, `systemController_`, route registration, and server-task registration | `http::Module` consumes the transport factory, listen port, `Tasks`, and `SystemControlService`; it republishes server/config/OpenAPI accessors | HTTP server creation is currently module-owned over a module-owned transport factory |
 | Bootstrap roots | Arduino runtime uses one global `lumalink::app`; native code has both global `lumalink::app` in `NativeRuntimeBootstrap.cpp` and host-owned `app_` in `NativeRuntimeHost` | Native process startup uses `NativeRuntimeHost::app_`; bootstrap seams still expose a separate global app symbol | Native currently has two apparent first-class runtime roots, even though only the host-owned instance is the real desktop process root |
@@ -217,7 +216,7 @@ Selected direction:
 
 Minimal ownership split:
 
-- Runtime/platform-owned and host-populated into the initial `ServiceRegistry`: `IFileSystem`, listen-port configuration, and one runtime services interface that consolidates `ITaskRuntime`, `IRuntimeControlSurface`, and named queue factory methods.
+- Runtime/platform-owned and host-populated into the initial `ServiceRegistry`: `IFileSystem`, listen-port configuration, and one `IRuntime` interface that consolidates task execution, runtime control, and named queue factory methods.
 - Domain or app-owned: `Tasks`, `ConfigurationManager`, `RenderingManager`, `SystemControlService`, `SceneApplicationService`, `OutputFactory`, `ModuleManager`, and other manager-level domain services.
 - Module-owned unless a later decision proves otherwise: HTTP server composition over the runtime-provided transport or queue/runtime services it consumes.
 
@@ -225,9 +224,9 @@ Decision notes:
 
 - The host-owned `ServiceRegistry` is the bootstrap root, but its initial contents must stay minimal and contractual rather than becoming an open-ended ambient dependency bag.
 - `App` should enrich that same registry with richer services instead of constructing a separate parallel service container.
-- `ITaskRuntime`, `IRuntimeControlSurface`, and named queue factory methods should not be published as three unrelated platform entries once consolidation lands; they should sit behind one runtime interface so the runtime-owned seam reads as one capability root rather than a grab bag.
-- `Tasks` should align with runtime lifecycle policy, but it should not be collapsed into a giant platform-services bag just because it talks to `ITaskRuntime`.
-- `SystemControlService` consumes `IRuntimeControlSurface`, but it remains a kernel/domain aggregation seam rather than a platform-owned service root.
+- `IRuntime` should remain the one runtime-owned capability root so task execution, runtime-control requests, and queue creation do not drift back into separate seams.
+- `Tasks` should align with runtime lifecycle policy, but it should not be collapsed into a giant platform-services bag just because it talks to `IRuntime`.
+- `SystemControlService` consumes `IRuntime`, but it remains a kernel/domain aggregation seam rather than a platform-owned service root.
 - This keeps the new seam small enough to clarify true platform ownership without turning consolidation into a service-locator rewrite.
 
 ### RTA-04 Selected Native Bootstrap Policy
@@ -310,10 +309,10 @@ Observed and selected result:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RTA-20 | done | Replace the mixed `AppDependencies` model by making the host-owned `ServiceRegistry` the bootstrap root, pre-populated with only `IFileSystem`, listen-port configuration, and one runtime services interface that consolidates task runtime, runtime control, and named queue factory methods | RTA-02, RTA-03 | `App` no longer mixes injected runtime seams with hardcoded platform members; the runtime host owns the initial registry and `App` enriches that same registry with kernel and domain services |
-| RTA-21 | done | Replace `App`'s concrete render queue ownership by acquiring the render-command queue from the consolidated runtime services interface published through `ServiceRegistry` | RTA-13, RTA-20 | `App` stores a platform-agnostic render-command queue dependency obtained from the runtime interface's named queue factory method, with no platform-specific queue include leakage |
-| RTA-22 | done | Consolidate `ITaskRuntime`, `IRuntimeControlSurface`, and named queue factory methods onto one runtime services interface and update `App` and host code to consume that one capability root consistently | RTA-20 | Runtime lifecycle control, runtime-control requests, and queue creation are no longer exposed as competing platform seams |
-| RTA-22A | done | Align `Tasks` construction and runtime binding with the consolidated runtime services interface so the task registry is not half runtime-owned and half app-owned | RTA-12A, RTA-20, RTA-22 | `Tasks` runtime association is obtained from the unified runtime interface and remains explicit and consistent across bootstraps |
+| RTA-20 | done | Replace the mixed `AppDependencies` model by making the host-owned `ServiceRegistry` the bootstrap root, pre-populated with only `IFileSystem`, listen-port configuration, and one `IRuntime` interface that consolidates task execution, runtime control, and named queue factory methods | RTA-02, RTA-03 | `App` no longer mixes injected runtime seams with hardcoded platform members; the runtime host owns the initial registry and `App` enriches that same registry with kernel and domain services |
+| RTA-21 | done | Replace `App`'s concrete render queue ownership by acquiring the render-command queue from `IRuntime` published through `ServiceRegistry` | RTA-13, RTA-20 | `App` stores a platform-agnostic render-command queue dependency obtained from the runtime interface's named queue factory method, with no platform-specific queue include leakage |
+| RTA-22 | done | Consolidate task execution, runtime-control requests, and named queue factory methods onto `IRuntime` and update `App` and host code to consume that one capability root consistently | RTA-20 | Runtime lifecycle control, runtime-control requests, and queue creation are no longer exposed as competing platform seams |
+| RTA-22A | done | Align `Tasks` construction and runtime binding with `IRuntime` so the task registry is not half runtime-owned and half app-owned | RTA-12A, RTA-20, RTA-22 | `Tasks` runtime association is obtained from the unified runtime interface and remains explicit and consistent across bootstraps |
 | RTA-23 | done | Remove platform-specific queue includes from `App.h` and any other shared roots that should only depend on the abstract runtime surface | RTA-21 | Shared runtime roots compile without direct knowledge of `LockedRenderCommandQueue` or `FreeRTOSRenderCommandQueue` |
 | RTA-24 | done | Clean up native bootstrap construction so runtime-created `App` instances follow one authoritative path | RTA-04, RTA-20 | Native runtime startup has one authoritative owner for queue/runtime factory construction |
 
@@ -323,7 +322,7 @@ Observed and selected result:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RTA-30 | done | Introduce the selected runtime-owned platform services boundary for filesystem, clock-backed logging support, the consolidated runtime services interface, and transport factories where appropriate | RTA-03, RTA-20, RTA-22 | Platform-owned services have one explicit owner and acquisition path |
+| RTA-30 | done | Introduce the selected runtime-owned platform services boundary for filesystem, clock-backed logging support, `IRuntime`, and transport factories where appropriate | RTA-03, RTA-20, RTA-22 | Platform-owned services have one explicit owner and acquisition path |
 | RTA-31 | done | Stop creating platform transport factories inside `NetworkModule` if that service is confirmed to be runtime-owned; publish the runtime-owned factory through the platform services boundary instead | RTA-30 | Transport factory creation no longer lives in both module lifecycle code and runtime bootstrap assumptions |
 | RTA-32 | done | Review HTTP server creation ownership and decide whether it should stay module-owned over a runtime-owned transport factory or also move behind the platform service layer | RTA-30 | The ownership split between transport factory and HTTP server creation is explicit and defensible |
 | RTA-33 | done | Shrink `ServiceRegistry` publication to the services that genuinely need module discovery, and keep runtime-only services behind the runtime platform boundary where possible | RTA-30 | The service bag is flatter in responsibility even if the type remains string-tagged internally |
@@ -345,11 +344,11 @@ Observed and selected result:
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| DEC-RTA-1 | done | Should `ThreadSafeQueue<T>` be an interface plus per-platform implementation, or a shared template with platform-specific storage/wait policies underneath? | Selected: interface-based queue seam with per-platform implementations, created through a runtime-owned factory method on the task-runtime or consolidated runtime-services surface |
+| DEC-RTA-1 | done | Should `ThreadSafeQueue<T>` be an interface plus per-platform implementation, or a shared template with platform-specific storage/wait policies underneath? | Selected: interface-based queue seam with per-platform implementations, created through a runtime-owned factory method on `IRuntime` |
 | DEC-RTA-2 | done | Should runtime queue factories expose named products such as `createRenderCommandQueue()` or only lower-level generic queue construction helpers? | Selected named factory methods on the runtime-owned services seam |
 | DEC-RTA-2A | done | Is `Tasks` intentionally single-owner and unsynchronized, or should it become safe for concurrent registration and lifecycle calls? | Selected single-owner control-path ownership and no registration after `startAll()` |
 | DEC-RTA-3 | done | Is transport factory creation fundamentally runtime-owned or intentionally module-owned? | Selected runtime-owned transport factory publication through the bootstrap platform-service root; `NetworkModule` no longer survives as a provider |
-| DEC-RTA-4 | done | Should `ServiceRegistry` remain the module-facing discovery seam after platform services are consolidated, or should runtime services bypass it for platform-only consumers? | Selected: keep `ServiceRegistry` as the module-facing discovery seam, but let runtime/bootstrap owners use direct references for services they already own instead of routing those same accesses back through the registry |
+| DEC-RTA-4 | done | Should `ServiceRegistry` remain the module-facing discovery seam after platform services are consolidated, or should `IRuntime` bypass it for platform-only consumers? | Selected: keep `ServiceRegistry` as the module-facing discovery seam, but let runtime/bootstrap owners use direct references for services they already own instead of routing those same accesses back through the registry |
 
 ## Source References
 
@@ -358,9 +357,8 @@ Observed and selected result:
 - `src/kernel/Tasks.h`
 - `src/kernel/Tasks.cpp`
 - `src/render/RenderCommandQueue.h`
-- `src/platform/IRuntimeServices.h`
+- `src/platform/IRuntime.h`
 - `src/platform/RuntimeBootstrap.h`
-- `src/platform/IRuntimeControlSurface.h`
 - `src/platform/native/InMemoryRenderCommandQueue.h`
 - `src/platform/native/LockedRenderCommandQueue.h`
 - `src/platform/native/LockedRenderCommandQueue.cpp`

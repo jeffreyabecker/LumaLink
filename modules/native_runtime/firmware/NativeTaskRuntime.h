@@ -9,22 +9,24 @@
 #include <thread>
 #include <vector>
 
-#include "kernel/Tasks.h"
+#include "platform/IRuntime.h"
 
 namespace lumalink
 {
 
-class NativeTaskRuntime : public ITaskRuntime
+class NativeTaskRuntime
 {
   public:
-     bool start(KernelTaskRegistration& task) override;
-     TickCount currentTickCount() const override;
-     TickCount millisecondsToTicks(uint32_t milliseconds) const override;
-    void delay(TickCount ticks) const override;
-    void yield() const override;
-    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override;
-    void requestStop() override;
-    void join() override;
+    using TickCount = IRuntime::TickCount;
+
+     bool start(KernelTaskRegistration& task);
+     TickCount currentTickCount() const;
+     TickCount millisecondsToTicks(uint32_t milliseconds) const;
+    void delay(TickCount ticks) const;
+    void yield() const;
+    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const;
+    void requestStop();
+    void join();
 
   private:
     using Clock = std::chrono::steady_clock;
