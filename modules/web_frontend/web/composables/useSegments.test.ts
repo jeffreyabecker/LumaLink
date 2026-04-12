@@ -1,40 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type {
-    OutputsResponse,
-    SegmentsOverviewResponse,
-} from '@src/api/generated-client';
-
 import { getSegmentRunBoundsError, getSegmentRunOverlapError, useSegments } from './useSegments';
 
 const apiMock = {
-    getRenderingSegmentsOverview: vi.fn<() => Promise<SegmentsOverviewResponse>>(),
-    getRenderingOutputs: vi.fn<() => Promise<OutputsResponse>>(),
+    getRenderingSegmentsOverview: vi.fn<() => Promise<Array<Record<string, unknown>>>>(),
+    getRenderingOutputs: vi.fn<() => Promise<Array<Record<string, unknown>>>>(),
     addRenderingSegmentDefinition: vi.fn(),
     removeRenderingSegmentDefinition: vi.fn(),
-    setRenderingSegmentEnabled: vi.fn(),
 };
 
 vi.mock('@src/composables/useApiClient', () => ({
     useApiClient: vi.fn(async () => apiMock),
 }));
 
-function createSegmentsResponse(segments: SegmentsOverviewResponse['segments'] = [])
+function createSegmentsResponse(segments: Array<Record<string, unknown>> = [])
 {
-    return {
-        schemaVersion: 1,
-        stateVersion: 1,
-        segments,
-    } satisfies SegmentsOverviewResponse;
+    return segments;
 }
 
-function createOutputsResponse(outputs: OutputsResponse['outputs'] = [])
+function createOutputsResponse(outputs: Array<Record<string, unknown>> = [])
 {
-    return {
-        schemaVersion: 1,
-        stateVersion: 1,
-        outputs,
-    } satisfies OutputsResponse;
+    return outputs;
 }
 
 afterEach(() => {
@@ -62,8 +48,9 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'debug-only',
+                type: '',
                 length: 8,
+                enabled: true,
                 config: {},
             },
         ])).toBe('Run on out0 exceeds output length (8 px).');
@@ -74,8 +61,9 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'debug-only',
                 length: 8,
+                type: '',
+                enabled: true,
                 config: {},
             },
         ])).toBeNull();
@@ -85,14 +73,14 @@ describe('useSegments', () => {
         apiMock.getRenderingSegmentsOverview.mockResolvedValue(createSegmentsResponse([
             {
                 segment: {
-                    segmentKey: 'seg0',
+                        key: 'seg0',
                     title: 'Main segment',
                     curated: true,
                     runs: [
                         {
                             outputKey: 'out0',
-                            pixelStart: 0,
-                            pixelLength: 32,
+                                physicalStart: 0,
+                                physicalLength: 32,
                         },
                     ],
                 },
@@ -101,11 +89,11 @@ describe('useSegments', () => {
         ]));
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
+                key: 'out0',
+                info: {
+                    title: 'Main output',
+                    length: 64,
+                },
             },
         ]));
 
@@ -127,11 +115,11 @@ describe('useSegments', () => {
         apiMock.getRenderingSegmentsOverview.mockResolvedValue(createSegmentsResponse());
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
+                key: 'out0',
+                info: {
+                    title: 'Main output',
+                    length: 64,
+                },
             },
         ]));
 
@@ -156,14 +144,14 @@ describe('useSegments', () => {
             .mockResolvedValueOnce(createSegmentsResponse([
                 {
                     segment: {
-                        segmentKey: 'seg1',
+                        key: 'seg1',
                         title: 'Desk segment',
                         curated: true,
                         runs: [
                             {
                                 outputKey: 'out0',
-                                pixelStart: 10,
-                                pixelLength: 40,
+                                physicalStart: 10,
+                                physicalLength: 40,
                             },
                         ],
                     },
@@ -172,11 +160,11 @@ describe('useSegments', () => {
             ]));
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
+                key: 'out0',
+                info: {
+                    title: 'Main output',
+                    length: 64,
+                },
             },
         ]));
 
@@ -193,12 +181,10 @@ describe('useSegments', () => {
         await store.save();
 
         expect(apiMock.addRenderingSegmentDefinition).toHaveBeenCalledWith({
-            segment: {
-                segmentKey: 'seg1',
-                title: 'Desk segment',
-                curated: true,
-                runs: [{ outputKey: 'out0', pixelStart: 10, pixelLength: 40 }],
-            },
+            key: 'seg1',
+            title: 'Desk segment',
+            curated: true,
+            runs: [{ outputKey: 'out0', physicalStart: 10, physicalLength: 40 }],
         });
         expect(store.draftMode.value).toBe('edit');
     });
@@ -208,10 +194,10 @@ describe('useSegments', () => {
             .mockResolvedValueOnce(createSegmentsResponse([
                 {
                     segment: {
-                        segmentKey: 'seg0',
+                        key: 'seg0',
                         title: 'Main segment',
                         curated: false,
-                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
+                        runs: [{ outputKey: 'out0', physicalStart: 0, physicalLength: 32 }],
                     },
                     active: false,
                 },
@@ -219,11 +205,11 @@ describe('useSegments', () => {
             .mockResolvedValueOnce(createSegmentsResponse());
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
+                key: 'out0',
+                info: {
+                    title: 'Main output',
+                    length: 64,
+                },
             },
         ]));
 
@@ -242,11 +228,11 @@ describe('useSegments', () => {
         apiMock.getRenderingSegmentsOverview.mockResolvedValue(createSegmentsResponse());
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
+                key: 'out0',
+                info: {
+                    title: 'Main output',
+                    length: 64,
+                },
             },
         ]));
 
@@ -270,11 +256,11 @@ describe('useSegments', () => {
         apiMock.getRenderingSegmentsOverview.mockResolvedValue(createSegmentsResponse());
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
             {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 5,
-                config: {},
+                key: 'out0',
+                info: {
+                    title: 'Main output',
+                    length: 5,
+                },
             },
         ]));
 
@@ -293,45 +279,4 @@ describe('useSegments', () => {
         expect(apiMock.addRenderingSegmentDefinition).not.toHaveBeenCalled();
     });
 
-    it('toggles committed segment activation through the lightweight enabled endpoint', async () => {
-        apiMock.getRenderingSegmentsOverview
-            .mockResolvedValueOnce(createSegmentsResponse([
-                {
-                    segment: {
-                        segmentKey: 'seg0',
-                        title: 'Main segment',
-                        curated: true,
-                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
-                    },
-                    active: false,
-                },
-            ]))
-            .mockResolvedValueOnce(createSegmentsResponse([
-                {
-                    segment: {
-                        segmentKey: 'seg0',
-                        title: 'Main segment',
-                        curated: true,
-                        runs: [{ outputKey: 'out0', pixelStart: 0, pixelLength: 32 }],
-                    },
-                    active: true,
-                },
-            ]));
-        apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse([
-            {
-                outputKey: 'out0',
-                title: 'Main output',
-                type: 'debug-only',
-                length: 64,
-                config: {},
-            },
-        ]));
-
-        const store = useSegments();
-        await store.load();
-        await store.setActive('seg0', true);
-
-        expect(apiMock.setRenderingSegmentEnabled).toHaveBeenCalledWith({ segmentKey: 'seg0', enabled: true });
-        expect(store.segments.value[0]?.active).toBe(true);
-    });
 });

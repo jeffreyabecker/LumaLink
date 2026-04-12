@@ -24,7 +24,6 @@ const {
     load,
     save,
     remove,
-    setActive,
     select,
     startCreate,
     discard,
@@ -83,16 +82,6 @@ async function handleRemove()
     }
 }
 
-async function handleToggleActive(enabled: boolean)
-{
-    if (!selectedKey.value || draftMode.value === 'create')
-    {
-        return;
-    }
-
-    await setActive(selectedKey.value, enabled);
-}
-
 function handleBack()
 {
     if (draftMode.value === 'create')
@@ -139,9 +128,7 @@ onMounted(() => {
         :draft="draft"
         :mode="draftMode"
         :outputs="outputs"
-        :active="selectedSegment?.active ?? false"
         @patch="patchDraft"
-        @toggle-active="handleToggleActive"
         @save="save"
         @delete="handleRemove"
         @discard="discard"

@@ -1,8 +1,10 @@
 import { computed, ref } from 'vue';
 
-import type { OutputDefinition, SegmentDefinition, SegmentRun, SegmentsOverviewItem } from '@src/api/generated-client';
+import type { SegmentDefinition, SegmentDefinitionRunsItem, SegmentsOverviewItem } from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
+
+import type { OutputRecord } from './useOutputs';
 
 export interface SegmentDraft
 {
@@ -13,6 +15,91 @@ export interface SegmentDraft
 }
 
 export type SegmentDraftMode = 'create' | 'edit' | null;
+
+export interface SegmentRun
+{
+    outputKey: string;
+    pixelStart: number;
+    pixelLength: number;
+}
+
+export interface SegmentOverviewItem
+{
+    segment: {
+        segmentKey: string;
+        title: string;
+        curated: boolean;
+        runs: Array<SegmentRun>;
+    };
+    active: boolean;
+}
+
+interface OutputTransportInfo
+{
+    title?: unknown;
+    length?: unknown;
+}
+
+interface OutputTransport
+{
+    key?: unknown;
+    info?: OutputTransportInfo | null;
+    outputKey?: unknown;
+    title?: unknown;
+    length?: unknown;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown>
+{
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function normalizeOutput(output: unknown): OutputRecord
+{
+    const candidate = isRecord(output) ? output as OutputTransport : {};
+    const info = isRecord(candidate.info) ? candidate.info : {};
+    const outputKey = String(candidate.key ?? candidate.outputKey ?? '').trim();
+
+    return {
+        outputKey,
+        title: String(info.title ?? candidate.title ?? outputKey).trim() || outputKey,
+        type: '',
+        length: Math.max(1, Number(info.length ?? candidate.length ?? 1)),
+        enabled: true,
+        config: {},
+    };
+}
+
+function normalizeRunTransport(run: SegmentDefinitionRunsItem): SegmentRun
+{
+    return {
+        outputKey: run.outputKey,
+        pixelStart: Math.max(0, Number(run.physicalStart || 0)),
+        pixelLength: Math.max(1, Number(run.physicalLength || 1)),
+    };
+}
+
+function toSegmentTransportRun(run: SegmentRun): SegmentDefinitionRunsItem
+{
+    return {
+        outputKey: run.outputKey,
+        physicalStart: Math.max(0, Number(run.pixelStart || 0)),
+        physicalLength: Math.max(1, Number(run.pixelLength || 1)),
+    };
+}
+
+function normalizeSegmentOverview(item: SegmentsOverviewItem): SegmentOverviewItem
+{
+    return {
+        segment: {
+            segmentKey: item.segment.key,
+            title: item.segment.title,
+            curated: Boolean(item.segment.curated),
+            runs: item.segment.runs.map(normalizeRunTransport),
+        },
+        active: Boolean(item.active),
+    };
+}
 
 function cloneRun(run: SegmentRun): SegmentRun
 {
@@ -31,7 +118,7 @@ function cloneDraft(draft: SegmentDraft): SegmentDraft
     };
 }
 
-function createEmptyRun(outputs: ReadonlyArray<OutputDefinition>): SegmentRun
+function createEmptyRun(outputs: ReadonlyArray<OutputRecord>): SegmentRun
 {
     return {
         outputKey: outputs[0]?.outputKey ?? '',
@@ -49,7 +136,7 @@ function normalizeRun(run: SegmentRun): SegmentRun
     };
 }
 
-export function createSegmentDraft(outputs: ReadonlyArray<OutputDefinition>, source?: SegmentsOverviewItem | null): SegmentDraft
+export function createSegmentDraft(outputs: ReadonlyArray<OutputRecord>, source?: SegmentOverviewItem | null): SegmentDraft
 {
     if (!source)
     {
@@ -121,7 +208,7 @@ export function getSegmentRunOverlapError(runs: ReadonlyArray<SegmentRun>)
     return null;
 }
 
-export function getSegmentRunBoundsError(runs: ReadonlyArray<SegmentRun>, outputs: ReadonlyArray<OutputDefinition>)
+export function getSegmentRunBoundsError(runs: ReadonlyArray<SegmentRun>, outputs: ReadonlyArray<OutputRecord>)
 {
     const outputLengths = new Map(outputs.map((output) => [output.outputKey, Math.max(0, Number(output.length || 0))]));
 
@@ -153,8 +240,8 @@ export function getSegmentRunBoundsError(runs: ReadonlyArray<SegmentRun>, output
 
 export function useSegments()
 {
-    const segments = ref<Array<SegmentsOverviewItem>>([]);
-    const outputs = ref<Array<OutputDefinition>>([]);
+    const segments = ref<Array<SegmentOverviewItem>>([]);
+    const outputs = ref<Array<OutputRecord>>([]);
     const selectedKey = ref<string | null>(null);
     const draft = ref<SegmentDraft | null>(null);
     const draftMode = ref<SegmentDraftMode>(null);
@@ -192,8 +279,12 @@ export function useSegments()
         ]);
     }, {
         onSuccess: ([segmentsResponse, outputsResponse]) => {
-            segments.value = segmentsResponse.segments ?? [];
-            outputs.value = outputsResponse.outputs ?? [];
+            segments.value = Array.isArray(segmentsResponse)
+                ? segmentsResponse.map((segment) => normalizeSegmentOverview(segment))
+                : [];
+            outputs.value = Array.isArray(outputsResponse)
+                ? outputsResponse.map((output) => normalizeOutput(output))
+                : [];
             syncDraftFromSelection();
         },
     });
@@ -207,33 +298,33 @@ export function useSegments()
 
         const nextDraft = cloneDraft(draft.value);
         const nextSegment: SegmentDefinition = {
-            segmentKey: nextDraft.segmentKey.trim(),
+            key: nextDraft.segmentKey.trim(),
             title: nextDraft.title.trim(),
             curated: nextDraft.curated,
-            runs: nextDraft.runs.map(normalizeRun).filter((run) => run.outputKey.trim()),
+            runs: nextDraft.runs.map(normalizeRun).filter((run) => run.outputKey.trim()).map((run) => toSegmentTransportRun(run)),
         };
 
-        if (!nextSegment.segmentKey || !nextSegment.title || nextSegment.runs.length === 0)
+        if (!nextSegment.key || !nextSegment.title || nextSegment.runs.length === 0)
         {
             throw new Error('Segment drafts require a key, title, and at least one output run.');
         }
 
-        const overlapError = getSegmentRunOverlapError(nextSegment.runs);
+        const overlapError = getSegmentRunOverlapError(nextDraft.runs);
         if (overlapError)
         {
             throw new Error(overlapError);
         }
 
-        const boundsError = getSegmentRunBoundsError(nextSegment.runs, outputs.value);
+        const boundsError = getSegmentRunBoundsError(nextDraft.runs, outputs.value);
         if (boundsError)
         {
             throw new Error(boundsError);
         }
 
         const api = await useApiClient();
-        await api.addRenderingSegmentDefinition({ segment: nextSegment });
+        await api.addRenderingSegmentDefinition(nextSegment);
 
-        selectedKey.value = nextSegment.segmentKey;
+        selectedKey.value = nextSegment.key;
         draft.value = null;
         draftMode.value = null;
         baselineDraft.value = null;
@@ -254,13 +345,6 @@ export function useSegments()
             baselineDraft.value = null;
         }
 
-        await pageData.load();
-    }
-
-    async function setActive(key: string, enabled: boolean)
-    {
-        const api = await useApiClient();
-        await api.setRenderingSegmentEnabled({ segmentKey: key, enabled });
         await pageData.load();
     }
 
@@ -319,7 +403,6 @@ export function useSegments()
         load: pageData.load,
         save,
         remove,
-        setActive,
         select,
         startCreate,
         discard,
