@@ -87,7 +87,6 @@ class SceneApplicationFixture
         record.displayName = "Temporal Rainbow Breath";
         record.description = "Demo";
         record.tags = {"ambient"};
-        record.version = 1;
 
         SceneAbstractParameterDescriptor speed;
         speed.id = "speed";

@@ -11,8 +11,6 @@ namespace lumalink
 
 struct RuntimeControlSnapshot
 {
-    uint32_t schemaVersion = 2;
-    uint32_t stateVersion = 0;
     std::string lifecycleState;
     bool ready = false;
     bool degraded = false;

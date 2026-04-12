@@ -59,13 +59,11 @@ function createSceneLibraryResponse()
 {
     return [
         {
-            schemaVersion: 1,
             kind: 'scene-definition',
             id: 'ember-bloom',
             displayName: 'Ember Bloom',
             description: 'Warm fire source.',
             tags: ['warm', 'ambient'],
-            version: 1,
             abstractParameters: [],
             stages: [
                 {
@@ -116,13 +114,11 @@ describe('useScenes', () => {
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([
                 {
-                    schemaVersion: 1,
                     kind: 'scene-definition',
                     id: 'northern-glow',
                     displayName: 'Northern Glow',
                     description: 'Aurora style source.',
                     tags: ['cool'],
-                    version: 1,
                     abstractParameters: [],
                     stages: [
                         {
@@ -192,13 +188,11 @@ describe('useScenes', () => {
         apiMock.listScenes.mockResolvedValue([
             ...createSceneLibraryResponse(),
             {
-                schemaVersion: 1,
                 kind: 'scene-definition',
                 id: 'polar-rush',
                 displayName: 'Polar Rush',
                 description: 'Second scene.',
                 tags: [],
-                version: 1,
                 abstractParameters: [],
                 stages: [
                     {

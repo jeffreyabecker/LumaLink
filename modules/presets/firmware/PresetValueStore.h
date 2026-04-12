@@ -36,7 +36,6 @@ class PresetValueStore
 
     bool begin();
      bool ready() const;
-     uint32_t stateVersion() const;
      std::vector<std::string> keys(std::string_view startsWith = {}) const;
      std::optional<std::vector<uint8_t>> getValue(std::string_view key) const;
      bool setValue(std::string_view key, const std::vector<uint8_t>& value);
@@ -51,7 +50,6 @@ class PresetValueStore
 
     ConfigurationManager* configManager_ = nullptr;
     bool initialized_ = false;
-    uint32_t stateVersion_ = 0;
 };
 
 using PresetKeysSpec = lumalink::json::spec::array_of<lumalink::json::spec::string<>>;

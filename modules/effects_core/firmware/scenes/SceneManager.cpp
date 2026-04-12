@@ -1,4 +1,4 @@
-#include "modules/effects_core/firmware/scenes/SceneManager.h"
+#include "SceneManager.h"
 
 #include <ArduinoJson.h>
 
@@ -216,8 +216,7 @@ void normalizeSceneDefinitionRecord(SceneDefinitionRecord& record)
 
  bool validateSceneDefinitionRecord(const SceneDefinitionRecord& record, const bool requireStages)
 {
-    if (record.schemaVersion != 1 || record.kind != "scene-definition" || !isValidSceneId(record.id) ||
-        record.displayName.empty() || record.version == 0)
+    if (record.kind != "scene-definition" || !isValidSceneId(record.id) || record.displayName.empty())
     {
         return false;
     }
@@ -266,9 +265,6 @@ bool SceneManager::begin()
         return true;
     }
 
-    libraryVersion_ = 0;
-
-    libraryVersion_ = 1;
     initialized_ = true;
     return true;
 }
@@ -276,11 +272,6 @@ bool SceneManager::begin()
 bool SceneManager::ready() const
 {
     return initialized_;
-}
-
-uint64_t SceneManager::libraryVersion() const
-{
-    return libraryVersion_;
 }
 
 std::vector<SceneDefinitionRecord> SceneManager::scenes() const
@@ -352,7 +343,6 @@ bool SceneManager::upsertScene(SceneDefinitionRecord scene)
         return false;
     }
 
-    ++libraryVersion_;
     return true;
 }
 
@@ -381,7 +371,6 @@ bool SceneManager::removeScene(const std::string_view sceneId)
     {
         return false;
     }
-    ++libraryVersion_;
     return true;
 }
 
@@ -402,7 +391,6 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
     {
         return false;
     }
-    ++libraryVersion_;
     return true;
 }
 
@@ -531,7 +519,7 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
         return false;
     }
 
-    const HomepageSceneCurationDocument homepageDocument{1, "scene-homepage-curation", sceneIds};
+    const HomepageSceneCurationDocument homepageDocument{"scene-homepage-curation", sceneIds};
     return configManager_->writeDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
         HomepageSceneCurationDocumentKey, homepageDocument);
 }

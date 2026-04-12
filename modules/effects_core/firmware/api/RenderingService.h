@@ -1,6 +1,5 @@
 #pragma once
 
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -32,27 +31,22 @@ enum class RenderingMutationOutcome
 template <typename TValue> struct RenderingLookupResult
 {
     RenderingLookupOutcome outcome = RenderingLookupOutcome::NotFound;
-    uint32_t stateVersion = 0;
     const TValue* value = nullptr;
 };
 
 struct RenderingOutputsView
 {
-    uint32_t stateVersion = 0;
     std::span<const OutputDefinition> outputs{};
 };
 
 struct RenderingSegmentDefinitionsView
 {
-    uint32_t stateVersion = 0;
     std::span<const SegmentDefinitionConfig> definitions{};
 };
 
 struct RenderingMutationResult
 {
     RenderingMutationOutcome outcome = RenderingMutationOutcome::Conflict;
-    uint32_t stateVersion = 0;
-    std::optional<uint32_t> previousStateVersion = std::nullopt;
 };
 
 struct RenderingOutputCapabilityItem
@@ -73,7 +67,6 @@ class RenderingService
   public:
     RenderingService(RenderingManager& renderingManager, const IDescribeOutputTypes& outputFactory);
 
-    [[nodiscard]] uint32_t configuredSegmentVersion() const;
     [[nodiscard]] RenderingOutputsView listOutputs() const;
     [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;
     [[nodiscard]] RenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;

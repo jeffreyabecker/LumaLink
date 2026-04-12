@@ -2,7 +2,6 @@
 
 #include <LumaLinkJson.h>
 
-#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -59,8 +58,6 @@ enum class SceneApplyMutationOutcome
 struct SceneApplyMutationResult
 {
     SceneApplyMutationOutcome outcome = SceneApplyMutationOutcome::Conflict;
-    uint32_t stateVersion = 0;
-    std::optional<uint32_t> previousStateVersion = std::nullopt;
 };
 
 class SceneApplicationService

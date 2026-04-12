@@ -168,7 +168,6 @@ std::vector<uint8_t> makeHomepageSceneCurationDocument(std::initializer_list<con
 {
     JsonDocument document;
     JsonObject root = document.to<JsonObject>();
-    root["schemaVersion"] = 1;
     root["kind"] = "scene-homepage-curation";
     JsonArray ids = root["sceneIds"].to<JsonArray>();
     for (const char* sceneId : sceneIds)
@@ -191,7 +190,6 @@ SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::stri
     record.displayName = std::string(displayName);
     record.description = "Demo scene";
     record.tags = {"ambient"};
-    record.version = 1;
 
     SceneAbstractParameterDescriptor speed;
     speed.id = "speed";
@@ -218,7 +216,6 @@ SceneDefinitionRecord makeComprehensiveSceneRecord()
     record.displayName = "Kinetic Sunrise";
     record.description = "Exercises the full scene document contract.";
     record.tags = {"ambient", "layered", "demo"};
-    record.version = 7;
 
     SceneAbstractParameterDescriptor intensity;
     intensity.id = "intensity";
@@ -296,7 +293,6 @@ void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
     TEST_ASSERT_EQUAL_STRING("ambient", record.tags[0].c_str());
     TEST_ASSERT_EQUAL_STRING("layered", record.tags[1].c_str());
     TEST_ASSERT_EQUAL_STRING("demo", record.tags[2].c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, record.version);
 
     TEST_ASSERT_EQUAL_UINT32(4, record.abstractParameters.size());
     const SceneAbstractParameterDescriptor& intensity = record.abstractParameters[0];
@@ -391,12 +387,10 @@ void assertComprehensiveSceneDocument(const JsonDocument& document)
 {
     JsonObjectConst root = document.as<JsonObjectConst>();
     TEST_ASSERT_FALSE(root.isNull());
-    TEST_ASSERT_EQUAL_UINT32(1, root["schemaVersion"] | 0U);
     TEST_ASSERT_EQUAL_STRING("scene-definition", root["kind"] | "");
     TEST_ASSERT_EQUAL_STRING("kinetic-sunrise", root["id"] | "");
     TEST_ASSERT_EQUAL_STRING("Kinetic Sunrise", root["displayName"] | "");
     TEST_ASSERT_EQUAL_STRING("Exercises the full scene document contract.", root["description"] | "");
-    TEST_ASSERT_EQUAL_UINT32(7, root["version"] | 0U);
 
     JsonArrayConst tags = root["tags"].as<JsonArrayConst>();
     TEST_ASSERT_EQUAL_UINT32(3, tags.size());
@@ -531,21 +525,21 @@ void test_scene_manager_rejects_invalid_scene_document_mutations()
     TEST_ASSERT_TRUE(
         deserializeJson(
             document,
-            R"json({"schemaVersion":1,"kind":"scene-definition","id":"Bad Id","displayName":"Bad","version":1,"abstractParameters":[],"stages":[]})json") ==
+            R"json({"kind":"scene-definition","id":"Bad Id","displayName":"Bad","abstractParameters":[],"stages":[]})json") ==
         DeserializationError::Ok);
     TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
 
     TEST_ASSERT_TRUE(
         deserializeJson(
             document,
-            R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"","version":1,"abstractParameters":[],"stages":[]})json") ==
+            R"json({"kind":"scene-definition","id":"good-id","displayName":"","abstractParameters":[],"stages":[]})json") ==
         DeserializationError::Ok);
     TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
 
     TEST_ASSERT_TRUE(
         deserializeJson(
             document,
-            R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"Good","description":"","tags":[],"version":1,"abstractParameters":[{"id":"waveform","displayName":"Waveform","type":"Lookup","minValue":null,"maxValue":null,"defaultValue":null,"choices":[],"defaultChoice":0,"builtInType":"missing","unit":null,"icon":null}],"stages":[{"stageIndex":0,"effectId":"colorloop","parameters":[{"parameterId":"scale_palette","value":false}]}]})json") ==
+            R"json({"kind":"scene-definition","id":"good-id","displayName":"Good","description":"","tags":[],"abstractParameters":[{"id":"waveform","displayName":"Waveform","type":"Lookup","minValue":null,"maxValue":null,"defaultValue":null,"choices":[],"defaultChoice":0,"builtInType":"missing","unit":null,"icon":null}],"stages":[{"stageIndex":0,"effectId":"colorloop","parameters":[{"parameterId":"scale_palette","value":false}]}]})json") ==
         DeserializationError::Ok);
     TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
 }
@@ -571,9 +565,7 @@ void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
     SceneManager sceneManager(configManager);
 
     TEST_ASSERT_TRUE(sceneManager.begin());
-    TEST_ASSERT_EQUAL_UINT32(1, sceneManager.libraryVersion());
     TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("aurora_slow_rise", "Aurora Slow Rise")));
-    TEST_ASSERT_EQUAL_UINT32(2, sceneManager.libraryVersion());
     TEST_ASSERT_TRUE(sceneManager.findScene("aurora_slow_rise").has_value());
 
     SceneManager reloadedManager(configManager);
@@ -617,8 +609,8 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
 {
     // Scene with no abstract parameters but with concrete stage parameter bindings
     constexpr auto json = R"json({
-        "schemaVersion":1,"kind":"scene-definition","id":"test-stage-params",
-        "displayName":"Test","description":"","tags":[],"version":1,
+        "kind":"scene-definition","id":"test-stage-params",
+        "displayName":"Test","description":"","tags":[],
         "abstractParameters":[],
         "stages":[{"stageIndex":0,"effectId":"effects.core.default","parameters":[
             {"parameterId":"scroll_rate","value":5},

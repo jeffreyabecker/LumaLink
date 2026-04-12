@@ -281,14 +281,12 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
 NativeRuntimeReport NativeRuntimeHost::start()
 {
     state_.store(NativeLifecycleState::Configuring);
-    runtimeStateVersion_.fetch_add(1);
     installLogSink();
 
     std::vector<std::string> diagnostics;
     if (!ensureDataDirectories(diagnostics))
     {
         state_.store(NativeLifecycleState::Faulted);
-        runtimeStateVersion_.fetch_add(1);
         NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::BootstrapPathFailure,
                                                 NativeLifecycleState::Faulted, std::move(diagnostics));
         rememberDiagnostics(report.diagnostics);
@@ -302,18 +300,15 @@ NativeRuntimeReport NativeRuntimeHost::start()
     }
 
     state_.store(NativeLifecycleState::SettingUp);
-    runtimeStateVersion_.fetch_add(1);
 
     app_.setUp();
 
     state_.store(NativeLifecycleState::Starting);
-    runtimeStateVersion_.fetch_add(1);
 
     if (!app_.start())
     {
         diagnostics.push_back("App start failed to realize registered tasks");
         state_.store(NativeLifecycleState::Faulted);
-        runtimeStateVersion_.fetch_add(1);
         NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::StartupDependencyFailure,
                                                 NativeLifecycleState::Faulted, std::move(diagnostics));
         rememberDiagnostics(report.diagnostics);
@@ -323,7 +318,6 @@ NativeRuntimeReport NativeRuntimeHost::start()
 
     const bool degraded = !diagnostics.empty();
     state_.store(degraded ? NativeLifecycleState::Degraded : NativeLifecycleState::Running);
-    runtimeStateVersion_.fetch_add(1);
     NativeRuntimeReport report =
         makeReport(degraded ? NativeRuntimeOutcome::DegradedButRunning : NativeRuntimeOutcome::Running, state_.load(),
                    std::move(diagnostics));
@@ -349,12 +343,10 @@ NativeRuntimeReport NativeRuntimeHost::run()
 NativeRuntimeReport NativeRuntimeHost::stop()
 {
     state_.store(NativeLifecycleState::Stopping);
-    runtimeStateVersion_.fetch_add(1);
     stopRequested_.store(true);
     app_.requestStop();
     app_.join();
     state_.store(NativeLifecycleState::Stopped);
-    runtimeStateVersion_.fetch_add(1);
 
     NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::CleanStop, NativeLifecycleState::Stopped);
     rememberDiagnostics(report.diagnostics);
@@ -370,8 +362,6 @@ void NativeRuntimeHost::requestStop()
 RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
 {
     RuntimeControlSnapshot snapshot;
-    snapshot.schemaVersion = 2;
-    snapshot.stateVersion = runtimeStateVersion_.load();
     snapshot.lifecycleState = lifecycleStateName(state_.load());
     snapshot.ready =
         (state_.load() == NativeLifecycleState::Running || state_.load() == NativeLifecycleState::Degraded);

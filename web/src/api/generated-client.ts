@@ -55,6 +55,30 @@ export const operationCatalog = {
     [],
     [],
   ),
+  getSystemStatus: defineOperation(
+    "getSystemStatus",
+    "getSystemStatus",
+    "rest.GET",
+    "/api/system/",
+    [],
+    [],
+  ),
+  setSystemState: defineOperation(
+    "setSystemState",
+    "setSystemState",
+    "rest.POST",
+    "/api/system/",
+    [],
+    ["action", "brightness"],
+  ),
+  getHardwareSnapshot: defineOperation(
+    "getHardwareSnapshot",
+    "getHardwareSnapshot",
+    "rest.GET",
+    "/api/system/hardware",
+    [],
+    [],
+  ),
   getRenderingOutputCapabilities: defineOperation(
     "getRenderingOutputCapabilities",
     "getRenderingOutputCapabilities",
@@ -77,7 +101,7 @@ export const operationCatalog = {
     "rest.POST",
     "/api/rendering/outputs",
     [],
-    [],
+    ["key", "info", "variant"],
   ),
   getRenderingOutput: defineOperation(
     "getRenderingOutput",
@@ -135,30 +159,6 @@ export const operationCatalog = {
     [],
     [],
   ),
-  getSystemStatus: defineOperation(
-    "getSystemStatus",
-    "getSystemStatus",
-    "rest.GET",
-    "/api/system/",
-    [],
-    [],
-  ),
-  setSystemState: defineOperation(
-    "setSystemState",
-    "setSystemState",
-    "rest.POST",
-    "/api/system/",
-    [],
-    ["action", "brightness"],
-  ),
-  getHardwareSnapshot: defineOperation(
-    "getHardwareSnapshot",
-    "getHardwareSnapshot",
-    "rest.GET",
-    "/api/system/hardware",
-    [],
-    [],
-  ),
   getEffectCatalog: defineOperation(
     "getEffectCatalog",
     "getEffectCatalog",
@@ -211,6 +211,60 @@ export const operationCatalog = {
     [],
     ["paletteIds"],
   ),
+  listScenes: defineOperation(
+    "listScenes",
+    "listScenes",
+    "rest.GET",
+    "/api/scenes/saved",
+    [],
+    [],
+  ),
+  getSceneDefinition: defineOperation(
+    "getSceneDefinition",
+    "getSceneDefinition",
+    "rest.GET",
+    "/api/scenes/saved/{sceneId}",
+    [
+      defineOperationParameter("path", "sceneId"),
+    ],
+    [],
+  ),
+  upsertSceneDefinition: defineOperation(
+    "upsertSceneDefinition",
+    "upsertSceneDefinition",
+    "rest.PUT",
+    "/api/scenes/saved/{sceneId}",
+    [
+      defineOperationParameter("path", "sceneId"),
+    ],
+    ["kind", "id", "displayName", "description", "tags", "abstractParameters", "stages"],
+  ),
+  removeSceneDefinition: defineOperation(
+    "removeSceneDefinition",
+    "removeSceneDefinition",
+    "rest.DELETE",
+    "/api/scenes/saved/{sceneId}",
+    [
+      defineOperationParameter("path", "sceneId"),
+    ],
+    [],
+  ),
+  getHomepageSceneIds: defineOperation(
+    "getHomepageSceneIds",
+    "getHomepageSceneIds",
+    "rest.GET",
+    "/api/scenes/homepage",
+    [],
+    [],
+  ),
+  setHomepageSceneIds: defineOperation(
+    "setHomepageSceneIds",
+    "setHomepageSceneIds",
+    "rest.PUT",
+    "/api/scenes/homepage",
+    [],
+    ["sceneIds"],
+  ),
   listPresetKeys: defineOperation(
     "listPresetKeys",
     "listPresetKeys",
@@ -251,68 +305,83 @@ export const operationCatalog = {
     ],
     [],
   ),
-  listScenes: defineOperation(
-    "listScenes",
-    "listScenes",
-    "rest.GET",
-    "/api/scenes/saved",
-    [],
-    [],
-  ),
-  getSceneDefinition: defineOperation(
-    "getSceneDefinition",
-    "getSceneDefinition",
-    "rest.GET",
-    "/api/scenes/saved/{sceneId}",
-    [
-      defineOperationParameter("path", "sceneId"),
-    ],
-    [],
-  ),
-  upsertSceneDefinition: defineOperation(
-    "upsertSceneDefinition",
-    "upsertSceneDefinition",
-    "rest.PUT",
-    "/api/scenes/saved/{sceneId}",
-    [
-      defineOperationParameter("path", "sceneId"),
-    ],
-    ["schemaVersion", "kind", "id", "displayName", "description", "tags", "version", "abstractParameters", "stages"],
-  ),
-  removeSceneDefinition: defineOperation(
-    "removeSceneDefinition",
-    "removeSceneDefinition",
-    "rest.DELETE",
-    "/api/scenes/saved/{sceneId}",
-    [
-      defineOperationParameter("path", "sceneId"),
-    ],
-    [],
-  ),
-  getHomepageSceneIds: defineOperation(
-    "getHomepageSceneIds",
-    "getHomepageSceneIds",
-    "rest.GET",
-    "/api/scenes/homepage",
-    [],
-    [],
-  ),
-  setHomepageSceneIds: defineOperation(
-    "setHomepageSceneIds",
-    "setHomepageSceneIds",
-    "rest.PUT",
-    "/api/scenes/homepage",
-    [],
-    ["sceneIds"],
-  ),
 } as const satisfies Record<string, OperationDescriptor>;
 
+export interface SystemStatus {
+  power: boolean;
+  brightness: number;
+  maxBrightness: number;
+  lifecycleState: string;
+  ready: boolean;
+  degraded: boolean;
+  millisecondsPerTick: number;
+  degradedReasons: Array<string>;
+}
+
+export interface SystemControlMutationResult {
+  outcome: ('updated'|'accepted'|'invalid_request'|'conflict');
+}
+
+export interface HardwareSnapshotResourcePoolsItem {
+  resourceType: string;
+  totalCount: number;
+  allocatedCount: number;
+  availableCount: number;
+  individuallyAddressable: boolean;
+}
+
+export interface HardwareSnapshotAllocationsItem {
+  resourceType: string;
+  index: number;
+  owner: string;
+  ownerKey: string;
+  purpose: string;
+}
+
+export interface HardwareSnapshot {
+  resourcePools: Array<HardwareSnapshotResourcePoolsItem>;
+  allocations: Array<HardwareSnapshotAllocationsItem>;
+}
+
+export interface SystemRequest {
+  action: ('brightness'|'shutdown'|'reboot');
+  brightness?: (number|null);
+}
+
+export interface OutputDefinitionListItemInfo {
+  title?: (string|null);
+  enabled: boolean;
+  length: number;
+  type: 'debug-only';
+}
+
+export interface OutputDefinitionListItemVariantOption1 {
+  logPrefix?: (string|null);
+}
+
 export interface OutputDefinitionListItem {
+  key: string;
+  info: OutputDefinitionListItemInfo;
+  variant: OutputDefinitionListItemVariantOption1;
 }
 
 export type OutputDefinitionList = Array<OutputDefinitionListItem>;
 
+export interface OutputDefinitionInfo {
+  title?: (string|null);
+  enabled: boolean;
+  length: number;
+  type: 'debug-only';
+}
+
+export interface OutputDefinitionVariantOption1 {
+  logPrefix?: (string|null);
+}
+
 export interface OutputDefinition {
+  key: string;
+  info: OutputDefinitionInfo;
+  variant: OutputDefinitionVariantOption1;
 }
 
 export type MutationOutcome = string;
@@ -349,49 +418,6 @@ export interface SegmentsOverviewItem {
 }
 
 export type SegmentsOverview = Array<SegmentsOverviewItem>;
-
-export interface SystemStatus {
-  power: boolean;
-  brightness: number;
-  maxBrightness: number;
-  lifecycleState: string;
-  ready: boolean;
-  degraded: boolean;
-  millisecondsPerTick: number;
-  degradedReasons: Array<string>;
-}
-
-export interface SystemControlMutationResult {
-  outcome: ('updated'|'accepted'|'invalid_request'|'conflict');
-  stateVersion: number;
-  previousStateVersion?: (number|null);
-}
-
-export interface HardwareSnapshotResourcePoolsItem {
-  resourceType: string;
-  totalCount: number;
-  allocatedCount: number;
-  availableCount: number;
-  individuallyAddressable: boolean;
-}
-
-export interface HardwareSnapshotAllocationsItem {
-  resourceType: string;
-  index: number;
-  owner: string;
-  ownerKey: string;
-  purpose: string;
-}
-
-export interface HardwareSnapshot {
-  resourcePools: Array<HardwareSnapshotResourcePoolsItem>;
-  allocations: Array<HardwareSnapshotAllocationsItem>;
-}
-
-export interface SystemRequest {
-  action: ('brightness'|'shutdown'|'reboot');
-  brightness?: (number|null);
-}
 
 export interface EffectCatalogItemParametersItemOptionsItem {
   id: string;
@@ -523,13 +549,11 @@ export interface SceneLibraryItemStagesItem {
 }
 
 export interface SceneLibraryItem {
-  schemaVersion: number;
   kind: string;
   id: string;
   displayName: string;
   description: string;
   tags: Array<string>;
-  version: number;
   abstractParameters: Array<SceneLibraryItemAbstractParametersItem>;
   stages: Array<SceneLibraryItemStagesItem>;
 }
@@ -575,13 +599,11 @@ export interface SceneDefinitionDocumentStagesItem {
 }
 
 export interface SceneDefinitionDocument {
-  schemaVersion: number;
   kind: string;
   id: string;
   displayName: string;
   description: string;
   tags: Array<string>;
-  version: number;
   abstractParameters: Array<SceneDefinitionDocumentAbstractParametersItem>;
   stages: Array<SceneDefinitionDocumentStagesItem>;
 }
@@ -594,9 +616,25 @@ export interface HomepageSceneCurationRequest {
   sceneIds: Array<string>;
 }
 
+export type PresetKeys = Array<string>;
+
+export type PresetKey = string;
+
 export type GetOpenApiDocumentRequest = undefined;
 
 export type GetOpenApiDocumentResponse = null;
+
+export type GetSystemStatusRequest = undefined;
+
+export type GetSystemStatusResponse = SystemStatus;
+
+export type SetSystemStateRequest = SystemRequest;
+
+export type SetSystemStateResponse = SystemControlMutationResult;
+
+export type GetHardwareSnapshotRequest = undefined;
+
+export type GetHardwareSnapshotResponse = HardwareSnapshot;
 
 export type GetRenderingOutputCapabilitiesRequest = undefined;
 
@@ -642,18 +680,6 @@ export type GetRenderingSegmentsOverviewRequest = undefined;
 
 export type GetRenderingSegmentsOverviewResponse = SegmentsOverview;
 
-export type GetSystemStatusRequest = undefined;
-
-export type GetSystemStatusResponse = SystemStatus;
-
-export type SetSystemStateRequest = SystemRequest;
-
-export type SetSystemStateResponse = SystemControlMutationResult;
-
-export type GetHardwareSnapshotRequest = undefined;
-
-export type GetHardwareSnapshotResponse = HardwareSnapshot;
-
 export type GetEffectCatalogRequest = undefined;
 
 export type GetEffectCatalogResponse = EffectCatalog;
@@ -682,31 +708,6 @@ export type GetHomepagePaletteCurationResponse = HomepagePaletteCuration;
 export type SetHomepagePaletteCurationRequest = HomepagePaletteCurationRequest;
 
 export type SetHomepagePaletteCurationResponse = HomepagePaletteCuration;
-
-export interface ListPresetKeysRequest {
-  prefix?: string;
-}
-
-export type ListPresetKeysResponse = Array<string>;
-
-export interface GetPresetValueRequest {
-  key: string;
-}
-
-export type GetPresetValueResponse = object;
-
-export interface SetPresetValueRequest {
-  key: string;
-  body: object;
-}
-
-export type SetPresetValueResponse = string;
-
-export interface RemovePresetValueRequest {
-  key: string;
-}
-
-export type RemovePresetValueResponse = string;
 
 export type ListScenesRequest = undefined;
 
@@ -738,6 +739,31 @@ export type GetHomepageSceneIdsResponse = HomepageSceneCuration;
 export type SetHomepageSceneIdsRequest = HomepageSceneCurationRequest;
 
 export type SetHomepageSceneIdsResponse = HomepageSceneCuration;
+
+export interface ListPresetKeysRequest {
+  prefix?: string;
+}
+
+export type ListPresetKeysResponse = PresetKeys;
+
+export interface GetPresetValueRequest {
+  key: string;
+}
+
+export type GetPresetValueResponse = object;
+
+export interface SetPresetValueRequest {
+  key: string;
+  body: object;
+}
+
+export type SetPresetValueResponse = PresetKey;
+
+export interface RemovePresetValueRequest {
+  key: string;
+}
+
+export type RemovePresetValueResponse = PresetKey;
 
 type MutableRecord = Record<string, unknown>;
 type OperationInvoker = (...args: unknown[]) => Promise<unknown>;
@@ -895,6 +921,21 @@ export class GeneratedApiClient
     return this._invokeOperation<GetOpenApiDocumentResponse>(operationCatalog.getOpenApiDocument);
   }
 
+  async getSystemStatus()
+  {
+    return this._invokeOperation<GetSystemStatusResponse>(operationCatalog.getSystemStatus);
+  }
+
+  async setSystemState(payload: SetSystemStateRequest | undefined = undefined)
+  {
+    return this._invokeOperation<SetSystemStateResponse, SetSystemStateRequest>(operationCatalog.setSystemState, payload);
+  }
+
+  async getHardwareSnapshot()
+  {
+    return this._invokeOperation<GetHardwareSnapshotResponse>(operationCatalog.getHardwareSnapshot);
+  }
+
   async getRenderingOutputCapabilities()
   {
     return this._invokeOperation<GetRenderingOutputCapabilitiesResponse>(operationCatalog.getRenderingOutputCapabilities);
@@ -940,21 +981,6 @@ export class GeneratedApiClient
     return this._invokeOperation<GetRenderingSegmentsOverviewResponse>(operationCatalog.getRenderingSegmentsOverview);
   }
 
-  async getSystemStatus()
-  {
-    return this._invokeOperation<GetSystemStatusResponse>(operationCatalog.getSystemStatus);
-  }
-
-  async setSystemState(payload: SetSystemStateRequest | undefined = undefined)
-  {
-    return this._invokeOperation<SetSystemStateResponse, SetSystemStateRequest>(operationCatalog.setSystemState, payload);
-  }
-
-  async getHardwareSnapshot()
-  {
-    return this._invokeOperation<GetHardwareSnapshotResponse>(operationCatalog.getHardwareSnapshot);
-  }
-
   async getEffectCatalog()
   {
     return this._invokeOperation<GetEffectCatalogResponse>(operationCatalog.getEffectCatalog);
@@ -985,26 +1011,6 @@ export class GeneratedApiClient
     return this._invokeOperation<SetHomepagePaletteCurationResponse, SetHomepagePaletteCurationRequest>(operationCatalog.setHomepagePaletteCuration, payload);
   }
 
-  async listPresetKeys(payload: ListPresetKeysRequest | undefined = undefined)
-  {
-    return this._invokeOperation<ListPresetKeysResponse, ListPresetKeysRequest>(operationCatalog.listPresetKeys, payload);
-  }
-
-  async getPresetValue(payload: GetPresetValueRequest)
-  {
-    return this._invokeOperation<GetPresetValueResponse, GetPresetValueRequest>(operationCatalog.getPresetValue, payload);
-  }
-
-  async setPresetValue(payload: SetPresetValueRequest)
-  {
-    return this._invokeOperation<SetPresetValueResponse, SetPresetValueRequest>(operationCatalog.setPresetValue, payload);
-  }
-
-  async removePresetValue(payload: RemovePresetValueRequest)
-  {
-    return this._invokeOperation<RemovePresetValueResponse, RemovePresetValueRequest>(operationCatalog.removePresetValue, payload);
-  }
-
   async listScenes()
   {
     return this._invokeOperation<ListScenesResponse>(operationCatalog.listScenes);
@@ -1033,6 +1039,26 @@ export class GeneratedApiClient
   async setHomepageSceneIds(payload: SetHomepageSceneIdsRequest | undefined = undefined)
   {
     return this._invokeOperation<SetHomepageSceneIdsResponse, SetHomepageSceneIdsRequest>(operationCatalog.setHomepageSceneIds, payload);
+  }
+
+  async listPresetKeys(payload: ListPresetKeysRequest | undefined = undefined)
+  {
+    return this._invokeOperation<ListPresetKeysResponse, ListPresetKeysRequest>(operationCatalog.listPresetKeys, payload);
+  }
+
+  async getPresetValue(payload: GetPresetValueRequest)
+  {
+    return this._invokeOperation<GetPresetValueResponse, GetPresetValueRequest>(operationCatalog.getPresetValue, payload);
+  }
+
+  async setPresetValue(payload: SetPresetValueRequest)
+  {
+    return this._invokeOperation<SetPresetValueResponse, SetPresetValueRequest>(operationCatalog.setPresetValue, payload);
+  }
+
+  async removePresetValue(payload: RemovePresetValueRequest)
+  {
+    return this._invokeOperation<RemovePresetValueResponse, RemovePresetValueRequest>(operationCatalog.removePresetValue, payload);
   }
 }
 

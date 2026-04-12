@@ -3,8 +3,6 @@
 #include <LumaLinkJson.h>
 
 #include <array>
-#include <optional>
-
 #include "kernel/HardwareManager.h"
 #include "kernel/RenderingManager.h"
 #include "platform/IRuntimeControlSurface.h"
@@ -75,15 +73,10 @@ using SystemControlMutationOutcomeSpec = lumalink::json::spec::enum_string<Syste
 struct SystemControlMutationResult
 {
     SystemControlMutationOutcome outcome = SystemControlMutationOutcome::Conflict;
-    uint32_t stateVersion = 0;
-    std::optional<uint32_t> previousStateVersion = std::nullopt;
 };
 
 using SystemControlMutationResultSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"outcome", SystemControlMutationOutcomeSpec>,
-    lumalink::json::spec::field<"stateVersion", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"previousStateVersion",
-                                lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
+    lumalink::json::spec::field<"outcome", SystemControlMutationOutcomeSpec>>;
 
 class SystemControlService
 {

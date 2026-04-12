@@ -217,7 +217,6 @@ void test_scene_phase3_specs_round_trip_owner_and_document_models()
     TEST_ASSERT_TRUE(std::holds_alternative<lumalink::SceneExpressionValue>(stageValueExpression));
 
     lumalink::HomepageSceneCurationDocument homepageSceneCuration{
-        .schemaVersion = 1,
         .kind = "scene-homepage-curation",
         .sceneIds = {"kinetic-sunrise", "ambient-wave"},
     };

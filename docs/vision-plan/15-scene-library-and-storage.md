@@ -21,13 +21,11 @@ Recommended document shape:
 
 ```json
 {
-  "schemaVersion": 1,
   "kind": "scene-definition",
   "id": "temporal-rainbow-breath",
   "displayName": "Temporal Rainbow Breath Cycle",
   "description": "Full-spectrum hue rotation modulated by a smooth breathing intensity envelope.",
   "tags": ["ambient", "slow"],
-  "version": 1,
   "abstractParameters": [
     {
       "id": "speed",
@@ -55,13 +53,11 @@ Recommended document shape:
 
 Field rules:
 
-- `schemaVersion`: required integer document version used by `SceneManager` for migration and validation.
 - `kind`: required discriminator; current value is `scene-definition`.
 - `id`: required stable Scene identifier and persisted file name.
 - `displayName`: required human-facing title.
 - `description`: optional human-facing summary.
 - `tags`: optional ordered tag list.
-- `version`: required Scene-spec version from the authored document.
 - `abstractParameters`: required ordered array matching the Scene-definition specification.
 - `stages`: required ordered array matching the Scene-definition specification.
 
@@ -79,7 +75,6 @@ Recommended document shape:
 
 ```json
 {
-  "schemaVersion": 1,
   "kind": "scene-homepage-curation",
   "sceneIds": [
     "temporal-rainbow-breath",
@@ -95,18 +90,14 @@ Rules:
 - Missing or deleted Scene ids are pruned by the manager during load or write.
 - Homepage eligibility is a manager-owned rule; adapters project the curated ids rather than inferring homepage visibility from unrelated metadata.
 
-## Validation And Versioning Rules
+## Validation Rules
 
-`SceneManager` owns these validation and versioning responsibilities:
+`SceneManager` owns these validation responsibilities:
 
-- validate top-level document identity fields such as `id`, `displayName`, `kind`, and `schemaVersion`,
+- validate top-level document identity fields such as `id`, `displayName`, and `kind`,
 - validate Scene-definition structural requirements from [A4-scene-definition.md](../backlog/plan/architecture/A4-scene-definition.md),
-- preserve authored `version` as Scene-spec version metadata,
-- maintain a manager-owned library state version for CRUD and curation changes,
 - prune duplicate or missing ids from homepage curation,
 - reject writes that would shadow or collide with invalid Scene ids.
-
-This separates authored Scene-spec versioning from manager-owned cache and curation versioning.
 
 ## Control Boundary
 

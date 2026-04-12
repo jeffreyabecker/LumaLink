@@ -40,10 +40,6 @@ class RenderingManager
     bool setGlobalBrightness(lw::Color::ComponentType brightness);
     bool globalLightEnabled() const { return globalLightEnabled_; }
     lw::Color::ComponentType globalBrightness() const { return globalBrightness_; }
-    uint32_t configuredSegmentVersion() const { return configuredSegmentVersion_; }
-    uint32_t outputVersion() const { return outputVersion_; }
-    uint32_t segmentDefinitionVersion() const { return segmentDefinitionVersion_; }
-    uint32_t globalLightVersion() const { return globalLightStateVersion_; }
     const OutputsConfig& outputsConfig() const { return outputsConfig_; }
     const SegmentConfig& segmentConfig() const { return segmentConfig_; }
     std::span<const ConfiguredRenderSegmentState> configuredSegments() const { return configuredSegments_; }
@@ -54,8 +50,7 @@ class RenderingManager
     bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
     bool shouldPublishRuntimeSegment(std::string_view segmentKey) const;
     void removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
-                                      std::vector<ConfiguredRenderSegmentState>& configuredSegments,
-                                      uint32_t& configuredSegmentVersion) const;
+                                      std::vector<ConfiguredRenderSegmentState>& configuredSegments) const;
     void publishFullState();
     void appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment, RenderCommandBatch& commands) const;
     void publishConfiguredSegmentChange(const ConfiguredRenderSegmentState* previousSegment,
@@ -78,10 +73,6 @@ class RenderingManager
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     std::vector<ConfiguredRenderSegmentState> configuredSegments_{};
-    uint32_t configuredSegmentVersion_ = 0;
-    uint32_t outputVersion_ = 0;
-    uint32_t segmentDefinitionVersion_ = 0;
-    uint32_t globalLightStateVersion_ = 0;
     bool globalLightEnabled_ = true;
     lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;
     bool initialized_ = false;

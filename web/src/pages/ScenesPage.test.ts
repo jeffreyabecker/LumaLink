@@ -7,13 +7,11 @@ import type { EffectCatalogEntry, SceneBuiltInLookupDefinition, SceneDefinitionR
 const scenesStateMock = {
     scenes: ref<Array<SceneDefinitionRecord>>([
         {
-            schemaVersion: 1,
             kind: 'scene-definition',
             id: 'ember-bloom',
             displayName: 'Ember Bloom',
             description: 'Warm fire source.',
             tags: ['warm', 'ambient'],
-            version: 1,
             abstractParameters: [],
             stages: [
                 {
@@ -63,13 +61,11 @@ const scenesStateMock = {
     selectedKey: ref<string | null>('ember-bloom'),
     selectedVisibilityFilter: ref<'all' | 'curated' | 'hidden'>('all'),
     draft: ref({
-        schemaVersion: 1,
         kind: 'scene-definition' as const,
         id: 'ember-bloom',
         displayName: 'Ember Bloom',
         description: 'Warm fire source.',
         tags: ['warm', 'ambient'],
-        version: 1,
         abstractParameters: [
             {
                 id: 'speed',

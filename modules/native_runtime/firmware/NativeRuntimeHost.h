@@ -136,7 +136,6 @@ class NativeRuntimeHost : public IRuntimeControlSurface
     std::string configPath_{};
     App app_;
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
-    std::atomic<uint32_t> runtimeStateVersion_{0};
     std::atomic<bool> stopRequested_{false};
     mutable std::mutex diagnosticsMutex_{};
     std::vector<std::string> latestDiagnostics_{};

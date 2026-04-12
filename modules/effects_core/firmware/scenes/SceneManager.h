@@ -95,13 +95,11 @@ struct SceneStageRecord
 
 struct SceneDefinitionRecord
 {
-    uint32_t schemaVersion = 1;
     std::string kind = "scene-definition";
     std::string id;
     std::string displayName;
     std::string description;
     std::vector<std::string> tags;
-    uint32_t version = 0;
     std::vector<SceneAbstractParameterDescriptor> abstractParameters;
     std::vector<SceneStageRecord> stages;
 
@@ -110,7 +108,6 @@ struct SceneDefinitionRecord
 
 struct HomepageSceneCurationDocument
 {
-    uint32_t schemaVersion = 1;
     std::string kind = "scene-homepage-curation";
     std::vector<std::string> sceneIds;
 
@@ -126,7 +123,6 @@ class SceneManager
 
     bool begin();
      bool ready() const;
-     uint64_t libraryVersion() const;
      std::vector<SceneDefinitionRecord> scenes() const;
      std::optional<SceneDefinitionRecord> findScene(std::string_view sceneId) const;
      std::vector<std::string> homepageSceneIds() const;
@@ -149,7 +145,6 @@ class SceneManager
         bool sceneIdExists(std::string_view sceneId) const;
 
     ConfigurationManager* configManager_ = nullptr;
-    uint64_t libraryVersion_ = 0;
     bool initialized_ = false;
 };
 

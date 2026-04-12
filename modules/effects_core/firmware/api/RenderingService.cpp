@@ -96,14 +96,9 @@ bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
     return true;
 }
 
-RenderingMutationResult mutationResult(RenderingMutationOutcome outcome, uint32_t stateVersion,
-                                       std::optional<uint32_t> previousStateVersion = std::nullopt)
+RenderingMutationResult mutationResult(RenderingMutationOutcome outcome)
 {
-    return RenderingMutationResult{
-        .outcome = outcome,
-        .stateVersion = stateVersion,
-        .previousStateVersion = previousStateVersion,
-    };
+    return RenderingMutationResult{.outcome = outcome};
 }
 
 } // namespace
@@ -113,14 +108,9 @@ RenderingService::RenderingService(RenderingManager& renderingManager, const IDe
 {
 }
 
-uint32_t RenderingService::configuredSegmentVersion() const
-{
-    return renderingManager_.configuredSegmentVersion();
-}
-
 RenderingOutputsView RenderingService::listOutputs() const
 {
-    return RenderingOutputsView{renderingManager_.outputVersion(), renderingManager_.outputsConfig().outputs};
+    return RenderingOutputsView{renderingManager_.outputsConfig().outputs};
 }
 
 RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
@@ -169,7 +159,7 @@ RenderingLookupResult<OutputDefinition> RenderingService::findOutput(std::string
     const OutputDefinition* output = findOutputDefinition(outputKey);
     return RenderingLookupResult<OutputDefinition>{output == nullptr ? RenderingLookupOutcome::NotFound
                                                                      : RenderingLookupOutcome::Ok,
-                                                   renderingManager_.outputVersion(), output};
+                                                   output};
 }
 
 RenderingLookupResult<SegmentDefinitionConfig>
@@ -178,13 +168,12 @@ RenderingService::findSegmentDefinition(std::string_view segmentKey) const
     const SegmentDefinitionConfig* definition = findSegmentDefinitionConfig(segmentKey);
     return RenderingLookupResult<SegmentDefinitionConfig>{definition == nullptr ? RenderingLookupOutcome::NotFound
                                                                                 : RenderingLookupOutcome::Ok,
-                                                          renderingManager_.segmentDefinitionVersion(), definition};
+                                                          definition};
 }
 
 RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
 {
-    return RenderingSegmentDefinitionsView{renderingManager_.segmentDefinitionVersion(),
-                                           renderingManager_.segmentConfig().segments};
+    return RenderingSegmentDefinitionsView{renderingManager_.segmentConfig().segments};
 }
 
 const ConfiguredRenderSegmentState* RenderingService::findConfiguredSegment(std::string_view segmentKey) const
@@ -215,50 +204,42 @@ RenderingMutationResult RenderingService::deleteOutput(std::string_view outputKe
 {
     if (findOutputDefinition(outputKey) == nullptr)
     {
-        return mutationResult(RenderingMutationOutcome::NotFound, renderingManager_.outputVersion());
+        return mutationResult(RenderingMutationOutcome::NotFound);
     }
 
-    const uint32_t previousStateVersion = renderingManager_.outputVersion();
     if (!renderingManager_.removeOutput(outputKey))
     {
-        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.outputVersion(),
-                              previousStateVersion);
+        return mutationResult(RenderingMutationOutcome::Conflict);
     }
 
-    return mutationResult(RenderingMutationOutcome::Deleted, renderingManager_.outputVersion(), previousStateVersion);
+    return mutationResult(RenderingMutationOutcome::Deleted);
 }
 
 RenderingMutationResult RenderingService::upsertOutput(OutputDefinition output) const
 {
-    const uint32_t previousStateVersion = renderingManager_.outputVersion();
     const std::string outputKeyValue(outputKey(output));
     const bool existed = findOutputDefinition(outputKeyValue) != nullptr;
     if (!renderingManager_.addOutput(std::move(output)))
     {
-        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.outputVersion(),
-                              previousStateVersion);
+        return mutationResult(RenderingMutationOutcome::Conflict);
     }
 
-    return mutationResult(existed ? RenderingMutationOutcome::Updated : RenderingMutationOutcome::Created,
-                          renderingManager_.outputVersion(), previousStateVersion);
+    return mutationResult(existed ? RenderingMutationOutcome::Updated : RenderingMutationOutcome::Created);
 }
 
 RenderingMutationResult RenderingService::deleteSegmentDefinition(std::string_view segmentKey) const
 {
     if (findSegmentDefinitionConfig(segmentKey) == nullptr)
     {
-        return mutationResult(RenderingMutationOutcome::NotFound, renderingManager_.segmentDefinitionVersion());
+        return mutationResult(RenderingMutationOutcome::NotFound);
     }
 
-    const uint32_t previousStateVersion = renderingManager_.segmentDefinitionVersion();
     if (!renderingManager_.removeSegmentDefinition(segmentKey))
     {
-        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.segmentDefinitionVersion(),
-                              previousStateVersion);
+        return mutationResult(RenderingMutationOutcome::Conflict);
     }
 
-    return mutationResult(RenderingMutationOutcome::Deleted, renderingManager_.segmentDefinitionVersion(),
-                          previousStateVersion);
+    return mutationResult(RenderingMutationOutcome::Deleted);
 }
 
 RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
@@ -267,20 +248,16 @@ RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinit
         !segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
         !segmentDefinitionFitsOutputBounds(renderingManager_, segment))
     {
-        return mutationResult(RenderingMutationOutcome::InvalidRequest,
-                              renderingManager_.segmentDefinitionVersion());
+        return mutationResult(RenderingMutationOutcome::InvalidRequest);
     }
 
-    const uint32_t previousStateVersion = renderingManager_.segmentDefinitionVersion();
     const bool existed = findSegmentDefinitionConfig(segment.key) != nullptr;
     if (!renderingManager_.addSegmentDefinition(std::move(segment)))
     {
-        return mutationResult(RenderingMutationOutcome::Conflict, renderingManager_.segmentDefinitionVersion(),
-                              previousStateVersion);
+        return mutationResult(RenderingMutationOutcome::Conflict);
     }
 
-    return mutationResult(existed ? RenderingMutationOutcome::Updated : RenderingMutationOutcome::Created,
-                          renderingManager_.segmentDefinitionVersion(), previousStateVersion);
+    return mutationResult(existed ? RenderingMutationOutcome::Updated : RenderingMutationOutcome::Created);
 }
 
 } // namespace lumalink::module::http

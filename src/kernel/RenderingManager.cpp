@@ -206,14 +206,8 @@ lumalink::RenderStateChange determineConfiguredSegmentChange(const lumalink::Con
     return changeMask;
 }
 
-void commitConfiguredStateMutation(uint32_t& configuredSegmentVersion)
-{
-    configuredSegmentVersion += 1U;
-}
-
 bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>& segments,
-                            lumalink::ConfiguredRenderSegmentState segment,
-                            uint32_t& configuredSegmentVersion)
+                            lumalink::ConfiguredRenderSegmentState segment)
 {
     if (segment.segmentKey.empty())
     {
@@ -226,7 +220,6 @@ bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
     if (iterator == segments.end())
     {
         segments.push_back(std::move(segment));
-        commitConfiguredStateMutation(configuredSegmentVersion);
         return true;
     }
 
@@ -241,13 +234,11 @@ bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
     iterator->paletteSource = std::move(segment.paletteSource);
     iterator->paletteParameters = std::move(segment.paletteParameters);
     iterator->effectStages = std::move(segment.effectStages);
-    commitConfiguredStateMutation(configuredSegmentVersion);
     return true;
 }
 
 bool removeConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>& segments,
-                             std::string_view segmentKey,
-                             uint32_t& configuredSegmentVersion)
+                             std::string_view segmentKey)
 {
     const auto iterator = std::find_if(segments.begin(), segments.end(),
                                        [segmentKey](const lumalink::ConfiguredRenderSegmentState& segment)
@@ -258,36 +249,7 @@ bool removeConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
     }
 
     segments.erase(iterator);
-    commitConfiguredStateMutation(configuredSegmentVersion);
     return true;
-}
-
-bool setTopologyGenerations(const uint32_t nextOutputVersion,
-                            uint32_t& outputVersion,
-                            const uint32_t nextSegmentDefinitionVersion,
-                            uint32_t& segmentDefinitionVersion,
-                            uint32_t& configuredSegmentVersion)
-{
-    bool changed = false;
-
-    if (outputVersion != nextOutputVersion)
-    {
-        outputVersion = nextOutputVersion;
-        changed = true;
-    }
-
-    if (segmentDefinitionVersion != nextSegmentDefinitionVersion)
-    {
-        segmentDefinitionVersion = nextSegmentDefinitionVersion;
-        changed = true;
-    }
-
-    if (changed)
-    {
-        commitConfiguredStateMutation(configuredSegmentVersion);
-    }
-
-    return changed;
 }
 
 void publishRenderCommands(lumalink::IRenderCommandQueue* renderCommandQueue,
@@ -353,15 +315,13 @@ bool RenderingManager::begin()
     const RenderStateConfig persistedRenderState = readRenderStateConfigDocument(configurationManager_);
 
     std::vector<ConfiguredRenderSegmentState> candidateSegments;
-    uint32_t candidateConfiguredSegmentVersion = 0;
     if (!segmentConfig_.segments.empty())
     {
         for (const SegmentRenderStateConfig& persistedSegment : persistedRenderState.segments)
         {
             if (hasSegmentDefinition(persistedSegment.segmentKey))
             {
-                (void)upsertConfiguredSegment(candidateSegments, toConfiguredRenderSegment(persistedSegment),
-                                             candidateConfiguredSegmentVersion);
+                (void)upsertConfiguredSegment(candidateSegments, toConfiguredRenderSegment(persistedSegment));
             }
         }
     }
@@ -369,8 +329,7 @@ bool RenderingManager::begin()
     {
         for (const SegmentRenderStateConfig& persistedSegment : persistedRenderState.segments)
         {
-            (void)upsertConfiguredSegment(candidateSegments, toConfiguredRenderSegment(persistedSegment),
-                                         candidateConfiguredSegmentVersion);
+            (void)upsertConfiguredSegment(candidateSegments, toConfiguredRenderSegment(persistedSegment));
         }
     }
 
@@ -384,7 +343,6 @@ bool RenderingManager::begin()
     }
 
     configuredSegments_ = std::move(candidateSegments);
-    configuredSegmentVersion_ = candidateConfiguredSegmentVersion;
     initialized_ = true;
     publishFullState();
     return initialized_;
@@ -446,20 +404,11 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     }
 
     std::vector<ConfiguredRenderSegmentState> nextConfiguredSegments = configuredSegments_;
-    uint32_t nextConfiguredSegmentVersion = configuredSegmentVersion_;
-    uint32_t nextOutputVersion = outputVersion_;
-    uint32_t nextSegmentDefinitionVersion = segmentDefinitionVersion_;
     bool createdSegmentState = false;
     if (!replaced && !containsConfiguredSegment(nextConfiguredSegments, outputKey))
     {
-        createdSegmentState = upsertConfiguredSegment(nextConfiguredSegments, makeDisabledConfiguredRenderSegment(outputKey),
-                                                     nextConfiguredSegmentVersion);
+        createdSegmentState = upsertConfiguredSegment(nextConfiguredSegments, makeDisabledConfiguredRenderSegment(outputKey));
     }
-
-    const uint32_t nextMappingGeneration =
-        segmentDefinitionVersion_ + ((createdSegmentDefinition || createdSegmentState) ? 1U : 0U);
-    (void)setTopologyGenerations(outputVersion_ + 1U, nextOutputVersion, nextMappingGeneration,
-                                 nextSegmentDefinitionVersion, nextConfiguredSegmentVersion);
 
     if (createdSegmentDefinition &&
         !writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
@@ -467,7 +416,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    if ((createdSegmentState || nextOutputVersion != outputVersion_) &&
+    if (createdSegmentState &&
         !persistConfiguredState(nextConfiguredSegments))
     {
         return false;
@@ -476,9 +425,6 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     outputsConfig_ = std::move(nextOutputs);
     segmentConfig_ = std::move(nextSegmentConfig);
     configuredSegments_ = std::move(nextConfiguredSegments);
-    configuredSegmentVersion_ = nextConfiguredSegmentVersion;
-    outputVersion_ = nextOutputVersion;
-    segmentDefinitionVersion_ = nextSegmentDefinitionVersion;
 
     if (renderCommandQueue_ != nullptr)
     {
@@ -525,16 +471,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
     std::vector<ConfiguredRenderSegmentState> nextConfiguredSegments = configuredSegments_;
-    uint32_t nextConfiguredSegmentVersion = configuredSegmentVersion_;
-    uint32_t nextOutputVersion = outputVersion_;
-    uint32_t nextSegmentDefinitionVersion = segmentDefinitionVersion_;
-    removeSegmentsMappedToOutput(outputKey, nextSegmentConfig, nextConfiguredSegments, nextConfiguredSegmentVersion);
-
-    const uint32_t nextMappingGeneration =
-        segmentDefinitionVersion_ +
-        (nextSegmentConfig.segments.size() == segmentConfig_.segments.size() ? 0U : 1U);
-    (void)setTopologyGenerations(outputVersion_ + 1U, nextOutputVersion, nextMappingGeneration,
-                                 nextSegmentDefinitionVersion, nextConfiguredSegmentVersion);
+    removeSegmentsMappedToOutput(outputKey, nextSegmentConfig, nextConfiguredSegments);
 
     if (!writeOutputsConfigDocument(configurationManager_, nextOutputs))
     {
@@ -555,9 +492,6 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     outputsConfig_ = std::move(nextOutputs);
     segmentConfig_ = std::move(nextSegmentConfig);
     configuredSegments_ = std::move(nextConfiguredSegments);
-    configuredSegmentVersion_ = nextConfiguredSegmentVersion;
-    outputVersion_ = nextOutputVersion;
-    segmentDefinitionVersion_ = nextSegmentDefinitionVersion;
 
     if (renderCommandQueue_ != nullptr)
     {
@@ -601,14 +535,6 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
     }
 
     segmentConfig_ = std::move(nextSegmentConfig);
-    uint32_t nextConfiguredSegmentVersion = configuredSegmentVersion_;
-    uint32_t nextOutputVersion = outputVersion_;
-    uint32_t nextSegmentDefinitionVersion = segmentDefinitionVersion_;
-    (void)setTopologyGenerations(outputVersion_, nextOutputVersion, segmentDefinitionVersion_ + 1U,
-                                 nextSegmentDefinitionVersion, nextConfiguredSegmentVersion);
-    configuredSegmentVersion_ = nextConfiguredSegmentVersion;
-    outputVersion_ = nextOutputVersion;
-    segmentDefinitionVersion_ = nextSegmentDefinitionVersion;
 
     if (renderCommandQueue_ != nullptr)
     {
@@ -656,23 +582,14 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     }
 
     std::vector<ConfiguredRenderSegmentState> candidateSegments = configuredSegments_;
-    uint32_t candidateConfiguredSegmentVersion = configuredSegmentVersion_;
-    uint32_t nextOutputVersion = outputVersion_;
-    uint32_t nextSegmentDefinitionVersion = segmentDefinitionVersion_;
-    const bool removedConfiguredSegment =
-        removeConfiguredSegment(candidateSegments, segmentKey, candidateConfiguredSegmentVersion);
+    const bool removedConfiguredSegment = removeConfiguredSegment(candidateSegments, segmentKey);
     if (removedConfiguredSegment && !persistConfiguredState(candidateSegments))
     {
         return false;
     }
 
     segmentConfig_ = std::move(nextSegmentConfig);
-    (void)setTopologyGenerations(outputVersion_, nextOutputVersion, segmentDefinitionVersion_ + 1U,
-                                 nextSegmentDefinitionVersion, candidateConfiguredSegmentVersion);
     configuredSegments_ = std::move(candidateSegments);
-    configuredSegmentVersion_ = candidateConfiguredSegmentVersion;
-    outputVersion_ = nextOutputVersion;
-    segmentDefinitionVersion_ = nextSegmentDefinitionVersion;
 
     if (renderCommandQueue_ != nullptr)
     {
@@ -706,8 +623,7 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
     }
 
     std::vector<ConfiguredRenderSegmentState> candidateSegments = configuredSegments_;
-    uint32_t candidateConfiguredSegmentVersion = configuredSegmentVersion_;
-    if (!upsertConfiguredSegment(candidateSegments, std::move(segment), candidateConfiguredSegmentVersion))
+    if (!upsertConfiguredSegment(candidateSegments, std::move(segment)))
     {
         return false;
     }
@@ -726,7 +642,6 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
     }
 
     configuredSegments_ = std::move(candidateSegments);
-    configuredSegmentVersion_ = candidateConfiguredSegmentVersion;
     publishConfiguredSegmentChange(previousSegment.has_value() ? &(*previousSegment) : nullptr, &currentSegment);
     return true;
 }
@@ -747,8 +662,7 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
     }
 
     std::vector<ConfiguredRenderSegmentState> candidateSegments = configuredSegments_;
-    uint32_t candidateConfiguredSegmentVersion = configuredSegmentVersion_;
-    if (!removeConfiguredSegment(candidateSegments, segmentKey, candidateConfiguredSegmentVersion))
+    if (!removeConfiguredSegment(candidateSegments, segmentKey))
     {
         return false;
     }
@@ -759,7 +673,6 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
     }
 
     configuredSegments_ = std::move(candidateSegments);
-    configuredSegmentVersion_ = candidateConfiguredSegmentVersion;
     publishConfiguredSegmentChange(previousSegment.has_value() ? &(*previousSegment) : nullptr, nullptr);
     return true;
 }
@@ -777,8 +690,6 @@ bool RenderingManager::setGlobalLightEnabled(const bool enabled)
     }
 
     globalLightEnabled_ = enabled;
-    ++globalLightStateVersion_;
-
     if (renderCommandQueue_ != nullptr)
     {
         RenderCommandBatch commands;
@@ -802,8 +713,6 @@ bool RenderingManager::setGlobalBrightness(const lw::Color::ComponentType bright
     }
 
     globalBrightness_ = brightness;
-    ++globalLightStateVersion_;
-
     if (renderCommandQueue_ != nullptr)
     {
         RenderCommandBatch commands;
@@ -839,8 +748,7 @@ bool RenderingManager::shouldPublishRuntimeSegment(const std::string_view segmen
 }
 
 void RenderingManager::removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
-                                                    std::vector<ConfiguredRenderSegmentState>& configuredSegments,
-                                                    uint32_t& configuredSegmentVersion) const
+                                                    std::vector<ConfiguredRenderSegmentState>& configuredSegments) const
 {
     std::vector<std::string> removedSegmentKeys;
 
@@ -860,7 +768,7 @@ void RenderingManager::removeSegmentsMappedToOutput(std::string_view outputKey, 
 
     for (const std::string& segmentKey : removedSegmentKeys)
     {
-        (void)removeConfiguredSegment(configuredSegments, segmentKey, configuredSegmentVersion);
+        (void)removeConfiguredSegment(configuredSegments, segmentKey);
     }
 }
 

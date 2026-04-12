@@ -44,13 +44,11 @@ export interface SceneStageRecord
 
 export interface SceneDefinitionRecord
 {
-    schemaVersion: number;
     kind: string;
     id: string;
     displayName: string;
     description: string;
     tags: Array<string>;
-    version: number;
     abstractParameters: Array<SceneAbstractParameterDescriptor>;
     stages: Array<SceneStageRecord>;
 }
@@ -89,13 +87,11 @@ function normalizeSceneStageParameterValue(value: SceneDefinitionDocumentStagesI
 function normalizeSceneDocument(scene: ListScenesResponse[number]): SceneDefinitionRecord
 {
     return {
-        schemaVersion: scene.schemaVersion,
         kind: scene.kind,
         id: scene.id,
         displayName: scene.displayName,
         description: scene.description,
         tags: [...scene.tags],
-        version: scene.version,
         abstractParameters: scene.abstractParameters.map(cloneAbstractParameter),
         stages: scene.stages.map((stage) => ({
             stageIndex: stage.stageIndex,
@@ -110,13 +106,11 @@ function normalizeSceneDocument(scene: ListScenesResponse[number]): SceneDefinit
 function toSceneDefinitionDocument(record: SceneDefinitionRecord): SceneDefinitionDocument
 {
     return {
-        schemaVersion: record.schemaVersion,
         kind: record.kind,
         id: record.id,
         displayName: record.displayName,
         description: record.description,
         tags: [...record.tags],
-        version: record.version,
         abstractParameters: record.abstractParameters.map(cloneAbstractParameter),
         stages: record.stages.map((stage) => ({
             stageIndex: stage.stageIndex,
@@ -199,13 +193,11 @@ function cloneStage(stage: SceneStageRecord): SceneStageRecord
 function cloneScene(scene: SceneDefinitionRecord): SceneDefinitionRecord
 {
     return {
-        schemaVersion: scene.schemaVersion,
         kind: scene.kind,
         id: scene.id,
         displayName: scene.displayName,
         description: scene.description,
         tags: [...scene.tags],
-        version: scene.version,
         abstractParameters: scene.abstractParameters.map(cloneAbstractParameter),
         stages: scene.stages.map(cloneStage),
     };
@@ -298,13 +290,11 @@ function createDefaultStage(effectCatalog: ReadonlyArray<EffectCatalogEntry>, ef
 export function createDefaultSceneDraft(effectCatalog: ReadonlyArray<EffectCatalogEntry>): SceneDraft
 {
     return {
-        schemaVersion: 1,
         kind: 'scene-definition',
         id: '',
         displayName: '',
         description: '',
         tags: [],
-        version: 1,
         abstractParameters: [],
         stages: [createDefaultStage(effectCatalog)],
         curated: false,
@@ -852,13 +842,11 @@ export function useScenes()
             : draft.value.id.trim();
 
         const nextRecord: SceneDefinitionRecord = {
-            schemaVersion: 1,
             kind: 'scene-definition',
             id: nextId,
             displayName: draft.value.displayName.trim(),
             description: draft.value.description.trim(),
             tags: [...draft.value.tags],
-            version: Math.max(1, Number(draft.value.version || 1)),
             abstractParameters: draft.value.abstractParameters.map(normalizeSceneAbstractParameter),
             stages: draft.value.stages.map((stage, index) => normalizeSceneStage(stage, index)),
         };
@@ -966,7 +954,6 @@ export function useScenes()
             ...origin,
             id: '',
             displayName: origin.displayName ? `${origin.displayName} Copy` : '',
-            version: 1,
             curated: false,
         });
     }

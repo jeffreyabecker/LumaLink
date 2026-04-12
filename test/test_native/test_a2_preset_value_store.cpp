@@ -57,7 +57,6 @@ void test_preset_value_store_roundtrips_hierarchical_json_payloads()
     const std::vector<std::string> missingPrefixKeys = store.keys("rooms/office");
     TEST_ASSERT_TRUE(missingPrefixKeys.empty());
 
-    TEST_ASSERT_EQUAL_UINT32(1, store.stateVersion());
 }
 
 void test_preset_value_store_rejects_invalid_keys()
@@ -87,7 +86,6 @@ void test_preset_value_store_remove_keeps_missing_delete_idempotent()
     TEST_ASSERT_TRUE(store.removeValue("lab/workbench-test"));
     TEST_ASSERT_TRUE(store.removeValue("lab/workbench-test"));
     TEST_ASSERT_FALSE(store.getValue("lab/workbench-test").has_value());
-    TEST_ASSERT_EQUAL_UINT32(2, store.stateVersion());
 }
 
 static int runUnitySuite()

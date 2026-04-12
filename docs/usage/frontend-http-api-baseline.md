@@ -60,8 +60,6 @@ Current generated typing note:
 Current emitted `setSystemState` response shape:
 
 - `outcome: 'updated' | 'accepted' | 'invalid_request' | 'conflict'`
-- `stateVersion: number`
-- `previousStateVersion?: number | null`
 
 Current generated typing note:
 
@@ -140,6 +138,7 @@ Important emitted scene constraints:
 
 - Scene stages now serialize parameters as an array of `{ parameterId, value }` entries.
 - Scene records still support CRUD and homepage curation.
+- Saved scene documents no longer emit authored `version` or `schemaVersion` fields; the shape is structural and validated by content rather than in-band document version tags.
 - The emitted OpenAPI document and generated client now expose effect catalog and palette catalog reads, but still do not expose built-in lookup reads.
 - Scene request and response payloads are now component-backed in OpenAPI and surface through shared generated types such as `SceneLibrary`, `SceneDefinitionDocument`, `SceneId`, `HomepageSceneCuration`, and `HomepageSceneCurationRequest`.
 
@@ -165,7 +164,6 @@ This older dedicated activation route is no longer the target contract for the S
 ### Missing settings-page browser-normalized DTO shapes
 
 - normalized output records using `{ outputKey, title, type, length, config }`
-- list envelopes shaped like `{ schemaVersion, stateVersion, outputs }`
 - output mutation request wrappers shaped like `{ output: ... }`
 - segment mutation request wrappers shaped like `{ segment: ... }`
 

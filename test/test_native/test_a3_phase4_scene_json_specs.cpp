@@ -63,13 +63,11 @@ static void localTearDown()
 void test_scene_definition_document_spec_round_trips_full_owner_record()
 {
     lumalink::SceneDefinitionRecord record;
-    record.schemaVersion = 1;
     record.kind = "scene-definition";
     record.id = "kinetic-wave";
     record.displayName = "Kinetic Wave";
     record.description = "Applies a waveform-controlled scene.";
     record.tags = {"motion", "wave"};
-    record.version = 4;
 
     lumalink::SceneAbstractParameterDescriptor waveform;
     waveform.id = "waveform";

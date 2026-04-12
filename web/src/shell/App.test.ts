@@ -34,8 +34,6 @@ const shellStateMock = {
   notifications: ref([] as Array<{ id: number; tone: 'success' | 'warning' | 'danger' | 'loading'; message: string }>),
   refresh: vi.fn(async () => undefined),
   refreshRuntime: vi.fn(async () => ({
-    schemaVersion: 1,
-    stateVersion: 1,
     lifecycleState: 'running',
     ready: true,
     degraded: false,

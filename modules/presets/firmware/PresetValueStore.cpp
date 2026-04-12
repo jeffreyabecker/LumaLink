@@ -32,11 +32,6 @@ bool PresetValueStore::ready() const
     return initialized_;
 }
 
-uint32_t PresetValueStore::stateVersion() const
-{
-    return stateVersion_;
-}
-
 std::vector<std::string> PresetValueStore::keys(const std::string_view startsWith) const
 {
     if (!initialized_)
@@ -105,7 +100,6 @@ bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>
         return false;
     }
 
-    stateVersion_ += 1;
     return true;
 }
 
@@ -125,11 +119,6 @@ bool PresetValueStore::removeValue(std::string_view key)
     if (existed && !configManager_->removeDocument(ConfigurationManager::documentKeyFor(StoreRoot, key)))
     {
         return false;
-    }
-
-    if (existed)
-    {
-        stateVersion_ += 1;
     }
 
     return true;

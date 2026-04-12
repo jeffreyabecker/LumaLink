@@ -301,7 +301,10 @@ export function getOutputAvailability(capability: OutputCapability | null, hardw
     };
 }
 
-export function createOutputDraft(capabilities: ReadonlyArray<OutputCapability>, partial: Partial<OutputDefinition> = {}): OutputDraft
+export function createOutputDraft(
+    capabilities: ReadonlyArray<OutputCapability>,
+    partial: Partial<OutputDefinition | OutputDraft> = {},
+): OutputDraft
 {
     const partialOutput = normalizeOutputDefinition(partial as OutputDefinition);
     const draftType = partialOutput.type.trim();

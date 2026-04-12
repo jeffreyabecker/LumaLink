@@ -109,11 +109,7 @@ describe('useGlobalLight', () => {
         ];
         const api = {
             getSystemStatus: vi.fn(async () => snapshots.shift() ?? snapshots[0]),
-            setSystemState: vi.fn(async () => ({
-                outcome: 'updated',
-                stateVersion: 2,
-                previousStateVersion: 1,
-            })),
+            setSystemState: vi.fn(async () => ({ outcome: 'updated' })),
         };
         currentApi = api;
 
@@ -165,8 +161,6 @@ describe('useGlobalLight', () => {
         const storage = createStorage();
         storage.setItem('lumalink:shell:global-light:v1', JSON.stringify({
             snapshot: {
-                schemaVersion: 1,
-                stateVersion: 8,
                 power: 'on',
                 brightness: 88,
                 brightnessRange: { min: 0, max: 255 },

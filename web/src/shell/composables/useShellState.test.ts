@@ -235,8 +235,6 @@ describe('useShellState', () => {
         const storage = createStorage();
         storage.setItem('lumalink:shell:global-light:v1', JSON.stringify({
             snapshot: {
-                schemaVersion: 1,
-                stateVersion: 8,
                 power: 'on',
                 brightness: 64,
                 brightnessRange: { min: 0, max: 255 },

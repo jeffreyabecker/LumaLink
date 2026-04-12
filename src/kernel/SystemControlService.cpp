@@ -6,10 +6,9 @@ namespace lumalink
 namespace
 {
 
- SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome, uint32_t stateVersion,
-                                                         std::optional<uint32_t> previousStateVersion = std::nullopt)
+ SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome)
 {
-    return SystemControlMutationResult{outcome, stateVersion, previousStateVersion};
+    return SystemControlMutationResult{outcome};
 }
 
 } // namespace
@@ -59,55 +58,47 @@ uint16_t SystemControlService::availableCount(const HardwareResourceType& resour
 
 SystemControlMutationResult SystemControlService::setGlobalLightPower(const bool enabled) const
 {
-    const uint32_t previousStateVersion = renderingManager_.globalLightVersion();
     if (!renderingManager_.setGlobalLightEnabled(enabled))
     {
-        return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightVersion(),
-                              previousStateVersion);
+        return mutationResult(SystemControlMutationOutcome::Conflict);
     }
 
-    return mutationResult(SystemControlMutationOutcome::Updated, renderingManager_.globalLightVersion(),
-                          previousStateVersion);
+    return mutationResult(SystemControlMutationOutcome::Updated);
 }
 
 SystemControlMutationResult SystemControlService::setGlobalBrightness(const uint32_t brightness) const
 {
     if (brightness > lw::Color::MaxComponent)
     {
-        return mutationResult(SystemControlMutationOutcome::InvalidRequest, renderingManager_.globalLightVersion());
+        return mutationResult(SystemControlMutationOutcome::InvalidRequest);
     }
 
-    const uint32_t previousStateVersion = renderingManager_.globalLightVersion();
     if (!renderingManager_.setGlobalBrightness(static_cast<lw::Color::ComponentType>(brightness)))
     {
-        return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightVersion(),
-                              previousStateVersion);
+        return mutationResult(SystemControlMutationOutcome::Conflict);
     }
 
-    return mutationResult(SystemControlMutationOutcome::Updated, renderingManager_.globalLightVersion(),
-                          previousStateVersion);
+    return mutationResult(SystemControlMutationOutcome::Updated);
 }
 
 SystemControlMutationResult SystemControlService::requestShutdown() const
 {
     if (runtimeControl_ == nullptr || !runtimeControl_->requestOrderlyShutdown())
     {
-        return mutationResult(SystemControlMutationOutcome::Conflict, 0);
+        return mutationResult(SystemControlMutationOutcome::Conflict);
     }
 
-    return mutationResult(SystemControlMutationOutcome::Accepted,
-                          runtimeControl_->getRuntimeControlSnapshot().stateVersion);
+    return mutationResult(SystemControlMutationOutcome::Accepted);
 }
 
 SystemControlMutationResult SystemControlService::requestReboot() const
 {
     if (runtimeControl_ == nullptr || !runtimeControl_->requestReboot())
     {
-        return mutationResult(SystemControlMutationOutcome::Conflict, 0);
+        return mutationResult(SystemControlMutationOutcome::Conflict);
     }
 
-    return mutationResult(SystemControlMutationOutcome::Accepted,
-                          runtimeControl_->getRuntimeControlSnapshot().stateVersion);
+    return mutationResult(SystemControlMutationOutcome::Accepted);
 }
 
 } // namespace lumalink
