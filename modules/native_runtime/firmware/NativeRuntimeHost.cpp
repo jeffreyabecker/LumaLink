@@ -8,6 +8,7 @@
 #include <charconv>
 #include <chrono>
 #include <csignal>
+#include <memory>
 #include <cstdint>
 #include <iostream>
 #include <mutex>
@@ -17,6 +18,7 @@
 #include <cstdlib>
 
 #include "platform/RuntimeBootstrap.h"
+#include "platform/native/NativeThreadSafeQueue.h"
 
 namespace
 {
@@ -274,8 +276,31 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
       filesystem_(paths_.dataRoot.generic_string()),
       logger_([this]() { return static_cast<uint32_t>(monotonicClock_.monotonicNow().value); }), configPath_("/config"),
-      app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_, this, options_.httpListenPort})
+      services_([this]()
+                {
+                    ServiceRegistry services;
+                    services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
+                    services.set(ServiceRegistry::RuntimeServicesServiceTag, static_cast<IRuntimeServices*>(this));
+                    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, options_.httpListenPort);
+                    return services;
+                }()),
+      app_(AppDependencies{.logger = logger_, .services = services_, .configPath = configPath_.c_str()})
 {
+}
+
+ITaskRuntime* NativeRuntimeHost::taskRuntime()
+{
+    return &taskRuntime_;
+}
+
+IRuntimeControlSurface* NativeRuntimeHost::runtimeControl()
+{
+    return this;
+}
+
+std::unique_ptr<IRenderCommandQueue> NativeRuntimeHost::createRenderCommandQueue()
+{
+    return std::make_unique<NativeThreadSafeQueue<RenderCommandBatch>>(RenderCommandQueueDepth);
 }
 
 NativeRuntimeReport NativeRuntimeHost::start()

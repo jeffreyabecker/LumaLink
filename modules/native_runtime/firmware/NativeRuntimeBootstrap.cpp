@@ -14,8 +14,6 @@
 #include <filesystem>
 #include <string>
 
-#include "App.h"
-
 namespace
 {
 
@@ -26,15 +24,11 @@ lumalink::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic
 #else
 lumalink::platform::posix::PosixFS DefaultFileSystem(DefaultDataRoot.generic_string());
 #endif
-lumalink::platform::MonotonicClock DefaultMonotonicClock;
-lumalink::Logger DefaultLogger([]() { return static_cast<uint32_t>(DefaultMonotonicClock.monotonicNow().value); });
 
 } // namespace
 
 namespace lumalink
 {
-
-App app(DefaultLogger, DefaultFileSystem, DefaultConfigRoot);
 
 namespace platform_bootstrap
 {

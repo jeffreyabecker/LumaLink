@@ -58,16 +58,18 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 
 ## Current Root Ownership
 
-The current shared runtime graph starts in `App`, with platform-specific bootstrap roots above it.
+The current shared runtime graph starts at a host-owned bootstrap `ServiceRegistry`, with `App` enriching that same registry rather than creating its own root.
 
-- `App` owns the shared runtime graph: logger, runtime service roots, module manager, render pipeline, and control-plane registries and handlers.
-- `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, host task runtime, stop policy, and the explicit `App` instance used by the desktop process.
+- Platform bootstrap owns the initial `ServiceRegistry` root and pre-populates only filesystem access, listen-port configuration, and the consolidated runtime services interface.
+- `App` owns the shared runtime graph layered on top of that root: logger publication, module manager, render pipeline, task registry, and control-plane/domain services.
+- `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, the host task/runtime-services root, stop policy, the bootstrap `ServiceRegistry`, and the explicit `App` instance used by the desktop process.
 - Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
 
 Current concrete roots in code:
 
-- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, and task registry
-- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, stop request state, and the explicit host-owned `App` instance
+- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntimeServices`, and HTTP listen-port configuration published before `App` construction
+- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue instance acquired from runtime services, render pipeline, and task registry
+- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime/runtime-services implementation, stop request state, bootstrap `ServiceRegistry`, and the explicit host-owned `App` instance
 
 Rename migration ownership note:
 
@@ -116,7 +118,7 @@ Notes:
 
 | State domain                                                                         | Storage | Authoritative owner                    | Accessors                                       | Access path                                                 | Expected core ownership                                                                                   |
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| App-owned runtime graph, module manager, and task list | RAM     | `App`                                  | modules, tests, platform entrypoint, `NativeRuntimeHost` | `registerModule()`, `modules()`, `findModule()`, `tasks()` | Core 0 control-domain owner on firmware; host control executor owner in `native_app`                     |
+| App-owned runtime graph, module manager, and task list layered on a bootstrap service root | RAM     | `App`                                  | modules, tests, platform entrypoint, `NativeRuntimeHost` | `registerModule()`, `modules()`, `findModule()`, `tasks()` plus enrichment of the host-owned `ServiceRegistry` | Core 0 control-domain owner on firmware; host control executor owner in `native_app`                     |
 | Native host lifecycle, CLI options, resolved path policy, render-thread ownership, and stop coordination | RAM | `NativeRuntimeHost` | `main_native.cpp`, host lifecycle/reporting code, future host diagnostics | explicit `NativeRuntimeHost` methods and process-owned lifecycle state | Host-only control root above the shared `App` graph |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `App`, effect-contributing modules, render/effect queries, tests | `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time app/module lifecycle or other explicitly controlled activation points |

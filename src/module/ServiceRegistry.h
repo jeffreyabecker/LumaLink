@@ -23,6 +23,7 @@ class SystemControlService;
 class Tasks;
 class OutputFactory;
 class IRuntimeControlSurface;
+class IRuntimeServices;
 
 struct ServiceRegistry
 {
@@ -48,6 +49,7 @@ struct ServiceRegistry
     static constexpr std::string_view HttpListenPortServiceTag = "http-listen-port";
     static constexpr std::string_view HttpOpenApiAccessorServiceTag = "http-openapi-accessor";
     static constexpr std::string_view RuntimeControlServiceTag = "runtime-control";
+    static constexpr std::string_view RuntimeServicesServiceTag = "runtime-services";
 
     struct ServiceEntry
     {

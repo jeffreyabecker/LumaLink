@@ -3,6 +3,7 @@
 #include "LumaLinkBuild.h"
 
 #include "config/DeviceConfig.h"
+#include <cassert>
 #include <module/ModuleRegistry.h>
 #include "render/RenderTiming.h"
 
@@ -38,26 +39,52 @@ void registerDefaultHardwarePools(HardwareManager& hardwareManager)
     (void)hardwareManager.registerPool(HardwareResourcePool{"pwmSlice", PwmSliceCount, 0, PwmSliceCount, true});
 }
 
+lumalink::platform::filesystem::IFileSystem& requireFilesystem(ServiceRegistry& services)
+{
+    auto* filesystem = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
+    assert(filesystem != nullptr);
+    return *filesystem;
+}
+
+IRuntimeServices* findRuntimeServices(ServiceRegistry& services)
+{
+    return services.find<IRuntimeServices>(ServiceRegistry::RuntimeServicesServiceTag);
+}
+
+uint16_t readHttpListenPort(ServiceRegistry& services)
+{
+    if (auto* listenPort = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag))
+    {
+        return *listenPort;
+    }
+
+    return 80;
+}
+
 } // namespace
 
 App::App(const AppDependencies& dependencies)
-    : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
-      runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
-            configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(),
+    : logger_(&dependencies.logger), services_(&dependencies.services), filesystem_(&requireFilesystem(dependencies.services)),
+      runtimeServices_(findRuntimeServices(dependencies.services)),
+      runtimeControl_(runtimeServices_ != nullptr ? runtimeServices_->runtimeControl() : nullptr),
+      httpListenPort_(readHttpListenPort(dependencies.services)),
+            configurationManager_(*filesystem_, dependencies.configPath), hardwareManager_(),
             sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
             renderingManager_(configurationManager_),
-            sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, dependencies.runtimeControl),
-      systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),
-      tasks_(dependencies.taskRuntime), moduleManager_()
+            sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, runtimeControl_),
+      systemControlService_(renderingManager_, hardwareManager_, runtimeControl_),
+      renderCommandQueue_(runtimeServices_ != nullptr ? runtimeServices_->createRenderCommandQueue() : nullptr),
+      outputFactory_(logger_),
+      tasks_(runtimeServices_ != nullptr ? runtimeServices_->taskRuntime() : nullptr),
+      moduleManager_()
 {
     renderingManager_.bindEffectManager(effectRegistrationProvider_);
     renderingManager_.bindOutputFactory(outputFactory_);
-    renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
-}
 
-App::App(Logger& logger, lumalink::platform::filesystem::IFileSystem& filesystem, const char* configPath)
-    : App(AppDependencies{logger, filesystem, configPath, nullptr, nullptr, 80})
-{
+    if (renderCommandQueue_ != nullptr)
+    {
+        renderingManager_.bindRenderCommandQueue(*renderCommandQueue_);
+    }
 }
 
 bool App::add(ModuleRegistration registration)
@@ -83,9 +110,8 @@ void App::setUp()
     (void)registerKernelOutputTypes();
     renderPipeline_.reset();
 
-    services_ = ServiceRegistry{};
-    refreshServices(services_);
-    (void)moduleManager_.initialize(services_);
+    refreshServices(*services_);
+    (void)moduleManager_.initialize(*services_);
 
     (void)configurationManager_.begin();
     registerDefaultHardwarePools(hardwareManager_);
@@ -94,8 +120,8 @@ void App::setUp()
     (void)presetValueStore_.begin();
     (void)renderingManager_.begin();
 
-    refreshServices(services_);
-    (void)moduleManager_.configure(services_);
+    refreshServices(*services_);
+    (void)moduleManager_.configure(*services_);
 
     started_ = false;
     modulesStarted_ = false;
@@ -116,8 +142,13 @@ bool App::start()
         return true;
     }
 
-    refreshServices(services_);
-    if (!moduleManager_.start(services_))
+    if (renderCommandQueue_ == nullptr)
+    {
+        return false;
+    }
+
+    refreshServices(*services_);
+    if (!moduleManager_.start(*services_))
     {
         modulesStarted_ = true;
         modulesShutdown_ = false;
@@ -126,15 +157,16 @@ bool App::start()
     }
 
     const auto* effectRegistrations =
-        services_.find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag);
-    const auto* paletteCreator = services_.find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag);
-    renderPipeline_.emplace(renderCommandQueue_, outputFactory_, effectRegistrations, paletteCreator, logger_);
-    refreshServices(services_);
+        services_->find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag);
+    const auto* paletteCreator = services_->find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag);
+
+    renderPipeline_.emplace(*renderCommandQueue_, outputFactory_, effectRegistrations, paletteCreator, logger_);
+    refreshServices(*services_);
 
     if (!tasks_.startAll())
     {
         renderPipeline_.reset();
-        refreshServices(services_);
+        refreshServices(*services_);
         tasks_.requestStop();
         tasks_.join();
         modulesStarted_ = true;
@@ -218,7 +250,7 @@ HardwareManager& App::hardwareManager()
 
 PaletteCatalogStore& App::palettes()
 {
-    return *services_.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+    return *services_->find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
 }
 
 SceneManager& App::scenes()
@@ -233,7 +265,7 @@ PresetValueStore& App::presetValueStore()
 
 EffectManager& App::effects()
 {
-    return *services_.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
+    return *services_->find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
 }
 
 RenderingManager& App::renderingManager()
@@ -297,9 +329,6 @@ void App::refreshServices(ServiceRegistry& services) const
                  renderPipeline_.has_value() ? const_cast<RenderPipeline*>(&*renderPipeline_) : nullptr);
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
-    services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
-    services.set(ServiceRegistry::RuntimeControlServiceTag, runtimeControl_);
-    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, const_cast<uint16_t&>(httpListenPort_));
 }
 
 void App::shutdownModules()
@@ -310,10 +339,10 @@ void App::shutdownModules()
         return;
     }
 
-    refreshServices(services_);
-    moduleManager_.shutdown(services_);
+    refreshServices(*services_);
+    moduleManager_.shutdown(*services_);
     renderPipeline_.reset();
-    refreshServices(services_);
+    refreshServices(*services_);
     modulesShutdown_ = true;
     modulesStarted_ = false;
     started_ = false;

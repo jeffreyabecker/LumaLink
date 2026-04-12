@@ -9,11 +9,13 @@
 #include "platform/native/NativeThreadSafeQueue.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "platform/native/LockedRenderCommandQueue.h"
+#include "render/RenderCommand.h"
 
 using lumalink::InMemoryRenderCommandQueue;
 using lumalink::IRenderCommandQueue;
 using lumalink::LockedRenderCommandQueue;
 using lumalink::NativeThreadSafeQueue;
+using lumalink::DeleteOutputRenderCommand;
 using lumalink::RenderCommandBatch;
 
 namespace
@@ -130,6 +132,26 @@ void test_native_thread_safe_queue_shutdown_rejects_future_enqueue_and_allows_dr
     TEST_ASSERT_TRUE(q.tryDequeue(out));
     TEST_ASSERT_EQUAL_UINT32(1, out.size());
     TEST_ASSERT_FALSE(q.tryDequeue(out));
+}
+
+void test_native_thread_safe_queue_preserves_command_ownership_across_batch_handoff()
+{
+    NativeThreadSafeQueue<RenderCommandBatch> q(2);
+
+    RenderCommandBatch batch;
+    batch.push_back(std::make_unique<DeleteOutputRenderCommand>("main"));
+
+    TEST_ASSERT_TRUE(q.enqueue(std::move(batch)));
+
+    RenderCommandBatch out;
+    TEST_ASSERT_TRUE(q.tryDequeue(out));
+    TEST_ASSERT_EQUAL_UINT32(1, out.size());
+    TEST_ASSERT_NOT_NULL(out.front().get());
+    TEST_ASSERT_EQUAL_INT(static_cast<int>(lumalink::RenderCommandType::DeleteOutput),
+                          static_cast<int>(out.front()->typeCode()));
+
+    const auto* deleteCommand = static_cast<const DeleteOutputRenderCommand*>(out.front().get());
+    TEST_ASSERT_EQUAL_STRING("main", deleteCommand->outputKey.c_str());
 }
 
 // ── Compatibility aliases ───────────────────────────────────────────────────
@@ -336,6 +358,7 @@ int run_test_a4_render_command_queue()
     RUN_TEST(test_native_thread_safe_queue_fifo_ordering);
     RUN_TEST(test_native_thread_safe_queue_clear_resets_count);
     RUN_TEST(test_native_thread_safe_queue_shutdown_rejects_future_enqueue_and_allows_drain);
+    RUN_TEST(test_native_thread_safe_queue_preserves_command_ownership_across_batch_handoff);
 
     RUN_TEST(test_locked_empty_on_construction);
     RUN_TEST(test_locked_enqueue_and_dequeue);

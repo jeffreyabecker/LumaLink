@@ -21,8 +21,10 @@
 #endif
 
 #include "App.h"
+#include "module/ServiceRegistry.h"
 #include "observability/Logger.h"
 #include "platform/IRuntimeControlSurface.h"
+#include "platform/IRuntimeServices.h"
 #include "NativeTaskRuntime.h"
 
 namespace lumalink
@@ -93,7 +95,7 @@ struct NativeRuntimeReport
     std::vector<std::string> diagnostics{};
 };
 
-class NativeRuntimeHost : public IRuntimeControlSurface
+class NativeRuntimeHost : public IRuntimeControlSurface, public IRuntimeServices
 {
   public:
     static std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
@@ -113,6 +115,9 @@ class NativeRuntimeHost : public IRuntimeControlSurface
      RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;
+    ITaskRuntime* taskRuntime() override;
+    IRuntimeControlSurface* runtimeControl() override;
+    std::unique_ptr<IRenderCommandQueue> createRenderCommandQueue() override;
 
   private:
      NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
@@ -134,6 +139,7 @@ class NativeRuntimeHost : public IRuntimeControlSurface
     lumalink::platform::MonotonicClock monotonicClock_{};
     Logger logger_{};
     std::string configPath_{};
+    ServiceRegistry services_{};
     App app_;
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
     std::atomic<bool> stopRequested_{false};

@@ -9,6 +9,8 @@
 #include "HostFsFixture.h"
 #include "modules/native_runtime/firmware/NativeTaskRuntime.h"
 #include "observability/Logger.h"
+#include "platform/IRuntimeServices.h"
+#include "platform/native/NativeThreadSafeQueue.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::App;
@@ -44,15 +46,50 @@ class RuntimeControlStub : public lumalink::IRuntimeControlSurface
     RuntimeControlSnapshot snapshot_{};
 };
 
+class RuntimeServicesStub final : public lumalink::IRuntimeServices
+{
+  public:
+    RuntimeServicesStub(lumalink::ITaskRuntime& taskRuntime, lumalink::IRuntimeControlSurface& runtimeControl)
+        : taskRuntime_(&taskRuntime), runtimeControl_(&runtimeControl)
+    {
+    }
+
+    lumalink::ITaskRuntime* taskRuntime() override
+    {
+        return taskRuntime_;
+    }
+
+    lumalink::IRuntimeControlSurface* runtimeControl() override
+    {
+        return runtimeControl_;
+    }
+
+    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
+    {
+        return std::make_unique<lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch>>(
+            lumalink::RenderCommandQueueDepth);
+    }
+
+  private:
+    lumalink::ITaskRuntime* taskRuntime_ = nullptr;
+    lumalink::IRuntimeControlSurface* runtimeControl_ = nullptr;
+};
+
 class SceneApplicationFixture
 {
   public:
     SceneApplicationFixture()
-        : logger_(), app_(AppDependencies{.logger = logger_,
-                                          .filesystem = hostFs_.filesystem(),
-                                          .configPath = hostFs_.configRoot().c_str(),
-                                          .taskRuntime = &taskRuntime_,
-                                          .runtimeControl = &runtimeControl_})
+                : logger_(),
+                    services_([this]()
+                                        {
+                        lumalink::ServiceRegistry services;
+                        services.set(lumalink::ServiceRegistry::FileSystemServiceTag, hostFs_.filesystem());
+                        services.set(lumalink::ServiceRegistry::RuntimeServicesServiceTag,
+                                                                         static_cast<lumalink::IRuntimeServices*>(&runtimeServices_));
+                        services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, httpListenPort_);
+                                                return services;
+                                        }()),
+                    app_(AppDependencies{.logger = logger_, .services = services_, .configPath = hostFs_.configRoot().c_str()})
     {
         logger_.setSink(lumalink::nilLogSink);
         runtimeControl_.snapshot_.millisecondsPerTick = 25;
@@ -124,8 +161,11 @@ class SceneApplicationFixture
 
     Logger logger_;
     HostFsFixture hostFs_;
+    uint16_t httpListenPort_ = 80;
+    lumalink::ServiceRegistry services_{};
     lumalink::NativeTaskRuntime taskRuntime_{};
     RuntimeControlStub runtimeControl_{};
+    RuntimeServicesStub runtimeServices_{taskRuntime_, runtimeControl_};
     App app_;
 };
 

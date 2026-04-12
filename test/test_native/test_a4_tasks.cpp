@@ -109,6 +109,19 @@ void test_tasks_rejects_duplicate_names_before_start()
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(tasks.registrations().size()));
 }
 
+void test_tasks_unregister_pending_by_owner_before_start_removes_owned_tasks()
+{
+    FakeTaskRuntime runtime;
+    Tasks tasks(&runtime);
+
+    TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner-a", [](TaskContext&) {}));
+    TEST_ASSERT_TRUE(tasks.registerTask("beta", "owner-b", [](TaskContext&) {}));
+
+    TEST_ASSERT_TRUE(tasks.unregisterPendingByOwner("owner-a"));
+    TEST_ASSERT_FALSE(tasks.hasTask("alpha"));
+    TEST_ASSERT_TRUE(tasks.hasTask("beta"));
+}
+
 void test_tasks_rejects_unregister_pending_by_owner_after_start()
 {
     FakeTaskRuntime runtime;
@@ -180,6 +193,7 @@ int run_test_a4_tasks()
     RUN_TEST(test_tasks_registers_before_start_and_starts_registered_tasks);
     RUN_TEST(test_tasks_rejects_registration_after_start_all);
     RUN_TEST(test_tasks_rejects_duplicate_names_before_start);
+    RUN_TEST(test_tasks_unregister_pending_by_owner_before_start_removes_owned_tasks);
     RUN_TEST(test_tasks_rejects_unregister_pending_by_owner_after_start);
     RUN_TEST(test_tasks_request_stop_sets_task_context_flag_and_calls_runtime);
     RUN_TEST(test_tasks_join_delegates_to_active_runtime);

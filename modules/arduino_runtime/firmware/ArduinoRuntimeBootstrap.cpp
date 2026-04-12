@@ -32,6 +32,8 @@ using lumalink::platform::filesystem::IFileSystem;
 #include "observability/BootLog.h"
 #include "ArduinoBoardIndicator.h"
 #include "FreeRTOSTaskRuntime.h"
+#include "platform/IRuntimeServices.h"
+#include "platform/arduino/FreeRTOSRenderCommandQueue.h"
 
 namespace
 {
@@ -59,13 +61,45 @@ lumalink::platform::MonotonicClock DefaultMonotonicClock;
 lumalink::Logger DefaultLogger([]() { return static_cast<uint32_t>(DefaultMonotonicClock.monotonicNow().value); });
 lumalink::ArduinoBoardIndicator DefaultBoardIndicator;
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
+uint16_t DefaultHttpListenPort = 80;
+
+class ArduinoRuntimeServices final : public lumalink::IRuntimeServices
+{
+  public:
+    lumalink::ITaskRuntime* taskRuntime() override
+    {
+        return &DefaultTaskRuntime;
+    }
+
+    lumalink::IRuntimeControlSurface* runtimeControl() override
+    {
+        return nullptr;
+    }
+
+    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
+    {
+        return std::make_unique<lumalink::FreeRTOSRenderCommandQueue>();
+    }
+};
+
+ArduinoRuntimeServices DefaultRuntimeServices;
+ServiceRegistry DefaultServices = []()
+{
+    ServiceRegistry services;
+    services.set(ServiceRegistry::FileSystemServiceTag, DefaultFileSystem);
+    services.set(ServiceRegistry::RuntimeServicesServiceTag, static_cast<lumalink::IRuntimeServices*>(&DefaultRuntimeServices));
+    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, DefaultHttpListenPort);
+    return services;
+}();
 
 } // namespace
 
 namespace lumalink
 {
 
-App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTaskRuntime, nullptr, 80});
+App app(AppDependencies{.logger = DefaultLogger,
+                        .services = DefaultServices,
+                        .configPath = "/config"});
 
 namespace platform_bootstrap
 {
