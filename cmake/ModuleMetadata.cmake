@@ -47,9 +47,31 @@ function(_lumalink_collect_module_include_dirs out_var)
     set(${out_var} "${collected_include_dirs}" PARENT_SCOPE)
 endfunction()
 
+function(_lumalink_format_json_string out_var value)
+    string(REPLACE "\\" "/" normalized_value "${value}")
+    string(REPLACE "\"" "\\\"" escaped_value "${normalized_value}")
+    set(${out_var} "\"${escaped_value}\"" PARENT_SCOPE)
+endfunction()
+
+function(_lumalink_format_json_string_array out_var)
+    if(NOT ARGN)
+        set(${out_var} "[]" PARENT_SCOPE)
+        return()
+    endif()
+
+    set(rendered_items)
+    foreach(item IN LISTS ARGN)
+        _lumalink_format_json_string(rendered_item "${item}")
+        list(APPEND rendered_items "${rendered_item}")
+    endforeach()
+
+    string(JOIN ", " joined_items ${rendered_items})
+    set(${out_var} "[${joined_items}]" PARENT_SCOPE)
+endfunction()
+
 function(lumalink_declare_module)
     set(options)
-    set(oneValueArgs NAME WEB_DIRECTORY)
+    set(oneValueArgs NAME ROOT_DIRECTORY WEB_DIRECTORY)
     set(multiValueArgs DEPENDS TARGETS SOURCES INCLUDE_DIRS SOURCE_ROOTS INCLUDE_ROOTS)
     cmake_parse_arguments(MODULE "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -59,6 +81,10 @@ function(lumalink_declare_module)
 
     if(NOT MODULE_NAME)
         message(FATAL_ERROR "lumalink_declare_module requires NAME")
+    endif()
+
+    if(NOT MODULE_ROOT_DIRECTORY)
+        set(MODULE_ROOT_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}")
     endif()
 
     get_property(declared_modules GLOBAL PROPERTY LUMALINK_DECLARED_MODULES)
@@ -74,6 +100,10 @@ function(lumalink_declare_module)
             )
         endif()
     endforeach()
+
+    if(NOT IS_DIRECTORY "${MODULE_ROOT_DIRECTORY}")
+        message(FATAL_ERROR "Module '${MODULE_NAME}' declares missing root directory: ${MODULE_ROOT_DIRECTORY}")
+    endif()
 
     if(MODULE_SOURCE_ROOTS)
         _lumalink_collect_module_sources(expanded_module_sources ${MODULE_SOURCE_ROOTS})
@@ -117,6 +147,7 @@ function(lumalink_declare_module)
     set_property(GLOBAL PROPERTY "LUMALINK_MODULE_${MODULE_NAME}_TARGETS" "${MODULE_TARGETS}")
     set_property(GLOBAL PROPERTY "LUMALINK_MODULE_${MODULE_NAME}_SOURCES" "${MODULE_SOURCES}")
     set_property(GLOBAL PROPERTY "LUMALINK_MODULE_${MODULE_NAME}_INCLUDE_DIRS" "${MODULE_INCLUDE_DIRS}")
+    set_property(GLOBAL PROPERTY "LUMALINK_MODULE_${MODULE_NAME}_ROOT_DIRECTORY" "${MODULE_ROOT_DIRECTORY}")
     set_property(GLOBAL PROPERTY "LUMALINK_MODULE_${MODULE_NAME}_WEB_DIRECTORY" "${MODULE_WEB_DIRECTORY}")
 endfunction()
 
@@ -190,4 +221,85 @@ function(lumalink_collect_modules active_target)
     set(${COLLECT_ORDERED_MODULES_OUT} "${ordered_modules}" PARENT_SCOPE)
     set(${COLLECT_SOURCES_OUT} "${selected_sources}" PARENT_SCOPE)
     set(${COLLECT_INCLUDE_DIRS_OUT} "${selected_include_dirs}" PARENT_SCOPE)
+endfunction()
+
+function(lumalink_write_module_selection_manifest active_target)
+    set(options)
+    set(oneValueArgs OUTPUT_PATH)
+    set(multiValueArgs ENABLED_MODULES)
+    cmake_parse_arguments(MANIFEST "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
+
+    if(NOT MANIFEST_OUTPUT_PATH)
+        message(FATAL_ERROR "lumalink_write_module_selection_manifest requires OUTPUT_PATH")
+    endif()
+
+    lumalink_collect_modules(
+        "${active_target}"
+        ENABLED_MODULES ${MANIFEST_ENABLED_MODULES}
+        ORDERED_MODULES_OUT ordered_modules
+        SOURCES_OUT selected_sources
+        INCLUDE_DIRS_OUT selected_include_dirs
+    )
+
+    set(manifest_content "{\n")
+    string(APPEND manifest_content "  \"contractVersion\": 1,\n")
+    string(APPEND manifest_content "  \"generatedBy\": \"cmake/ModuleMetadata.cmake\",\n")
+    string(APPEND manifest_content "  \"target\": \"${active_target}\",\n")
+    string(APPEND manifest_content "  \"selectedModules\": [")
+
+    set(first_module TRUE)
+    foreach(module_name IN LISTS ordered_modules)
+        if(first_module)
+            set(first_module FALSE)
+            string(APPEND manifest_content "\n")
+        else()
+            string(APPEND manifest_content ",\n")
+        endif()
+
+        get_property(module_root GLOBAL PROPERTY "LUMALINK_MODULE_${module_name}_ROOT_DIRECTORY")
+        get_property(module_dependencies GLOBAL PROPERTY "LUMALINK_MODULE_${module_name}_DEPENDS")
+        get_property(module_web_directory GLOBAL PROPERTY "LUMALINK_MODULE_${module_name}_WEB_DIRECTORY")
+
+        file(RELATIVE_PATH relative_module_root "${CMAKE_SOURCE_DIR}" "${module_root}")
+        _lumalink_format_json_string(module_name_json "${module_name}")
+        _lumalink_format_json_string(module_path_json "${relative_module_root}")
+        _lumalink_format_json_string_array(module_dependencies_json ${module_dependencies})
+
+        if(module_web_directory)
+            file(RELATIVE_PATH relative_web_directory "${CMAKE_SOURCE_DIR}" "${module_web_directory}")
+            _lumalink_format_json_string(module_web_directory_json "${relative_web_directory}")
+        else()
+            set(module_web_directory_json "null")
+        endif()
+
+        string(APPEND manifest_content "    {\n")
+        string(APPEND manifest_content "      \"name\": ${module_name_json},\n")
+        string(APPEND manifest_content "      \"path\": ${module_path_json},\n")
+        string(APPEND manifest_content "      \"dependencies\": ${module_dependencies_json},\n")
+        string(APPEND manifest_content "      \"webDirectory\": ${module_web_directory_json}\n")
+        string(APPEND manifest_content "    }")
+    endforeach()
+
+    string(APPEND manifest_content "\n  ],\n")
+
+    set(relative_selected_sources)
+    foreach(selected_source IN LISTS selected_sources)
+        file(RELATIVE_PATH relative_selected_source "${CMAKE_SOURCE_DIR}" "${selected_source}")
+        list(APPEND relative_selected_sources "${relative_selected_source}")
+    endforeach()
+    _lumalink_format_json_string_array(selected_sources_json ${relative_selected_sources})
+    string(APPEND manifest_content "  \"selectedSources\": ${selected_sources_json},\n")
+
+    set(relative_selected_include_dirs)
+    foreach(selected_include_dir IN LISTS selected_include_dirs)
+        file(RELATIVE_PATH relative_selected_include_dir "${CMAKE_SOURCE_DIR}" "${selected_include_dir}")
+        list(APPEND relative_selected_include_dirs "${relative_selected_include_dir}")
+    endforeach()
+    _lumalink_format_json_string_array(selected_include_dirs_json ${relative_selected_include_dirs})
+    string(APPEND manifest_content "  \"selectedIncludeDirs\": ${selected_include_dirs_json}\n")
+    string(APPEND manifest_content "}\n")
+
+    get_filename_component(manifest_directory "${MANIFEST_OUTPUT_PATH}" DIRECTORY)
+    file(MAKE_DIRECTORY "${manifest_directory}")
+    file(WRITE "${MANIFEST_OUTPUT_PATH}" "${manifest_content}")
 endfunction()

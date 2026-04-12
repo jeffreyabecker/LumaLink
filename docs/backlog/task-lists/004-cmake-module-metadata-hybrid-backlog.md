@@ -84,9 +84,9 @@ The target design is a hybrid model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMOD-30 | todo | Generate module metadata JSON from CMake aggregation for web tooling consumption (module aliases/navigation inputs as required) | CMOD-11 | CMake emits deterministic JSON equivalent to current required web inputs |
-| CMOD-31 | todo | Integrate generated JSON path into web build flow so Vite consumes CMake-generated metadata | CMOD-30 | Web build uses generated JSON metadata without manual JSON edits |
-| CMOD-32 | todo | Preserve schema compatibility (or publish an explicit schema/version bump) for generated JSON consumers | CMOD-30 | JSON consumers validate and run with no contract ambiguity |
+| CMOD-30 | done | Generate module metadata JSON from CMake aggregation for web tooling consumption (module aliases/navigation inputs as required) | CMOD-11 | CMake emits deterministic JSON equivalent to current required web inputs |
+| CMOD-31 | done | Integrate generated JSON path into web build flow so Vite consumes CMake-generated metadata | CMOD-30 | Web build uses generated JSON metadata without manual JSON edits |
+| CMOD-32 | done | Preserve schema compatibility (or publish an explicit schema/version bump) for generated JSON consumers | CMOD-30 | JSON consumers validate and run with no contract ambiguity |
 
 ---
 
@@ -94,9 +94,9 @@ The target design is a hybrid model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMOD-40 | todo | Ensure module registry generation uses the same selected-module set CMake compiles (single selection authority path) | CMOD-22 | Compiled modules and registered modules match exactly per target |
-| CMOD-41 | todo | Add parity checks that compare old JSON/script selection vs new CMake selection during transition | CMOD-40 | Parity report is green for all supported targets |
-| CMOD-42 | todo | Document and resolve any intentional deviations (if needed) with explicit migration notes | CMOD-41 | All selection deltas are either fixed or explicitly accepted and documented |
+| CMOD-40 | done | Ensure module registry generation uses the same selected-module set CMake compiles (single selection authority path) | CMOD-22 | Compiled modules and registered modules match exactly per target |
+| CMOD-41 | done | Add parity checks that compare old JSON/script selection vs new CMake selection during transition | CMOD-40 | Parity report is green for all supported targets |
+| CMOD-42 | done | Document and resolve any intentional deviations (if needed) with explicit migration notes | CMOD-41 | All selection deltas are either fixed or explicitly accepted and documented |
 
 ---
 
@@ -104,8 +104,8 @@ The target design is a hybrid model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMOD-50 | todo | Switch native CMake targets to CMake-owned module metadata path by default | CMOD-42 | `lumalink_native_app` and `lumalink_native_tests` both build from declaration-driven module selection |
-| CMOD-51 | todo | Keep JSON tooling as compatibility fallback for one stabilization window with warning output when used | CMOD-50 | Fallback remains available but clearly marked deprecated |
+| CMOD-50 | done | Switch native CMake targets to CMake-owned module metadata path by default | CMOD-42 | `lumalink_native_app` and `lumalink_native_tests` both build from declaration-driven module selection |
+| CMOD-51 | done | Keep JSON tooling as compatibility fallback for one stabilization window with warning output when used | CMOD-50 | Fallback remains available but clearly marked deprecated |
 | CMOD-52 | todo | Remove deprecated duplicate selection paths once parity and stability goals are met | CMOD-51 | Only one authoritative module-selection path remains |
 
 ---
@@ -135,7 +135,10 @@ The target design is a hybrid model:
 - Native runtime support sources remain outside the selectable module declaration path; they are wired explicitly because they are platform runtime seams rather than catalog modules.
 - Native CMake targets no longer rely on the broad `modules/*/firmware/*.cpp` glob.
 - Native validation is green for `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` using the declaration-driven source selection path.
-- JSON-based registry and web metadata generation remain in place during the transition, so compiled-source selection and generated metadata are not yet on a single authority path.
+- Root CMake now emits per-profile selected-module manifests and native builds feed those manifests into both module registry generation and parity reporting.
+- Web alias generation now consumes the CMake-selected manifest through profile-specific CMake targets, while preserving the existing alias JSON contract for Vite.
+- The legacy `modules.json` target-selection path remains available only as a deprecated fallback and now emits warning output when the manifest path is not supplied.
+- Transition parity is green for `native_app`, `native_tests`, and `pico2w`; no intentional selection deviations remain in this slice.
 
 ## Source References
 

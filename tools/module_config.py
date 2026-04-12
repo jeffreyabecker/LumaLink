@@ -34,6 +34,47 @@ class ModuleSpec:
     git_ref: str | None
 
 
+def parse_selected_module_manifest(selection_manifest_path: Path) -> tuple[str | None, list[ModuleSpec]]:
+    document = _load_json(selection_manifest_path)
+
+    raw_target = document.get("target")
+    if raw_target is not None and (not isinstance(raw_target, str) or not raw_target):
+        _fail(f"Selection manifest '{selection_manifest_path}' has invalid 'target'.")
+
+    raw_modules = document.get("selectedModules")
+    if not isinstance(raw_modules, list):
+        _fail(f"Selection manifest '{selection_manifest_path}' has invalid 'selectedModules'.")
+
+    parsed: list[ModuleSpec] = []
+    seen_names: set[str] = set()
+    for index, item in enumerate(raw_modules):
+        if not isinstance(item, dict):
+            _fail(f"Selection manifest '{selection_manifest_path}' has non-object selectedModules[{index}].")
+
+        name = item.get("name")
+        module_path = item.get("path")
+        if not isinstance(name, str) or not name:
+            _fail(f"Selection manifest '{selection_manifest_path}' has invalid selectedModules[{index}].name.")
+        if name in seen_names:
+            _fail(f"Selection manifest '{selection_manifest_path}' contains duplicate module '{name}'.")
+        if not isinstance(module_path, str) or not module_path:
+            _fail(f"Selection manifest '{selection_manifest_path}' has invalid path for module '{name}'.")
+
+        seen_names.add(name)
+        parsed.append(
+            ModuleSpec(
+                name=name,
+                path=module_path,
+                enabled=True,
+                targets=None,
+                git_url=None,
+                git_ref=None,
+            )
+        )
+
+    return raw_target, parsed
+
+
 def resolve_active_target(explicit_target: str | None = None) -> str | None:
     if explicit_target:
         return explicit_target
@@ -152,7 +193,21 @@ def is_module_selected(spec: ModuleSpec, target: str | None) -> bool:
     return True
 
 
-def load_selected_modules(root: Path, explicit_target: str | None = None) -> tuple[str | None, list[ModuleSpec]]:
+def load_selected_modules(
+    root: Path,
+    explicit_target: str | None = None,
+    selection_manifest_path: Path | None = None,
+) -> tuple[str | None, list[ModuleSpec]]:
+    if selection_manifest_path is not None:
+        manifest_target, selected_specs = parse_selected_module_manifest(selection_manifest_path)
+        if explicit_target and manifest_target and explicit_target != manifest_target:
+            _fail(
+                f"Selection manifest target mismatch: expected '{explicit_target}', found '{manifest_target}'."
+            )
+
+        resolved_target = explicit_target or manifest_target or resolve_active_target()
+        return resolved_target, selected_specs
+
     target = resolve_active_target(explicit_target)
     module_specs = parse_modules(root / "modules.json")
     selected_specs = [spec for spec in module_specs if is_module_selected(spec, target)]
@@ -160,7 +215,10 @@ def load_selected_modules(root: Path, explicit_target: str | None = None) -> tup
 
 
 def has_selected_module(
-    root: Path, module_name: str, explicit_target: str | None = None
+    root: Path,
+    module_name: str,
+    explicit_target: str | None = None,
+    selection_manifest_path: Path | None = None,
 ) -> tuple[str | None, bool]:
-    target, selected_specs = load_selected_modules(root, explicit_target)
+    target, selected_specs = load_selected_modules(root, explicit_target, selection_manifest_path)
     return target, any(spec.name == module_name for spec in selected_specs)

@@ -32,7 +32,8 @@ The frontend build is derived from a small set of authoritative inputs.
 
 ### Build Selection
 
-- `modules.json` defines which modules participate in the current build.
+- The active selected-module manifest defines which modules participate in the current build.
+- `modules.json` remains a compatibility fallback during the migration window, but it is no longer the preferred source for generated frontend alias metadata.
 - Each module provides `modules/<module-name>/module.json` metadata.
 - Module inclusion is gated by build configuration and module metadata, not runtime discovery.
 - The entire browser-frontend build is gated by the `web_frontend` module.
@@ -48,14 +49,15 @@ The frontend build is derived from a small set of authoritative inputs.
 ### Build Tooling
 
 - `web_frontend` is the build gate for the browser UI. Other modules may contribute frontend code or module-owned shell pages only when that module is enabled.
-- `tools/gen_web_module_aliases.py` reads the build-selected module set and produces frontend alias metadata.
+- Root CMake emits a per-profile selected-module manifest.
+- `tools/gen_web_module_aliases.py` reads that selected-module manifest and produces frontend alias metadata.
 - Frontend generators should emit page inputs from discovered HTML files and navigation metadata from that page inventory plus shell-owned root policy.
 - Vite consumes generated metadata and compiles the shell plus module-owned frontend code into static output only for builds where `web_frontend` is enabled.
 
 ## High-Level Pipeline
 
 ```text
-modules.json + modules/*/module.json
+selected-module manifest + modules/*/module.json
   -> check whether web_frontend is enabled
     -> if disabled: skip browser frontend build
     -> if enabled:
@@ -84,7 +86,7 @@ The current target model is not server-side HTML composition and not module-owne
 
 Before Vite processes the generated HTML entry set, project tooling prepares the build inputs:
 
-- selected modules from `modules.json`,
+- selected modules from the CMake-generated manifest,
 - per-module `module.json`,
 - generated alias metadata,
 - generated navigation metadata,

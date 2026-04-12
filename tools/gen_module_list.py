@@ -257,8 +257,12 @@ def _render_registry(modules: list[RegistryModule]) -> str:
     return "\n".join(rendered)
 
 
-def _load_enabled_firmware_modules(root: Path, target: str | None) -> list[RegistryModule]:
-    _, enabled_specs = load_selected_modules(root, target)
+def _load_enabled_firmware_modules(
+    root: Path,
+    target: str | None,
+    selection_manifest_path: Path | None = None,
+) -> list[RegistryModule]:
+    _, enabled_specs = load_selected_modules(root, target, selection_manifest_path)
 
     registry_modules: list[RegistryModule] = []
     for spec in enabled_specs:
@@ -284,8 +288,9 @@ def generate_module_registry(
     root: Path,
     target: str | None = None,
     output_path: Path | None = None,
+    selection_manifest_path: Path | None = None,
 ) -> Path:
-    ordered_modules = _load_enabled_firmware_modules(root, target)
+    ordered_modules = _load_enabled_firmware_modules(root, target, selection_manifest_path)
     if output_path is None:
         output_path = root / "src" / "module" / "ModuleRegistry.h"
     else:
@@ -316,6 +321,12 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Output path for the generated registry header. Defaults to src/module/ModuleRegistry.h.",
     )
+    parser.add_argument(
+        "--selection-manifest",
+        type=Path,
+        default=None,
+        help="Optional CMake-generated selected-module manifest to use instead of modules.json target selection.",
+    )
     return parser.parse_args()
 
 
@@ -324,7 +335,13 @@ def main() -> int:
     root = args.root.resolve()
 
     try:
-        output = generate_module_registry(root, args.target, args.output)
+        if args.selection_manifest is None:
+            print(
+                "[gen-module-list] Warning: using modules.json target selection fallback; this path is deprecated.",
+                file=sys.stderr,
+            )
+
+        output = generate_module_registry(root, args.target, args.output, args.selection_manifest)
         print(f"[gen-module-list] Wrote {output.relative_to(root)}")
         return 0
     except ValueError as error:

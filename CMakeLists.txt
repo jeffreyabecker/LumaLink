@@ -61,6 +61,70 @@ foreach(module_declaration IN LISTS PICOLED_MODULE_DECLARATIONS)
     include("${module_declaration}")
 endforeach()
 
+function(get_picoled_enabled_modules active_target out_var)
+    if(active_target STREQUAL "native_app")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_APP})
+    elseif(active_target STREQUAL "native_tests")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_TESTS})
+    elseif(active_target STREQUAL "pico2w")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_PICO2W})
+    else()
+        message(FATAL_ERROR "Unsupported active target '${active_target}'.")
+    endif()
+
+    set(${out_var} "${enabled_modules}" PARENT_SCOPE)
+endfunction()
+
+function(configure_picoled_module_profile active_target)
+    get_picoled_enabled_modules("${active_target}" enabled_modules)
+
+    set(profile_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
+    set(selection_manifest "${profile_dir}/module/module-selection.generated.json")
+    set(parity_report "${profile_dir}/module/module-selection-parity.generated.json")
+
+    lumalink_write_module_selection_manifest(
+        "${active_target}"
+        ENABLED_MODULES ${enabled_modules}
+        OUTPUT_PATH "${selection_manifest}"
+    )
+
+    set_property(GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
+
+    add_custom_target(module_selection_parity_${active_target}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${profile_dir}/module"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/compare_module_selection.py"
+            --root "${CMAKE_CURRENT_SOURCE_DIR}"
+            --target "${active_target}"
+            --selection-manifest "${selection_manifest}"
+            --output "${parity_report}"
+        DEPENDS
+            "${selection_manifest}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/modules.json"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/compare_module_selection.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
+        VERBATIM
+    )
+
+    add_custom_target(web_module_aliases_${active_target}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
+            --root "${CMAKE_CURRENT_SOURCE_DIR}"
+            --target "${active_target}"
+            --selection-manifest "${selection_manifest}"
+            --output "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated/module-aliases.generated.json"
+        DEPENDS
+            "${selection_manifest}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
+            ${PROJECT_MODULE_METADATA}
+        VERBATIM
+    )
+endfunction()
+
+configure_picoled_module_profile(native_app)
+configure_picoled_module_profile(native_tests)
+configure_picoled_module_profile(pico2w)
+
 set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from PicoLED" FORCE)
 set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the PicoLED superbuild" FORCE)
 set(LUMALINK_JSON_INSTALL OFF CACHE BOOL "Disable lumalink-json install rules in the PicoLED superbuild" FORCE)
@@ -177,14 +241,9 @@ set(PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS
 function(add_picoled_native_support_library target_name active_target)
     set(registry_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
     set(registry_file "${registry_dir}/module/ModuleRegistry.h")
+    get_property(selection_manifest GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST")
 
-    if(active_target STREQUAL "native_app")
-        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_APP})
-    elseif(active_target STREQUAL "native_tests")
-        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_TESTS})
-    else()
-        message(FATAL_ERROR "Unsupported native active target '${active_target}'.")
-    endif()
+    get_picoled_enabled_modules("${active_target}" enabled_modules)
 
     lumalink_collect_modules(
         "${active_target}"
@@ -200,9 +259,11 @@ function(add_picoled_native_support_library target_name active_target)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_module_list.py"
             --root "${CMAKE_CURRENT_SOURCE_DIR}"
             --target "${active_target}"
+            --selection-manifest "${selection_manifest}"
             --output "${registry_file}"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         DEPENDS
+            "${selection_manifest}"
             "${CMAKE_CURRENT_SOURCE_DIR}/modules.json"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_module_list.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
@@ -212,6 +273,7 @@ function(add_picoled_native_support_library target_name active_target)
     )
 
     add_custom_target(${target_name}_module_registry DEPENDS "${registry_file}")
+    add_dependencies(${target_name}_module_registry module_selection_parity_${active_target})
 
     add_library(${target_name} STATIC
         ${PICOLED_CORE_SOURCES}
