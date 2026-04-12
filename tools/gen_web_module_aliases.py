@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate web module alias metadata from modules.json and per-module module.json."""
+"""Generate web module alias metadata from the CMake-selected module manifest and per-module module.json."""
 
 from __future__ import annotations
 

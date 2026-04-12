@@ -53,6 +53,15 @@ set(PICOLED_ENABLED_MODULES_PICO2W
     palette_management
     scene_management
 )
+# BLD-41: Enabled-module lists live inline here in root CMakeLists.txt; this is intentional.
+# CMake owns active module selection.  Moving lists to presets or profile files would
+# split selection authority across files without adding clarity.  Profiles that need
+# different module sets get separate list variables here.
+#
+# BLD-40: The pico2w profile is a metadata-only profile in root CMake.
+# The embedded PlatformIO firmware build is NOT driven by this CMakeLists.txt.
+# The pico2w profile exists here to produce a correct selected-module manifest and
+# web alias map for the pico2w target without compiling embedded firmware.
 
 file(GLOB_RECURSE PROJECT_MODULE_METADATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/module.json")
 file(GLOB PICOLED_MODULE_DECLARATIONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/Module.cmake")
@@ -131,6 +140,18 @@ endfunction()
 configure_picoled_module_profile(native_app)
 configure_picoled_module_profile(native_tests)
 configure_picoled_module_profile(pico2w)
+
+# BLD-43: Configure-time module selection summary.
+# These messages make the resolved module set inspectable from configure output
+# without needing to read generated manifests or CMake internals.
+foreach(_picoled_diag_target IN ITEMS native_app native_tests pico2w)
+    get_picoled_enabled_modules("${_picoled_diag_target}" _picoled_diag_modules)
+    string(JOIN ", " _picoled_diag_list ${_picoled_diag_modules})
+    message(STATUS "PicoLED [${_picoled_diag_target}] modules: ${_picoled_diag_list}")
+endforeach()
+unset(_picoled_diag_target)
+unset(_picoled_diag_modules)
+unset(_picoled_diag_list)
 
 set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from PicoLED" FORCE)
 set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the PicoLED superbuild" FORCE)
@@ -244,6 +265,12 @@ set(PICOLED_NATIVE_RUNTIME_SOURCES
 set(PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware"
 )
+# BLD-42: modules/native_runtime/ is a deliberate build exception.
+# It has no Module.cmake declaration and is not part of the enabled-module selection system.
+# Its sources are always linked into every native build target; no per-target gating is needed
+# because native_runtime is only ever compiled in native (non-Arduino) builds.
+# If native_runtime ever needs to be conditionally excluded, add a Module.cmake and move it
+# into the normal enabled-module flow at that time.
 
 function(add_picoled_native_support_library target_name active_target)
     set(registry_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")

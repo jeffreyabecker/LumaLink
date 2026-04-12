@@ -62,8 +62,8 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-00 | todo | Capture the current post-migration build topology: enabled-module lists, declaration flow, generated manifests, registry generation path, and web alias generation path | none | A current-state note exists and reflects the live CMake/module pipeline rather than the old JSON-first design |
-| BLD-01 | todo | Inventory all stale references that still describe `modules.json` as the active module-selection authority | BLD-00 | A repo-wide callsite list exists for docs, scripts, and tests that need wording or behavior updates |
+| BLD-00 | done | Capture the current post-migration build topology: enabled-module lists, declaration flow, generated manifests, registry generation path, and web alias generation path | none | A current-state note exists and reflects the live CMake/module pipeline rather than the old JSON-first design |
+| BLD-01 | done | Inventory all stale references that still describe `modules.json` as the active module-selection authority | BLD-00 | A repo-wide callsite list exists for docs, scripts, and tests that need wording or behavior updates |
 | BLD-02 | done | Document current unresolved ownership questions: `modules.json`, `module.json`, `Module.cmake`, and `modules/native_runtime/` | BLD-00 | Open design decisions are explicit before cleanup begins |
 
 ---
@@ -91,9 +91,9 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-20 | todo | Define and check in a schema or equivalent contract document for the CMake-generated selected-module manifest | BLD-00 | Generated manifest structure is versioned and formally documented |
-| BLD-21 | todo | Add tool-level tests that validate manifest parsing, dependency ordering expectations, and generator consumption behavior | BLD-20 | Manifest consumers fail under test when the contract breaks |
-| BLD-22 | todo | Decide whether the selected-module manifest should remain an internal build artifact or become a first-class public build contract | BLD-20 | Manifest visibility and compatibility expectations are documented |
+| BLD-20 | done | Define and check in a schema or equivalent contract document for the CMake-generated selected-module manifest | BLD-00 | Generated manifest structure is versioned and formally documented |
+| BLD-21 | done | Add tool-level tests that validate manifest parsing, dependency ordering expectations, and generator consumption behavior | BLD-20 | Manifest consumers fail under test when the contract breaks |
+| BLD-22 | done | Decide whether the selected-module manifest should remain an internal build artifact or become a first-class public build contract | BLD-20 | Manifest visibility and compatibility expectations are documented |
 
 ---
 
@@ -101,10 +101,10 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-30 | todo | Replace hardcoded `windows-msvc-debug` assumptions in `web/package.json` with a target-aware, cross-platform configure/build invocation strategy | BLD-00 | Web dev/build scripts work without a Windows-only preset assumption |
-| BLD-31 | todo | Decide whether `web/build-generated/module-aliases.generated.json` should continue to be emitted into the source tree or staged from the build output directory | BLD-30 | Generated alias artifact location is intentional and documented |
-| BLD-32 | todo | Ensure web alias generation is driven by the same active target/profile selection used by native builds and local frontend workflows | BLD-31 | `pico2w` and `native_app` frontend workflows resolve module aliases from the correct selected-module manifest |
-| BLD-33 | todo | Update or add tests around web alias generation so they no longer encode stale `modules.json` setup assumptions | BLD-32 | Tool tests describe the current manifest-driven flow only |
+| BLD-30 | done | Replace hardcoded `windows-msvc-debug` assumptions in `web/package.json` with a target-aware, cross-platform configure/build invocation strategy | BLD-00 | Web dev/build scripts work without a Windows-only preset assumption |
+| BLD-31 | done | Decide whether `web/build-generated/module-aliases.generated.json` should continue to be emitted into the source tree or staged from the build output directory | BLD-30 | Generated alias artifact location is intentional and documented |
+| BLD-32 | done | Ensure web alias generation is driven by the same active target/profile selection used by native builds and local frontend workflows | BLD-31 | `pico2w` and `native_app` frontend workflows resolve module aliases from the correct selected-module manifest |
+| BLD-33 | done | Update or add tests around web alias generation so they no longer encode stale `modules.json` setup assumptions | BLD-32 | Tool tests describe the current manifest-driven flow only |
 
 ---
 
@@ -112,10 +112,10 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-40 | todo | Clarify the meaning of `pico2w` in the CMake module profile lists given that embedded compilation is not currently performed by root CMake | BLD-02 | The repo documents whether `pico2w` is a metadata-only selection profile or part of a future build path |
-| BLD-41 | todo | Decide whether enabled-module lists should stay inline in `CMakeLists.txt`, move to dedicated profile files, or move into presets/cache variables | BLD-40 | Build-profile ownership is explicit and maintainable |
-| BLD-42 | todo | Define the long-term build policy for `modules/native_runtime/`: ordinary declared module, special native-only build unit, or documented exception | BLD-02 | Native runtime ownership matches the documented module/build model |
-| BLD-43 | todo | Add configure-time diagnostics or generated reports that show the final selected module set, ordered dependency graph, and selected sources/include dirs per target | BLD-41 | Build output makes profile resolution inspectable without reading CMake internals |
+| BLD-40 | done | Clarify the meaning of `pico2w` in the CMake module profile lists given that embedded compilation is not currently performed by root CMake | BLD-02 | The repo documents whether `pico2w` is a metadata-only selection profile or part of a future build path |
+| BLD-41 | done | Decide whether enabled-module lists should stay inline in `CMakeLists.txt`, move to dedicated profile files, or move into presets/cache variables | BLD-40 | Build-profile ownership is explicit and maintainable |
+| BLD-42 | done | Define the long-term build policy for `modules/native_runtime/`: ordinary declared module, special native-only build unit, or documented exception | BLD-02 | Native runtime ownership matches the documented module/build model |
+| BLD-43 | done | Add configure-time diagnostics or generated reports that show the final selected module set, ordered dependency graph, and selected sources/include dirs per target | BLD-41 | Build output makes profile resolution inspectable without reading CMake internals |
 
 ---
 
@@ -123,10 +123,10 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-50 | todo | Update the primary build-system documentation to describe the live CMake module-selection flow, generated selection manifests, and generator handoff points | BLD-10, BLD-11, BLD-20 | The main build docs describe the current selection and generation pipeline accurately end-to-end |
-| BLD-51 | todo | Document the current division of responsibility between CMake, Python generators, Vite, and any remaining PlatformIO-owned embedded workflows | BLD-50 | Contributors can tell which tool owns native builds, embedded builds, generated manifests, and web alias generation |
-| BLD-52 | todo | Add explicit guidance for build profiles and targets, including what `native_app`, `native_tests`, and `pico2w` mean today and which of them are metadata-only versus executable build lanes | BLD-40, BLD-50 | Build docs no longer leave profile meaning implicit or contradictory |
-| BLD-53 | todo | Update build-oriented examples and command snippets so they reflect the current preset-driven and target-aware workflow | BLD-50, BLD-51, BLD-52 | High-signal build docs contain runnable examples that match the live repo workflow |
+| BLD-50 | done | Update the primary build-system documentation to describe the live CMake module-selection flow, generated selection manifests, and generator handoff points | BLD-10, BLD-11, BLD-20 | The main build docs describe the current selection and generation pipeline accurately end-to-end |
+| BLD-51 | done | Document the current division of responsibility between CMake, Python generators, Vite, and any remaining PlatformIO-owned embedded workflows | BLD-50 | Contributors can tell which tool owns native builds, embedded builds, generated manifests, and web alias generation |
+| BLD-52 | done | Add explicit guidance for build profiles and targets, including what `native_app`, `native_tests`, and `pico2w` mean today and which of them are metadata-only versus executable build lanes | BLD-40, BLD-50 | Build docs no longer leave profile meaning implicit or contradictory |
+| BLD-53 | done | Update build-oriented examples and command snippets so they reflect the current preset-driven and target-aware workflow | BLD-50, BLD-51, BLD-52 | High-signal build docs contain runnable examples that match the live repo workflow |
 
 ---
 
@@ -134,10 +134,10 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-60 | todo | Update `modules/README.md` so new module authoring reflects `Module.cmake` registration and current generator flow | BLD-11 | Module onboarding instructions no longer tell contributors to wire selection through obsolete steps |
-| BLD-61 | todo | Update module-system docs to describe the actual CMake-selected manifest flow and the remaining role of JSON metadata | BLD-10, BLD-11 | `docs/vision-plan/03-module-system.md` is internally consistent with the live build |
-| BLD-62 | todo | Update web integration docs to stop describing `modules.json` as the active web-module selector | BLD-31 | Web architecture docs match the manifest-driven alias generation flow |
-| BLD-63 | todo | Sweep generator docstrings, comments, and examples so they describe current inputs and contracts accurately | BLD-20, BLD-33 | No high-signal build tooling entrypoint still claims to be modules.json-first when it is not |
+| BLD-60 | done | Update `modules/README.md` so new module authoring reflects `Module.cmake` registration and current generator flow | BLD-11 | Module onboarding instructions no longer tell contributors to wire selection through obsolete steps |
+| BLD-61 | done | Update module-system docs to describe the actual CMake-selected manifest flow and the remaining role of JSON metadata | BLD-10, BLD-11 | `docs/vision-plan/03-module-system.md` is internally consistent with the live build |
+| BLD-62 | done | Update web integration docs to stop describing `modules.json` as the active web-module selector | BLD-31 | Web architecture docs match the manifest-driven alias generation flow |
+| BLD-63 | done | Sweep generator docstrings, comments, and examples so they describe current inputs and contracts accurately | BLD-20, BLD-33 | No high-signal build tooling entrypoint still claims to be modules.json-first when it is not |
 
 ---
 
@@ -145,9 +145,9 @@ The desired end state is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| BLD-70 | todo | Verify native configure, build, and test presets succeed with the cleaned-up module metadata flow | BLD-13, BLD-43, BLD-63 | `windows-msvc-debug` native configure/build/test path stays green |
-| BLD-71 | todo | Verify frontend dev and build workflows succeed for both `pico2w` and `native_app` target contexts using the updated alias-generation flow | BLD-32, BLD-62 | Frontend module alias selection is correct in both major target modes |
-| BLD-72 | todo | Verify the repo no longer has contradictory documentation or onboarding steps about module selection authority | BLD-53, BLD-60, BLD-61, BLD-62, BLD-63 | A repo-wide search finds no major contradictory build-selection guidance |
+| BLD-70 | done | Verify native configure, build, and test presets succeed with the cleaned-up module metadata flow | BLD-13, BLD-43, BLD-63 | `windows-msvc-debug` native configure/build/test path stays green |
+| BLD-71 | done | Verify frontend dev and build workflows succeed for both `pico2w` and `native_app` target contexts using the updated alias-generation flow | BLD-32, BLD-62 | Frontend module alias selection is correct in both major target modes |
+| BLD-72 | done | Verify the repo no longer has contradictory documentation or onboarding steps about module selection authority | BLD-53, BLD-60, BLD-61, BLD-62, BLD-63 | A repo-wide search finds no major contradictory build-selection guidance |
 
 ## Open Decisions
 

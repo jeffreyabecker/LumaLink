@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/module/ModuleRegistry.h from modules.json + per-module metadata."""
+"""Generate the ModuleRegistry.h header from the CMake-selected module manifest and per-module metadata."""
 
 from __future__ import annotations
 

@@ -95,7 +95,6 @@ class WebBuildContractTests(unittest.TestCase):
         )
 
     def test_generate_alias_file_accepts_cmake_selection_manifest(self) -> None:
-        self.write_modules_json([])
         self.write_module_metadata("web_frontend", {"name": "web_frontend", "dependencies": []})
         self.write_module_metadata("render_stream", {"name": "render_stream", "dependencies": []})
         write_text(self.repo_root / "modules" / "web_frontend" / "web" / ".gitkeep", "")

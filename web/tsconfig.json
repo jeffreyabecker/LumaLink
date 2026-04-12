@@ -16,15 +16,14 @@
     "verbatimModuleSyntax": true,
     "allowSyntheticDefaultImports": true,
     "ignoreDeprecations": "5.0",
-    "baseUrl": ".",
     "types": ["vite/client", "node"],
     "paths": {
-      "@vue/test-utils": ["node_modules/@vue/test-utils"],
-      "@src/*": ["src/*"],
-      "@shell/*": ["src/shell/*"],
+      "@vue/test-utils": ["./node_modules/@vue/test-utils"],
+      "@src/*": ["./src/*"],
+      "@shell/*": ["./src/shell/*"],
       "@modules/*": ["../modules/*/web"],
-      "vitest": ["node_modules/vitest"],
-      "vue": ["node_modules/vue"]
+      "vitest": ["./node_modules/vitest"],
+      "vue": ["./node_modules/vue"]
     }
   },
   "include": [

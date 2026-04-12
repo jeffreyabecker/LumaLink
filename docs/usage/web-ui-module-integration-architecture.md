@@ -32,12 +32,12 @@ The frontend build is derived from a small set of authoritative inputs.
 
 ### Build Selection
 
-- The active selected-module manifest defines which modules participate in the current build.
-- `modules.json` remains module catalog metadata, but it is no longer used to decide the selected frontend module set for generated alias metadata.
+- The active selected-module manifest (emitted by CMake per profile) defines which modules participate in the current build.
+- `modules.json` is module catalog metadata only; it is not used to decide the selected frontend module set.
 - Each module provides `modules/<module-name>/module.json` metadata.
-- Module inclusion is gated by build configuration and module metadata, not runtime discovery.
+- Module inclusion is gated by the CMake enabled-module lists and `Module.cmake` declarations, not runtime discovery.
 - The entire browser-frontend build is gated by the `web_frontend` module.
-- If `web_frontend` is not selected in `modules.json`, the web UI build should be skipped and no browser frontend assets should be emitted for that build.
+- If `web_frontend` is not selected in the active CMake profile, the web UI build should be skipped and no browser frontend assets should be emitted for that build.
 
 ### Frontend Source Ownership
 
@@ -45,6 +45,7 @@ The frontend build is derived from a small set of authoritative inputs.
 - Module-owned frontend code lives under `modules/<module-name>/web/`.
 - `web/build-generated/` is reserved for build-only generated integration artifacts, not as a module ownership location.
 - Module-owned runtime code should import shell-owned shared code through the stable `@shell/...` alias and module-owned code through `@modules/<module-name>/...` aliases instead of walking relative paths across ownership boundaries.
+
 
 ### Build Tooling
 
@@ -620,7 +621,7 @@ This artifact is for diagnostics and testing. It does not make invalid metadata 
 
 The generator should consume only:
 
-- selected modules from `modules.json`,
+- selected modules from the CMake-generated selected-module manifest,
 - the enabled or disabled state of the `web_frontend` module,
 - resolved module paths,
 - each selected module's `web/` directory,

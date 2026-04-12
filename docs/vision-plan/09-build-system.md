@@ -2,36 +2,105 @@
 
 ## Overview
 
-LumaLink is documented as a CMake-first project. Native validation, local development, and CI execution should run through CMake targets and presets. The web UI is built with Vite and emitted into the runtime web root.
+LumaLink is a CMake-first project for native validation, local development, and CI.  The embedded firmware lane (Raspberry Pi Pico 2 W) is still built via PlatformIO; root CMake does not compile embedded firmware today.  Web UI is built with Vite.
 
 ## Build Phases
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  1. Conditional Web UI Build (only if web_frontend enabled)     │
-│     web/** + modules/*/web/** ──Vite──► data/www/**             │
-│     skipped entirely when web_frontend is disabled              │
-├─────────────────────────────────────────────────────────────────┤
-│  2. Native Configuration                                         │
-│     CMakePresets.json ──cmake --preset──► out/build/*           │
-├─────────────────────────────────────────────────────────────────┤
-│  3. Native Compilation                                           │
-│     src/** + modules/** ──cmake --build──► host executables     │
-├─────────────────────────────────────────────────────────────────┤
-│  4. Test / Runtime Verification                                  │
-│     ctest / native app smoke ──► validation feedback            │
-└─────────────────────────────────────────────────────────────────┘
+CMake Configure
+  CMakePresets.json ──cmake --preset──> out/build/<preset>/
+  ├── Declares all modules via modules/*/Module.cmake
+  ├── Runs validate_module_metadata.py (parity check at configure time)
+  ├── Writes declared-module manifest:
+  │     out/build/<preset>/generated/module/
+  │     module-declarations.generated.json
+  └── Writes per-target selected-module manifests:
+        out/build/<preset>/generated/<target>/module/
+        module-selection.generated.json
+
+CMake Build (native targets)
+  cmake --build --preset <preset> --target lumalink_native_app
+  ├── gen_module_list.py --selection-manifest -> ModuleRegistry.h
+  └── Compiles src/** + modules/** -> host executables
+
+CMake Build (web alias target, per profile)
+  cmake --build --preset <preset> --target web_module_aliases_<target>
+  └── gen_web_module_aliases.py --selection-manifest
+        -> web/build-generated/module-aliases.generated.json
+
+Web Build (when web_frontend is enabled for the chosen target)
+  npm run dev / npm run build  (invokes tools/run_web_vite.py)
+  └── vite build -> data/www/
+
+Test / Runtime Verification
+  ctest --preset <preset>  /  native app smoke
 ```
+
+## Module Selection Flow
+
+1. Root `CMakeLists.txt` owns the enabled-module lists (`PICOLED_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`).  These lists are the sole authority for which modules are active per build profile.
+2. Every module provides `modules/<name>/Module.cmake` with a `lumalink_declare_module(...)` call.  `cmake/ModuleMetadata.cmake` aggregates these declarations.
+3. At configure time, CMake writes a **selected-module manifest** for each profile.  The manifest is a dependency-ordered JSON record of the selected module set, including source and include-dir paths.
+4. `tools/gen_module_list.py` reads the manifest and writes `ModuleRegistry.h` as a CMake custom command.
+5. `tools/gen_web_module_aliases.py` reads the manifest and writes `web/build-generated/module-aliases.generated.json` via the `web_module_aliases_<target>` CMake custom target.
+
+`modules.json` is the module catalog and compatibility metadata.  It is validated at configure time for parity with `Module.cmake` declarations.  It is **not** the active build-selection authority.
+
+See `docs/usage/selected-module-manifest-contract.md` for the manifest schema and contract.
+
+## Build Profiles and Targets
+
+| Profile | CMake profile list | Executable build | Notes |
+|---|---|---|---|
+| `native_app` | `PICOLED_ENABLED_MODULES_NATIVE_APP` | Yes — compiled by CMake | Full app with web_frontend, palette, scene |
+| `native_tests` | `PICOLED_ENABLED_MODULES_NATIVE_TESTS` | Yes — compiled by CMake | Subset without web_frontend |
+| `pico2w` | `PICOLED_ENABLED_MODULES_PICO2W` | No — metadata-only today | Embedded firmware compiled by PlatformIO |
+
+**`pico2w` in root CMake is a metadata-only profile.**  It produces a selected-module manifest and web alias map for the pico2w target but does not compile embedded firmware.  PlatformIO owns the embedded build via `modules/arduino_runtime/`.
+
+## Generator Handoff Points
+
+| Generator | Input | Output |
+|---|---|---|
+| `tools/gen_module_list.py` | CMake selected-module manifest | `ModuleRegistry.h` in `out/build/<preset>/generated/<target>/module/` |
+| `tools/gen_web_module_aliases.py` | CMake selected-module manifest | `web/build-generated/module-aliases.generated.json` |
+| `tools/gen_web_http_api.py` | Live or on-disk OpenAPI JSON | `web/src/api/generated-client.ts` |
+| `tools/validate_module_metadata.py` | Declared-module manifest + `modules.json` | Configure-time fatal error on parity drift |
+
+No generator reads `modules.json` for active module selection.
+
+## CMake Presets
+
+| Preset | Platform | Toolchain |
+|---|---|---|
+| `windows-msvc-debug` | Windows | MSVC, Debug |
+| `linux-gcc-debug` | Linux / macOS | GCC, Debug |
+
+The active preset is:
+1. Set by the `PICOLED_CMAKE_PRESET` environment variable if provided.
+2. Otherwise defaults to `windows-msvc-debug` on Windows or `linux-gcc-debug` on Linux/macOS.
+
+`tools/run_web_vite.py` applies the same logic automatically.
 
 ## Primary Files
 
 ```
-CMakeLists.txt          # Root build definition
-CMakePresets.json       # Named configure, build, and test presets
-compile_commands.json   # Generated translation-unit database
-web/                    # Vite-based web source
-data/www/               # Emitted web assets / runtime web root
+CMakeLists.txt                  # Root build definition; owns enabled-module lists
+CMakePresets.json               # Named configure, build, and test presets
+cmake/ModuleMetadata.cmake      # Module declaration and manifest generation functions
+modules/*/Module.cmake          # Per-module build declaration
+modules.json                    # Module catalog and compatibility metadata (not selection authority)
+tools/gen_module_list.py        # Manifest -> ModuleRegistry.h
+tools/gen_web_module_aliases.py # Manifest -> web alias map
+tools/gen_web_http_api.py       # OpenAPI -> TypeScript client
+tools/run_web_vite.py           # Cross-platform cmake + vite runner for web dev/build
+web/build-generated/            # Generated web metadata (alias map); stays in source tree for Vite
+data/www/                       # Emitted web assets and runtime web root
 ```
+
+## Native Runtime Special Case
+
+`modules/native_runtime/` does not have a `Module.cmake` and is not part of the enabled-module selection system.  Its sources are always compiled into every native build target.  This is a deliberate documented exception.  If it ever needs per-target gating, add a `Module.cmake` and enroll it in the normal module declaration flow at that time.
 
 ## Canonical Build Defines
 
@@ -68,38 +137,58 @@ Guidance:
 - CMake target include paths should make both `src/` and `include/` available where needed.
 - Third-party HTTP and platform imports must use `LumaLinkHttp.h` and `LumaLinkPlatform.h`; do not include dependency-internal headers.
 
-## Native Validation
+## Common Workflows
 
-The current checked-in native validation path is CMake-based.
+### Native configure, build, and test
 
-Representative workflow:
+```bash
+cmake --preset windows-msvc-debug
+cmake --build --preset windows-msvc-debug --target lumalink_native_app
+cmake --build --preset windows-msvc-debug --target lumalink_native_tests
+ctest --preset windows-msvc-debug
+```
 
-1. Configure with a named preset from `CMakePresets.json`.
-2. Build the required native targets.
-3. Run `ctest` for native verification.
-4. Start the native app directly when a smoke test or runtime check is needed.
+On Linux/macOS substitute `linux-gcc-debug`, or set `PICOLED_CMAKE_PRESET`.
 
-Representative native targets in the current repo state:
+### Web frontend dev (pico2w target, default)
 
-- `lumalink_native_app`
-- `lumalink_native_tests`
+```bash
+cd web && npm run dev
+```
 
-## Web Build Integration
+Calls `tools/run_web_vite.py dev --target pico2w`, which configures CMake, builds `web_module_aliases_pico2w`, then starts the Vite dev server.
 
-The web UI remains Vite-based and emits static assets for the runtime web root.
+### Web frontend dev (native_app target)
 
-- Source lives under `web/`.
-- Built assets land under `data/www/`.
-- Native runtime development may also mirror assets into `.app_runtime_data/www/` for host serving.
+```bash
+cd web && npm run dev:native
+```
+
+Calls `tools/run_web_vite.py dev --target native_app --api-base http://localhost:6402`.
+
+### Web frontend build
+
+```bash
+cd web && npm run build
+```
+
+Produces static assets in `data/www/`.
+
+### Skip cmake when already configured
+
+```bash
+python tools/run_web_vite.py dev --target native_app --skip-cmake
+```
 
 ## CI Guidance
 
 CI should use the same CMake-first contract as local development:
 
-- configure with a named preset
-- build the required native targets
-- run `ctest` for native verification
-- build the web UI separately when frontend changes require it
+- Set `PICOLED_CMAKE_PRESET` to the appropriate platform preset.
+- Configure with a named preset.
+- Build the required native targets.
+- Run `ctest` for native verification.
+- Build the web UI separately when frontend changes require it.
 
 ## Design Intent
 
