@@ -77,25 +77,13 @@ RenderStreamModule::~RenderStreamModule() = default;
 
 bool RenderStreamModule::initialize(ServiceRegistry& services)
 {
-    httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
-    renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
-    tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
-    logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
+    captureDependencies(services);
     return true;
 }
 
 bool RenderStreamModule::configure(ServiceRegistry& services)
 {
-    if (httpConfig_ == nullptr)
-    {
-        httpConfig_ =
-            services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
-    }
-
-    if (renderPipeline_ == nullptr)
-    {
-        renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
-    }
+    captureDependencies(services);
 
     if (!registerRoutes())
     {
@@ -112,9 +100,11 @@ bool RenderStreamModule::configure(ServiceRegistry& services)
 
 bool RenderStreamModule::start(ServiceRegistry& services)
 {
-    if (tasks_ == nullptr)
+    captureDependencies(services);
+
+    if (!registerRenderCallback())
     {
-        tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+        return false;
     }
 
     return registerTasks();
@@ -122,6 +112,29 @@ bool RenderStreamModule::start(ServiceRegistry& services)
 
 void RenderStreamModule::shutdown(ServiceRegistry&)
 {
+}
+
+void RenderStreamModule::captureDependencies(ServiceRegistry& services)
+{
+    if (httpConfig_ == nullptr)
+    {
+        httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+    }
+
+    if (renderPipeline_ == nullptr)
+    {
+        renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
+    }
+
+    if (tasks_ == nullptr)
+    {
+        tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+    }
+
+    if (logger_ == nullptr)
+    {
+        logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
+    }
 }
 
 bool RenderStreamModule::registerRoutes()

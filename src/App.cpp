@@ -68,10 +68,10 @@ App::App(const AppDependencies& dependencies)
       runtimeServices_(findRuntimeServices(dependencies.services)),
       runtimeControl_(runtimeServices_ != nullptr ? runtimeServices_->runtimeControl() : nullptr),
       httpListenPort_(readHttpListenPort(dependencies.services)),
-            configurationManager_(*filesystem_, dependencies.configPath), hardwareManager_(),
-            sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
-            renderingManager_(configurationManager_),
-            sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, runtimeControl_),
+      configurationManager_(*filesystem_, dependencies.configPath), hardwareManager_(),
+      sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
+      renderingManager_(configurationManager_),
+      sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, runtimeControl_),
       systemControlService_(renderingManager_, hardwareManager_, runtimeControl_),
       renderCommandQueue_(runtimeServices_ != nullptr ? runtimeServices_->createRenderCommandQueue() : nullptr),
       outputFactory_(logger_),
@@ -147,21 +147,22 @@ bool App::start()
         return false;
     }
 
-    refreshServices(*services_);
-    if (!moduleManager_.start(*services_))
-    {
-        modulesStarted_ = true;
-        modulesShutdown_ = false;
-        shutdownModules();
-        return false;
-    }
-
     const auto* effectRegistrations =
         services_->find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag);
     const auto* paletteCreator = services_->find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag);
 
     renderPipeline_.emplace(*renderCommandQueue_, outputFactory_, effectRegistrations, paletteCreator, logger_);
     refreshServices(*services_);
+
+    if (!moduleManager_.start(*services_))
+    {
+        renderPipeline_.reset();
+        refreshServices(*services_);
+        modulesStarted_ = true;
+        modulesShutdown_ = false;
+        shutdownModules();
+        return false;
+    }
 
     if (!tasks_.startAll())
     {

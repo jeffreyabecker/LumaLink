@@ -46,7 +46,7 @@ Module::~Module() = default;
 
 bool Module::initialize(ServiceRegistry& services)
 {
-    refreshDependencies(services);
+    captureDependencies(services);
     if (!ensureServer(services))
     {
         return false;
@@ -58,7 +58,7 @@ bool Module::initialize(ServiceRegistry& services)
 
 bool Module::configure(ServiceRegistry& services)
 {
-    refreshDependencies(services);
+    captureDependencies(services);
     if (!ensureServer(services))
     {
         return false;
@@ -75,7 +75,7 @@ bool Module::configure(ServiceRegistry& services)
 
 bool Module::start(ServiceRegistry& services)
 {
-    refreshDependencies(services);
+    captureDependencies(services);
     if (!ensureServer(services))
     {
         return false;
@@ -102,7 +102,7 @@ bool Module::start(ServiceRegistry& services)
     if (logger_ != nullptr)
     {
         logger_->info(std::string("HTTP server bootstrap ready on port ") +
-                          std::to_string(listenPort_ == nullptr ? 0U : *listenPort_),
+                          std::to_string(hasListenPort_ ? listenPort_ : 0U),
                       std::string("module:") + std::string(ModuleName));
     }
 
@@ -132,13 +132,13 @@ bool Module::ensureServer(ServiceRegistry& services)
         return true;
     }
 
-    if (transportFactory_ == nullptr || listenPort_ == nullptr)
+    if (transportFactory_ == nullptr || !hasListenPort_)
     {
         publishServices(services);
         return false;
     }
 
-    std::unique_ptr<lumalink::platform::transport::IServer> transport = transportFactory_->createServer(*listenPort_);
+    std::unique_ptr<lumalink::platform::transport::IServer> transport = transportFactory_->createServer(listenPort_);
     if (transport == nullptr)
     {
         publishServices(services);
@@ -159,7 +159,7 @@ bool Module::ensureRoutes(ServiceRegistry& services)
         return true;
     }
 
-    refreshDependencies(services);
+    captureDependencies(services);
     if (server_ == nullptr || systemControlService_ == nullptr)
     {
         return false;
@@ -235,14 +235,37 @@ bool Module::ensureServerTask()
     return taskRegistered_;
 }
 
-void Module::refreshDependencies(ServiceRegistry& services)
+void Module::captureDependencies(ServiceRegistry& services)
 {
-    logger_ = services.find<lumalink::Logger>(ServiceRegistry::LoggerServiceTag);
-    transportFactory_ = services.find<lumalink::platform::transport::ITransportFactory>(
-        ServiceRegistry::NetworkTransportFactoryServiceTag);
-    tasks_ = services.find<lumalink::Tasks>(ServiceRegistry::TasksServiceTag);
-    listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
-    systemControlService_ = services.find<SystemControlService>(ServiceRegistry::SystemControlServiceTag);
+    if (logger_ == nullptr)
+    {
+        logger_ = services.find<lumalink::Logger>(ServiceRegistry::LoggerServiceTag);
+    }
+
+    if (transportFactory_ == nullptr)
+    {
+        transportFactory_ = services.find<lumalink::platform::transport::ITransportFactory>(
+            ServiceRegistry::NetworkTransportFactoryServiceTag);
+    }
+
+    if (tasks_ == nullptr)
+    {
+        tasks_ = services.find<lumalink::Tasks>(ServiceRegistry::TasksServiceTag);
+    }
+
+    if (!hasListenPort_)
+    {
+        if (const auto* listenPort = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag))
+        {
+            listenPort_ = *listenPort;
+            hasListenPort_ = true;
+        }
+    }
+
+    if (systemControlService_ == nullptr)
+    {
+        systemControlService_ = services.find<SystemControlService>(ServiceRegistry::SystemControlServiceTag);
+    }
 }
 
 void Module::publishServices(ServiceRegistry& services)

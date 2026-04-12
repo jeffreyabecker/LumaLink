@@ -52,6 +52,7 @@ class RenderStreamModule : public Module
         std::vector<SegmentSnapshot> segments;
     };
 
+    void captureDependencies(ServiceRegistry& services);
      bool registerRoutes();
      bool registerTasks();
      bool registerRenderCallback();

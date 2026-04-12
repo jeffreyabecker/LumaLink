@@ -3,7 +3,7 @@
   "name": "http",
   "displayName": "HTTP",
   "description": "Dedicated HTTP module rebuild skeleton.",
-  "dependencies": ["network"],
+  "dependencies": [],
   "firmware": {
     "header": "Module.h",
     "className": "Module",

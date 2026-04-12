@@ -279,8 +279,11 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
       services_([this]()
                 {
                     ServiceRegistry services;
-                    services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
+                    services.set(ServiceRegistry::FileSystemServiceTag,
+                                 static_cast<lumalink::platform::filesystem::IFileSystem&>(filesystem_));
                     services.set(ServiceRegistry::RuntimeServicesServiceTag, static_cast<IRuntimeServices*>(this));
+                    services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
+                                 static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                     services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, options_.httpListenPort);
                     return services;
                 }()),

@@ -8,6 +8,7 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <LumaLinkPlatform.h>
+#include <lumalink/platform/TransportFactory.h>
 #include <lumalink/platform/buffers/Availability.h>
 #include <lumalink/platform/filesystem/FileSystem.h>
 
@@ -61,6 +62,7 @@ lumalink::platform::MonotonicClock DefaultMonotonicClock;
 lumalink::Logger DefaultLogger([]() { return static_cast<uint32_t>(DefaultMonotonicClock.monotonicNow().value); });
 lumalink::ArduinoBoardIndicator DefaultBoardIndicator;
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
+lumalink::platform::TransportFactory DefaultTransportFactory;
 uint16_t DefaultHttpListenPort = 80;
 
 class ArduinoRuntimeServices final : public lumalink::IRuntimeServices
@@ -86,8 +88,11 @@ ArduinoRuntimeServices DefaultRuntimeServices;
 ServiceRegistry DefaultServices = []()
 {
     ServiceRegistry services;
-    services.set(ServiceRegistry::FileSystemServiceTag, DefaultFileSystem);
+    services.set(ServiceRegistry::FileSystemServiceTag,
+                 static_cast<lumalink::platform::filesystem::IFileSystem&>(DefaultFileSystem));
     services.set(ServiceRegistry::RuntimeServicesServiceTag, static_cast<lumalink::IRuntimeServices*>(&DefaultRuntimeServices));
+    services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
+                 static_cast<lumalink::platform::transport::ITransportFactory&>(DefaultTransportFactory));
     services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, DefaultHttpListenPort);
     return services;
 }();

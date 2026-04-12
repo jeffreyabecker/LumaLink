@@ -21,7 +21,6 @@ option(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant with
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(PICOLED_ENABLED_MODULES_NATIVE_APP
-    network
     outputs
     http
     effects_core
@@ -31,7 +30,6 @@ set(PICOLED_ENABLED_MODULES_NATIVE_APP
     web_frontend
 )
 set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
-    network
     outputs
     http
     effects_core
@@ -41,7 +39,6 @@ set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
     web_frontend
 )
 set(PICOLED_ENABLED_MODULES_PICO2W
-    network
     outputs
     http
     effects_core

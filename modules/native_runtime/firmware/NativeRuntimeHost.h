@@ -19,6 +19,7 @@
 #else
 #include <lumalink/platform/posix/PosixFileAdapter.h>
 #endif
+#include <lumalink/platform/TransportFactory.h>
 
 #include "App.h"
 #include "module/ServiceRegistry.h"
@@ -139,6 +140,7 @@ class NativeRuntimeHost : public IRuntimeControlSurface, public IRuntimeServices
     lumalink::platform::MonotonicClock monotonicClock_{};
     Logger logger_{};
     std::string configPath_{};
+    lumalink::platform::TransportFactory transportFactory_{};
     ServiceRegistry services_{};
     App app_;
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};

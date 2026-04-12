@@ -17,11 +17,6 @@
       "enabled": true
     },
     {
-      "name": "network",
-      "path": "modules/network",
-      "enabled": true
-    },
-    {
       "name": "presets",
       "path": "modules/presets",
       "enabled": true

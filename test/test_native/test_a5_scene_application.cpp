@@ -9,6 +9,7 @@
 #include "HostFsFixture.h"
 #include "modules/native_runtime/firmware/NativeTaskRuntime.h"
 #include "observability/Logger.h"
+#include <lumalink/platform/TransportFactory.h>
 #include "platform/IRuntimeServices.h"
 #include "platform/native/NativeThreadSafeQueue.h"
 #include "test/support/include/OutputTestBuilders.h"
@@ -86,6 +87,8 @@ class SceneApplicationFixture
                         services.set(lumalink::ServiceRegistry::FileSystemServiceTag, hostFs_.filesystem());
                         services.set(lumalink::ServiceRegistry::RuntimeServicesServiceTag,
                                                                          static_cast<lumalink::IRuntimeServices*>(&runtimeServices_));
+                        services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
+                                 static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                         services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, httpListenPort_);
                                                 return services;
                                         }()),
@@ -161,6 +164,7 @@ class SceneApplicationFixture
 
     Logger logger_;
     HostFsFixture hostFs_;
+    lumalink::platform::TransportFactory transportFactory_{};
     uint16_t httpListenPort_ = 80;
     lumalink::ServiceRegistry services_{};
     lumalink::NativeTaskRuntime taskRuntime_{};

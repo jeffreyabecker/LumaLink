@@ -5,7 +5,6 @@
 #include "module/ModuleManager.h"
 #include "module/ModuleRegistration.h"
 
-#include "modules/network/firmware/NetworkModule.h"
 #include "modules/http/firmware/Module.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
@@ -20,11 +19,6 @@ namespace lumalink
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
  inline bool initializeModules(ModuleManager& moduleManager)
 {
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::NetworkModule>()))
-    {
-        return false;
-    }
-
     if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>()))
     {
         return false;

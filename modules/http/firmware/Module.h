@@ -40,14 +40,15 @@ class Module : public lumalink::Module
     bool ensureServer(ServiceRegistry& services);
     bool ensureRoutes(ServiceRegistry& services);
     bool ensureServerTask();
-    void refreshDependencies(ServiceRegistry& services);
+    void captureDependencies(ServiceRegistry& services);
     void publishServices(ServiceRegistry& services);
     void serviceServer(lumalink::TaskContext& taskContext);
 
     lumalink::Logger* logger_ = nullptr;
     lumalink::platform::transport::ITransportFactory* transportFactory_ = nullptr;
     lumalink::Tasks* tasks_ = nullptr;
-    uint16_t* listenPort_ = nullptr;
+    uint16_t listenPort_ = 80;
+    bool hasListenPort_ = false;
     lumalink::SystemControlService* systemControlService_ = nullptr;
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
