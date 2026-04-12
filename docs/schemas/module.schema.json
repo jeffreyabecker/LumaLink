@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "./module.schema.json",
   "title": "LumaLink Module Metadata",
-  "description": "Per-module metadata consumed by code generation for firmware and web builds.",
+  "description": "Per-module identity, dependency, and firmware-registration metadata consumed by registry generation and external tooling.",
   "type": "object",
   "additionalProperties": false,
   "required": ["name", "dependencies"],

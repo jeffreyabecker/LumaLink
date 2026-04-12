@@ -61,6 +61,29 @@ foreach(module_declaration IN LISTS PICOLED_MODULE_DECLARATIONS)
     include("${module_declaration}")
 endforeach()
 
+set(PICOLED_DECLARED_MODULE_MANIFEST
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/module/module-declarations.generated.json"
+)
+lumalink_write_declared_module_manifest(OUTPUT_PATH "${PICOLED_DECLARED_MODULE_MANIFEST}")
+
+execute_process(
+    COMMAND
+        "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_module_metadata.py"
+        --root "${CMAKE_CURRENT_SOURCE_DIR}"
+        --declared-manifest "${PICOLED_DECLARED_MODULE_MANIFEST}"
+    RESULT_VARIABLE picoled_module_metadata_validation_result
+    OUTPUT_VARIABLE picoled_module_metadata_validation_stdout
+    ERROR_VARIABLE picoled_module_metadata_validation_stderr
+)
+
+if(NOT picoled_module_metadata_validation_result EQUAL 0)
+    message(FATAL_ERROR
+        "Module metadata validation failed.\n"
+        "${picoled_module_metadata_validation_stdout}"
+        "${picoled_module_metadata_validation_stderr}"
+    )
+endif()
+
 function(get_picoled_enabled_modules active_target out_var)
     if(active_target STREQUAL "native_app")
         set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_APP})
