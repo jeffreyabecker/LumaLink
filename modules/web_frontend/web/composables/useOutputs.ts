@@ -452,6 +452,7 @@ export function useOutputs()
             title: patch.title ?? draft.value.title,
             type: patch.type ?? draft.value.type,
             length: patch.length ?? draft.value.length,
+            enabled: patch.enabled ?? draft.value.enabled,
             config: patch.config && isRecord(patch.config)
                 ? { ...patch.config }
                 : { ...draft.value.config },

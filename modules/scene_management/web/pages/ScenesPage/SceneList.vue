@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import type { SceneDefinitionRecord } from '@src/api/generated-client';
-
-import type { SceneVisibilityFilter } from '../../composables/useScenes';
+import type { SceneDefinitionRecord, SceneVisibilityFilter } from '../../composables/useScenes';
 
 const props = defineProps<{
     scenes: ReadonlyArray<SceneDefinitionRecord>;

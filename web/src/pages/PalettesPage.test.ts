@@ -168,31 +168,41 @@ describe('PaletteList', () => {
             props: {
                 savedPalettes: [
                     {
+                        kind: 'stopped',
                         id: 'alpha-glow',
                         displayName: 'Alpha Glow',
                         stops: '0,111111|255,EEEEEE',
+                        parameters: [],
                     },
                     {
+                        kind: 'stopped',
                         id: 'custom-dawn',
                         displayName: 'Custom Dawn',
                         stops: '0,010203|255,FDFCFB',
+                        parameters: [],
                     },
                     {
+                        kind: 'stopped',
                         id: 'zenith-bloom',
                         displayName: 'Zenith Bloom',
                         stops: '0,112233|255,CCDDEE',
+                        parameters: [],
                     },
                 ],
                 builtinPalettes: [
                     {
+                        kind: 'generator',
                         id: 'beta-wave',
                         displayName: 'Beta Wave',
                         parameters: [],
+                        stops: null,
                     },
                     {
+                        kind: 'generator',
                         id: 'lw.rainbow',
                         displayName: 'Rainbow',
                         parameters: [],
+                        stops: null,
                     },
                 ],
                 homepagePaletteIds: ['lw.rainbow', 'custom-dawn'],

@@ -6,7 +6,7 @@ import type {
     SceneAbstractParameterDescriptor,
     SceneStageParameterValue,
     SceneStageRecord,
-} from '@src/api/generated-client';
+} from '../../composables/useScenes';
 
 import { getSceneBindingMode, isSceneExpressionValue, isSceneReferenceValue, type SceneBindingMode } from '../../composables/useScenes';
 
@@ -24,12 +24,12 @@ function cloneScalarValue<TValue extends ScalarValue>(value: TValue): TValue
 {
     if (Array.isArray(value))
     {
-        return value.map((entry) => cloneScalarValue(entry as ScalarValue)) as TValue;
+    return value.map((entry) => cloneScalarValue(entry as ScalarValue)) as unknown as TValue;
     }
 
     if (value !== null && typeof value === 'object')
     {
-        return { ...(value as Record<string, unknown>) } as TValue;
+    return { ...(value as Record<string, unknown>) } as unknown as TValue;
     }
 
     return value;

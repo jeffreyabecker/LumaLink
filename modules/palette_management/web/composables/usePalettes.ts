@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 
 import type {
-    HomepagePaletteCurationResponse,
+    GetHomepagePaletteCurationResponse,
     PaletteCatalogEntry,
 } from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
@@ -317,11 +317,11 @@ export function usePalettes()
             api.getHomepagePaletteCuration(),
         ] as const);
     }, {
-        onSuccess: ([paletteCatalogResponse, homepageResponse]: [Array<PaletteCatalogEntry>, HomepagePaletteCurationResponse]) => {
+        onSuccess: ([paletteCatalogResponse, homepageResponse]: [Array<PaletteCatalogEntry>, GetHomepagePaletteCurationResponse]) => {
             const allPalettes = paletteCatalogResponse ?? [];
             savedPalettes.value = allPalettes.filter((palette) => palette.kind === 'stopped');
             builtinPalettes.value = allPalettes.filter((palette) => palette.kind !== 'stopped');
-            homepagePaletteIds.value = ensurePaletteIds(homepageResponse.paletteIds ?? []);
+            homepagePaletteIds.value = ensurePaletteIds(homepageResponse ?? []);
 
             if (selectedKey.value && !selectedSavedPalette.value && !selectedBuiltinPalette.value)
             {
@@ -468,11 +468,13 @@ export function usePalettes()
         const api = await useApiClient();
         await api.upsertPalette({
             paletteId,
-            kind: 'stopped',
-            id: paletteId,
-            displayName: draft.value.displayName.trim(),
-            parameters: [],
-            stops: serializePaletteStops(draft.value.stops),
+            body: {
+                kind: 'stopped',
+                id: paletteId,
+                displayName: draft.value.displayName.trim(),
+                parameters: [],
+                stops: serializePaletteStops(draft.value.stops),
+            },
         });
 
         const nextHomepageIds = draft.value.curated

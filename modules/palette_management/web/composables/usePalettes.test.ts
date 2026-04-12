@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
-    HomepagePaletteCurationResponse,
     PaletteCatalogEntry,
 } from '@src/api/generated-client';
 
@@ -9,7 +8,7 @@ import { parsePaletteStops, serializePaletteStops, usePalettes } from './usePale
 
 const apiMock = {
     getPaletteCatalog: vi.fn<() => Promise<Array<PaletteCatalogEntry>>>(),
-    getHomepagePaletteCuration: vi.fn<() => Promise<HomepagePaletteCurationResponse>>(),
+    getHomepagePaletteCuration: vi.fn<() => Promise<Array<string>>>(),
     upsertPalette: vi.fn(),
     removePalette: vi.fn(),
     setHomepagePaletteCuration: vi.fn(),
@@ -46,13 +45,9 @@ function createPaletteCatalogWithSavedResponse(): Array<PaletteCatalogEntry>
     ];
 }
 
-function createHomepageResponse(ids: Array<string> = ['custom-dawn']): HomepagePaletteCurationResponse
+function createHomepageResponse(ids: Array<string> = ['custom-dawn'])
 {
-    return {
-        schemaVersion: 1,
-        stateVersion: 1,
-        paletteIds: ids,
-    };
+    return ids;
 }
 
 afterEach(() => {
@@ -106,11 +101,13 @@ describe('usePalettes', () => {
 
         expect(apiMock.upsertPalette).toHaveBeenCalledWith({
             paletteId: 'aurora-dream',
-            kind: 'stopped',
-            id: 'aurora-dream',
-            displayName: 'Aurora Dream',
-            parameters: [],
-            stops: '0,102030|255,F0E0D0',
+            body: {
+                kind: 'stopped',
+                id: 'aurora-dream',
+                displayName: 'Aurora Dream',
+                parameters: [],
+                stops: '0,102030|255,F0E0D0',
+            },
         });
         expect(apiMock.setHomepagePaletteCuration).toHaveBeenCalledWith({ paletteIds: ['aurora-dream'] });
         expect(store.selectedKey.value).toBe('aurora-dream');
