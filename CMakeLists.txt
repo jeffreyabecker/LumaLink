@@ -1,9 +1,14 @@
 cmake_minimum_required(VERSION 3.30)
 
+if(WIN32 AND NOT MSVC)
+    set(CMAKE_NINJA_FORCE_RESPONSE_FILE ON CACHE BOOL "Force Ninja response files for long MinGW command lines" FORCE)
+endif()
+
 project(PicoLEDNative LANGUAGES C CXX)
 
 include(CTest)
 include(FetchContent)
+include(cmake/ModuleMetadata.cmake)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +20,46 @@ option(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant with
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+set(PICOLED_ENABLED_MODULES_NATIVE_APP
+    network
+    outputs
+    http
+    effects_core
+    fire
+    presets
+    render_stream
+    web_frontend
+    palette_management
+    scene_management
+)
+set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
+    network
+    outputs
+    http
+    effects_core
+    fire
+    presets
+    render_stream
+)
+set(PICOLED_ENABLED_MODULES_PICO2W
+    network
+    outputs
+    http
+    effects_core
+    fire
+    presets
+    render_stream
+    web_frontend
+    palette_management
+    scene_management
+)
+
 file(GLOB_RECURSE PROJECT_MODULE_METADATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/module.json")
+file(GLOB PICOLED_MODULE_DECLARATIONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/Module.cmake")
+
+foreach(module_declaration IN LISTS PICOLED_MODULE_DECLARATIONS)
+    include("${module_declaration}")
+endforeach()
 
 set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from PicoLED" FORCE)
 set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the PicoLED superbuild" FORCE)
@@ -121,34 +165,34 @@ list(REMOVE_ITEM PICOLED_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeTaskRuntime.cpp"
 )
 
-file(GLOB_RECURSE PICOLED_MODULE_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/firmware/*.cpp"
+set(PICOLED_NATIVE_RUNTIME_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeBootstrap.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeHost.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeTaskRuntime.cpp"
 )
-
-file(GLOB PICOLED_MODULE_FIRMWARE_DIRS LIST_DIRECTORIES true CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/firmware"
+set(PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware"
 )
-
-set(PICOLED_MODULE_INCLUDE_DIRS)
-foreach(module_firmware_dir IN LISTS PICOLED_MODULE_FIRMWARE_DIRS)
-    list(APPEND PICOLED_MODULE_INCLUDE_DIRS "${module_firmware_dir}")
-
-    file(GLOB module_firmware_children LIST_DIRECTORIES true CONFIGURE_DEPENDS
-        "${module_firmware_dir}/*"
-    )
-
-    foreach(module_firmware_child IN LISTS module_firmware_children)
-        if(IS_DIRECTORY "${module_firmware_child}")
-            list(APPEND PICOLED_MODULE_INCLUDE_DIRS "${module_firmware_child}")
-        endif()
-    endforeach()
-endforeach()
-
-list(REMOVE_DUPLICATES PICOLED_MODULE_INCLUDE_DIRS)
 
 function(add_picoled_native_support_library target_name active_target)
     set(registry_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
     set(registry_file "${registry_dir}/module/ModuleRegistry.h")
+
+    if(active_target STREQUAL "native_app")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_APP})
+    elseif(active_target STREQUAL "native_tests")
+        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_TESTS})
+    else()
+        message(FATAL_ERROR "Unsupported native active target '${active_target}'.")
+    endif()
+
+    lumalink_collect_modules(
+        "${active_target}"
+        ENABLED_MODULES ${enabled_modules}
+        ORDERED_MODULES_OUT selected_modules
+        SOURCES_OUT selected_module_sources
+        INCLUDE_DIRS_OUT selected_module_include_dirs
+    )
 
     add_custom_command(
         OUTPUT "${registry_file}"
@@ -171,7 +215,8 @@ function(add_picoled_native_support_library target_name active_target)
 
     add_library(${target_name} STATIC
         ${PICOLED_CORE_SOURCES}
-        ${PICOLED_MODULE_SOURCES}
+        ${PICOLED_NATIVE_RUNTIME_SOURCES}
+        ${selected_module_sources}
     )
     add_dependencies(${target_name} ${target_name}_module_registry)
 
@@ -181,7 +226,8 @@ function(add_picoled_native_support_library target_name active_target)
             "${CMAKE_CURRENT_SOURCE_DIR}"
             "${CMAKE_CURRENT_SOURCE_DIR}/include"
             "${CMAKE_CURRENT_SOURCE_DIR}/src"
-            ${PICOLED_MODULE_INCLUDE_DIRS}
+                ${PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS}
+                ${selected_module_include_dirs}
     )
 
     target_compile_definitions(${target_name}

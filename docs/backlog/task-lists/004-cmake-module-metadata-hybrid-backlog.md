@@ -64,9 +64,9 @@ The target design is a hybrid model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMOD-10 | todo | Add a root CMake helper API (for example `lumalink_declare_module`) to register module metadata (name, deps, targets, firmware header/class, sources, include dirs, optional web metadata) | CMOD-01 | Helper API exists and supports all metadata needed by current module/build tooling |
-| CMOD-11 | todo | Add root CMake aggregation storage for declared modules and deterministic dependency-safe ordering | CMOD-10 | CMake can produce an ordered selected-module list from declarations and enabled profile list |
-| CMOD-12 | todo | Validate declaration failures (missing module dependency, duplicate module name, invalid target compatibility) with actionable configure-time errors | CMOD-11 | Invalid declarations fail at configure time with explicit diagnostics |
+| CMOD-10 | done | Add a root CMake helper API (for example `lumalink_declare_module`) to register module metadata (name, deps, targets, firmware header/class, sources, include dirs, optional web metadata) | CMOD-01 | Helper API exists and supports all metadata needed by current module/build tooling |
+| CMOD-11 | done | Add root CMake aggregation storage for declared modules and deterministic dependency-safe ordering | CMOD-10 | CMake can produce an ordered selected-module list from declarations and enabled profile list |
+| CMOD-12 | done | Validate declaration failures (missing module dependency, duplicate module name, invalid target compatibility) with actionable configure-time errors | CMOD-11 | Invalid declarations fail at configure time with explicit diagnostics |
 
 ---
 
@@ -74,9 +74,9 @@ The target design is a hybrid model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMOD-20 | todo | Add module-local CMake declaration files for each existing module under `modules/*` and register through root CMake | CMOD-12 | Every in-tree module declares metadata via CMake with no source-glob fallback required |
-| CMOD-21 | todo | Wire root CMake enabled-module lists by target profile (`native_tests`, `native_app`, `pico2w`) | CMOD-20 | Root CMake can configure each target using an explicit enabled-module list |
-| CMOD-22 | todo | Replace broad module source globs with selected module declaration outputs for source and include lists | CMOD-21 | Target build compiles only selected module sources/includes for the active profile |
+| CMOD-20 | done | Add module-local CMake declaration files for each existing module under `modules/*` and register through root CMake | CMOD-12 | Every in-tree module declares metadata via CMake with no source-glob fallback required |
+| CMOD-21 | done | Wire root CMake enabled-module lists by target profile (`native_tests`, `native_app`, `pico2w`) | CMOD-20 | Root CMake can configure each target using an explicit enabled-module list |
+| CMOD-22 | done | Replace broad module source globs with selected module declaration outputs for source and include lists | CMOD-21 | Target build compiles only selected module sources/includes for the active profile |
 
 ---
 
@@ -124,9 +124,18 @@ The target design is a hybrid model:
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| DEC-1 | todo | Whether root enabled-module lists live in CMake presets, top-level CMake variables, or external profile files consumed by CMake | Must balance readability, IDE support, and CI ergonomics |
-| DEC-2 | todo | Whether module-local declarations remain in `modules/*/CMakeLists.txt` or split into `Module.cmake` includes to keep room for future per-module build logic | Keep declaration format minimal and consistent |
+| DEC-1 | done | Root enabled-module lists currently live as top-level CMake variables keyed by target profile | This keeps the first migration cut explicit and easy to inspect in IDE configure output; later work can move them into profile files or generated inputs if needed |
+| DEC-2 | done | Module-local declarations currently live in `modules/*/Module.cmake` includes | This keeps room for future per-module build logic without conflating metadata declaration with independent build targets |
 | DEC-3 | todo | Whether to keep `modules.json` as generated output for external tooling compatibility or replace it with a new generated manifest name | Avoid silent consumer breakage |
+
+## Current Migration Notes
+
+- The CMake declaration path now covers the in-tree selectable modules that already publish `module.json` metadata.
+- Module declarations now support root-based source and include discovery so module-owned source additions do not require hand-edited per-file CMake lists.
+- Native runtime support sources remain outside the selectable module declaration path; they are wired explicitly because they are platform runtime seams rather than catalog modules.
+- Native CMake targets no longer rely on the broad `modules/*/firmware/*.cpp` glob.
+- Native validation is green for `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` using the declaration-driven source selection path.
+- JSON-based registry and web metadata generation remain in place during the transition, so compiled-source selection and generated metadata are not yet on a single authority path.
 
 ## Source References
 

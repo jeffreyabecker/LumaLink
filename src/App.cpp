@@ -3,7 +3,7 @@
 #include "LumaLinkBuild.h"
 
 #include "config/DeviceConfig.h"
-#include "module/ModuleRegistry.h"
+#include <module/ModuleRegistry.h>
 #include "render/RenderTiming.h"
 
 namespace lumalink
