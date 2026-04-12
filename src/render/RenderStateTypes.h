@@ -9,7 +9,8 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "config/ConfigJsonTypes.h"
+#include "kernel/EffectRegistration.h"
+#include <LumaLinkJson.h>
 #include "render/BaseEffect.h"
 
 namespace lumalink
@@ -54,9 +55,20 @@ enum class SegmentRenderMode : uint8_t
 
 using RenderEffectParameterValue = render::EffectParameterValue;
 
-using RenderEffectParameterDto = NamedValue<RenderEffectParameterValue>;
+struct RenderEffectParameterDto
+{
+    std::string id;
+    RenderEffectParameterValue value;
+
+    bool operator==(const RenderEffectParameterDto& other) const = default;
+};
+
+using RenderEffectParameterDtoSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
 
 using RenderPaletteParameterDto = RenderEffectParameterDto;
+using RenderPaletteParameterDtoSpec = RenderEffectParameterDtoSpec;
 
 struct ConfiguredRenderEffectStage
 {

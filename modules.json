@@ -41,23 +41,7 @@
       "path": "modules/web_frontend",
       "enabled": true,
       "targets": {
-        "include": ["pico2w", "native_app"]
-      }
-    },
-    {
-      "name": "palette_management",
-      "path": "modules/palette_management",
-      "enabled": true,
-      "targets": {
-        "include": ["pico2w", "native_app"]
-      }
-    },
-    {
-      "name": "scene_management",
-      "path": "modules/scene_management",
-      "enabled": true,
-      "targets": {
-        "include": ["pico2w", "native_app"]
+        "include": ["pico2w", "native_app", "native_tests"]
       }
     }
   ]

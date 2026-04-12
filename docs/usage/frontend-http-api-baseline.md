@@ -204,7 +204,7 @@ Status: `needs remap`
 
 Current browser dependency:
 
-- `modules/palette_management/web/composables/usePalettes.ts` still expects `getPaletteCatalog()` in addition to saved palette and homepage-correction operations.
+- `web/src/composables/usePalettes.ts` still expects `getPaletteCatalog()` in addition to saved palette and homepage-correction operations.
 
 Current emitted support:
 
@@ -227,7 +227,7 @@ Status: `needs remap`
 
 Current browser dependency:
 
-- `modules/scene_management/web/composables/useScenes.ts` still expects `getEffectCatalog()`, `getPaletteCatalog()`, and `listSceneBuiltInLookups()` in addition to Scene CRUD and homepage curation.
+- `web/src/composables/useScenes.ts` still expects `getEffectCatalog()`, `getPaletteCatalog()`, and `listSceneBuiltInLookups()` in addition to Scene CRUD and homepage curation.
 
 Current emitted support:
 

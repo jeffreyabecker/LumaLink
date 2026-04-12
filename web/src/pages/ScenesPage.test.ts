@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { EffectCatalogEntry, SceneBuiltInLookupDefinition, SceneDefinitionRecord } from '../../../modules/scene_management/web/composables/useScenes';
+import type { EffectCatalogEntry, SceneBuiltInLookupDefinition, SceneDefinitionRecord } from '@src/composables/useScenes';
 
 const scenesStateMock = {
     scenes: ref<Array<SceneDefinitionRecord>>([
@@ -107,19 +107,19 @@ const scenesStateMock = {
 
 scenesStateMock.selectedScene.value = scenesStateMock.scenes.value[0] ?? null;
 
-vi.mock('../../../modules/scene_management/web/composables/useScenes', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../modules/scene_management/web/composables/useScenes')>();
+vi.mock('@src/composables/useScenes', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@src/composables/useScenes')>();
     return {
         ...actual,
         useScenes: () => scenesStateMock,
     };
 });
 
-import AbstractParameterEditor from '../../../modules/scene_management/web/pages/ScenesPage/AbstractParameterEditor.vue';
-import SceneEditor from '../../../modules/scene_management/web/pages/ScenesPage/SceneEditor.vue';
-import SceneList from '../../../modules/scene_management/web/pages/ScenesPage/SceneList.vue';
-import SceneStageEditor from '../../../modules/scene_management/web/pages/ScenesPage/SceneStageEditor.vue';
-import ScenesPage from '../../../modules/scene_management/web/pages/ScenesPage.vue';
+import AbstractParameterEditor from './ScenesPage/AbstractParameterEditor.vue';
+import SceneEditor from './ScenesPage/SceneEditor.vue';
+import SceneList from './ScenesPage/SceneList.vue';
+import SceneStageEditor from './ScenesPage/SceneStageEditor.vue';
+import ScenesPage from './ScenesPage.vue';
 
 afterEach(() => {
     vi.clearAllMocks();

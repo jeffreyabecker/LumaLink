@@ -1310,7 +1310,7 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
     ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
     updatedSegment.effectStages = replacementStages;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(renderQueue.queue.count()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
     TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));

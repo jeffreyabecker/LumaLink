@@ -1,7 +1,0 @@
-{
-  "$schema": "../../docs/schemas/module.schema.json",
-  "name": "scene_management",
-  "displayName": "Scene Management",
-  "description": "Browser-side scene management tool routes and UI.",
-  "dependencies": ["web_frontend"]
-}

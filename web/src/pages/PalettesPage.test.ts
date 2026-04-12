@@ -64,18 +64,18 @@ const palettesStateMock = {
     isCurated: vi.fn((id: string) => ['custom-dawn'].includes(id)),
 };
 
-vi.mock('../../../modules/palette_management/web/composables/usePalettes', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../modules/palette_management/web/composables/usePalettes')>();
+vi.mock('@src/composables/usePalettes', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@src/composables/usePalettes')>();
     return {
         ...actual,
         usePalettes: () => palettesStateMock,
     };
 });
 
-import PaletteEditor from '../../../modules/palette_management/web/pages/PalettesPage/PaletteEditor.vue';
-import PaletteList from '../../../modules/palette_management/web/pages/PalettesPage/PaletteList.vue';
-import PaletteViewer from '../../../modules/palette_management/web/pages/PalettesPage/PaletteViewer.vue';
-import PalettesPage from '../../../modules/palette_management/web/pages/PalettesPage.vue';
+import PaletteEditor from './PalettesPage/PaletteEditor.vue';
+import PaletteList from './PalettesPage/PaletteList.vue';
+import PaletteViewer from './PalettesPage/PaletteViewer.vue';
+import PalettesPage from './PalettesPage.vue';
 
 afterEach(() => {
     vi.clearAllMocks();

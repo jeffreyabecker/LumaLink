@@ -29,8 +29,6 @@ set(PICOLED_ENABLED_MODULES_NATIVE_APP
     presets
     render_stream
     web_frontend
-    palette_management
-    scene_management
 )
 set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
     network
@@ -40,6 +38,7 @@ set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
     fire
     presets
     render_stream
+    web_frontend
 )
 set(PICOLED_ENABLED_MODULES_PICO2W
     network
@@ -50,8 +49,6 @@ set(PICOLED_ENABLED_MODULES_PICO2W
     presets
     render_stream
     web_frontend
-    palette_management
-    scene_management
 )
 # BLD-41: Enabled-module lists live inline here in root CMakeLists.txt; this is intentional.
 # CMake owns active module selection.  Moving lists to presets or profile files would
@@ -307,7 +304,7 @@ function(add_picoled_native_support_library target_name active_target)
 
     add_custom_target(${target_name}_module_registry DEPENDS "${registry_file}")
 
-    add_library(${target_name} STATIC
+    add_library(${target_name} OBJECT
         ${PICOLED_CORE_SOURCES}
         ${PICOLED_NATIVE_RUNTIME_SOURCES}
         ${selected_module_sources}

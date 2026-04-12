@@ -85,8 +85,8 @@ static void localTearDown()
     TEST_ASSERT_TRUE((*scalar)["nested"] | false);
     TEST_ASSERT_EQUAL_INT(3, (*scalar)["count"] | 0);
 
-    using NamedIntValue = lumalink::NamedValue<lumalink::render::EffectParameterValue>;
-    using NamedIntValueSpec = lumalink::NamedValueSpec<lumalink::render::EffectParameterValueSpec>;
+    using NamedIntValue = lumalink::RenderEffectParameterDto;
+    using NamedIntValueSpec = lumalink::RenderEffectParameterDtoSpec;
     const NamedIntValue named = deserializeOrFail<NamedIntValue, NamedIntValueSpec>(R"({"id":"speed","value":42})");
     TEST_ASSERT_EQUAL_STRING("speed", named.id.c_str());
     TEST_ASSERT_TRUE(std::holds_alternative<int32_t>(named.value));

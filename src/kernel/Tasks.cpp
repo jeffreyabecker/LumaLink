@@ -1,6 +1,7 @@
 #include "kernel/Tasks.h"
 
 #include <algorithm>
+#include <span>
 
 namespace lumalink
 {
@@ -29,6 +30,11 @@ namespace
 
 void Tasks::setRuntime(ITaskRuntime* runtime)
 {
+    if (started_)
+    {
+        return;
+    }
+
     runtime_ = runtime;
 
     for (KernelTaskRegistration& task : registrations_)
@@ -42,6 +48,11 @@ void Tasks::setRuntime(ITaskRuntime* runtime)
 
 bool Tasks::registerTask(KernelTaskRegistration task)
 {
+    if (started_)
+    {
+        return false;
+    }
+
     if (task.name.empty() || task.owner.empty() || (!task.hasEntryPoint() && !task.hasTaskFunction()))
     {
         return false;
@@ -62,18 +73,6 @@ bool Tasks::registerTask(KernelTaskRegistration task)
     }
 
     registrations_.push_back(std::move(task));
-    if (!started_)
-    {
-        return true;
-    }
-
-    KernelTaskRegistration& registeredTask = registrations_.back();
-    if (runtime_ == nullptr || !runtime_->start(registeredTask))
-    {
-        registrations_.pop_back();
-        return false;
-    }
-
     return true;
 }
 
@@ -162,6 +161,11 @@ void Tasks::join()
 
 bool Tasks::unregisterPendingByOwner(const std::string_view owner)
 {
+    if (started_)
+    {
+        return false;
+    }
+
     const std::size_t before = registrations_.size();
     registrations_.erase(std::remove_if(registrations_.begin(), registrations_.end(),
                                         [owner](const KernelTaskRegistration& task)

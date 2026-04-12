@@ -38,7 +38,7 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
 
      bool enqueue(RenderCommandBatch&& commandBatch) override
     {
-        if (commandBatch.empty() || queueHandle_ == nullptr)
+        if (shutdown_ || queueHandle_ == nullptr)
         {
             return false;
         }
@@ -101,8 +101,19 @@ class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
         xQueueReset(queueHandle_);
     }
 
+    void shutdown() override
+    {
+        shutdown_ = true;
+    }
+
+    bool isShutdown() const override
+    {
+        return shutdown_;
+    }
+
   private:
     QueueHandle_t queueHandle_ = nullptr;
+    bool shutdown_ = false;
 };
 
 } // namespace lumalink

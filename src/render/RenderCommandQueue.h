@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include "platform/ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 
 namespace lumalink
@@ -14,21 +15,7 @@ namespace lumalink
 #endif
 static constexpr std::size_t RenderCommandQueueDepth = LUMALINK_RENDER_COMMAND_QUEUE_DEPTH;
 
-class IRenderCommandQueue
-{
-  public:
-    virtual ~IRenderCommandQueue() = default;
-
-    IRenderCommandQueue() = default;
-    IRenderCommandQueue(const IRenderCommandQueue&) = delete;
-    IRenderCommandQueue& operator=(const IRenderCommandQueue&) = delete;
-    IRenderCommandQueue(IRenderCommandQueue&&) = default;
-    IRenderCommandQueue& operator=(IRenderCommandQueue&&) = default;
-
-     virtual bool enqueue(RenderCommandBatch&& commandBatch) = 0;
-     virtual bool tryDequeue(RenderCommandBatch& commandBatch) = 0;
-     virtual std::size_t count() const = 0;
-    virtual void clear() = 0;
-};
+using RenderCommandQueue = ThreadSafeQueue<RenderCommandBatch>;
+using IRenderCommandQueue = RenderCommandQueue;
 
 } // namespace lumalink
