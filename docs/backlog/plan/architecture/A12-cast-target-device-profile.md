@@ -266,17 +266,15 @@ The `web_frontend_lite` module should be implemented with shared Vite infrastruc
 
 ## Build Profile
 
-### PlatformIO Environment
+### Build Target Profile
 
-A new environment in `pio/env_pico2w_cast_target.ini` (or similar):
+A dedicated firmware target profile should set:
 
-```ini
-[env:pico2w_cast_target]
-extends = env:pico2w
-build_flags =
-    ${env:pico2w.build_flags}
-    -DLUMALINK_DEVICE_ROLE_CAST_TARGET=1
+```text
+LUMALINK_DEVICE_ROLE_CAST_TARGET=1
 ```
+
+That profile can be expressed through the active build system's target-specific compile definitions.
 
 ### Module Selection
 

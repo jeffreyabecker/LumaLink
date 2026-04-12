@@ -25,7 +25,7 @@ The project's core philosophy is **radical modularity**: the kernel is kept inte
 | **200+ mutable globals** | `wled.h` uses a macro trick to define/extern ~200 global variables; no encapsulation |
 | **Monolithic main loop** | `wled.cpp::loop()` is ~200 lines of sequential calls with volatile flags for coordination |
 | **Second-class plugin model** | UserMods are `#ifdef`-guarded with no lifecycle, no boundaries, and a hard cap of 4-6; they bolt onto the monolithic core rather than being first-class architectural units |
-| **Massive platformio.ini** | 1600+ lines covering every ESP target; unmaintainable |
+| **Monolithic build config** | One oversized target-definition surface covering every hardware profile; unmaintainable |
 | **Rigid effect parameters** | Effects limited to 2 sliders + 3 custom sliders + 3 checkboxes; metadata encoded in cryptic PROGMEM strings |
 | **Hand-coded web UI** | HTML/CSS/JS manually coded, embedded as gzipped C arrays; no framework, no component model |
 | **No task isolation** | All code runs on the main loop; long operations block rendering |
@@ -137,7 +137,7 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 | Document | Contents |
 |----------|----------|
 | [00-overview.md](00-overview.md) | Architecture vision, kernel services, and design principles |
-| [01-project-structure.md](01-project-structure.md) | Directory layout, platformio configuration, build targets |
+| [01-project-structure.md](01-project-structure.md) | Directory layout, build configuration, target organization |
 | [02-coding-guidelines.md](02-coding-guidelines.md) | C++23 style guide, naming conventions, patterns |
 | [03-module-system.md](03-module-system.md) | Module base class, lifecycle, events, data exchange |
 | [04-configuration-system.md](04-configuration-system.md) | ConfigurationManager design, schema registration, persistence |
@@ -145,7 +145,7 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 | [06-rendering-and-effects.md](06-rendering-and-effects.md) | Rendering pipeline, segments, effect registration/instances, variable-size palette |
 | [07-web-and-http.md](07-web-and-http.md) | HTTP server integration, API design, web UI build system |
 | [08-control-interfaces.md](08-control-interfaces.md) | Peer-level control interfaces (REST, Serial, DDP) and CQRS control model |
-| [09-build-system.md](09-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
+| [09-build-system.md](09-build-system.md) | CMake-first build configuration, native validation, CI/CD |
 | [10-roadmap.md](10-roadmap.md) | Implementation phases and milestones |
 | [11-freertos-tasks.md](11-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
 | [12-effects-implementation-reference.md](12-effects-implementation-reference.md) | Detailed effect implementation references and patterns |

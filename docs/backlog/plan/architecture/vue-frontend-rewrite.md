@@ -89,7 +89,7 @@ Everything under these paths is deleted before new work starts:
 | `tools/gen_web_navigation.py` | Navigation manifest generator — will be replaced by `gen_web_routes.py` |
 | `tools/gen_web_page_inputs.py` | Page input discovery — will be replaced by `gen_web_routes.py` |
 | `tools/run_web_vite.py` | Frontend build/watch orchestrator (adapted so `native_app` debug updates `.app_runtime_data/www/` instead of using Vite as the HTTP server) |
-| `tools/build_web_ui.py` | PlatformIO pre-build hook |
+| `tools/build_web_ui.py` | Build hook for web asset generation |
 | `web/build-generated/http-openapi.json` | Fetched OpenAPI spec |
 | `web/build-generated/module-aliases.generated.json` | Generated aliases |
 | `web/build-generated/navigation.generated.json` | Generated navigation manifest — will be replaced by route-table-derived data |

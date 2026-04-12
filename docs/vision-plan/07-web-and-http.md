@@ -641,7 +641,7 @@ Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cach
 | **HTTP server** | ESPAsyncWebServer | `lumalink::http` (pipeline-based) |
 | **Web framework** | None (raw HTML/JS) | Vanilla JS + Web Components + Vite |
 | **Content serving** | PROGMEM gzip arrays + FS override | LittleFS via StaticFiles handler |
-| **UI rebuild** | Full firmware rebuild (`npm run build` + `pio run`) | `npm run build` only (or upload files) |
+| **UI rebuild** | Full runtime rebuild after asset regeneration | `npm run build` only (or upload files) |
 | **Route registration** | Centralized in `wled_server.cpp` | Modules register via `configureRoutes()` |
 | **JSON handling** | Raw string building + ArduinoJson | `JsonResponse::create()` + ArduinoJson 7 |
 | **Settings pages** | 10+ separate HTML files with `GetV()` JS injection | Static shell with generated route/navigation metadata and data-driven forms |

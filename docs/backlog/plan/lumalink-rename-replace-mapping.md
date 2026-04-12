@@ -362,7 +362,7 @@ These files or manifests fan out to many call sites and should be treated as fir
 | `src/platform/HttpServerAdvancedCompat.h` | old dependency umbrella and alias seam | remove in favor of direct `LumaLinkHttp.h` or `LumaLinkPlatform.h` usage | todo | Critical no-shim cutover point. Do not replace it with a new compatibility seam. |
 | `tools/gen_module_list.py` | emits `namespace PicoLED` into generated registry | emit canonical `LumaLink` namespace | todo | Regenerates `src/module/ModuleRegistry.h`. |
 | `modules/*/module.json` and `docs/schemas/module.template.json` | module metadata namespace is `PicoLED` | canonical module namespace metadata | todo | Stops new generated code from reintroducing old names. |
-| `pio/common.ini` | old package wiring and include paths | direct `lumalink::http` and `lumalink::platform` dependency wiring | doing | The `lumalink-platform` reference has started; full package cutover still pending. |
+| build configuration files | old package wiring and include paths | direct `lumalink::http` and `lumalink::platform` dependency wiring | doing | The `lumalink-platform` reference has started; full package cutover still pending. |
 
 ## Product Identity Surfaces
 
@@ -398,8 +398,8 @@ These files or manifests fan out to many call sites and should be treated as fir
 
 | Area | Current Surface | Target Replacement | Status | Representative Files |
 |---|---|---|---|---|
-| HTTP library package | `pico-httpserveradvanced`, `adv-http`, old package urls or paths | canonical `lumalink::http` package | blocked | `pio/common.ini`, docs samples, generated build metadata |
-| Platform package | partial old in-tree or old package references | canonical `lumalink::platform` package | doing | `pio/common.ini`, platform seams, tests |
+| HTTP library package | `pico-httpserveradvanced`, `adv-http`, old package urls or paths | canonical `lumalink::http` package | blocked | build config, docs samples, generated build metadata |
+| Platform package | partial old in-tree or old package references | canonical `lumalink::platform` package | doing | build config, platform seams, tests |
 | HTTP umbrella include | `HttpServerAdvancedCompat.h` | direct `LumaLinkHttp.h` usage | todo | `src/kernel/ConfigurationManager.cpp`, `src/kernel/SceneManager.cpp`, `modules/render_stream/firmware/*`, tests |
 | Platform umbrella include | direct old internal platform headers or old namespace references | direct `LumaLinkPlatform.h` usage | todo | `src/platform/*`, platform adapters, tests |
 | Internal dependency includes | `<httpadv/...>`, old platform transport or websocket headers | no internal includes in PicoLED | todo | `src/platform/HttpServerAdvancedCompat.h`, any future direct call sites |

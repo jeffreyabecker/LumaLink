@@ -119,7 +119,7 @@ private:
 ## Compiler Constants and Macros
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
-- Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- Use macros primarily as compile-time override hooks for build-system compile definitions and target flags.
 - For target selection and module gating, include `LumaLinkBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
 - Use `LUMALINK_PLATFORM_ARDUINO` or `LUMALINK_PLATFORM_NATIVE` to select platform adapters, `LUMALINK_ENTRY_*` macros to guard entrypoints, and `LUMALINK_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
 - Treat the raw environment macros as environment-owned build inputs rather than as the preferred condition surface for new code.
