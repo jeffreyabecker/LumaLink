@@ -60,14 +60,15 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 
 The current shared runtime graph starts at a host-owned bootstrap `ServiceRegistry`, with `App` enriching that same registry rather than creating its own root.
 
-- Platform bootstrap owns the initial `ServiceRegistry` root and pre-populates only filesystem access, listen-port configuration, and the consolidated runtime services interface.
+- Platform bootstrap owns the initial `ServiceRegistry` root and pre-populates only interface-typed filesystem access, listen-port configuration, the consolidated runtime services interface, and the runtime-owned transport factory.
 - `App` owns the shared runtime graph layered on top of that root: logger publication, module manager, render pipeline, task registry, and control-plane/domain services.
 - `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, the host task/runtime-services root, stop policy, the bootstrap `ServiceRegistry`, and the explicit `App` instance used by the desktop process.
 - Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
+- Runtime/bootstrap owners should use their direct members for bootstrap-owned services; `ServiceRegistry` remains the discovery seam for module consumers.
 
 Current concrete roots in code:
 
-- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntimeServices`, and HTTP listen-port configuration published before `App` construction
+- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntimeServices`, transport factory, and HTTP listen-port configuration published before `App` construction
 - `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue instance acquired from runtime services, render pipeline, and task registry
 - `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime/runtime-services implementation, stop request state, bootstrap `ServiceRegistry`, and the explicit host-owned `App` instance
 
@@ -120,6 +121,8 @@ Notes:
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | App-owned runtime graph, module manager, and task list layered on a bootstrap service root | RAM     | `App`                                  | modules, tests, platform entrypoint, `NativeRuntimeHost` | `registerModule()`, `modules()`, `findModule()`, `tasks()` plus enrichment of the host-owned `ServiceRegistry` | Core 0 control-domain owner on firmware; host control executor owner in `native_app`                     |
 | Native host lifecycle, CLI options, resolved path policy, render-thread ownership, and stop coordination | RAM | `NativeRuntimeHost` | `main_native.cpp`, host lifecycle/reporting code, future host diagnostics | explicit `NativeRuntimeHost` methods and process-owned lifecycle state | Host-only control root above the shared `App` graph |
+| Platform transport factory | RAM | runtime bootstrap root (`NativeRuntimeHost` on native, platform bootstrap globals on Arduino) | HTTP module and future transport consumers | `ServiceRegistry::NetworkTransportFactoryServiceTag` populated before `App` setup | Runtime-owned platform service; not module-owned |
+| HTTP server composition, route graph, and OpenAPI accessor publication | RAM | `http::Module` | `web_frontend`, `presets`, `render_stream`, effects API controllers, tests | `ServiceRegistry::HttpServerServiceTag`, `ServiceRegistry::HttpServerConfigServiceTag`, and `ServiceRegistry::HttpOpenApiAccessorServiceTag` published by the HTTP module | Module-owned transport adapter over runtime-owned transport and bootstrap listen-port inputs |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `App`, effect-contributing modules, render/effect queries, tests | `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time app/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
@@ -139,6 +142,7 @@ Notes:
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
 - The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven creative edits such as Scene-first assignment flows and firmware-internal render-state mutation paths. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
 - `SystemControlService` is a kernel-level aggregation seam, not a new source of truth. `RenderingManager`, `HardwareManager`, and `IRuntimeControlSurface` remain the authoritative owners for global light intent, hardware diagnostics, and runtime lifecycle state respectively.
+- `RenderPipeline` is now materialized before module `start()` dispatch so start-time module consumers such as `RenderStreamModule` can bind once and then register their pre-start tasks without depending on a later dependency refresh.
 
 ### Output and rendering state
 

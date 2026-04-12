@@ -122,6 +122,7 @@ Current concurrency conclusion:
 
 Proposed contract for the shared queue seam:
 
+- `ThreadSafeQueue<T>` is an interface-based seam. Concrete queue instances are created by the active runtime services implementation rather than by direct template-policy construction in shared app code.
 - `ThreadSafeQueue<T>` is a bounded FIFO queue of queue entries of type `T`.
 - Capacity is measured in queued `T` entries, not in implementation-specific substructure such as `RenderCommandBatch::size()`.
 - `count()` returns the current number of queued `T` entries, in the same unit as capacity.
@@ -145,6 +146,7 @@ Implications for existing render queues:
 - `InMemoryRenderCommandQueue` and `LockedRenderCommandQueue` do not match the proposed contract today because they measure capacity and `count()` by command count inside queued batches rather than by queued batch entries.
 - `FreeRTOSRenderCommandQueue` is closer to the proposed entry-count contract because it queues one batch handle per slot, but it still lacks an explicit shutdown contract.
 - Replacing the current render queue seam with `ThreadSafeQueue<RenderCommandBatch>` should therefore normalize on batch-entry capacity rather than preserving the native command-count interpretation.
+- The runtime services seam should expose queue creation through a named factory method rather than leaving queue instantiation to callers.
 
 ### RTA-01A Options To Decide Next
 
@@ -245,6 +247,35 @@ Rationale:
 - `NativeRuntimeHost` already owns CLI options, path resolution, filesystem binding, logger setup, task runtime, stop coordination, and the explicit `App` used by the desktop process.
 - Treating the global native bootstrap `app` as equally authoritative keeps native ownership ambiguous for no real benefit.
 
+### RTA-32 Selected HTTP Server Ownership
+
+Selected direction:
+
+- Keep HTTP server composition module-owned.
+
+Policy:
+
+- Runtime/bootstrap owns transport-factory publication, runtime services, filesystem access, and listen-port configuration.
+- `http::Module` owns server construction, route registration, OpenAPI document publication, system-controller wiring, and HTTP task registration.
+- Other modules should continue to depend on the published HTTP server or config accessors rather than constructing sibling server instances.
+
+Rationale:
+
+- The transport factory and listen port are true platform/bootstrap concerns, but HTTP routes, OpenAPI wiring, and controller composition are module concerns.
+- Moving full HTTP server construction into the runtime layer would widen the bootstrap boundary without removing meaningful module coupling.
+- Keeping the server module-owned preserves the existing module API composition model while still rooting the transport primitive under the runtime/bootstrap owner.
+
+### RTA-33 To RTA-35 Consolidation Outcome
+
+Observed and selected result:
+
+- `ServiceRegistry` remains the module-facing discovery seam.
+- Runtime/bootstrap owners bypass the registry for services they already own directly and only publish the minimal bootstrap set needed by module consumers.
+- Bootstrap-published filesystem and transport-factory services must be stored under their interface types so module consumers can resolve them through the documented seams.
+- Modules that depend on stable bootstrap or startup-owned services should capture those dependencies once and avoid repeatedly re-fetching them from `ServiceRegistry` during later lifecycle calls.
+- Remaining task registrations stay on the pre-`Tasks::startAll()` control path: `App` registers the render loop during setup, while `http::Module` and `RenderStreamModule` register their tasks during module start before the runtime starts tasks.
+- `RenderPipeline` is published into `ServiceRegistry` before module `start()` runs so start-time consumers can bind once instead of depending on a later refresh cycle.
+
 ---
 
 ## Phase 0 - Runtime Abstraction Audit And Decisions
@@ -292,12 +323,12 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RTA-30 | todo | Introduce the selected runtime-owned platform services boundary for filesystem, clock-backed logging support, the consolidated runtime services interface, and transport factories where appropriate | RTA-03, RTA-20, RTA-22 | Platform-owned services have one explicit owner and acquisition path |
-| RTA-31 | todo | Stop creating platform transport factories inside `NetworkModule` if that service is confirmed to be runtime-owned; publish the runtime-owned factory through the platform services boundary instead | RTA-30 | Transport factory creation no longer lives in both module lifecycle code and runtime bootstrap assumptions |
-| RTA-32 | todo | Review HTTP server creation ownership and decide whether it should stay module-owned over a runtime-owned transport factory or also move behind the platform service layer | RTA-30 | The ownership split between transport factory and HTTP server creation is explicit and defensible |
-| RTA-33 | todo | Shrink `ServiceRegistry` publication to the services that genuinely need module discovery, and keep runtime-only services behind the runtime platform boundary where possible | RTA-30 | The service bag is flatter in responsibility even if the type remains string-tagged internally |
-| RTA-34 | todo | Audit modules that refresh dependencies repeatedly from `ServiceRegistry` and update them to consume the consolidated runtime/platform seams without re-materializing platform services | RTA-31, RTA-32, RTA-33 | Platform-facing modules consume shared runtime-owned services consistently |
-| RTA-35 | todo | Review task registration call sites in modules and app startup to ensure they obey the selected `Tasks` ownership and thread-safety model | RTA-15, RTA-22A, RTA-33 | No module or startup path relies on undocumented concurrent mutation of the task registry |
+| RTA-30 | done | Introduce the selected runtime-owned platform services boundary for filesystem, clock-backed logging support, the consolidated runtime services interface, and transport factories where appropriate | RTA-03, RTA-20, RTA-22 | Platform-owned services have one explicit owner and acquisition path |
+| RTA-31 | done | Stop creating platform transport factories inside `NetworkModule` if that service is confirmed to be runtime-owned; publish the runtime-owned factory through the platform services boundary instead | RTA-30 | Transport factory creation no longer lives in both module lifecycle code and runtime bootstrap assumptions |
+| RTA-32 | done | Review HTTP server creation ownership and decide whether it should stay module-owned over a runtime-owned transport factory or also move behind the platform service layer | RTA-30 | The ownership split between transport factory and HTTP server creation is explicit and defensible |
+| RTA-33 | done | Shrink `ServiceRegistry` publication to the services that genuinely need module discovery, and keep runtime-only services behind the runtime platform boundary where possible | RTA-30 | The service bag is flatter in responsibility even if the type remains string-tagged internally |
+| RTA-34 | done | Audit modules that refresh dependencies repeatedly from `ServiceRegistry` and update them to consume the consolidated runtime/platform seams without re-materializing platform services | RTA-31, RTA-32, RTA-33 | Platform-facing modules consume shared runtime-owned services consistently |
+| RTA-35 | done | Review task registration call sites in modules and app startup to ensure they obey the selected `Tasks` ownership and thread-safety model | RTA-15, RTA-22A, RTA-33 | No module or startup path relies on undocumented concurrent mutation of the task registry |
 
 ---
 
@@ -305,20 +336,20 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RTA-40 | todo | Update [docs/usage/app-state-ownership.md](../../usage/app-state-ownership.md) to reflect the final owner of runtime queues, task registry semantics, and platform services | RTA-13, RTA-15, RTA-30 | Ownership docs match the implemented runtime handoff and factory model |
-| RTA-41 | todo | Update structure and coding docs if the platform/runtime seam moves or new shared queue/factory files are introduced, including the native-first deferral of Arduino runtime integration work | RTA-23, RTA-30 | High-signal docs no longer describe the old queue/bootstrap split or imply that Arduino queue adoption shipped in the same phase |
-| RTA-42 | todo | Add native tests for app startup using fake or test runtime providers so queue, task-registry behavior, and platform-service creation can be validated without platform-specific globals | RTA-20, RTA-21, RTA-22A | Native tests cover runtime-factory integration and reduce regression risk during consolidation |
-| RTA-43 | todo | Verify native configure, build, and targeted tests stay green after runtime abstraction cleanup | RTA-42 | Native build and test workflows remain stable after the consolidation |
+| RTA-40 | done | Update [docs/usage/app-state-ownership.md](../../usage/app-state-ownership.md) to reflect the final owner of runtime queues, task registry semantics, and platform services | RTA-13, RTA-15, RTA-30 | Ownership docs match the implemented runtime handoff and factory model |
+| RTA-41 | done | Update structure and coding docs if the platform/runtime seam moves or new shared queue/factory files are introduced, including the native-first deferral of Arduino runtime integration work | RTA-23, RTA-30 | High-signal docs no longer describe the old queue/bootstrap split or imply that Arduino queue adoption shipped in the same phase |
+| RTA-42 | done | Add native tests for app startup using fake or test runtime providers so queue, task-registry behavior, and platform-service creation can be validated without platform-specific globals | RTA-20, RTA-21, RTA-22A | Native tests cover runtime-factory integration and reduce regression risk during consolidation |
+| RTA-43 | done | Verify native configure, build, and targeted tests stay green after runtime abstraction cleanup | RTA-42 | Native build and test workflows remain stable after the consolidation |
 
 ## Open Decisions
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| DEC-RTA-1 | todo | Should `ThreadSafeQueue<T>` be an interface plus per-platform implementation, or a shared template with platform-specific storage/wait policies underneath? | The answer affects whether queue users depend on type erasure or policy composition |
+| DEC-RTA-1 | done | Should `ThreadSafeQueue<T>` be an interface plus per-platform implementation, or a shared template with platform-specific storage/wait policies underneath? | Selected: interface-based queue seam with per-platform implementations, created through a runtime-owned factory method on the task-runtime or consolidated runtime-services surface |
 | DEC-RTA-2 | done | Should runtime queue factories expose named products such as `createRenderCommandQueue()` or only lower-level generic queue construction helpers? | Selected named factory methods on the runtime-owned services seam |
 | DEC-RTA-2A | done | Is `Tasks` intentionally single-owner and unsynchronized, or should it become safe for concurrent registration and lifecycle calls? | Selected single-owner control-path ownership and no registration after `startAll()` |
-| DEC-RTA-3 | todo | Is transport factory creation fundamentally runtime-owned or intentionally module-owned? | This determines whether `NetworkModule` should survive as a provider or become a pure registration consumer |
-| DEC-RTA-4 | todo | Should `ServiceRegistry` remain the module-facing discovery seam after platform services are consolidated, or should runtime services bypass it for platform-only consumers? | Avoid turning cleanup into a service-locator rewrite unless there is clear value |
+| DEC-RTA-3 | done | Is transport factory creation fundamentally runtime-owned or intentionally module-owned? | Selected runtime-owned transport factory publication through the bootstrap platform-service root; `NetworkModule` no longer survives as a provider |
+| DEC-RTA-4 | done | Should `ServiceRegistry` remain the module-facing discovery seam after platform services are consolidated, or should runtime services bypass it for platform-only consumers? | Selected: keep `ServiceRegistry` as the module-facing discovery seam, but let runtime/bootstrap owners use direct references for services they already own instead of routing those same accesses back through the registry |
 
 ## Source References
 
@@ -343,7 +374,7 @@ Rationale:
 - `modules/arduino_runtime/firmware/FreeRTOSTaskRuntime.h`
 - `modules/arduino_runtime/firmware/FreeRTOSTaskRuntime.cpp`
 - `modules/arduino_runtime/firmware/ArduinoRuntimeBootstrap.cpp`
-- `modules/network/firmware/NetworkModule.cpp`
 - `modules/http/firmware/Module.cpp`
 - `modules/render_stream/firmware/RenderStreamModule.cpp`
 - `modules/effects_core/firmware/EffectsCoreModule.cpp`
+- `test/test_native/test_a5_app_runtime_startup.cpp`

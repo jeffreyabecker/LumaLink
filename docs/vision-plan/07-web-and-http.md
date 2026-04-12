@@ -14,6 +14,8 @@ Dependency import rules:
 Architecture rule:
 
 - The HTTP/REST control surface is hosted by the `http` module.
+- Runtime/bootstrap owns the transport factory and listen-port publication consumed by that module.
+- The `http` module owns HTTP server composition, route registration, OpenAPI publication, and HTTP task registration over those runtime-owned transport inputs.
 - Static web content serving and frontend-serving middleware configuration are owned by the `web_frontend` module.
 - The entire browser frontend build is gated by the `web_frontend` module; if it is not enabled in `modules.json`, browser frontend asset generation should be skipped.
 - The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.

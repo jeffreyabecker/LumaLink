@@ -14,10 +14,10 @@ lumalink/
 │   ├── fire/
 │   │   ├── module.json
 │   │   └── firmware/
-│   ├── network/
+│   ├── http/
 │   │   ├── module.json
 │   │   └── firmware/
-│   ├── http/
+│   ├── presets/
 │   │   ├── module.json
 │   │   └── firmware/
 │   ├── outputs/
