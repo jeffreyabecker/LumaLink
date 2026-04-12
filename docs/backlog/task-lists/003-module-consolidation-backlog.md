@@ -39,6 +39,7 @@ Status legend:
 	- `test/test_native/test_a5_scene_expression.cpp`
 	- `test/test_native/test_a5_scene_manager.cpp`
 - 2026-04-11: Baseline native verification passed after forcing a fresh native test build. Verified commands: `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` and `ctest --preset windows-msvc-debug`.
+- 2026-04-11: MCR-72 through MCR-82 verified. `modules.json` now lists `http` before both `effects_core` and `presets`; generated native registries place `http` ahead of those dependents and include `presets`. Verified commands: `cmake --build --preset windows-msvc-debug --target lumalink_native_tests`, `ctest --preset windows-msvc-debug`, and native app startup via `out/build/windows-msvc-debug/lumalink_native_app.exe`, which reached `state":"Running"` after logging `module:http` bootstrap readiness. Orphan-move directories were rechecked: `src/kernel/` now contains only infrastructure files, and `modules/http/firmware/` now contains only HTTP infrastructure files (`Common`, `Module`, `OpenApiBuilder`, `SystemController`).
 
 The http module currently owns substantial domain logic that has nothing to do with HTTP infrastructure:
 - Scene CRUD controllers plus scene-domain types that bridge rendering and expression evaluation
@@ -168,16 +169,7 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 ---
 
-## Phase 3c — Hardware Inventory Registration Contributions
 
-**Goal:** keep `HardwareManager` app-owned as the aggregate runtime hardware inventory service, but stop treating it as the owner of every hardware-specific declaration. Instead, hardware-capable modules should register the resource pools, fixed reservations, and other hardware inventory they make available into the existing `HardwareManager`. `SystemControlService` continues to read the shared aggregate service; no ownership transfer out of `App` is required for this phase.
-
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| MCR-38 | todo | Add explicit contribution APIs to `HardwareManager` for module-provided hardware inventory, such as registering resource pools and fixed reservations after `begin()`; keep `allocate()` / `release()` as the dynamic claim path over that aggregate inventory | MCR-00 | `HardwareManager` remains app-owned, but no longer requires all hardware inventory to be hardcoded in `begin()` or `reservePlatformResources()` |
-| MCR-39 | todo | Refactor hardcoded platform reservation logic out of `HardwareManager` where practical so hardware-capable modules or platform seams register their own fixed reservations through the new contribution API | MCR-38 | Platform or module-owned reservations are contributed through `HardwareManager` registration methods instead of being embedded directly in `HardwareManager.cpp` |
-| MCR-3A | todo | Update `OutputsModule` and any other hardware-capable module seams to register the hardware resources or reservations they make available with the app-owned `HardwareManager` during module lifecycle setup | MCR-39 | Module lifecycle code contributes hardware inventory into `HardwareManager` without taking ownership of the service itself |
-| MCR-3B | todo | Keep `App` as the owner and publisher of `HardwareManager`, but update startup wiring and service documentation so diagnostics and system-control consumers clearly depend on module-contributed inventory in that shared aggregate | MCR-3A | `App` still owns `HardwareManager`; `SystemControlService` constructor stays direct unless later work proves a decoupling need; the resulting design is documented in backlog wording and validated by hardware diagnostics behavior |
 
 ---
 
@@ -228,7 +220,7 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 |---|---|---|---|---|
 | MCR-70 | done | Update `modules/effects_core/module.json` to declare a dependency on `http` so that `effects_core` initializes after the HTTP server is available for route registration | MCR-42 | `module.json` validates; the module manager initializes `effects_core` after `http` |
 | MCR-71 | done | Review `modules/http/module.json` and remove any dependency entries that only existed to support now-moved controllers | MCR-50 | `http` module.json lists only true infrastructure-level dependencies |
-| MCR-72 | todo | Confirm `modules.json` initialization order satisfies the dependency graph: `http` before `effects_core`; `http` before `presets` | MCR-70, MCR-23 | `modules.json` ordering is correct; all three modules start cleanly in the native app |
+| MCR-72 | done | Confirm `modules.json` initialization order satisfies the dependency graph: `http` before `effects_core`; `http` before `presets` | MCR-70, MCR-23 | `modules.json` ordering is correct; all three modules start cleanly in the native app |
 
 ---
 
@@ -236,9 +228,9 @@ PresetsModule.cpp / PresetsModule.h           (new entry point)
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MCR-80 | todo | Native build compiles clean with no warnings or errors after all moves and include-path updates | MCR-63, MCR-71, MCR-72 | `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` exits 0 |
-| MCR-81 | todo | All native tests pass without regression | MCR-80 | `ctest --preset windows-msvc-debug` exits 0 with the same pass count as the MCR-00 baseline |
-| MCR-82 | todo | Delete any orphaned stub files remaining in `src/kernel/` or `modules/http/firmware/` after the moves | MCR-80 | No scene, effect-registry, palette-registry, or preset domain source files remain in `src/kernel/`; no moved HTTP controllers remain in `modules/http/firmware/` |
+| MCR-80 | done | Native build compiles clean with no warnings or errors after all moves and include-path updates | MCR-63, MCR-71, MCR-72 | `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` exits 0 |
+| MCR-81 | done | All native tests pass without regression | MCR-80 | `ctest --preset windows-msvc-debug` exits 0 with the same pass count as the MCR-00 baseline |
+| MCR-82 | done | Delete any orphaned stub files remaining in `src/kernel/` or `modules/http/firmware/` after the moves | MCR-80 | No scene, effect-registry, palette-registry, or preset domain source files remain in `src/kernel/`; no moved HTTP controllers remain in `modules/http/firmware/` |
 
 ---
 

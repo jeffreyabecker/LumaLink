@@ -2,6 +2,11 @@
   "$schema": "./docs/schemas/modules.schema.json",
   "modules": [
     {
+      "name": "http",
+      "path": "modules/http",
+      "enabled": true
+    },
+    {
       "name": "effects_core",
       "path": "modules/effects_core",
       "enabled": true
@@ -14,11 +19,6 @@
     {
       "name": "network",
       "path": "modules/network",
-      "enabled": true
-    },
-    {
-      "name": "http",
-      "path": "modules/http",
       "enabled": true
     },
     {
