@@ -114,19 +114,6 @@ bool PaletteCatalogStore::begin()
         return true;
     }
 
-    paletteEntries_.erase(std::remove_if(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& record)
-                                         { return record.entry.kind == PaletteKind::Stopped; }),
-                          paletteEntries_.end());
-    homepagePaletteIds_.clear();
-
-    if (configManager_ != nullptr)
-    {
-        if (!loadStoppedPalettes() || !loadHomepageCuration())
-        {
-            return false;
-        }
-    }
-
     initialized_ = true;
     return true;
 }
@@ -139,37 +126,44 @@ bool PaletteCatalogStore::ready() const
 std::vector<PaletteCatalogEntry> PaletteCatalogStore::palettes() const
 {
     std::vector<PaletteCatalogEntry> entries;
-    entries.reserve(paletteEntries_.size());
-    for (const PaletteRecord& record : paletteEntries_)
+    entries.reserve(registeredPaletteEntries_.size());
+    for (const PaletteRecord& record : registeredPaletteEntries_)
     {
         entries.push_back(record.entry);
     }
+
+    std::vector<PaletteCatalogEntry> stoppedEntries = loadStoppedPalettes();
+    entries.insert(entries.end(), std::make_move_iterator(stoppedEntries.begin()),
+                   std::make_move_iterator(stoppedEntries.end()));
 
     sortPalettes(entries);
     return entries;
 }
 
-const PaletteCatalogEntry* PaletteCatalogStore::findPalette(const std::string_view paletteId) const
+std::optional<PaletteCatalogEntry> PaletteCatalogStore::findPalette(const std::string_view paletteId) const
 {
-    return findPaletteEntry(paletteId);
+    if (const PaletteRecord* registeredPalette = findRegisteredPalette(paletteId); registeredPalette != nullptr)
+    {
+        return registeredPalette->entry;
+    }
+
+    return loadStoppedPalette(paletteId);
 }
 
-std::span<const std::string> PaletteCatalogStore::homepagePaletteIds() const
+std::vector<std::string> PaletteCatalogStore::homepagePaletteIds() const
 {
-    return std::span<const std::string>(homepagePaletteIds_.data(), homepagePaletteIds_.size());
+    return loadHomepageCuration();
 }
 
 RuntimePaletteHandle PaletteCatalogStore::createRegisteredPalette(const std::string_view paletteId) const
 {
-    const auto iterator =
-        std::find_if(paletteEntries_.begin(), paletteEntries_.end(), [paletteId](const PaletteRecord& record)
-                     { return record.entry.kind == PaletteKind::Generator && record.entry.id == paletteId; });
-    if (iterator == paletteEntries_.end() || !iterator->factory)
+    const PaletteRecord* registeredPalette = findRegisteredPalette(paletteId);
+    if (registeredPalette == nullptr || !registeredPalette->factory)
     {
         return nullptr;
     }
 
-    return iterator->factory();
+    return registeredPalette->factory();
 }
 
 RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view source) const
@@ -191,8 +185,8 @@ RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view s
         return palette;
     }
 
-    if (const PaletteCatalogEntry* record = findPalette(source);
-        record != nullptr && record->kind == PaletteKind::Stopped && record->stops.has_value())
+    if (std::optional<PaletteCatalogEntry> record = findPalette(source);
+        record.has_value() && record->kind == PaletteKind::Stopped && record->stops.has_value())
     {
         RuntimePaletteHandle stoppedPalette = buildStopPalette(*record->stops);
         return stoppedPalette != nullptr ? std::move(stoppedPalette) : buildDefaultPalette();
@@ -227,13 +221,13 @@ bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName,
     record.displayName = std::move(displayName);
     record.stops = std::move(stops);
 
-    PaletteCatalogEntry* existingEntry = findPaletteEntry(record.id);
-    if (existingEntry != nullptr && existingEntry->kind != PaletteKind::Stopped)
+    const std::optional<PaletteCatalogEntry> existingEntry = findPalette(record.id);
+    if (existingEntry.has_value() && existingEntry->kind != PaletteKind::Stopped)
     {
         return false;
     }
 
-    if (existingEntry != nullptr && *existingEntry == record)
+    if (existingEntry.has_value() && *existingEntry == record)
     {
         return true;
     }
@@ -243,17 +237,6 @@ bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName,
         return false;
     }
 
-    if (existingEntry != nullptr)
-    {
-        *existingEntry = record;
-    }
-    else
-    {
-        paletteEntries_.push_back(PaletteRecord{std::move(record), RuntimePaletteFactory{}});
-    }
-
-    std::sort(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& left, const PaletteRecord& right)
-              { return paletteLess(left.entry, right.entry); });
     return true;
 }
 
@@ -264,18 +247,16 @@ bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
         return false;
     }
 
-    const auto iterator =
-        std::find_if(paletteEntries_.begin(), paletteEntries_.end(), [paletteId](const PaletteRecord& record)
-                     { return record.entry.kind == PaletteKind::Stopped && record.entry.id == paletteId; });
-    if (iterator == paletteEntries_.end())
+    if (!loadStoppedPalette(paletteId).has_value())
     {
         return true;
     }
 
-    std::vector<std::string> updatedHomepageIds = homepagePaletteIds_;
+    const std::vector<std::string> currentHomepageIds = loadHomepageCuration();
+    std::vector<std::string> updatedHomepageIds = currentHomepageIds;
     updatedHomepageIds.erase(std::remove(updatedHomepageIds.begin(), updatedHomepageIds.end(), std::string(paletteId)),
                              updatedHomepageIds.end());
-    if (updatedHomepageIds != homepagePaletteIds_ && !writeHomepageCurationDocument(updatedHomepageIds))
+    if (updatedHomepageIds != currentHomepageIds && !writeHomepageCurationDocument(updatedHomepageIds))
     {
         return false;
     }
@@ -284,9 +265,6 @@ bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
     {
         return false;
     }
-
-    paletteEntries_.erase(iterator);
-    homepagePaletteIds_ = std::move(updatedHomepageIds);
     return true;
 }
 
@@ -298,7 +276,7 @@ bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> palette
     }
 
     normalizeHomepagePaletteIds(paletteIds);
-    if (homepagePaletteIds_ == paletteIds)
+    if (loadHomepageCuration() == paletteIds)
     {
         return true;
     }
@@ -307,8 +285,6 @@ bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> palette
     {
         return false;
     }
-
-    homepagePaletteIds_ = std::move(paletteIds);
     return true;
 }
 
@@ -352,46 +328,68 @@ std::optional<std::string> PaletteCatalogStore::validateStoppedPaletteStops(cons
     return std::nullopt;
 }
 
-bool PaletteCatalogStore::loadStoppedPalettes()
+std::vector<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalettes() const
 {
+    std::vector<PaletteCatalogEntry> entries;
     if (configManager_ == nullptr)
     {
-        return true;
+        return entries;
     }
 
     const std::vector<std::string> keys = configManager_->listDocuments(PaletteManagementRoot);
+    entries.reserve(keys.size());
     for (const std::string& key : keys)
     {
-        const std::optional<PaletteCatalogEntry> record =
-            configManager_->readDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(paletteDocumentKey(key));
-        if (!record.has_value() || record->kind != PaletteKind::Stopped ||
-            validateStoppedPaletteId(record->id).has_value() ||
-            validateStoppedPaletteDisplayName(record->displayName).has_value() || !record->stops.has_value() ||
-            validateStoppedPaletteStops(*record->stops).has_value())
+        std::optional<PaletteCatalogEntry> record = loadStoppedPalette(key);
+        if (!record.has_value())
         {
             continue;
         }
 
-        if (std::string_view(key) != record->id || paletteIdExists(record->id))
+        const bool duplicateId = std::any_of(entries.begin(), entries.end(), [&record](const PaletteCatalogEntry& entry)
+                                             { return entry.id == record->id; });
+        if (!duplicateId)
         {
-            continue;
+            entries.push_back(std::move(*record));
         }
-
-        PaletteCatalogEntry entry = *record;
-        entry.parameters.clear();
-        paletteEntries_.push_back(PaletteRecord{std::move(entry), RuntimePaletteFactory{}});
     }
 
-    std::sort(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& left, const PaletteRecord& right)
-              { return paletteLess(left.entry, right.entry); });
-    return true;
+    sortPalettes(entries);
+    return entries;
 }
 
-bool PaletteCatalogStore::loadHomepageCuration()
+std::optional<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalette(const std::string_view paletteId) const
 {
+    if (configManager_ == nullptr || validateStoppedPaletteId(paletteId).has_value())
+    {
+        return std::nullopt;
+    }
+
+    if (findRegisteredPalette(paletteId) != nullptr)
+    {
+        return std::nullopt;
+    }
+
+    const std::optional<PaletteCatalogEntry> record =
+        configManager_->readDocumentModel<PaletteCatalogEntry, PaletteCatalogEntrySpec>(paletteDocumentKey(paletteId));
+    if (!record.has_value() || record->kind != PaletteKind::Stopped || validateStoppedPaletteId(record->id).has_value() ||
+        validateStoppedPaletteDisplayName(record->displayName).has_value() || !record->stops.has_value() ||
+        validateStoppedPaletteStops(*record->stops).has_value() || record->id != paletteId)
+    {
+        return std::nullopt;
+    }
+
+    PaletteCatalogEntry entry = *record;
+    entry.parameters.clear();
+    return entry;
+}
+
+std::vector<std::string> PaletteCatalogStore::loadHomepageCuration() const
+{
+    std::vector<std::string> paletteIds;
     if (configManager_ == nullptr)
     {
-        return true;
+        return paletteIds;
     }
 
     const std::optional<HomepagePaletteCurationDocument> curationDocument =
@@ -399,14 +397,12 @@ bool PaletteCatalogStore::loadHomepageCuration()
             homepageCurationDocumentKey());
     if (!curationDocument.has_value())
     {
-        homepagePaletteIds_.clear();
-        return true;
+        return paletteIds;
     }
 
-    homepagePaletteIds_ = curationDocument->paletteIds;
-
-    normalizeHomepagePaletteIds(homepagePaletteIds_);
-    return true;
+    paletteIds = curationDocument->paletteIds;
+    normalizeHomepagePaletteIds(paletteIds);
+    return paletteIds;
 }
 
 bool PaletteCatalogStore::writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const
@@ -451,29 +447,16 @@ void PaletteCatalogStore::normalizeHomepagePaletteIds(std::vector<std::string>& 
 
 bool PaletteCatalogStore::paletteIdExists(const std::string_view paletteId) const
 {
-    return findPaletteEntry(paletteId) != nullptr;
+    return findRegisteredPalette(paletteId) != nullptr || loadStoppedPalette(paletteId).has_value();
 }
 
-const PaletteCatalogEntry* PaletteCatalogStore::findPaletteEntry(const std::string_view paletteId) const
+const PaletteCatalogStore::PaletteRecord* PaletteCatalogStore::findRegisteredPalette(const std::string_view paletteId) const
 {
-    for (const PaletteRecord& entry : paletteEntries_)
+    for (const PaletteRecord& entry : registeredPaletteEntries_)
     {
         if (entry.entry.id == paletteId)
         {
-            return &entry.entry;
-        }
-    }
-
-    return nullptr;
-}
-
-PaletteCatalogEntry* PaletteCatalogStore::findPaletteEntry(const std::string_view paletteId)
-{
-    for (PaletteRecord& entry : paletteEntries_)
-    {
-        if (entry.entry.id == paletteId)
-        {
-            return &entry.entry;
+            return &entry;
         }
     }
 
@@ -515,9 +498,9 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
     palette.entry.parameters = std::move(parameters);
     palette.factory = std::move(factory);
 
-    paletteEntries_.push_back(std::move(palette));
-    std::sort(paletteEntries_.begin(), paletteEntries_.end(), [](const PaletteRecord& left, const PaletteRecord& right)
-              { return paletteLess(left.entry, right.entry); });
+    registeredPaletteEntries_.push_back(std::move(palette));
+    std::sort(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
+              [](const PaletteRecord& left, const PaletteRecord& right) { return paletteLess(left.entry, right.entry); });
     return true;
 }
 

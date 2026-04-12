@@ -6,6 +6,7 @@
 
 #include "LumaLinkBuild.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/DebugOnlyOutput.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/IFindEffectRegistrations.h"
 #include "kernel/ICreatePalettes.h"
@@ -80,7 +81,8 @@ class App
 
   private:
     void runRenderIteration();
-     bool ensureRenderTaskRegistered();
+    bool ensureRenderTaskRegistered();
+    bool registerKernelOutputTypes();
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 
@@ -99,6 +101,7 @@ class App
     SystemControlService systemControlService_;
     LockedRenderCommandQueue renderCommandQueue_{};
     OutputFactory outputFactory_;
+    DebugOnlyOutputTypeDescriptor debugOnlyOutputTypeDescriptor_{};
     std::optional<RenderPipeline> renderPipeline_{};
     Tasks tasks_{};
     ServiceRegistry services_{};

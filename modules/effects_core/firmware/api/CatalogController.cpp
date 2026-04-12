@@ -122,8 +122,8 @@ HandlerResult CatalogController::removePalette(HttpRequestContext& context, Rout
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const PaletteCatalogEntry* palette = paletteCatalogStore_.findPalette(*paletteId);
-    if (palette == nullptr || palette->kind != PaletteKind::Stopped)
+    const std::optional<PaletteCatalogEntry> palette = paletteCatalogStore_.findPalette(*paletteId);
+    if (!palette.has_value() || palette->kind != PaletteKind::Stopped)
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
     }
@@ -147,9 +147,7 @@ HandlerResult CatalogController::removePalette(HttpRequestContext& context, Rout
 HandlerResult CatalogController::getHomepagePaletteIds(HttpRequestContext& context) const
 {
     (void)context;
-    std::vector<std::string> responseView;
-    const std::span<const std::string> paletteIds = paletteCatalogStore_.homepagePaletteIds();
-    responseView.assign(paletteIds.begin(), paletteIds.end());
+    const std::vector<std::string> responseView = paletteCatalogStore_.homepagePaletteIds();
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<HomepagePaletteCurationSpec>(responseView, response);

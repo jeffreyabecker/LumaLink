@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <utility>
 
 #include "config/RenderingConfigs.h"
+#include "render/ConfiguredRenderSegmentStateDiff.h"
 #include "render/OutputFactory.h"
 
 namespace
@@ -62,8 +64,6 @@ constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgp
                                                    lumalink::RenderStateConfigDocumentSpec>(
     RenderStateDocumentKey, config);
 }
-
-constexpr std::string_view AllSegmentsWildcard = "*";
 
  lumalink::ConfiguredRenderSegmentState
 makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
@@ -158,11 +158,6 @@ makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
     return definition;
 }
 
- lumalink::ConfiguredRenderEffectStage makeDisabledConfiguredRenderEffectStage()
-{
-    return lumalink::makeConfiguredRenderEffectStage({}, {}, false);
-}
-
  bool isHexColorString(const std::string& value)
 {
     if (value.size() != 7 || value[0] != '#')
@@ -187,39 +182,6 @@ void publishRenderCommands(lumalink::IRenderCommandQueue* renderCommandQueue,
     }
 
     (void)renderCommandQueue->enqueue(std::move(commandBatch));
-}
-
-void appendEffectStageMutationCommands(const lumalink::ConfiguredRenderSegmentState& previousSegment,
-                                       const lumalink::ConfiguredRenderSegmentState& currentSegment,
-                                       lumalink::RenderCommandBatch& commands)
-{
-    const std::size_t sharedPrefixCount = [&previousSegment, &currentSegment]() -> std::size_t
-    {
-        const std::size_t compareCount =
-            std::min(previousSegment.effectStages.size(), currentSegment.effectStages.size());
-        std::size_t index = 0;
-        for (; index < compareCount; ++index)
-        {
-            if (!(previousSegment.effectStages[index] == currentSegment.effectStages[index]))
-            {
-                break;
-            }
-        }
-
-        return index;
-    }();
-
-    for (std::size_t index = previousSegment.effectStages.size(); index > sharedPrefixCount; --index)
-    {
-        commands.push_back(std::make_unique<lumalink::DeleteSegmentEffectStageRenderCommand>(
-            currentSegment.segmentKey, static_cast<uint32_t>(index - 1U)));
-    }
-
-    for (std::size_t index = sharedPrefixCount; index < currentSegment.effectStages.size(); ++index)
-    {
-        commands.push_back(std::make_unique<lumalink::SetSegmentEffectStageRenderCommand>(
-            currentSegment.segmentKey, static_cast<uint32_t>(index), currentSegment.effectStages[index]));
-    }
 }
 
 } // namespace
@@ -302,7 +264,6 @@ bool RenderingManager::begin()
     }
 
     configuredState_ = std::move(candidate);
-    stagedState_.reset();
     initialized_ = true;
     publishFullState();
     return initialized_;
@@ -318,11 +279,6 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
     if (!initialized_)
     {
         return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        stagedState_.reset();
     }
 
     if (outputFactory_ == nullptr)
@@ -435,11 +391,6 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
         return false;
     }
 
-    if (stagedState_.has_value())
-    {
-        stagedState_.reset();
-    }
-
     OutputsConfig nextOutputs = outputsConfig_;
     std::erase_if(nextOutputs.outputs, [outputKey](const OutputDefinition& outputConfig)
                   { return lumalink::outputKey(outputConfig) == outputKey; });
@@ -488,11 +439,6 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
     if (!initialized_ || !segmentDefinitionReferencesKnownOutputs(segmentDefinition) || segmentDefinition.key.empty())
     {
         return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        stagedState_.reset();
     }
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
@@ -561,11 +507,6 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
         return false;
     }
 
-    if (stagedState_.has_value())
-    {
-        stagedState_.reset();
-    }
-
     SegmentConfig nextSegmentConfig = segmentConfig_;
     std::erase_if(nextSegmentConfig.segments,
                   [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
@@ -597,29 +538,9 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     return true;
 }
 
-uint32_t RenderingManager::stateVersion() const
-{
-    return configuredState_.stateVersion();
-}
-
-uint32_t RenderingManager::outputGeneration() const
-{
-    return configuredState_.outputGeneration();
-}
-
-uint32_t RenderingManager::mappingGeneration() const
-{
-    return configuredState_.mappingGeneration();
-}
-
 bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
 {
     if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
     {
         return false;
     }
@@ -653,48 +574,9 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
         return false;
     }
 
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
     const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     if (!candidate.removeSegment(segmentKey))
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::clear()
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    if (!segmentConfig_.segments.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    if (!candidate.clear())
     {
         return false;
     }
@@ -756,672 +638,6 @@ bool RenderingManager::setGlobalBrightness(const lw::Color::ComponentType bright
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
-    return true;
-}
-
-bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        changed = candidate.setSegmentRenderMode(target, renderMode) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::setSegmentEnabled(std::string_view segmentKey, const bool enabled)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        changed = candidate.setSegmentEnabled(target, enabled) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                                         std::vector<RenderPaletteParameterDto> paletteParameters)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        changed = candidate.setSegmentPalette(target, paletteSource, paletteParameters) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::setSegmentEffectStage(std::string_view segmentKey, const uint32_t stageIndex,
-                                             ConfiguredRenderEffectStage effectStage)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    ConfiguredRenderEffectStage normalizedStage;
-    if (!normalizeEffectStage(std::move(effectStage.requestedEffectId), std::move(effectStage.parameterValues),
-                              normalizedStage))
-    {
-        return false;
-    }
-
-    normalizedStage.enabled = effectStage.enabled;
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
-        if (existingSegment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *existingSegment;
-        while (updated.effectStages.size() <= stageIndex)
-        {
-            updated.effectStages.push_back(makeDisabledConfiguredRenderEffectStage());
-        }
-        updated.effectStages[stageIndex] = normalizedStage;
-
-        std::vector<ConfiguredRenderEffectStage> normalizedStages;
-        if (!normalizeEffectStages(updated.effectStages, normalizedStages))
-        {
-            return false;
-        }
-
-        updated.effectStages = std::move(normalizedStages);
-        changed = candidate.upsertSegment(std::move(updated)) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::setSegmentEffectStages(std::string_view segmentKey,
-                                              std::vector<ConfiguredRenderEffectStage> effectStages)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    std::vector<ConfiguredRenderEffectStage> normalizedStages;
-    if (!normalizeEffectStages(std::move(effectStages), normalizedStages))
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
-        if (existingSegment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *existingSegment;
-        updated.effectStages = normalizedStages;
-        changed = candidate.upsertSegment(std::move(updated)) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::removeSegmentEffectStage(std::string_view segmentKey, const uint32_t stageIndex)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (stagedState_.has_value())
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    ConfiguredRenderStateStore candidate = configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
-        if (existingSegment == nullptr || stageIndex >= existingSegment->effectStages.size())
-        {
-            continue;
-        }
-
-        ConfiguredRenderSegmentState updated = *existingSegment;
-        updated.effectStages.erase(updated.effectStages.begin() + static_cast<std::ptrdiff_t>(stageIndex));
-
-        std::vector<ConfiguredRenderEffectStage> normalizedStages;
-        if (!normalizeEffectStages(updated.effectStages, normalizedStages))
-        {
-            return false;
-        }
-
-        updated.effectStages = std::move(normalizedStages);
-        changed = candidate.upsertSegment(std::move(updated)) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::setSegmentDisplay(std::string_view segmentKey, std::vector<lw::Color> colors)
-{
-    if (!initialized_ || renderCommandQueue_ == nullptr)
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    RenderCommandBatch commands;
-    commands.reserve(targets.size());
-
-    for (const std::string& target : targets)
-    {
-        commands.push_back(std::make_unique<SetSegmentDisplayRenderCommand>(target, colors));
-    }
-
-    publishRenderCommands(renderCommandQueue_, std::move(commands));
-    return true;
-}
-
-bool RenderingManager::stageSegment(ConfiguredRenderSegmentState segment)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (!segmentConfig_.segments.empty() && !hasSegmentDefinition(segment.segmentKey))
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    if (!candidate.upsertSegment(segment) && !candidate.hasEquivalentSegment(segment))
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageRemoveSegment(std::string_view segmentKey)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    if (!candidate.removeSegment(segmentKey))
-    {
-        if (stagedState_.has_value() && containsConfiguredSegment(configuredState_.segments(), segmentKey))
-        {
-            stagedState_ = std::move(candidate);
-            return true;
-        }
-
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageClearSegments()
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    if (!segmentConfig_.segments.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    if (!candidate.clear())
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        changed = candidate.setSegmentRenderMode(target, renderMode) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageSegmentEnabled(std::string_view segmentKey, const bool enabled)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        changed = candidate.setSegmentEnabled(target, enabled) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                                           std::vector<RenderPaletteParameterDto> paletteParameters)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        changed = candidate.setSegmentPalette(target, paletteSource, paletteParameters) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageSegmentEffectStage(std::string_view segmentKey, const uint32_t stageIndex,
-                                               ConfiguredRenderEffectStage effectStage)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    ConfiguredRenderEffectStage normalizedStage;
-    if (!normalizeEffectStage(std::move(effectStage.requestedEffectId), std::move(effectStage.parameterValues),
-                              normalizedStage))
-    {
-        return false;
-    }
-
-    normalizedStage.enabled = effectStage.enabled;
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
-        if (existingSegment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *existingSegment;
-        while (updated.effectStages.size() <= stageIndex)
-        {
-            updated.effectStages.push_back(makeDisabledConfiguredRenderEffectStage());
-        }
-        updated.effectStages[stageIndex] = normalizedStage;
-
-        std::vector<ConfiguredRenderEffectStage> normalizedStages;
-        if (!normalizeEffectStages(updated.effectStages, normalizedStages))
-        {
-            return false;
-        }
-
-        updated.effectStages = std::move(normalizedStages);
-        changed = candidate.upsertSegment(std::move(updated)) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageSegmentEffectStages(std::string_view segmentKey,
-                                                std::vector<ConfiguredRenderEffectStage> effectStages)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    std::vector<ConfiguredRenderEffectStage> normalizedStages;
-    if (!normalizeEffectStages(std::move(effectStages), normalizedStages))
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
-        if (existingSegment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *existingSegment;
-        updated.effectStages = normalizedStages;
-        changed = candidate.upsertSegment(std::move(updated)) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::stageRemoveSegmentEffectStage(std::string_view segmentKey, const uint32_t stageIndex)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
-    if (targets.empty())
-    {
-        return false;
-    }
-
-    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    bool changed = false;
-    for (const std::string& target : targets)
-    {
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
-        if (existingSegment == nullptr || stageIndex >= existingSegment->effectStages.size())
-        {
-            continue;
-        }
-
-        ConfiguredRenderSegmentState updated = *existingSegment;
-        updated.effectStages.erase(updated.effectStages.begin() + static_cast<std::ptrdiff_t>(stageIndex));
-
-        std::vector<ConfiguredRenderEffectStage> normalizedStages;
-        if (!normalizeEffectStages(updated.effectStages, normalizedStages))
-        {
-            return false;
-        }
-
-        updated.effectStages = std::move(normalizedStages);
-        changed = candidate.upsertSegment(std::move(updated)) || changed;
-    }
-
-    if (!changed)
-    {
-        return false;
-    }
-
-    stagedState_ = std::move(candidate);
-    return true;
-}
-
-bool RenderingManager::applyStagedSegments()
-{
-    if (!initialized_ || !stagedState_.has_value())
-    {
-        return false;
-    }
-
-    if (!persistConfiguredState(*stagedState_))
-    {
-        return false;
-    }
-
-    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
-    configuredState_ = std::move(*stagedState_);
-    stagedState_.reset();
-    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
-    return true;
-}
-
-bool RenderingManager::discardStagedSegments()
-{
-    if (!initialized_ || !stagedState_.has_value())
-    {
-        return false;
-    }
-
-    stagedState_.reset();
     return true;
 }
 
@@ -1583,41 +799,15 @@ void RenderingManager::publishConfiguredSegmentChanges(
             continue;
         }
 
-        const bool enabledChanged = previousSegment->enabled != currentSegment.enabled;
-        const bool renderModeChanged = previousSegment->renderMode != currentSegment.renderMode;
-        const bool paletteChanged = previousSegment->paletteSource != currentSegment.paletteSource;
-        const bool paletteParametersChanged = previousSegment->paletteParameters != currentSegment.paletteParameters;
-        const bool effectStagesChanged = previousSegment->effectStages != currentSegment.effectStages;
         const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
-        if (hasTopologyDefinition &&
-            (enabledChanged || renderModeChanged || paletteChanged || paletteParametersChanged || effectStagesChanged))
+        if (hasTopologyDefinition && *previousSegment != currentSegment)
         {
             appendSegmentSnapshot(currentSegment, commands);
             continue;
         }
 
-        if (enabledChanged)
-        {
-            commands.push_back(
-                std::make_unique<SetSegmentEnabledRenderCommand>(currentSegment.segmentKey, currentSegment.enabled));
-        }
-
-        if (renderModeChanged)
-        {
-            commands.push_back(std::make_unique<SetSegmentRenderModeRenderCommand>(currentSegment.segmentKey,
-                                                                                   currentSegment.renderMode));
-        }
-
-        if (paletteChanged || paletteParametersChanged)
-        {
-            commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(
-                currentSegment.segmentKey, currentSegment.paletteSource, currentSegment.paletteParameters));
-        }
-
-        if (effectStagesChanged)
-        {
-            appendEffectStageMutationCommands(*previousSegment, currentSegment, commands);
-        }
+        RenderCommandBatch segmentDiff = ConfiguredRenderSegmentStateDiff::diff(*previousSegment, currentSegment);
+        std::move(segmentDiff.begin(), segmentDiff.end(), std::back_inserter(commands));
     }
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -1823,31 +1013,6 @@ bool RenderingManager::canonicalizeParameterValue(const render::EffectParameterD
     }
 
     return false;
-}
-
-std::vector<std::string> RenderingManager::resolveSegmentMutationTargets(const std::string_view segmentKey) const
-{
-    std::vector<std::string> targets;
-    const std::span<const ConfiguredRenderSegmentState> segments =
-        stagedState_.has_value() ? stagedState_->segments() : configuredState_.segments();
-
-    if (segmentKey == AllSegmentsWildcard)
-    {
-        targets.reserve(segments.size());
-        for (const ConfiguredRenderSegmentState& segment : segments)
-        {
-            targets.push_back(segment.segmentKey);
-        }
-
-        return targets;
-    }
-
-    if (containsConfiguredSegment(segments, segmentKey))
-    {
-        targets.emplace_back(segmentKey);
-    }
-
-    return targets;
 }
 
 ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const

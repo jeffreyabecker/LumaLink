@@ -129,7 +129,7 @@ class SceneManager
      uint64_t libraryVersion() const;
      std::vector<SceneDefinitionRecord> scenes() const;
      std::optional<SceneDefinitionRecord> findScene(std::string_view sceneId) const;
-     std::span<const std::string> homepageSceneIds() const;
+     std::vector<std::string> homepageSceneIds() const;
      static std::span<const SceneBuiltInLookupDefinition> builtInLookups();
      static std::span<const SceneLookupChoice> builtInLookupChoices(std::string_view builtInType);
      static bool parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record);
@@ -139,18 +139,16 @@ class SceneManager
     bool setHomepageSceneIds(std::vector<std::string> sceneIds);
 
   private:
-     static bool validateSceneId(std::string_view sceneId);
-     bool loadSceneDocuments();
-     std::optional<SceneDefinitionRecord> loadSceneDocument(std::string_view sceneId) const;
-     bool loadHomepageCuration();
-     bool writeSceneDocument(const SceneDefinitionRecord& record) const;
-     bool writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const;
+        static bool validateSceneId(std::string_view sceneId);
+        std::vector<std::string> loadSceneDocuments() const;
+        std::optional<SceneDefinitionRecord> loadSceneDocument(std::string_view sceneId) const;
+        std::vector<std::string> loadHomepageCuration() const;
+        bool writeSceneDocument(const SceneDefinitionRecord& record) const;
+        bool writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const;
     void normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const;
-     bool sceneIdExists(std::string_view sceneId) const;
+        bool sceneIdExists(std::string_view sceneId) const;
 
     ConfigurationManager* configManager_ = nullptr;
-    std::vector<std::string> sceneIds_{};
-    std::vector<std::string> homepageSceneIds_{};
     uint64_t libraryVersion_ = 0;
     bool initialized_ = false;
 };

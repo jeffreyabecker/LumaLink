@@ -80,6 +80,7 @@ void App::setUp()
     (void)initializeModules(moduleManager_);
 
     (void)ensureRenderTaskRegistered();
+    (void)registerKernelOutputTypes();
     renderPipeline_.reset();
 
     services_ = ServiceRegistry{};
@@ -193,6 +194,16 @@ bool App::ensureRenderTaskRegistered()
             }
         },
         RenderTaskStackSize, RenderTaskPriority, KernelTaskCore::Core1);
+}
+
+bool App::registerKernelOutputTypes()
+{
+    if (outputFactory_.findDescriptor(debugOnlyOutputTypeDescriptor_.type()) != nullptr)
+    {
+        return true;
+    }
+
+    return outputFactory_.registerOutputType(debugOnlyOutputTypeDescriptor_);
 }
 
 ConfigurationManager& App::configurationManager()

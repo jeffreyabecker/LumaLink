@@ -1,30 +1,30 @@
 #pragma once
 
-#include <array>
+#include <any>
 #include <expected>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
-#include <string_view>
 
 #include "buses/ReferenceBus.h"
 #include "module/OutputTypeDescriptor.h"
-
 #include "protocols/NilProtocol.h"
 #include "transports/NilTransport.h"
 
 namespace lumalink
 {
+
 class DebugOnlyOutputVariant : public OutputDefinitionVariant
 {
   public:
     std::optional<std::string> log_prefix = std::nullopt;
 
-     bool operator==(const DebugOnlyOutputVariant& other) const = default;
+    bool operator==(const DebugOnlyOutputVariant& other) const = default;
 };
+
 using DebugOnlyOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"logPrefix", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
+
 class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
 {
   public:
@@ -33,18 +33,19 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
     {
     }
 
-     json::expected<std::any> decode(const OutputDefinition& definition,
-                                                  JsonObjectConst config) const override
+    json::expected<std::any> decode(const OutputDefinition& definition, JsonObjectConst config) const override
     {
         if (definition.info.type != type())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
+
         auto result = json::deserialize<DebugOnlyOutputVariant, DebugOnlyOutputVariantSpec>(JsonVariantConst(config));
         if (!result.has_value())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
         }
+
         return *result;
     }
 
@@ -55,6 +56,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
+
         lumalink::json::serialize<DebugOnlyOutputVariantSpec>(*parsed, destination);
         return {};
     }
@@ -71,10 +73,12 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
         {
             return nullptr;
         }
+
         using NilProtocol = lw::protocols::NilProtocol<lw::Color>;
         using NilProtocolSettings = typename NilProtocol::SettingsType;
         using NilTransport = lw::transports::NilTransport;
         using NilTransportSettings = typename NilTransport::TransportSettingsType;
+
         const auto pixelCount = static_cast<lw::PixelCount>(output.info.length);
         auto protocol = std::make_unique<NilProtocol>(pixelCount, NilProtocolSettings{});
         auto transport = std::make_unique<NilTransport>(NilTransportSettings{});

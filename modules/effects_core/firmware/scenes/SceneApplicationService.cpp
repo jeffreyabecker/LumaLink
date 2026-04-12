@@ -28,12 +28,6 @@ struct ResolvedSceneParameter
     return SceneApplyMutationResult{outcome, stateVersion, previousStateVersion};
 }
 
- uint32_t effectiveStateVersion(const RenderingManager& renderingManager)
-{
-    return renderingManager.hasStagedSegments() ? renderingManager.stagedStateVersion()
-                                                : renderingManager.stateVersion();
-}
-
  bool hasSegmentDefinition(const RenderingManager& renderingManager, const std::string_view segmentKey)
 {
     return std::any_of(
@@ -54,16 +48,6 @@ struct ResolvedSceneParameter
     }
 
     return hasSegmentDefinition(renderingManager, segmentKey);
-}
-
- const ConfiguredRenderSegmentState* findEffectiveSegment(const RenderingManager& renderingManager,
-                                                                       const std::string_view segmentKey)
-{
-    const std::span<const ConfiguredRenderSegmentState> segments = renderingManager.effectiveSegments();
-    const auto iterator =
-        std::find_if(segments.begin(), segments.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
-                     { return segment.segmentKey == segmentKey; });
-    return iterator == segments.end() ? nullptr : &(*iterator);
 }
 
  bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
@@ -436,13 +420,10 @@ void SceneApplicationService::bindEffectManager(const IFindEffectRegistrations& 
 
 SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyRequest& request) const
 {
-    const uint32_t previousStateVersion = effectiveStateVersion(renderingManager_);
-    if (request.sceneId.empty() || request.segmentKeys.empty() || renderingManager_.hasStagedSegments())
+    const uint32_t previousStateVersion = renderingManager_.configuredSegmentVersion();
+    if (request.sceneId.empty() || request.segmentKeys.empty())
     {
-        return mutationResult(request.sceneId.empty() || request.segmentKeys.empty()
-                                  ? SceneApplyMutationOutcome::InvalidRequest
-                                  : SceneApplyMutationOutcome::Conflict,
-                              previousStateVersion, previousStateVersion);
+        return mutationResult(SceneApplyMutationOutcome::InvalidRequest, previousStateVersion, previousStateVersion);
     }
 
     const std::optional<SceneDefinitionRecord> scene = sceneManager_.findScene(request.sceneId);
@@ -472,7 +453,6 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
         return mutationResult(SceneApplyMutationOutcome::InvalidRequest, previousStateVersion, previousStateVersion);
     }
 
-    bool changed = false;
     std::vector<std::string> uniqueSegmentKeys;
     for (const std::string& segmentKey : request.segmentKeys)
     {
@@ -483,86 +463,19 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
                                   previousStateVersion);
         }
 
+        if (!isSegmentKeyAllowed(renderingManager_, segmentKey))
+        {
+            return mutationResult(SceneApplyMutationOutcome::NotFound, previousStateVersion, previousStateVersion);
+        }
+
         uniqueSegmentKeys.push_back(segmentKey);
     }
 
-    for (const std::string& segmentKey : uniqueSegmentKeys)
-    {
-        if (!isSegmentKeyAllowed(renderingManager_, segmentKey))
-        {
-            (void)renderingManager_.discardStagedSegments();
-            return mutationResult(SceneApplyMutationOutcome::NotFound, effectiveStateVersion(renderingManager_),
-                                  previousStateVersion);
-        }
-
-        const ConfiguredRenderSegmentState* current = findEffectiveSegment(renderingManager_, segmentKey);
-        if (current == nullptr)
-        {
-            ConfiguredRenderSegmentState segment;
-            segment.segmentKey = segmentKey;
-            segment.enabled = true;
-            if (!renderingManager_.stageSegment(std::move(segment)))
-            {
-                (void)renderingManager_.discardStagedSegments();
-                return mutationResult(SceneApplyMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                                      previousStateVersion);
-            }
-
-            changed = true;
-            current = findEffectiveSegment(renderingManager_, segmentKey);
-        }
-
-        if (current != nullptr && !current->enabled)
-        {
-            if (!renderingManager_.stageSegmentEnabled(segmentKey, true))
-            {
-                (void)renderingManager_.discardStagedSegments();
-                return mutationResult(SceneApplyMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                                      previousStateVersion);
-            }
-
-            changed = true;
-        }
-
-        if (current != nullptr && current->renderMode != SegmentRenderMode::Effect)
-        {
-            if (!renderingManager_.stageSegmentRenderMode(segmentKey, SegmentRenderMode::Effect))
-            {
-                (void)renderingManager_.discardStagedSegments();
-                return mutationResult(SceneApplyMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                                      previousStateVersion);
-            }
-
-            changed = true;
-        }
-
-        const ConfiguredRenderSegmentState* updated = findEffectiveSegment(renderingManager_, segmentKey);
-        if (updated == nullptr || updated->effectStages != resolvedStages)
-        {
-            if (!renderingManager_.stageSegmentEffectStages(segmentKey, resolvedStages))
-            {
-                (void)renderingManager_.discardStagedSegments();
-                return mutationResult(SceneApplyMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                                      previousStateVersion);
-            }
-
-            changed = true;
-        }
-    }
-
-    if (!changed)
-    {
-        return mutationResult(SceneApplyMutationOutcome::NoChange, previousStateVersion, previousStateVersion);
-    }
-
-    if (!renderingManager_.applyStagedSegments())
-    {
-        (void)renderingManager_.discardStagedSegments();
-        return mutationResult(SceneApplyMutationOutcome::Conflict, effectiveStateVersion(renderingManager_),
-                              previousStateVersion);
-    }
-
-    return mutationResult(SceneApplyMutationOutcome::Applied, renderingManager_.stateVersion(), previousStateVersion);
+    // Scene application temporarily remains disabled until it is rewritten against the simplified
+    // RenderingManager API without staged/effective segment mutation helpers.
+    (void)scene;
+    (void)resolvedStages;
+    return mutationResult(SceneApplyMutationOutcome::Conflict, previousStateVersion, previousStateVersion);
 }
 
 } // namespace lumalink

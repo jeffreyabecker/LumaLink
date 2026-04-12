@@ -4,8 +4,8 @@
 
 #include <string_view>
 
+#include "kernel/DebugOnlyOutput.h"
 #include "module/ServiceRegistry.h"
-#include "modules/outputs/firmware/OutputsModule.h"
 #include "render/OutputFactory.h"
 #include "test/support/include/OutputTestBuilders.h"
 
@@ -21,7 +21,7 @@ static void localTearDown()
 {
 }
 
-void test_output_factory_builds_debug_only_output_after_module_registration()
+void test_output_factory_builds_debug_only_output_after_descriptor_registration()
 {
     lumalink::OutputDefinition stripDocument = lumalink::test::makeStripOutputDefinition(StripOutputOptions{
         .key = "main",
@@ -39,11 +39,8 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
     });
 
     OutputFactory outputFactory;
-    lumalink::ServiceRegistry services;
-    services.set(lumalink::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-
-    lumalink::OutputsModule outputsModule;
-    TEST_ASSERT_TRUE(outputsModule.initialize(services));
+    lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
+    TEST_ASSERT_TRUE(outputFactory.registerOutputType(debugDescriptor));
 
     std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus = outputFactory.buildBus(stripDocument);
     std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus = outputFactory.buildBus(lightDocument);
@@ -56,7 +53,7 @@ void test_output_factory_builds_debug_only_output_after_module_registration()
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_output_factory_builds_debug_only_output_after_module_registration);
+    RUN_TEST(test_output_factory_builds_debug_only_output_after_descriptor_registration);
     return UNITY_END();
 }
 

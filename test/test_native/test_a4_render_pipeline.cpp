@@ -20,6 +20,7 @@
 #include "modules/effects_core/firmware/effects/IntensityInTimeOverlay.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/BaseEffect.h"
+#include "render/ConfiguredRenderSegmentStateDiff.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
@@ -34,6 +35,7 @@
 using lumalink::AddSegmentRenderCommand;
 using lumalink::ConfigurationManager;
 using lumalink::ConfiguredRenderSegmentState;
+using lumalink::ConfiguredRenderSegmentStateDiff;
 using lumalink::EffectManager;
 using lumalink::EffectsCoreModule;
 using lumalink::InMemoryRenderCommandQueue;
@@ -52,9 +54,11 @@ using lumalink::SegmentDefinitionConfig;
 using lumalink::SegmentRenderMode;
 using lumalink::SegmentRunConfig;
 using lumalink::ServiceRegistry;
+using lumalink::DeleteSegmentRenderCommand;
 using lumalink::SetGlobalBrightnessRenderCommand;
 using lumalink::SetSegmentDisplayRenderCommand;
 using lumalink::SetSegmentEnabledRenderCommand;
+using lumalink::SetSegmentRenderModeRenderCommand;
 using lumalink::render::BaseEffect;
 using lumalink::test::HostFsFixture;
 using lumalink::test::StripOutputOptions;
@@ -1948,6 +1952,88 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
     }
 }
 
+void test_configured_render_segment_state_diff_returns_empty_batch_for_equal_states()
+{
+    const ConfiguredRenderSegmentState start = makeConfiguredSegment("main", "aurora", "effects.demo");
+
+    const RenderCommandBatch commands = ConfiguredRenderSegmentStateDiff::diff(start, start);
+
+    TEST_ASSERT_TRUE(commands.empty());
+}
+
+void test_configured_render_segment_state_diff_emits_same_key_mutation_commands_in_runtime_order()
+{
+    ConfiguredRenderSegmentState start = makeConfiguredSegment("main", "aurora", "effects.original");
+    start.effectStages.push_back(makeEffectStage("effects.overlay.original"));
+
+    ConfiguredRenderSegmentState moveTo = start;
+    moveTo.enabled = false;
+    moveTo.renderMode = SegmentRenderMode::External;
+    moveTo.paletteSource = lumalink::makeFullRangeStopPaletteSource("112233", "445566");
+    moveTo.paletteParameters = {lumalink::RenderPaletteParameterDto{.id = "speed", .value = int32_t{42}}};
+    moveTo.effectStages = {makeEffectStage("effects.replacement"), makeEffectStage("effects.overlay.replacement")};
+
+    const RenderCommandBatch commands = ConfiguredRenderSegmentStateDiff::diff(start, moveTo);
+
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEnabled),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentRenderMode),
+                            static_cast<uint8_t>(commands[1]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentPalette),
+                            static_cast<uint8_t>(commands[2]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::DeleteSegmentEffectStage),
+                            static_cast<uint8_t>(commands[3]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::DeleteSegmentEffectStage),
+                            static_cast<uint8_t>(commands[4]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
+                            static_cast<uint8_t>(commands[5]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStage),
+                            static_cast<uint8_t>(commands[6]->typeCode()));
+
+    const auto* enabledCommand = static_cast<const SetSegmentEnabledRenderCommand*>(commands[0].get());
+    const auto* renderModeCommand = static_cast<const SetSegmentRenderModeRenderCommand*>(commands[1].get());
+    const auto* deleteStageOneCommand = static_cast<const lumalink::DeleteSegmentEffectStageRenderCommand*>(commands[3].get());
+    const auto* deleteStageZeroCommand = static_cast<const lumalink::DeleteSegmentEffectStageRenderCommand*>(commands[4].get());
+    const auto* firstStageCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[5].get());
+    const auto* secondStageCommand = static_cast<const lumalink::SetSegmentEffectStageRenderCommand*>(commands[6].get());
+
+    TEST_ASSERT_EQUAL_STRING("main", enabledCommand->segmentKey.c_str());
+    TEST_ASSERT_FALSE(enabledCommand->enabled);
+    TEST_ASSERT_EQUAL_STRING("main", renderModeCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::External),
+                            static_cast<uint8_t>(renderModeCommand->renderMode));
+    TEST_ASSERT_EQUAL_STRING("main", deleteStageOneCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, deleteStageOneCommand->stageIndex);
+    TEST_ASSERT_EQUAL_STRING("main", deleteStageZeroCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, deleteStageZeroCommand->stageIndex);
+    TEST_ASSERT_EQUAL_STRING("effects.replacement", firstStageCommand->effectStage.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, firstStageCommand->stageIndex);
+    TEST_ASSERT_EQUAL_STRING("effects.overlay.replacement",
+                             secondStageCommand->effectStage.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, secondStageCommand->stageIndex);
+}
+
+void test_configured_render_segment_state_diff_replaces_segment_when_key_changes()
+{
+    const ConfiguredRenderSegmentState start = makeConfiguredSegment("main", "aurora", "effects.original");
+    const ConfiguredRenderSegmentState moveTo = makeConfiguredSegment("accent", "cycle", "effects.replacement");
+
+    const RenderCommandBatch commands = ConfiguredRenderSegmentStateDiff::diff(start, moveTo);
+
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::DeleteSegment),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::AddSegment),
+                            static_cast<uint8_t>(commands[1]->typeCode()));
+
+    const auto* deleteCommand = static_cast<const DeleteSegmentRenderCommand*>(commands[0].get());
+    const auto* addCommand = static_cast<const AddSegmentRenderCommand*>(commands[1].get());
+    TEST_ASSERT_EQUAL_STRING("main", deleteCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("accent", addCommand->configuredSegment.segmentKey.c_str());
+    TEST_ASSERT_TRUE(addCommand->segmentDefinition == std::nullopt);
+}
+
 void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
 {
     HostFsFixture fixture;
@@ -2017,6 +2103,9 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_manager_set_segment_effect_stages_preserves_stage_order);
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
+    RUN_TEST(test_configured_render_segment_state_diff_returns_empty_batch_for_equal_states);
+    RUN_TEST(test_configured_render_segment_state_diff_emits_same_key_mutation_commands_in_runtime_order);
+    RUN_TEST(test_configured_render_segment_state_diff_replaces_segment_when_key_changes);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
     RUN_TEST(test_render_pipeline_renders_output_backed_segment_after_explicit_activation);
     RUN_TEST(test_render_pipeline_tracks_curated_segment_definition_transitions_without_state_repair);

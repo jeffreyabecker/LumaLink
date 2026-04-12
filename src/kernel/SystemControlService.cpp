@@ -59,14 +59,14 @@ uint16_t SystemControlService::availableCount(const HardwareResourceType& resour
 
 SystemControlMutationResult SystemControlService::setGlobalLightPower(const bool enabled) const
 {
-    const uint32_t previousStateVersion = renderingManager_.globalLightStateVersion();
+    const uint32_t previousStateVersion = renderingManager_.globalLightVersion();
     if (!renderingManager_.setGlobalLightEnabled(enabled))
     {
-        return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightStateVersion(),
+        return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightVersion(),
                               previousStateVersion);
     }
 
-    return mutationResult(SystemControlMutationOutcome::Updated, renderingManager_.globalLightStateVersion(),
+    return mutationResult(SystemControlMutationOutcome::Updated, renderingManager_.globalLightVersion(),
                           previousStateVersion);
 }
 
@@ -74,18 +74,17 @@ SystemControlMutationResult SystemControlService::setGlobalBrightness(const uint
 {
     if (brightness > lw::Color::MaxComponent)
     {
-        return mutationResult(SystemControlMutationOutcome::InvalidRequest,
-                              renderingManager_.globalLightStateVersion());
+        return mutationResult(SystemControlMutationOutcome::InvalidRequest, renderingManager_.globalLightVersion());
     }
 
-    const uint32_t previousStateVersion = renderingManager_.globalLightStateVersion();
+    const uint32_t previousStateVersion = renderingManager_.globalLightVersion();
     if (!renderingManager_.setGlobalBrightness(static_cast<lw::Color::ComponentType>(brightness)))
     {
-        return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightStateVersion(),
+        return mutationResult(SystemControlMutationOutcome::Conflict, renderingManager_.globalLightVersion(),
                               previousStateVersion);
     }
 
-    return mutationResult(SystemControlMutationOutcome::Updated, renderingManager_.globalLightStateVersion(),
+    return mutationResult(SystemControlMutationOutcome::Updated, renderingManager_.globalLightVersion(),
                           previousStateVersion);
 }
 

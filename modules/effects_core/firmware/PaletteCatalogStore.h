@@ -3,7 +3,6 @@
 #include <LumaLinkJson.h>
 
 #include <optional>
-#include <span>
 #include <cstdint>
 #include <cstddef>
 #include <string>
@@ -84,8 +83,8 @@ class PaletteCatalogStore : public ICreatePalettes
     bool begin();
     bool ready() const;
     std::vector<PaletteCatalogEntry> palettes() const;
-    const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
-    std::span<const std::string> homepagePaletteIds() const;
+    std::optional<PaletteCatalogEntry> findPalette(std::string_view paletteId) const;
+    std::vector<std::string> homepagePaletteIds() const;
     RuntimePaletteHandle createPalette(std::string_view source) const override;
     bool registerPalette(std::string id, std::string displayName,
                          std::vector<render::EffectParameterDescriptor> parameters, RuntimePaletteFactory factory);
@@ -97,14 +96,14 @@ class PaletteCatalogStore : public ICreatePalettes
     static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
     static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
     static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
-    bool loadStoppedPalettes();
-    bool loadHomepageCuration();
+    std::vector<PaletteCatalogEntry> loadStoppedPalettes() const;
+    std::optional<PaletteCatalogEntry> loadStoppedPalette(std::string_view paletteId) const;
+    std::vector<std::string> loadHomepageCuration() const;
     bool writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const;
     bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
     void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
     bool paletteIdExists(std::string_view paletteId) const;
-    const PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId) const;
-    PaletteCatalogEntry* findPaletteEntry(std::string_view paletteId);
+    const PaletteRecord* findRegisteredPalette(std::string_view paletteId) const;
     bool registerPaletteInternal(std::string id, std::string displayName,
                                  std::vector<render::EffectParameterDescriptor> parameters,
                                  RuntimePaletteFactory factory);
@@ -117,8 +116,7 @@ class PaletteCatalogStore : public ICreatePalettes
     };
 
     ConfigurationManager* configManager_ = nullptr;
-    std::vector<PaletteRecord> paletteEntries_{};
-    std::vector<std::string> homepagePaletteIds_{};
+    std::vector<PaletteRecord> registeredPaletteEntries_{};
     bool initialized_ = false;
 };
 

@@ -41,7 +41,7 @@ lumalink/
 Notes:
 - `src/modules/` and `web/src/modules/web_frontend/` are no longer the ownership locations for module source.
 - `web/build-generated/module-aliases.generated.json` is generated from the active CMake-selected module manifest and module web metadata.
-- `modules/outputs/` owns built-in output descriptor registration; platform bootstrap and adapter code remains under `src/platform/arduino/` and `src/platform/native/`.
+- `src/kernel/` owns always-available baseline runtime descriptors such as the debug-only output; `modules/outputs/` owns module/platform-specific output descriptors.
 
 ## Repository Layout
 

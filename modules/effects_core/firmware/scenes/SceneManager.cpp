@@ -266,17 +266,7 @@ bool SceneManager::begin()
         return true;
     }
 
-    sceneIds_.clear();
-    homepageSceneIds_.clear();
     libraryVersion_ = 0;
-
-    if (configManager_ != nullptr)
-    {
-        if (!loadSceneDocuments() || !loadHomepageCuration())
-        {
-            return false;
-        }
-    }
 
     libraryVersion_ = 1;
     initialized_ = true;
@@ -295,9 +285,10 @@ uint64_t SceneManager::libraryVersion() const
 
 std::vector<SceneDefinitionRecord> SceneManager::scenes() const
 {
+    const std::vector<std::string> sceneIds = loadSceneDocuments();
     std::vector<SceneDefinitionRecord> records;
-    records.reserve(sceneIds_.size());
-    for (const std::string& sceneId : sceneIds_)
+    records.reserve(sceneIds.size());
+    for (const std::string& sceneId : sceneIds)
     {
         const std::optional<SceneDefinitionRecord> record = loadSceneDocument(sceneId);
         if (!record.has_value())
@@ -317,9 +308,9 @@ std::optional<SceneDefinitionRecord> SceneManager::findScene(const std::string_v
     return loadSceneDocument(sceneId);
 }
 
-std::span<const std::string> SceneManager::homepageSceneIds() const
+std::vector<std::string> SceneManager::homepageSceneIds() const
 {
-    return std::span<const std::string>(homepageSceneIds_.data(), homepageSceneIds_.size());
+    return loadHomepageCuration();
 }
 
 std::span<const SceneBuiltInLookupDefinition> SceneManager::builtInLookups()
@@ -361,12 +352,6 @@ bool SceneManager::upsertScene(SceneDefinitionRecord scene)
         return false;
     }
 
-    if (!alreadyIndexed)
-    {
-        sceneIds_.push_back(scene.id);
-        std::sort(sceneIds_.begin(), sceneIds_.end());
-    }
-
     ++libraryVersion_;
     return true;
 }
@@ -378,16 +363,16 @@ bool SceneManager::removeScene(const std::string_view sceneId)
         return false;
     }
 
-    auto iterator = std::find(sceneIds_.begin(), sceneIds_.end(), std::string(sceneId));
-    if (iterator == sceneIds_.end())
+    if (!loadSceneDocument(sceneId).has_value())
     {
         return true;
     }
 
-    std::vector<std::string> updatedHomepageIds = homepageSceneIds_;
+    const std::vector<std::string> currentHomepageIds = loadHomepageCuration();
+    std::vector<std::string> updatedHomepageIds = currentHomepageIds;
     updatedHomepageIds.erase(std::remove(updatedHomepageIds.begin(), updatedHomepageIds.end(), std::string(sceneId)),
                              updatedHomepageIds.end());
-    if (updatedHomepageIds != homepageSceneIds_ && !writeHomepageCurationDocument(updatedHomepageIds))
+    if (updatedHomepageIds != currentHomepageIds && !writeHomepageCurationDocument(updatedHomepageIds))
     {
         return false;
     }
@@ -396,9 +381,6 @@ bool SceneManager::removeScene(const std::string_view sceneId)
     {
         return false;
     }
-
-    sceneIds_.erase(iterator);
-    homepageSceneIds_ = std::move(updatedHomepageIds);
     ++libraryVersion_;
     return true;
 }
@@ -411,7 +393,7 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
     }
 
     normalizeHomepageSceneIds(sceneIds);
-    if (homepageSceneIds_ == sceneIds)
+    if (loadHomepageCuration() == sceneIds)
     {
         return true;
     }
@@ -420,8 +402,6 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
     {
         return false;
     }
-
-    homepageSceneIds_ = std::move(sceneIds);
     ++libraryVersion_;
     return true;
 }
@@ -465,34 +445,34 @@ bool SceneManager::validateSceneId(const std::string_view sceneId)
     return isValidSceneId(sceneId);
 }
 
-bool SceneManager::loadSceneDocuments()
+std::vector<std::string> SceneManager::loadSceneDocuments() const
 {
+    std::vector<std::string> sceneIds;
     if (configManager_ == nullptr)
     {
-        return true;
+        return sceneIds;
     }
 
     const std::vector<std::string> keys = configManager_->listDocuments(SceneLibraryRoot);
+    sceneIds.reserve(keys.size());
     for (const std::string& key : keys)
     {
-        const std::optional<SceneDefinitionRecord> record =
-            configManager_->readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(sceneDocumentKey(key));
+        const std::optional<SceneDefinitionRecord> record = loadSceneDocument(key);
         if (!record.has_value())
         {
             continue;
         }
 
-        const std::string listedSceneId = ConfigurationManager::normalizeDocumentKey(key);
-        if (listedSceneId != record->id || sceneIdExists(record->id))
+        if (std::find(sceneIds.begin(), sceneIds.end(), record->id) != sceneIds.end())
         {
             continue;
         }
 
-        sceneIds_.push_back(record->id);
+        sceneIds.push_back(record->id);
     }
 
-    std::sort(sceneIds_.begin(), sceneIds_.end());
-    return true;
+    std::sort(sceneIds.begin(), sceneIds.end());
+    return sceneIds;
 }
 
 std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::string_view sceneId) const
@@ -512,11 +492,12 @@ std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::
     return record;
 }
 
-bool SceneManager::loadHomepageCuration()
+std::vector<std::string> SceneManager::loadHomepageCuration() const
 {
+    std::vector<std::string> sceneIds;
     if (configManager_ == nullptr)
     {
-        return true;
+        return sceneIds;
     }
 
     const std::optional<HomepageSceneCurationDocument> homepageDocument =
@@ -524,14 +505,12 @@ bool SceneManager::loadHomepageCuration()
             HomepageSceneCurationDocumentKey);
     if (!homepageDocument.has_value())
     {
-        homepageSceneIds_.clear();
-        return true;
+        return sceneIds;
     }
 
-    homepageSceneIds_ = homepageDocument->sceneIds;
-
-    normalizeHomepageSceneIds(homepageSceneIds_);
-    return true;
+    sceneIds = homepageDocument->sceneIds;
+    normalizeHomepageSceneIds(sceneIds);
+    return sceneIds;
 }
 
 bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
@@ -575,15 +554,7 @@ void SceneManager::normalizeHomepageSceneIds(std::vector<std::string>& sceneIds)
 
 bool SceneManager::sceneIdExists(const std::string_view sceneId) const
 {
-    for (const std::string& scene : sceneIds_)
-    {
-        if (scene == sceneId)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return loadSceneDocument(sceneId).has_value();
 }
 
 } // namespace lumalink

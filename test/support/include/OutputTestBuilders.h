@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
-#include "modules/outputs/firmware/DebugOnlyOutput.h"
+#include "kernel/DebugOnlyOutput.h"
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
 #include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"

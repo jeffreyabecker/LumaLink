@@ -244,9 +244,7 @@ HandlerResult SceneController::removeScene(HttpRequestContext& context, RoutePar
 HandlerResult SceneController::getHomepageSceneIds(HttpRequestContext& context) const
 {
     (void)context;
-    std::vector<std::string> responseView;
-    const std::span<const std::string> sceneIds = sceneManager_.homepageSceneIds();
-    responseView.assign(sceneIds.begin(), sceneIds.end());
+    const std::vector<std::string> responseView = sceneManager_.homepageSceneIds();
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<HomepageSceneCurationSpec>(responseView, response);

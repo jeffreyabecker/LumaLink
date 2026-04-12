@@ -271,16 +271,16 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
 
-    const auto* persistedPalette = paletteManager.findPalette("custom-dawn");
-    TEST_ASSERT_NOT_NULL(persistedPalette);
+    const std::optional<lumalink::PaletteCatalogEntry> persistedPalette = paletteManager.findPalette("custom-dawn");
+    TEST_ASSERT_TRUE(persistedPalette.has_value());
     TEST_ASSERT_TRUE(persistedPalette->kind == lumalink::PaletteKind::Stopped);
 
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(reloadedConfigManager.begin());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
-    const auto* record = reloadedManager.findPalette("custom-dawn");
-    TEST_ASSERT_NOT_NULL(record);
+    const std::optional<lumalink::PaletteCatalogEntry> record = reloadedManager.findPalette("custom-dawn");
+    TEST_ASSERT_TRUE(record.has_value());
     TEST_ASSERT_TRUE(record->kind == lumalink::PaletteKind::Stopped);
     TEST_ASSERT_TRUE(record->stops.has_value());
     TEST_ASSERT_EQUAL_STRING("Custom Dawn", record->displayName.c_str());

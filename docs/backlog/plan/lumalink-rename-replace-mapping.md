@@ -219,7 +219,7 @@ Use this section as the concrete symbol-level rename inventory for the project-o
 | Current Symbol Surface | Target Symbol Surface | Representative Files | Status | Notes |
 |---|---|---|---|---|
 | local or project-owned `Color` alias over `lw::Color` | direct `lw::Rgbcw16Color` or direct canonical `lw::Color` usage, depending on owning contract | `src/ColorTypes.h`, `modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h` | todo | Resolve whether `src/ColorTypes.h` survives as a true domain-owned color contract or is removed as an alias layer. |
-| project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | `src/module/OutputTypeDescriptor.h`, `src/render/OutputFactory.h`, `modules/outputs/firmware/DebugOnlyOutput.h`, `test/test_native/test_a3_output_factory.cpp` | todo | Keep wrappers only where they encode ownership or behavior beyond type renaming. |
+| project-owned aliases over `lw::IPixelBus<...>` | direct `lw::IPixelBus<...>` usage | `src/module/OutputTypeDescriptor.h`, `src/render/OutputFactory.h`, `src/kernel/DebugOnlyOutput.h`, `test/test_native/test_a3_output_factory.cpp` | todo | Keep wrappers only where they encode ownership or behavior beyond type renaming. |
 | project-owned aliases over palette sampling helper types | direct `lw::colors::palettes::*` usage | `src/render/FillEffect.h`, `modules/effects_core/firmware/WipeTravelEffect.h`, `test/test_native/test_a4_fill_effect.cpp` | todo | Large fan-out, but mostly mechanical once root namespace churn is stable. |
 
 ### Filesystem Test Fixture Cutover Set

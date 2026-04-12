@@ -1,7 +1,6 @@
 #include "modules/outputs/firmware/OutputsModule.h"
 
 #include "render/OutputFactory.h"
-#include "modules/outputs/firmware/DebugOnlyOutput.h"
 #if LUMALINK_PLATFORM_ARDUINO
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
@@ -18,7 +17,6 @@ namespace
 OutputsModule::OutputsModule() : Module(ModuleName, true)
 {
     descriptors_ = std::vector<std::unique_ptr<OutputTypeDescriptor>>();
-    descriptors_.push_back(std::make_unique<DebugOnlyOutputTypeDescriptor>());
 
 #if LUMALINK_PLATFORM_ARDUINO
 
