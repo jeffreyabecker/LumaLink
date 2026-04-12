@@ -21,53 +21,61 @@ Excluded from scope:
 
 ## Audit Result
 
-Only one object-level integer version field currently looks dangling enough to remove:
+The audit no longer supports the earlier assumption that any of these version-style fields are carrying their weight. Current code shows a weaker pattern:
 
-| Field | Classification | Evidence | Notes |
-|---|---|---|---|
-| `SceneDefinitionRecord::version` | dangling/removable | Declared in `modules/effects_core/firmware/scenes/SceneManager.h`; required by `SceneDefinitionDocumentSpec` in `modules/effects_core/firmware/scenes/SceneJsonSpecs.h`; only validated as `!= 0` in `modules/effects_core/firmware/scenes/SceneManager.cpp` | No production code increments or compares it for concurrency, caching, or migration. It behaves as a required placeholder, not a live revision field. |
+- version fields are incremented, copied into DTOs, or echoed through API results, but are not used to reject stale writes, guard reads, or enforce sequencing contracts
+- schema-version fields are present in document contracts, but the codebase still needs an explicit justification for why hard-coded in-band version integers are preferable to other compatibility strategies
+- internal manager counters and `previousStateVersion` reporting fields currently look observational only; they add noise unless a real compare-and-enforce contract is introduced
 
-The remaining version-style fields audited in code are currently live and should not be removed as part of this backlog without a separate design change:
+### Cleanup Candidates
 
-| Field | Why It Stays |
-|---|---|
-| `SceneDefinitionRecord::schemaVersion` | Guards persisted scene document shape during decode. |
-| `HomepageSceneCurationDocument::schemaVersion` | Guards homepage scene curation document shape. |
-| `HomepagePaletteCurationDocument::schemaVersion` | Guards homepage palette curation document shape. |
-| `RuntimeControlSnapshot::schemaVersion` | Part of the runtime control surface contract. |
-| `RuntimeControlSnapshot::stateVersion` | Exposes lifecycle-change sequencing from `NativeRuntimeHost`. |
-| `ConfiguredRenderStateStore::stateVersion_` | Incremented on render-state mutations and returned by `RenderingManager`. |
-| `RenderingManager::globalLightStateVersion_` | Incremented on light power and brightness mutations. |
-| `SceneManager::libraryVersion_` | Incremented on scene library mutations. |
-| `PresetValueStore::stateVersion_` | Incremented on preset set/remove mutations. |
-| `NativeRuntimeHost::runtimeStateVersion_` | Incremented across native runtime lifecycle transitions. |
-| `SystemControlMutationResult::{stateVersion, previousStateVersion}` | Returned by mutation APIs for conflict/change reporting. |
-| `RenderingLookupResult::stateVersion` | Returned with rendering lookups so clients can correlate reads. |
-| `RenderingOutputsView::stateVersion` | Returned with output list views. |
-| `RenderingSegmentDefinitionsView::stateVersion` | Returned with segment-definition list views. |
-| `RenderingMutationResult::{stateVersion, previousStateVersion}` | Returned by rendering mutations for conflict/change reporting. |
-| `SceneApplyMutationResult::{stateVersion, previousStateVersion}` | Returned by scene application APIs for conflict/change reporting. |
+These fields currently look dangling, observational, or otherwise removable unless a future change gives them real enforcement semantics or a stronger compatibility rationale:
+
+| Field | Current Evidence | Notes |
+|---|---|---|
+| `SceneDefinitionRecord::schemaVersion` | Used as an in-band document field, but not as part of any richer migration or negotiation strategy | Candidate for replacement with codec-level compatibility handling. |
+| `HomepageSceneCurationDocument::schemaVersion` | Present in the persisted shape, but still just a static integer field in the payload | Candidate for removal if document compatibility can be handled structurally. |
+| `HomepagePaletteCurationDocument::schemaVersion` | Present in the persisted shape, but not obviously justified beyond convention | Candidate for removal if document compatibility can be handled structurally. |
+| `RuntimeControlSnapshot::schemaVersion` | Present in the snapshot contract, but not part of an active negotiation or enforcement flow | Candidate for removal if the snapshot shape is already self-describing enough. |
+| `SceneDefinitionRecord::version` | Required in the scene document contract and validated as non-zero, but not incremented or compared | Placeholder field. |
+| `RuntimeControlSnapshot::stateVersion` | Populated from `NativeRuntimeHost`, but not used to gate any caller behavior in the audited code | Status token without enforcement. |
+| `RenderingManager::configuredSegmentVersion_` | Incremented and returned through service APIs, but not checked by later mutations or reads | Internal counter noise unless optimistic concurrency is added. |
+| `RenderingManager::outputVersion_` | Incremented and surfaced in output views/mutation results, but not used for guarding | Observational only. |
+| `RenderingManager::segmentDefinitionVersion_` | Incremented and surfaced in definition views/mutation results, but not used for guarding | Observational only. |
+| `RenderingManager::globalLightStateVersion_` | Returned by system-control mutations, but not used for any stale-write prevention | Observational only. |
+| `SceneManager::libraryVersion_` | Incremented on library changes, but only exposed as a number rather than enforced | Internal manager counter noise. |
+| `PresetValueStore::stateVersion_` | Incremented on mutation, but not used for any contract enforcement in the audited code | Internal manager counter noise. |
+| `NativeRuntimeHost::runtimeStateVersion_` | Tracks lifecycle transitions and is copied into `RuntimeControlSnapshot`, but audited callers do not enforce against it | Observational lifecycle marker. |
+| `SystemControlMutationResult::{stateVersion, previousStateVersion}` | Returned by mutation APIs, but audited callers do not supply expected versions or branch on returned versions | Reporting noise unless an optimistic concurrency contract is introduced. |
+| `RenderingLookupResult::stateVersion` | Returned with lookups, but not used to guard later operations in the audited code | Reporting noise. |
+| `RenderingOutputsView::stateVersion` | Returned with list views, but not used to validate clients against later writes | Reporting noise. |
+| `RenderingSegmentDefinitionsView::stateVersion` | Returned with list views, but not used to validate clients against later writes | Reporting noise. |
+| `RenderingMutationResult::{stateVersion, previousStateVersion}` | Returned by rendering mutations, but not paired with request-side compare semantics | Reporting noise unless a true conflict contract is introduced. |
+| `SceneApplyMutationResult::{stateVersion, previousStateVersion}` | Returned by scene application, but not used to do any stale-write prevention | Reporting noise. |
 
 ## Removal Goals
 
-- Remove `SceneDefinitionRecord::version` from the in-memory DTO, persisted scene document contract, and API schema.
-- Preserve scene load behavior for existing stored documents, either through backward-compatible parsing or an explicit migration path.
-- Update tests and documentation so scenes no longer require an inert `version` field.
+- Remove version fields that do not participate in actual guarding or enforcement.
+- Start with `SceneDefinitionRecord::version`, then include internal manager counters, result/view `stateVersion` fields, and in-band `schemaVersion` fields whose compatibility value is not clearly justified.
+- Prefer stronger compatibility strategies over inert in-band version integers when document evolution really matters.
+- Update tests and documentation so contracts stop advertising inert `version`, `stateVersion`, and `previousStateVersion` fields unless they gain real semantics.
 
 ## Non-Goals
 
-- Do not remove `schemaVersion` fields that still guard persisted document shape.
-- Do not remove `stateVersion` fields that power mutation results, client conflict detection, or runtime lifecycle snapshots.
-- Do not remove `libraryVersion_` or other manager/member counters that are actively incremented in production code.
+- Do not invent optimistic concurrency semantics just to justify keeping existing version fields.
+- Do not keep schema-version fields by default just because they are conventional; they need their own technical justification.
+- Do not preserve internal counters solely because they are currently incremented; increment-only bookkeeping is part of the problem this backlog is meant to clean up.
 
-## Phase 0 - Decision And Compatibility Strategy
+## Phase 0 - Decision And Contract Simplification Strategy
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VFIELD-00 | todo | Confirm the contract decision that scene definitions do not carry a per-object integer revision field and that `SceneDefinitionRecord::version` will be removed rather than activated | none | Decision is documented in the implementing PR or design note and this backlog remains the source of truth for scope |
-| VFIELD-01 | todo | Choose the compatibility path for existing stored scenes: tolerate legacy input with `version`, run a one-time migration, or require manual cleanup in native test data only | VFIELD-00 | There is a single approved compatibility story before code removal begins |
+| VFIELD-00 | todo | Confirm the simplifying contract decision that version fields should be removed unless they enforce a real request/response contract or have a clearly justified compatibility role | none | Decision is documented in the implementing PR or design note and this backlog remains the source of truth for scope |
+| VFIELD-01 | todo | Choose the compatibility path for legacy stored documents that still carry `version` or `schemaVersion` fields | VFIELD-00 | There is a single approved compatibility story before code removal begins |
+| VFIELD-02 | todo | Decide whether any result/view `stateVersion` fields are being retained for a near-term planned enforcement contract; otherwise mark them for deletion | VFIELD-00 | The backlog clearly separates truly deferred enforcement work from noise removal |
+| VFIELD-03 | todo | Decide whether any retained `schemaVersion` field has a concrete advantage over structural/codec-based compatibility handling; otherwise mark it for deletion | VFIELD-00 | The backlog clearly separates truly justified schema versioning from habitual payload noise |
 
-## Phase 1 - Scene DTO And Codec Removal
+## Phase 1 - Scene Version Removal
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -75,26 +83,42 @@ The remaining version-style fields audited in code are currently live and should
 | VFIELD-11 | todo | Remove the `record.version != 0` validation gate and any normalization or helper behavior that exists only to support the removed field | VFIELD-10 | Scene validation no longer depends on an inert integer version |
 | VFIELD-12 | todo | If backward compatibility is required, implement the chosen legacy-read path so stored scene documents with `version` still load during the transition window | VFIELD-10 | Legacy documents are handled according to the Phase 0 decision and covered by tests |
 
-## Phase 2 - Contract Surface Cleanup
+## Phase 2 - Schema Version Removal Or Justification
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VFIELD-20 | todo | Update scene-related HTTP/OpenAPI contract generation so scene schemas no longer advertise `version` | VFIELD-10 | Generated OpenAPI and any contract snapshots stop exposing `version` on scene definitions |
-| VFIELD-21 | todo | Update native tests and scene fixtures that currently set or assert scene `version` values | VFIELD-10 | All affected scene tests pass without using a `version` field |
+| VFIELD-20 | todo | Audit each remaining in-band `schemaVersion` field and either remove it or document the specific compatibility behavior that actually depends on it | VFIELD-03 | No schema-version field remains in limbo as a convention-only integer |
+| VFIELD-21 | todo | Remove schema-version fields from DTOs/specs/contracts where structural or codec-based compatibility handling is sufficient | VFIELD-20 | Contracts no longer advertise unjustified schema-version integers |
 
-## Phase 3 - Documentation Cleanup
+## Phase 3 - Internal Counter Removal
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VFIELD-30 | todo | Update scene-storage and contract docs so examples and prose no longer require `version` on scene definitions | VFIELD-20 | Docs consistently describe scene definitions without a dangling per-object version field |
-| VFIELD-31 | todo | Update any audit notes or backlog references that still describe scene `version` as required state | VFIELD-30 | No active planning docs contradict the new scene contract |
+| VFIELD-30 | todo | Remove internal manager/member counters that are only incremented and surfaced, starting with rendering, scene-library, preset, and runtime lifecycle counters | VFIELD-02 | Manager internals no longer carry version fields that do not enforce anything |
+| VFIELD-31 | todo | Collapse helper/result plumbing that exists only to pass along inert state-version numbers | VFIELD-30 | Service code is simpler and no longer threads state-version values through every success/conflict path |
+
+## Phase 4 - Contract Surface Cleanup
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VFIELD-40 | todo | Update scene-related HTTP/OpenAPI contract generation so scene schemas no longer advertise removed `version` or `schemaVersion` fields and result/view schemas stop advertising inert `stateVersion` fields | VFIELD-10, VFIELD-21, VFIELD-31 | Generated contracts stop exposing removed version noise |
+| VFIELD-41 | todo | Update native tests and fixtures that currently set, assert, or snapshot version/stateVersion/schemaVersion fields | VFIELD-10, VFIELD-21, VFIELD-31 | Affected tests pass without relying on inert version numbers |
+
+## Phase 5 - Documentation Cleanup
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VFIELD-50 | todo | Update scene-storage and contract docs so examples and prose no longer require `version` or `schemaVersion` fields or present `stateVersion` as meaningful unless it actually is | VFIELD-40 | Docs consistently describe simplified contracts without dangling version noise |
+| VFIELD-51 | todo | Update audit notes and backlog references that still describe internal counters, echoed result versions, or in-band schema versions as live state enforcement | VFIELD-50 | No active planning docs contradict the new cleanup direction |
 
 ## Sequencing Notes
 
-- Phase 0 must land first. Removing the field before choosing a compatibility path risks breaking persisted scene documents.
-- Phase 1 is the code change that actually removes the dangling field.
-- Phase 2 should land in the same change or immediately after Phase 1 so generated contracts and tests do not drift.
-- Phase 3 is documentation follow-through and should not block the code removal once the implementation and tests are green.
+- Phase 0 must land first. If any version field is truly meant to enforce something, that contract should be made explicit before cleanup.
+- Phase 1 removes the clearly inert scene object version field.
+- Phase 2 removes or justifies in-band schema-version fields rather than treating them as automatically protected.
+- Phase 3 removes internal counters and helper plumbing that no longer justify their existence.
+- Phase 4 should land in the same change or immediately after the code cleanup so generated contracts and tests do not drift.
+- Phase 5 is documentation follow-through and should not block the cleanup once implementation and tests are green.
 
 ## Source References
 
@@ -103,12 +127,16 @@ The remaining version-style fields audited in code are currently live and should
 - `modules/effects_core/firmware/scenes/SceneJsonSpecs.h`
 - `modules/effects_core/firmware/scenes/SceneApplicationService.h`
 - `modules/effects_core/firmware/api/RenderingService.h`
+- `modules/effects_core/firmware/api/RenderingService.cpp`
 - `src/kernel/SystemControlService.h`
+- `src/kernel/SystemControlService.cpp`
 - `src/platform/IRuntimeControlSurface.h`
-- `src/kernel/ConfiguredRenderStateStore.h`
 - `src/kernel/RenderingManager.h`
+- `src/kernel/RenderingManager.cpp`
 - `modules/native_runtime/firmware/NativeRuntimeHost.h`
+- `modules/native_runtime/firmware/NativeRuntimeHost.cpp`
 - `modules/presets/firmware/PresetValueStore.h`
+- `modules/presets/firmware/PresetValueStore.cpp`
 - `modules/effects_core/firmware/PaletteCatalogStore.h`
 - `docs/vision-plan/15-scene-library-and-storage.md`
 - `test/test_native/test_a3_phase4_scene_json_specs.cpp`
