@@ -7,8 +7,8 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
+#include "modules/native_runtime/firmware/NativeTaskRuntime.h"
 #include "observability/Logger.h"
-#include "platform/native/NativeTaskRuntime.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::App;

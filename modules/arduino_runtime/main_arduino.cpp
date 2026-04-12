@@ -10,7 +10,6 @@ static void setUp()
     lumalink::app.setUp();
 }
 
-// Provide Arduino-compatible `setup()` symbol expected by the core/linker.
 extern "C" void setup()
 {
     setUp();

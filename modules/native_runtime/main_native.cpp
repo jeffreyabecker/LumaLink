@@ -1,7 +1,7 @@
 #include "LumaLinkBuild.h"
 #include <iostream>
 
-#include "platform/native/NativeRuntimeHost.h"
+#include "modules/native_runtime/firmware/NativeRuntimeHost.h"
 
 #if LUMALINK_ENTRY_NATIVE_APP && !defined(PIO_UNIT_TESTING)
 

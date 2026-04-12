@@ -2,7 +2,7 @@
 
 #if LUMALINK_PLATFORM_NATIVE
 
-#include "platform/native/NativeTaskRuntime.h"
+#include "NativeTaskRuntime.h"
 
 #include <chrono>
 #include <cstdint>

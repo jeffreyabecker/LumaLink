@@ -116,6 +116,9 @@ list(REMOVE_ITEM PICOLED_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/ArduinoBoardIndicator.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/ArduinoRuntimeBootstrap.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/FreeRTOSTaskRuntime.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeRuntimeBootstrap.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeRuntimeHost.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeTaskRuntime.cpp"
 )
 
 file(GLOB_RECURSE PICOLED_MODULE_SOURCES CONFIGURE_DEPENDS
@@ -238,7 +241,7 @@ if(PICOLED_BUILD_NATIVE_APP)
     )
 
     add_executable(lumalink_native_app
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/main_native.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/main_native.cpp"
     )
     target_link_libraries(lumalink_native_app PRIVATE lumalink_native_app_common)
     target_compile_definitions(lumalink_native_app PRIVATE NATIVE_APP LUMALINK_ENTRY_NATIVE_APP=1)

@@ -2,7 +2,7 @@
 
 #if LUMALINK_PLATFORM_ARDUINO
 
-#include "platform/arduino/FreeRTOSTaskRuntime.h"
+#include "FreeRTOSTaskRuntime.h"
 
 #include <FreeRTOS.h>
 #include <task.h>
@@ -92,7 +92,7 @@ void FreeRTOSTaskRuntime::delay(const TickCount ticks) const
 void FreeRTOSTaskRuntime::yield() const
 {
     vTaskDelay(static_cast<TickType_t>(
-        1)); // taskYIELD() is not guaranteed to yield to lower priority tasks, so delay for one tick instead
+        1));
 }
 
 void FreeRTOSTaskRuntime::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const

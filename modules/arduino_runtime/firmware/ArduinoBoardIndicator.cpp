@@ -1,4 +1,8 @@
-#include "platform/arduino/ArduinoBoardIndicator.h"
+#include "LumaLinkBuild.h"
+
+#if LUMALINK_PLATFORM_ARDUINO
+
+#include "ArduinoBoardIndicator.h"
 
 #include <Arduino.h>
 
@@ -22,3 +26,5 @@ void ArduinoBoardIndicator::setActive(const bool active)
 }
 
 } // namespace lumalink
+
+#endif

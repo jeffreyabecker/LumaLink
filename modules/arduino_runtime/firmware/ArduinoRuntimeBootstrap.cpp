@@ -30,8 +30,8 @@ using lumalink::platform::filesystem::IFileSystem;
 
 #include "App.h"
 #include "observability/BootLog.h"
-#include "platform/arduino/ArduinoBoardIndicator.h"
-#include "platform/arduino/FreeRTOSTaskRuntime.h"
+#include "ArduinoBoardIndicator.h"
+#include "FreeRTOSTaskRuntime.h"
 
 namespace
 {

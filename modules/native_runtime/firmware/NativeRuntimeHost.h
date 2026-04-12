@@ -23,7 +23,7 @@
 #include "App.h"
 #include "observability/Logger.h"
 #include "platform/IRuntimeControlSurface.h"
-#include "platform/native/NativeTaskRuntime.h"
+#include "NativeTaskRuntime.h"
 
 namespace lumalink
 {
