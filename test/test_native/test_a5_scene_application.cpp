@@ -158,10 +158,8 @@ static void localTearDown()
 
 void test_scene_application_service_applies_scene_to_existing_segment_and_preserves_palette()
 {
-    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().stageSegment(
-        lumalink::ConfiguredRenderSegmentState{.segmentKey = "main"}));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().applyStagedSegments());
+    TEST_ASSERT_TRUE(ActiveFixture->app_.renderingManager().upsertSegment(
+        lumalink::ConfiguredRenderSegmentState{.segmentKey = "main", .paletteSource = "lw.rainbow"}));
     TEST_ASSERT_TRUE(ActiveFixture->app_.scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
 
     SceneApplyRequest request;

@@ -8,7 +8,6 @@
 
 #include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/ConfiguredRenderStateStore.h"
 #include "kernel/EffectRegistration.h"
 #include "kernel/IFindEffectRegistrations.h"
 #include "render/RenderCommandQueue.h"
@@ -41,25 +40,27 @@ class RenderingManager
     bool setGlobalBrightness(lw::Color::ComponentType brightness);
     bool globalLightEnabled() const { return globalLightEnabled_; }
     lw::Color::ComponentType globalBrightness() const { return globalBrightness_; }
-    uint32_t configuredSegmentVersion() const { return configuredState_.stateVersion(); }
-    uint32_t outputVersion() const { return configuredState_.outputGeneration(); }
-    uint32_t segmentDefinitionVersion() const { return configuredState_.mappingGeneration(); }
+    uint32_t configuredSegmentVersion() const { return configuredSegmentVersion_; }
+    uint32_t outputVersion() const { return outputVersion_; }
+    uint32_t segmentDefinitionVersion() const { return segmentDefinitionVersion_; }
     uint32_t globalLightVersion() const { return globalLightStateVersion_; }
     const OutputsConfig& outputsConfig() const { return outputsConfig_; }
     const SegmentConfig& segmentConfig() const { return segmentConfig_; }
-    std::span<const ConfiguredRenderSegmentState> configuredSegments() const { return configuredState_.segments(); }
+    std::span<const ConfiguredRenderSegmentState> configuredSegments() const { return configuredSegments_; }
 
   private:
     bool hasOutputDefinition(std::string_view outputKey) const;
     bool hasSegmentDefinition(std::string_view segmentKey) const;
     bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
+    bool shouldPublishRuntimeSegment(std::string_view segmentKey) const;
     void removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
-                                      ConfiguredRenderStateStore& configuredState) const;
+                                      std::vector<ConfiguredRenderSegmentState>& configuredSegments,
+                                      uint32_t& configuredSegmentVersion) const;
     void publishFullState();
     void appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment, RenderCommandBatch& commands) const;
-    void publishConfiguredSegmentChanges(const std::vector<ConfiguredRenderSegmentState>& previousSegments,
-                                         const std::vector<ConfiguredRenderSegmentState>& currentSegments);
-    bool persistConfiguredState(const ConfiguredRenderStateStore& configuredState);
+    void publishConfiguredSegmentChange(const ConfiguredRenderSegmentState* previousSegment,
+                                        const ConfiguredRenderSegmentState* currentSegment);
+    bool persistConfiguredState(std::span<const ConfiguredRenderSegmentState> configuredSegments);
     bool normalizeEffectStage(std::string effectId, std::vector<RenderEffectParameterDto> effectParameters,
                               ConfiguredRenderEffectStage& normalizedStage) const;
     bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
@@ -76,7 +77,10 @@ class RenderingManager
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
-    ConfiguredRenderStateStore configuredState_{};
+    std::vector<ConfiguredRenderSegmentState> configuredSegments_{};
+    uint32_t configuredSegmentVersion_ = 0;
+    uint32_t outputVersion_ = 0;
+    uint32_t segmentDefinitionVersion_ = 0;
     uint32_t globalLightStateVersion_ = 0;
     bool globalLightEnabled_ = true;
     lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;

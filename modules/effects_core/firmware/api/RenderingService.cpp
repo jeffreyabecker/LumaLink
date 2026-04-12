@@ -113,7 +113,7 @@ RenderingService::RenderingService(RenderingManager& renderingManager, const IDe
 {
 }
 
-uint32_t RenderingService::effectiveStateVersion() const
+uint32_t RenderingService::configuredSegmentVersion() const
 {
     return renderingManager_.configuredSegmentVersion();
 }
@@ -187,7 +187,7 @@ RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
                                            renderingManager_.segmentConfig().segments};
 }
 
-const ConfiguredRenderSegmentState* RenderingService::findEffectiveSegment(std::string_view segmentKey) const
+const ConfiguredRenderSegmentState* RenderingService::findConfiguredSegment(std::string_view segmentKey) const
 {
     const std::span<const ConfiguredRenderSegmentState> segments = renderingManager_.configuredSegments();
     const auto iterator =

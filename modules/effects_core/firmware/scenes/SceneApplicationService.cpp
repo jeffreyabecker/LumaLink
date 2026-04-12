@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <unordered_map>
 
@@ -21,21 +22,33 @@ struct ResolvedSceneParameter
     ResolvedSceneParameterValue value = int32_t{0};
 };
 
- SceneApplyMutationResult mutationResult(const SceneApplyMutationOutcome outcome,
-                                                      const uint32_t stateVersion,
-                                                      const std::optional<uint32_t> previousStateVersion = std::nullopt)
+const ConfiguredRenderSegmentState* findConfiguredSegment(const RenderingManager& renderingManager,
+                                                          const std::string_view segmentKey)
+{
+    const std::span<const ConfiguredRenderSegmentState> configuredSegments = renderingManager.configuredSegments();
+    const auto iterator =
+        std::find_if(configuredSegments.begin(), configuredSegments.end(),
+                     [segmentKey](const ConfiguredRenderSegmentState& segment)
+                     { return segment.segmentKey == segmentKey; });
+
+    return iterator == configuredSegments.end() ? nullptr : &(*iterator);
+}
+
+SceneApplyMutationResult mutationResult(const SceneApplyMutationOutcome outcome,
+                                        const uint32_t stateVersion,
+                                        const std::optional<uint32_t> previousStateVersion = std::nullopt)
 {
     return SceneApplyMutationResult{outcome, stateVersion, previousStateVersion};
 }
 
- bool hasSegmentDefinition(const RenderingManager& renderingManager, const std::string_view segmentKey)
+bool hasSegmentDefinition(const RenderingManager& renderingManager, const std::string_view segmentKey)
 {
     return std::any_of(
         renderingManager.segmentConfig().segments.begin(), renderingManager.segmentConfig().segments.end(),
         [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
 }
 
- bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::string_view segmentKey)
+bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::string_view segmentKey)
 {
     if (segmentKey.empty())
     {
@@ -50,9 +63,9 @@ struct ResolvedSceneParameter
     return hasSegmentDefinition(renderingManager, segmentKey);
 }
 
- bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
-                                          const SceneAbstractParameterInputValue& inputValue,
-                                          SceneLookupChoiceValue& resolvedValue)
+bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
+                            const SceneAbstractParameterInputValue& inputValue,
+                            SceneLookupChoiceValue& resolvedValue)
 {
     const std::span<const SceneLookupChoice> choices =
         descriptor.choices.empty() && descriptor.builtInType.has_value()
@@ -100,7 +113,7 @@ struct ResolvedSceneParameter
     return false;
 }
 
- bool
+bool
 resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<SceneAbstractParameterInput>& inputs,
                           std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters)
 {
@@ -117,7 +130,7 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
 
     for (const SceneAbstractParameterDescriptor& descriptor : scene.abstractParameters)
     {
-        if (descriptor.id.empty() || resolvedParameters.contains(descriptor.id))
+        if (descriptor.id.empty() || resolvedParameters.find(descriptor.id) != resolvedParameters.end())
         {
             return false;
         }
@@ -222,11 +235,11 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
     return true;
 }
 
- render::EffectParameterValue
+render::EffectParameterValue
 clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const SceneStageParameterValue& rawValue,
                    const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                    const std::unordered_map<std::string, double>& constants,
-                   const SceneExpressionEvaluator& expressionEvaluator, bool& ok)
+                   bool& ok)
 {
     ok = true;
 
@@ -303,9 +316,22 @@ clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const Sc
         return true;
     };
 
-    double roundedValue = 0.0;
-    if (!expressionEvaluator.evaluateRounded(std::get<SceneExpressionValue>(rawValue).expression, resolveSymbol,
-                                             roundedValue))
+    const auto compiledExpression = SceneExpressionParser::parse(std::get<SceneExpressionValue>(rawValue).expression);
+    if (!compiledExpression.has_value())
+    {
+        ok = false;
+        return int32_t{0};
+    }
+
+    const auto evaluatedValue = (*compiledExpression)(resolveSymbol);
+    if (!evaluatedValue.has_value())
+    {
+        ok = false;
+        return int32_t{0};
+    }
+
+    const double roundedValue = std::round(*evaluatedValue);
+    if (!std::isfinite(roundedValue))
     {
         ok = false;
         return int32_t{0};
@@ -351,11 +377,10 @@ clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const Sc
     }
 }
 
- bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectRegistrations& effectManager,
-                                      const RuntimeControlSnapshot& runtimeSnapshot,
-                                      const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
-                                      const SceneExpressionEvaluator& expressionEvaluator,
-                                      std::vector<ConfiguredRenderEffectStage>& resolvedStages)
+bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectRegistrations& effectManager,
+                        const RuntimeControlSnapshot& runtimeSnapshot,
+                        const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
+                        std::vector<ConfiguredRenderEffectStage>& resolvedStages)
 {
     resolvedStages.clear();
     resolvedStages.reserve(scene.stages.size());
@@ -386,8 +411,7 @@ clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const Sc
 
             bool ok = false;
             render::EffectParameterValue resolvedValue =
-                clampResolvedValue(descriptor, parameter.value, resolvedParameters, constants, expressionEvaluator,
-                                  ok);
+                clampResolvedValue(descriptor, parameter.value, resolvedParameters, constants, ok);
             if (!ok)
             {
                 return false;
@@ -447,13 +471,15 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     }
 
     std::vector<ConfiguredRenderEffectStage> resolvedStages;
-    if (!resolveSceneStages(*scene, *effectManager_, runtimeSnapshot, resolvedParameters, expressionEvaluator_,
-                            resolvedStages))
+    if (!resolveSceneStages(*scene, *effectManager_, runtimeSnapshot, resolvedParameters, resolvedStages))
     {
         return mutationResult(SceneApplyMutationOutcome::InvalidRequest, previousStateVersion, previousStateVersion);
     }
 
     std::vector<std::string> uniqueSegmentKeys;
+    std::vector<ConfiguredRenderSegmentState> segmentsToApply;
+    segmentsToApply.reserve(request.segmentKeys.size());
+
     for (const std::string& segmentKey : request.segmentKeys)
     {
         if (segmentKey.empty() ||
@@ -469,13 +495,47 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
         }
 
         uniqueSegmentKeys.push_back(segmentKey);
+
+        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(renderingManager_, segmentKey);
+
+        ConfiguredRenderSegmentState configuredSegment =
+            existingSegment != nullptr ? *existingSegment : ConfiguredRenderSegmentState{};
+        configuredSegment.segmentKey = segmentKey;
+        configuredSegment.enabled = true;
+        configuredSegment.renderMode = SegmentRenderMode::Effect;
+        configuredSegment.effectStages = resolvedStages;
+
+        segmentsToApply.push_back(std::move(configuredSegment));
     }
 
-    // Scene application temporarily remains disabled until it is rewritten against the simplified
-    // RenderingManager API without staged/effective segment mutation helpers.
-    (void)scene;
-    (void)resolvedStages;
-    return mutationResult(SceneApplyMutationOutcome::Conflict, previousStateVersion, previousStateVersion);
+    bool changed = false;
+    for (const ConfiguredRenderSegmentState& configuredSegment : segmentsToApply)
+    {
+        const ConfiguredRenderSegmentState* existingSegment =
+            findConfiguredSegment(renderingManager_, configuredSegment.segmentKey);
+        if (existingSegment == nullptr || !(*existingSegment == configuredSegment))
+        {
+            changed = true;
+            break;
+        }
+    }
+
+    if (!changed)
+    {
+        return mutationResult(SceneApplyMutationOutcome::NoChange, previousStateVersion, previousStateVersion);
+    }
+
+    for (ConfiguredRenderSegmentState& configuredSegment : segmentsToApply)
+    {
+        if (!renderingManager_.upsertSegment(std::move(configuredSegment)))
+        {
+            return mutationResult(SceneApplyMutationOutcome::Conflict,
+                                  renderingManager_.configuredSegmentVersion(), previousStateVersion);
+        }
+    }
+
+    return mutationResult(SceneApplyMutationOutcome::Applied,
+                          renderingManager_.configuredSegmentVersion(), previousStateVersion);
 }
 
 } // namespace lumalink

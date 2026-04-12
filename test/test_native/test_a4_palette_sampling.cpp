@@ -141,6 +141,17 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     return segment;
 }
 
+ConfiguredRenderSegmentState requireConfiguredSegment(const RenderingManager& renderingManager,
+                                                     const std::string_view segmentKey)
+{
+    const auto configuredSegments = renderingManager.configuredSegments();
+    const auto iterator = std::find_if(configuredSegments.begin(), configuredSegments.end(),
+                                       [segmentKey](const ConfiguredRenderSegmentState& segment)
+                                       { return segment.segmentKey == segmentKey; });
+    TEST_ASSERT_TRUE(iterator != configuredSegments.end());
+    return *iterator;
+}
+
 void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
 {
     TEST_ASSERT_TRUE(fixture.configurationManager.begin());
@@ -227,7 +238,9 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     const std::vector<lw::Color> before = renderedPixels(fixture.pipeline);
 
     const std::string updatedSource = lumalink::makeFullRangeStopPaletteSource("FF0000", "00FF00");
-    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(fixture.renderingManager, "main");
+    updatedSegment.paletteSource = updatedSource;
+    TEST_ASSERT_TRUE(fixture.renderingManager.upsertSegment(std::move(updatedSegment)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
     const std::vector<lw::Color> after = renderedPixels(fixture.pipeline);
@@ -241,7 +254,9 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(fixture.pipeline));
-    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", {}));
+    ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(fixture.renderingManager, "main");
+    updatedSegment.paletteSource.clear();
+    TEST_ASSERT_TRUE(fixture.renderingManager.upsertSegment(std::move(updatedSegment)));
 
     const std::string fallbackSource = lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     lumalink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);

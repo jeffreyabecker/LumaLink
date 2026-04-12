@@ -1,48 +1,22 @@
 #pragma once
 
 #include <cstdint>
+#include <expected>
+#include <functional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace lumalink
 {
 
-enum class SceneExpressionOpcode : uint8_t
-{
-    PushLiteral,
-    PushIdentifier,
-    Add,
-    Subtract,
-    Multiply,
-    Divide,
-    Negate,
-    CallMin,
-    CallMax,
-    CallClamp,
-    CallAbs,
-};
-
-struct SceneExpressionInstruction
-{
-    SceneExpressionOpcode opcode = SceneExpressionOpcode::PushLiteral;
-    double literalValue = 0.0;
-    std::string identifier;
-
-     bool operator==(const SceneExpressionInstruction& other) const = default;
-};
-
-struct SceneExpressionProgram
-{
-    std::vector<SceneExpressionInstruction> instructions;
-
-     bool operator==(const SceneExpressionProgram& other) const = default;
-};
-
 class SceneExpressionParser
 {
   public:
-     bool parse(std::string_view expression, SceneExpressionProgram& program) const;
+    using SymbolResolver = std::function<bool(std::string_view identifier, double& value)>;
+    using EvaluationResult = std::expected<double, std::string>;
+    using CompiledExpression = std::function<EvaluationResult(SymbolResolver)>;
+
+    static std::expected<CompiledExpression, std::string> parse(std::string_view expression);
 };
 
 } // namespace lumalink

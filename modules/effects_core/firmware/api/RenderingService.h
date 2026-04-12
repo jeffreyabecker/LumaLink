@@ -73,14 +73,14 @@ class RenderingService
   public:
     RenderingService(RenderingManager& renderingManager, const IDescribeOutputTypes& outputFactory);
 
-    [[nodiscard]] uint32_t effectiveStateVersion() const;
+    [[nodiscard]] uint32_t configuredSegmentVersion() const;
     [[nodiscard]] RenderingOutputsView listOutputs() const;
     [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;
     [[nodiscard]] RenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;
     [[nodiscard]] RenderingLookupResult<SegmentDefinitionConfig>
     findSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] RenderingSegmentDefinitionsView listSegmentDefinitions() const;
-    [[nodiscard]] const ConfiguredRenderSegmentState* findEffectiveSegment(std::string_view segmentKey) const;
+    [[nodiscard]] const ConfiguredRenderSegmentState* findConfiguredSegment(std::string_view segmentKey) const;
     [[nodiscard]] bool isSegmentKeyAllowed(std::string_view segmentKey) const;
 
     [[nodiscard]] RenderingMutationResult deleteOutput(std::string_view outputKey) const;

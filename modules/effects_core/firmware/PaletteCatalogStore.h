@@ -93,6 +93,12 @@ class PaletteCatalogStore : public ICreatePalettes
     bool setHomepagePaletteIds(std::vector<std::string> paletteIds);
 
   private:
+        struct PaletteRecord
+        {
+                PaletteCatalogEntry entry;
+                RuntimePaletteFactory factory;
+        };
+
     static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
     static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
     static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
@@ -108,12 +114,6 @@ class PaletteCatalogStore : public ICreatePalettes
                                  std::vector<render::EffectParameterDescriptor> parameters,
                                  RuntimePaletteFactory factory);
     RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
-
-    struct PaletteRecord
-    {
-        PaletteCatalogEntry entry;
-        RuntimePaletteFactory factory;
-    };
 
     ConfigurationManager* configManager_ = nullptr;
     std::vector<PaletteRecord> registeredPaletteEntries_{};

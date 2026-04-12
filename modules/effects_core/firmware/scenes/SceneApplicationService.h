@@ -7,7 +7,7 @@
 #include <variant>
 #include <vector>
 
-#include "modules/effects_core/firmware/scenes/SceneExpressionEvaluator.h"
+#include "modules/effects_core/firmware/scenes/SceneExpressionParser.h"
 #include "kernel/IFindEffectRegistrations.h"
 #include "kernel/RenderingManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
@@ -27,7 +27,7 @@ struct SceneAbstractParameterInput
     std::string id;
     SceneAbstractParameterInputValue value = int32_t{0};
 
-     bool operator==(const SceneAbstractParameterInput& other) const = default;
+    bool operator==(const SceneAbstractParameterInput& other) const = default;
 };
 
 struct SceneApplyRequest
@@ -35,7 +35,7 @@ struct SceneApplyRequest
     std::string sceneId;
     std::vector<std::string> segmentKeys;
     std::vector<SceneAbstractParameterInput> abstractParameters;
-     bool operator==(const SceneApplyRequest& other) const = default;
+    bool operator==(const SceneApplyRequest& other) const = default;
 };
 
 using SceneAbstractParameterInputSpec =
@@ -66,19 +66,18 @@ struct SceneApplyMutationResult
 class SceneApplicationService
 {
   public:
-        SceneApplicationService(const SceneManager& sceneManager, const IFindEffectRegistrations& effectManager,
+    SceneApplicationService(const SceneManager& sceneManager, const IFindEffectRegistrations& effectManager,
                             RenderingManager& renderingManager, IRuntimeControlSurface* runtimeControl);
 
-        void bindEffectManager(const IFindEffectRegistrations& effectManager);
+    void bindEffectManager(const IFindEffectRegistrations& effectManager);
 
-     SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
+    SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
 
   private:
     const SceneManager& sceneManager_;
-        const IFindEffectRegistrations* effectManager_ = nullptr;
+    const IFindEffectRegistrations* effectManager_ = nullptr;
     RenderingManager& renderingManager_;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
-    SceneExpressionEvaluator expressionEvaluator_{};
 };
 
 } // namespace lumalink
