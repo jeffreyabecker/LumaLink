@@ -54,27 +54,35 @@ class WebBuildContractTests(unittest.TestCase):
         )
         return manifest_path
 
-    def test_generate_alias_file_accepts_module_manifest_without_web_block(self) -> None:
-        self.write_modules_json(
-            [
-                {
-                    "name": "web_frontend",
-                    "path": "modules/web_frontend",
-                    "enabled": True,
-                },
-                {
-                    "name": "render_stream",
-                    "path": "modules/render_stream",
-                    "enabled": True,
-                },
-            ]
-        )
+    def test_generate_alias_file_accepts_selection_manifest_without_web_block(self) -> None:
         self.write_module_metadata("web_frontend", {"name": "web_frontend", "dependencies": []})
         self.write_module_metadata("render_stream", {"name": "render_stream", "dependencies": []})
         write_text(self.repo_root / "modules" / "web_frontend" / "web" / ".gitkeep", "")
         write_text(self.repo_root / "modules" / "render_stream" / "web" / ".gitkeep", "")
 
-        output_path, web_frontend_selected = generate_alias_file(self.repo_root, "pico2w")
+        selection_manifest = self.write_selection_manifest(
+            "pico2w",
+            [
+                {
+                    "name": "web_frontend",
+                    "path": "modules/web_frontend",
+                    "dependencies": [],
+                    "webDirectory": None,
+                },
+                {
+                    "name": "render_stream",
+                    "path": "modules/render_stream",
+                    "dependencies": [],
+                    "webDirectory": None,
+                },
+            ],
+        )
+
+        output_path, web_frontend_selected = generate_alias_file(
+            self.repo_root,
+            "pico2w",
+            selection_manifest_path=selection_manifest,
+        )
 
         self.assertTrue(web_frontend_selected)
         payload = json.loads(output_path.read_text(encoding="utf-8"))

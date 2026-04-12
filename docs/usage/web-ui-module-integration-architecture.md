@@ -33,7 +33,7 @@ The frontend build is derived from a small set of authoritative inputs.
 ### Build Selection
 
 - The active selected-module manifest defines which modules participate in the current build.
-- `modules.json` remains a compatibility fallback during the migration window, but it is no longer the preferred source for generated frontend alias metadata.
+- `modules.json` remains module catalog metadata, but it is no longer used to decide the selected frontend module set for generated alias metadata.
 - Each module provides `modules/<module-name>/module.json` metadata.
 - Module inclusion is gated by build configuration and module metadata, not runtime discovery.
 - The entire browser-frontend build is gated by the `web_frontend` module.

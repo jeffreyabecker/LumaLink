@@ -106,7 +106,7 @@ The target design is a hybrid model:
 |---|---|---|---|---|
 | CMOD-50 | done | Switch native CMake targets to CMake-owned module metadata path by default | CMOD-42 | `lumalink_native_app` and `lumalink_native_tests` both build from declaration-driven module selection |
 | CMOD-51 | done | Keep JSON tooling as compatibility fallback for one stabilization window with warning output when used | CMOD-50 | Fallback remains available but clearly marked deprecated |
-| CMOD-52 | todo | Remove deprecated duplicate selection paths once parity and stability goals are met | CMOD-51 | Only one authoritative module-selection path remains |
+| CMOD-52 | done | Remove deprecated duplicate selection paths once parity and stability goals are met | CMOD-51 | Only one authoritative module-selection path remains |
 
 ---
 
@@ -114,9 +114,9 @@ The target design is a hybrid model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CMOD-60 | todo | Verify target-aware native tests compile only selected compatible modules and exclude incompatible firmware portions | CMOD-50 | Native test target no longer fails from target-incompatible module compilation |
-| CMOD-61 | todo | Verify web build receives equivalent module metadata via generated JSON outputs | CMOD-31 | Vite/web build metadata is correct under all supported target profiles |
-| CMOD-62 | todo | Validate dependency-order stability for module registration and startup across targets | CMOD-40 | Startup order remains dependency-safe and deterministic |
+| CMOD-60 | done | Verify target-aware native tests compile only selected compatible modules and exclude incompatible firmware portions | CMOD-50 | Native test target no longer fails from target-incompatible module compilation |
+| CMOD-61 | done | Verify web build receives equivalent module metadata via generated JSON outputs | CMOD-31 | Vite/web build metadata is correct under all supported target profiles |
+| CMOD-62 | done | Validate dependency-order stability for module registration and startup across targets | CMOD-40 | Startup order remains dependency-safe and deterministic |
 
 ---
 
@@ -126,7 +126,7 @@ The target design is a hybrid model:
 |---|---|---|---|
 | DEC-1 | done | Root enabled-module lists currently live as top-level CMake variables keyed by target profile | This keeps the first migration cut explicit and easy to inspect in IDE configure output; later work can move them into profile files or generated inputs if needed |
 | DEC-2 | done | Module-local declarations currently live in `modules/*/Module.cmake` includes | This keeps room for future per-module build logic without conflating metadata declaration with independent build targets |
-| DEC-3 | todo | Whether to keep `modules.json` as generated output for external tooling compatibility or replace it with a new generated manifest name | Avoid silent consumer breakage |
+| DEC-3 | done | Keep `modules.json` as module catalog metadata for external tooling compatibility; keep the selected-module manifest as the target-selection contract | Avoid silent consumer breakage while preserving a single build-selection authority |
 
 ## Current Migration Notes
 
@@ -135,10 +135,13 @@ The target design is a hybrid model:
 - Native runtime support sources remain outside the selectable module declaration path; they are wired explicitly because they are platform runtime seams rather than catalog modules.
 - Native CMake targets no longer rely on the broad `modules/*/firmware/*.cpp` glob.
 - Native validation is green for `cmake --build --preset windows-msvc-debug --target lumalink_native_tests` using the declaration-driven source selection path.
-- Root CMake now emits per-profile selected-module manifests and native builds feed those manifests into both module registry generation and parity reporting.
+- Root CMake now emits per-profile selected-module manifests and native builds feed those manifests into module registry generation.
 - Web alias generation now consumes the CMake-selected manifest through profile-specific CMake targets, while preserving the existing alias JSON contract for Vite.
-- The legacy `modules.json` target-selection path remains available only as a deprecated fallback and now emits warning output when the manifest path is not supplied.
-- Transition parity is green for `native_app`, `native_tests`, and `pico2w`; no intentional selection deviations remain in this slice.
+- The legacy `modules.json` target-selection fallback has been removed from registry and web alias generation; the CMake-selected manifest is now the only supported module-selection input for those generators.
+- Transition parity was verified during the migration slice and the temporary duplicate-selection comparison path has now been removed.
+- Phase 6 validation is complete: `lumalink_native_tests` builds cleanly from the selected native-test manifest, and that manifest excludes `web_frontend`, `palette_management`, and `scene_management` while retaining the native-test-compatible firmware modules.
+- Phase 6 web verification is complete: profile-specific alias outputs generated from the `native_app` and `pico2w` manifests preserve the expected Vite alias contract and expose the same module-owned web roots for enabled frontend modules.
+- Phase 6 startup-order verification is complete: generated registries keep dependency-safe order (`network` before `http`, `http` before `effects_core`/`presets`, `web_frontend` before its dependents), `ModuleManager` preserves generated order at runtime, and the native app reaches `state":"Running"` with HTTP bootstrap readiness logged during startup.
 
 ## Source References
 

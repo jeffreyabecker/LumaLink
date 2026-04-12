@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from module_config import ModuleSpec, load_selected_modules, parse_modules
+from module_config import ModuleSpec, load_selected_modules
 
 
 
@@ -324,8 +324,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--selection-manifest",
         type=Path,
-        default=None,
-        help="Optional CMake-generated selected-module manifest to use instead of modules.json target selection.",
+        required=True,
+        help="CMake-generated selected-module manifest.",
     )
     return parser.parse_args()
 
@@ -335,12 +335,6 @@ def main() -> int:
     root = args.root.resolve()
 
     try:
-        if args.selection_manifest is None:
-            print(
-                "[gen-module-list] Warning: using modules.json target selection fallback; this path is deprecated.",
-                file=sys.stderr,
-            )
-
         output = generate_module_registry(root, args.target, args.output, args.selection_manifest)
         print(f"[gen-module-list] Wrote {output.relative_to(root)}")
         return 0

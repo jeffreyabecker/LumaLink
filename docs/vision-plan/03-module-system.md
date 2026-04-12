@@ -4,10 +4,10 @@
 
 Module enablement and registration are config-driven.
 
-- `modules.json` at repo root remains the compatibility selection source during the migration window.
+- `modules.json` at repo root remains the module catalog and compatibility metadata source.
 - Each module directory provides `module.json` metadata.
 - Root CMake now emits per-profile selected-module manifests under `out/build/<preset>/generated/<target>/module/`.
-- `tools/gen_module_list.py` and `tools/gen_web_module_aliases.py` prefer the CMake-selected manifest and fall back to `modules.json` only as a deprecated compatibility path.
+- `tools/gen_module_list.py` and `tools/gen_web_module_aliases.py` require the CMake-selected manifest as their module-selection input.
 - `tools/gen_web_module_aliases.py` still generates `web/build-generated/module-aliases.generated.json` for Vite alias resolution.
 
 `modules.json` entries support both local module paths and external git sources:
@@ -41,7 +41,7 @@ External module support:
 
 The Module is the fundamental organizational and extensibility unit in PicoLED. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, PicoLED modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.
 
-Module selection is entirely a **build-time concern**. One of the primary targets is embedded devices (Raspberry Pi Pico 2 W) which do not support dynamic module load/unload. Changing the module set requires producing a different build; the active CMake profile now owns compiled-module selection, while `modules.json` remains a transition compatibility input for tooling that has not yet been fully decommissioned.
+Module selection is entirely a **build-time concern**. One of the primary targets is embedded devices (Raspberry Pi Pico 2 W) which do not support dynamic module load/unload. Changing the module set requires producing a different build; the active CMake profile owns compiled-module selection and generator inputs, while `modules.json` remains module catalog metadata rather than a target-selection authority.
 
 ---
 

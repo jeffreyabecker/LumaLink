@@ -149,8 +149,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--selection-manifest",
         type=Path,
-        default=None,
-        help="Optional CMake-generated selected-module manifest to use instead of modules.json target selection.",
+        required=True,
+        help="CMake-generated selected-module manifest.",
     )
     return parser.parse_args()
 
@@ -159,12 +159,6 @@ def main() -> int:
     args = _parse_args()
     repo_root = args.root.resolve()
     try:
-        if args.selection_manifest is None:
-            print(
-                "[gen-web-module-aliases] Warning: using modules.json target selection fallback; this path is deprecated.",
-                file=sys.stderr,
-            )
-
         output, web_frontend_selected = generate_alias_file(
             repo_root,
             args.target,

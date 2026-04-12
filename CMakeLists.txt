@@ -80,7 +80,6 @@ function(configure_picoled_module_profile active_target)
 
     set(profile_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
     set(selection_manifest "${profile_dir}/module/module-selection.generated.json")
-    set(parity_report "${profile_dir}/module/module-selection-parity.generated.json")
 
     lumalink_write_module_selection_manifest(
         "${active_target}"
@@ -89,21 +88,6 @@ function(configure_picoled_module_profile active_target)
     )
 
     set_property(GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
-
-    add_custom_target(module_selection_parity_${active_target}
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${profile_dir}/module"
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/compare_module_selection.py"
-            --root "${CMAKE_CURRENT_SOURCE_DIR}"
-            --target "${active_target}"
-            --selection-manifest "${selection_manifest}"
-            --output "${parity_report}"
-        DEPENDS
-            "${selection_manifest}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/modules.json"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/compare_module_selection.py"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
-        VERBATIM
-    )
 
     add_custom_target(web_module_aliases_${active_target}
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated"
@@ -264,7 +248,6 @@ function(add_picoled_native_support_library target_name active_target)
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         DEPENDS
             "${selection_manifest}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/modules.json"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_module_list.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
             ${PROJECT_MODULE_METADATA}
@@ -273,7 +256,6 @@ function(add_picoled_native_support_library target_name active_target)
     )
 
     add_custom_target(${target_name}_module_registry DEPENDS "${registry_file}")
-    add_dependencies(${target_name}_module_registry module_selection_parity_${active_target})
 
     add_library(${target_name} STATIC
         ${PICOLED_CORE_SOURCES}
