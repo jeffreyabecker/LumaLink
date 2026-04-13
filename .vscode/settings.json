@@ -1,0 +1,10 @@
+{
+    "terminal.integrated.env.windows": {
+        "LUMALINK_LOG_MIN_LEVEL": "0",
+        "LUMALINK_TRACE_RENDER_FRAME": "1"
+    },
+    "terminal.integrated.env.linux": {
+        "LUMALINK_LOG_MIN_LEVEL": "0",
+        "LUMALINK_TRACE_RENDER_FRAME": "1"
+    }
+}
