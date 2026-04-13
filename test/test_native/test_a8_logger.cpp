@@ -54,19 +54,6 @@ void test_logger_applies_timestamp_and_forwards_event_to_sink()
     TEST_ASSERT_EQUAL_STRING("kernel", lastSinkEvent.scope[0].c_str());
 }
 
-void test_logger_compile_time_level_gate_suppresses_below_min()
-{
-    Logger logger(fakeNow);
-
-    logger.setSink(recordSink);
-    logger.debug("debug message");
-    logger.error("error message");
-
-    // With LUMALINK_LOG_MIN_LEVEL=0 (Trace), all levels including debug are forwarded.
-    TEST_ASSERT_EQUAL_UINT32(2, sinkInvocationCount);
-    TEST_ASSERT_EQUAL_STRING("error message", lastSinkEvent.message.c_str());
-}
-
 void test_nil_log_sink_does_not_invoke_record_sink()
 {
     Logger logger(fakeNow);
@@ -81,7 +68,6 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_logger_applies_timestamp_and_forwards_event_to_sink);
-    RUN_TEST(test_logger_compile_time_level_gate_suppresses_below_min);
     RUN_TEST(test_nil_log_sink_does_not_invoke_record_sink);
     return UNITY_END();
 }

@@ -20,7 +20,7 @@
         {
             "name": "windows-msvc-debug",
             "inherits": "native-base",
-            "binaryDir": "${sourceDir}/out/build/windows-msvc-debug",
+            "binaryDir": "${sourceDir}/.out/build/windows-msvc-debug",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             }
@@ -28,7 +28,7 @@
         {
             "name": "linux-gcc-debug",
             "inherits": "native-base",
-            "binaryDir": "${sourceDir}/out/build/linux-gcc-debug",
+            "binaryDir": "${sourceDir}/.out/build/linux-gcc-debug",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             }

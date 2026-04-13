@@ -99,12 +99,12 @@
 		{
 			"label": "Native App: Start",
 			"type": "shell",
-			"command": "${workspaceFolder}\\out\\build\\windows-msvc-debug\\lumalink_native_app.exe",
+			"command": "${workspaceFolder}\\.out\\build\\windows-msvc-debug\\lumalink_native_app.exe",
 			"options": {
 				"cwd": "${workspaceFolder}"
 			},
 			"linux": {
-				"command": "${workspaceFolder}/out/build/linux-gcc-debug/lumalink_native_app",
+				"command": "${workspaceFolder}/.out/build/linux-gcc-debug/lumalink_native_app",
 				"options": {
 					"cwd": "${workspaceFolder}"
 				}
@@ -145,7 +145,7 @@
 			"args": [
 				"-NoProfile",
 				"-Command",
-				"Get-Process lumalink_native_app -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Get-NetTCPConnection -LocalPort 5174 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Process -FilePath \"$PWD/out/build/windows-msvc-debug/lumalink_native_app.exe\" -ArgumentList '--http-port','6402' -WorkingDirectory $PWD; python tools/gen_web_http_api.py --root . --url http://localhost:6402/api/openapi.json; cmake --build --preset windows-msvc-debug --target web_module_aliases_native_app; Push-Location web; Set-Item -Path Env:LUMALINK_API_BASE -Value 'http://localhost:6402'; npx vite dev --port 5174 --strictPort"
+				"Get-Process lumalink_native_app -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Get-NetTCPConnection -LocalPort 5174 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; Start-Process -FilePath \"$PWD/.out/build/windows-msvc-debug/lumalink_native_app.exe\" -ArgumentList '--http-port','6402' -WorkingDirectory $PWD; python tools/gen_web_http_api.py --root . --url http://localhost:6402/api/openapi.json; cmake --build --preset windows-msvc-debug --target web_module_aliases_native_app; Push-Location web; Set-Item -Path Env:LUMALINK_API_BASE -Value 'http://localhost:6402'; npx vite dev --port 5174 --strictPort"
 			],
 			"isBackground": true,
 			"group": "build",

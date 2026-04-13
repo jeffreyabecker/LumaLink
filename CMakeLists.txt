@@ -317,6 +317,14 @@ function(add_picoled_native_support_library target_name active_target)
                 ${selected_module_include_dirs}
     )
 
+    set(_picoled_extra_defs "")
+    if(DEFINED ENV{LUMALINK_LOG_MIN_LEVEL})
+        list(APPEND _picoled_extra_defs "LUMALINK_LOG_MIN_LEVEL=$ENV{LUMALINK_LOG_MIN_LEVEL}")
+    endif()
+    if(DEFINED ENV{LUMALINK_TRACE_RENDER_FRAME})
+        list(APPEND _picoled_extra_defs "LUMALINK_TRACE_RENDER_FRAME=$ENV{LUMALINK_TRACE_RENDER_FRAME}")
+    endif()
+
     target_compile_definitions(${target_name}
         PUBLIC
             LUMALINK_HTTP_ENABLE_ARDUINO_JSON=1
@@ -327,6 +335,7 @@ function(add_picoled_native_support_library target_name active_target)
             LW_PALETTE_DOMAIN_MAX_INDEX=1023u
             NATIVE_BUILD
             LUMALINK_PLATFORM_NATIVE=1
+            ${_picoled_extra_defs}
             ${ARGN}
     )
 
@@ -408,6 +417,7 @@ if(PICOLED_BUILD_NATIVE_TESTS)
         NATIVE_TESTS
         LUMALINK_ENTRY_NATIVE_TESTS=1
         LUMALINK_EXCLUDE_NATIVE_SERIAL_STREAM_FRAMER_TEST=1
+        LUMALINK_LOG_MIN_LEVEL=2
     )
     stage_windows_gcc_runtime(lumalink_native_tests)
     add_test(NAME lumalink_native_tests COMMAND lumalink_native_tests)

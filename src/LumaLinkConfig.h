@@ -30,6 +30,6 @@ static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;
 // Set to 1 to enable trace-level per-frame pixel hex dumps in RenderPipeline::showOutputs().
 // Extremely verbose — intended only for short diagnostic sessions on small strip counts.
 #ifndef LUMALINK_TRACE_RENDER_FRAME
-#define LUMALINK_TRACE_RENDER_FRAME 1
+#define LUMALINK_TRACE_RENDER_FRAME 0 // override via LUMALINK_TRACE_RENDER_FRAME env var at CMake configure time
 #endif
 static constexpr bool TraceRenderFrame = LUMALINK_TRACE_RENDER_FRAME != 0;

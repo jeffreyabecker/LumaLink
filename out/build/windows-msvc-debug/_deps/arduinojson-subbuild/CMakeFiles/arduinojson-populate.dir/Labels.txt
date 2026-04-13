@@ -1,0 +1,14 @@
+# Target labels
+ arduinojson-populate
+# Source files and their labels
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/CMakeFiles/arduinojson-populate
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/CMakeFiles/arduinojson-populate.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/CMakeFiles/arduinojson-populate-complete.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-build.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-configure.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-download.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-install.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-mkdir.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-patch.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-test.rule
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/arduinojson-populate-prefix/src/arduinojson-populate-stamp/arduinojson-populate-update.rule

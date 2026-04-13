@@ -1,0 +1,3 @@
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/CMakeFiles/arduinojson-populate.dir
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/CMakeFiles/edit_cache.dir
+C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-subbuild/CMakeFiles/rebuild_cache.dir
