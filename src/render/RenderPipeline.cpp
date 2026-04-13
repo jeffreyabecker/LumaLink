@@ -1,10 +1,13 @@
 #include "render/RenderPipeline.h"
 
 #include <algorithm>
+#include <format>
 #include <functional>
 #include <string>
 #include <type_traits>
 #include <utility>
+
+#include "LumaLinkConfig.h"
 
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
@@ -810,6 +813,30 @@ bool RenderPipeline::showOutputs()
         if (!globalLightEnabled_)
         {
             clearOutputPixels(output.bus->pixels());
+        }
+
+        if constexpr (TraceRenderFrame)
+        {
+            if (logger_ != nullptr)
+            {
+                const lw::PixelView<lw::Color>& pixels = output.bus->pixels();
+                const std::size_t pixelCount = pixels.size();
+                std::string hex;
+                hex.reserve(pixelCount * 7U);
+                for (std::size_t i = 0; i < pixelCount; ++i)
+                {
+                    const lw::Color& c = pixels[i];
+                    hex += std::format("{:02X}{:02X}{:02X} ",
+                                       static_cast<uint8_t>(c['r']),
+                                       static_cast<uint8_t>(c['g']),
+                                       static_cast<uint8_t>(c['b']));
+                }
+                if (!hex.empty())
+                {
+                    hex.pop_back(); // remove trailing space
+                }
+                logger_->trace("Frame output {}: [{}]", key, hex);
+            }
         }
 
         output.bus->show();

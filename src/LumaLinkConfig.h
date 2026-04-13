@@ -26,3 +26,10 @@ static constexpr const char* DeviceVersion = LUMALINK_DEVICE_VERSION;
 #define LUMALINK_BOOT_LOG_SINK 1
 #endif
 static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;
+
+// Set to 1 to enable trace-level per-frame pixel hex dumps in RenderPipeline::showOutputs().
+// Extremely verbose — intended only for short diagnostic sessions on small strip counts.
+#ifndef LUMALINK_TRACE_RENDER_FRAME
+#define LUMALINK_TRACE_RENDER_FRAME 0
+#endif
+static constexpr bool TraceRenderFrame = LUMALINK_TRACE_RENDER_FRAME != 0;
