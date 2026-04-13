@@ -1,4 +1,4 @@
-# Install script for directory: C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_json-src
+# Install script for directory: C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_json-src
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)

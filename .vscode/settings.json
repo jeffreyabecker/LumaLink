@@ -1,10 +1,40 @@
 {
+    // Environment variables picked up by CMake configure (cmake --preset ...) and forwarded
+    // as compile definitions. Unset (commented out) = firmware default applies.
+    //
+    // Log levels: 0=Trace 1=Debug 2=Info 3=Warn 4=Error 5=Critical 6=Off
     "terminal.integrated.env.windows": {
+        // -- Diagnostics (actively set for dev sessions) --
         "LUMALINK_LOG_MIN_LEVEL": "0",
         "LUMALINK_TRACE_RENDER_FRAME": "1"
+
+        // -- Render tuning (default: 33ms tick, 32 command queue depth) --
+        // "LUMALINK_RENDER_TICK_PERIOD_MS": "33",
+        // "LUMALINK_RENDER_COMMAND_QUEUE_DEPTH": "32",
+
+        // -- HTTP --
+        // "LUMALINK_ENABLE_HTTP_OPENAPI": "1",
+
+        // -- Preset store --
+        // "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH": "",
+        // "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES": "",
+        // "LUMALINK_PRESET_VALUE_STORE_ROOT": ""
     },
     "terminal.integrated.env.linux": {
+        // -- Diagnostics (actively set for dev sessions) --
         "LUMALINK_LOG_MIN_LEVEL": "0",
         "LUMALINK_TRACE_RENDER_FRAME": "1"
+
+        // -- Render tuning (default: 33ms tick, 32 command queue depth) --
+        // "LUMALINK_RENDER_TICK_PERIOD_MS": "33",
+        // "LUMALINK_RENDER_COMMAND_QUEUE_DEPTH": "32",
+
+        // -- HTTP --
+        // "LUMALINK_ENABLE_HTTP_OPENAPI": "1",
+
+        // -- Preset store --
+        // "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH": "",
+        // "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES": "",
+        // "LUMALINK_PRESET_VALUE_STORE_ROOT": ""
     }
 }

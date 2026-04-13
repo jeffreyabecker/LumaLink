@@ -38,7 +38,7 @@ Test / Runtime Verification
 
 ## Module Selection Flow
 
-1. Root `CMakeLists.txt` owns the enabled-module lists (`PICOLED_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`).  These lists are the sole authority for which modules are active per build profile.
+1. Root `CMakeLists.txt` owns the enabled-module lists (`LUMALINK_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`).  These lists are the sole authority for which modules are active per build profile.
 2. Every module provides `modules/<name>/Module.cmake` with a `lumalink_declare_module(...)` call.  `cmake/ModuleMetadata.cmake` aggregates these declarations.
 3. At configure time, CMake writes a **selected-module manifest** for each profile.  The manifest is a dependency-ordered JSON record of the selected module set, including source and include-dir paths.
 4. `tools/gen_module_list.py` reads the manifest and writes `ModuleRegistry.h` as a CMake custom command.
@@ -52,9 +52,9 @@ See `docs/usage/selected-module-manifest-contract.md` for the manifest schema an
 
 | Profile | CMake profile list | Executable build | Notes |
 |---|---|---|---|
-| `native_app` | `PICOLED_ENABLED_MODULES_NATIVE_APP` | Yes — compiled by CMake | Full app with web_frontend, palette, scene |
-| `native_tests` | `PICOLED_ENABLED_MODULES_NATIVE_TESTS` | Yes — compiled by CMake | Subset without web_frontend |
-| `pico2w` | `PICOLED_ENABLED_MODULES_PICO2W` | No — metadata-only today | Embedded firmware compiled by PlatformIO |
+| `native_app` | `LUMALINK_ENABLED_MODULES_NATIVE_APP` | Yes — compiled by CMake | Full app with web_frontend, palette, scene |
+| `native_tests` | `LUMALINK_ENABLED_MODULES_NATIVE_TESTS` | Yes — compiled by CMake | Subset without web_frontend |
+| `pico2w` | `LUMALINK_ENABLED_MODULES_PICO2W` | No — metadata-only today | Embedded firmware compiled by PlatformIO |
 
 **`pico2w` in root CMake is a metadata-only profile.**  It produces a selected-module manifest and web alias map for the pico2w target but does not compile embedded firmware.  PlatformIO owns the embedded build via `modules/arduino_runtime/`.
 
@@ -77,7 +77,7 @@ No generator reads `modules.json` for active module selection.
 | `linux-gcc-debug` | Linux / macOS | GCC, Debug |
 
 The active preset is:
-1. Set by the `PICOLED_CMAKE_PRESET` environment variable if provided.
+1. Set by the `LUMALINK_CMAKE_PRESET` environment variable if provided.
 2. Otherwise defaults to `windows-msvc-debug` on Windows or `linux-gcc-debug` on Linux/macOS.
 
 `tools/run_web_vite.py` applies the same logic automatically.
@@ -148,7 +148,7 @@ cmake --build --preset windows-msvc-debug --target lumalink_native_tests
 ctest --preset windows-msvc-debug
 ```
 
-On Linux/macOS substitute `linux-gcc-debug`, or set `PICOLED_CMAKE_PRESET`.
+On Linux/macOS substitute `linux-gcc-debug`, or set `LUMALINK_CMAKE_PRESET`.
 
 ### Web frontend dev (pico2w target, default)
 
@@ -184,7 +184,7 @@ python tools/run_web_vite.py dev --target native_app --skip-cmake
 
 CI should use the same CMake-first contract as local development:
 
-- Set `PICOLED_CMAKE_PRESET` to the appropriate platform preset.
+- Set `LUMALINK_CMAKE_PRESET` to the appropriate platform preset.
 - Configure with a named preset.
 - Build the required native targets.
 - Run `ctest` for native verification.

@@ -4,7 +4,7 @@
 
 Module selection and registration are CMake-driven.
 
-- Root `CMakeLists.txt` owns the enabled-module lists per build profile (`PICOLED_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`). These lists are the sole authority for which modules are active.
+- Root `CMakeLists.txt` owns the enabled-module lists per build profile (`LUMALINK_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`). These lists are the sole authority for which modules are active.
 - Every module provides `modules/<name>/Module.cmake` declaring sources, include roots, optional `TARGETS` restriction, and optional `WEB_DIRECTORY`.
 - `cmake/ModuleMetadata.cmake` aggregates all declarations and emits per-target selected-module manifests at configure time under `out/build/<preset>/generated/<target>/module/module-selection.generated.json`.
 - `tools/gen_module_list.py` reads the manifest to emit `ModuleRegistry.h`.

@@ -44,7 +44,7 @@ Each `selectedModules` entry:
 
 ## Generation Flow
 
-1. Root `CMakeLists.txt` calls `configure_picoled_module_profile(<target>)` once per profile.
+1. Root `CMakeLists.txt` calls `configure_lumalink_module_profile(<target>)` once per profile.
 2. That function calls `lumalink_write_module_selection_manifest()` in `cmake/ModuleMetadata.cmake`.
 3. The manifest is written to disk during the CMake configure phase.
 4. Downstream tools consume it via `--selection-manifest <path>`.

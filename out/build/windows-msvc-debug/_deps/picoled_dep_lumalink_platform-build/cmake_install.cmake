@@ -1,4 +1,4 @@
-# Install script for directory: C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_platform-src
+# Install script for directory: C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_platform-src
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -38,14 +38,14 @@ if(NOT DEFINED CMAKE_OBJDUMP)
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/include" TYPE DIRECTORY FILES "C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_platform-src/src/")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/include" TYPE DIRECTORY FILES "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_platform-src/src/")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT)
   if(EXISTS "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform/lumalinkPlatformTargets.cmake")
     file(DIFFERENT _cmake_export_file_changed FILES
          "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform/lumalinkPlatformTargets.cmake"
-         "C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_platform-build/CMakeFiles/Export/ad9628d209d5c0d88426af5a38e19bcb/lumalinkPlatformTargets.cmake")
+         "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_platform-build/CMakeFiles/Export/ad9628d209d5c0d88426af5a38e19bcb/lumalinkPlatformTargets.cmake")
     if(_cmake_export_file_changed)
       file(GLOB _cmake_old_config_files "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform/lumalinkPlatformTargets-*.cmake")
       if(_cmake_old_config_files)
@@ -58,10 +58,10 @@ if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT
     endif()
     unset(_cmake_export_file_changed)
   endif()
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform" TYPE FILE FILES "C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_platform-build/CMakeFiles/Export/ad9628d209d5c0d88426af5a38e19bcb/lumalinkPlatformTargets.cmake")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform" TYPE FILE FILES "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_platform-build/CMakeFiles/Export/ad9628d209d5c0d88426af5a38e19bcb/lumalinkPlatformTargets.cmake")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform" TYPE FILE FILES "C:/ode/pled/out/build/windows-msvc-debug/_deps/picoled_dep_lumalink_platform-build/lumalinkPlatformConfig.cmake")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/cmake/lumalinkPlatform" TYPE FILE FILES "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_platform-build/lumalinkPlatformConfig.cmake")
 endif()
 

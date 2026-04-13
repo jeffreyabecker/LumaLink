@@ -12,9 +12,9 @@
             "generator": "Ninja",
             "cacheVariables": {
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-                "PICOLED_BUILD_NATIVE_APP": "ON",
-                "PICOLED_BUILD_NATIVE_TESTS": "ON",
-                "PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI": "OFF"
+                "LUMALINK_BUILD_NATIVE_APP": "ON",
+                "LUMALINK_BUILD_NATIVE_TESTS": "ON",
+                "LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI": "OFF"
             }
         },
         {

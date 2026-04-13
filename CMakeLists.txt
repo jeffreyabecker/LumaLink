@@ -14,13 +14,13 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
-option(PICOLED_BUILD_NATIVE_APP "Build the native app executable" ON)
-option(PICOLED_BUILD_NATIVE_TESTS "Build the consolidated native test executable" ON)
-option(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant with OpenAPI disabled" OFF)
+option(LUMALINK_BUILD_NATIVE_APP "Build the native app executable" ON)
+option(LUMALINK_BUILD_NATIVE_TESTS "Build the consolidated native test executable" ON)
+option(LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant with OpenAPI disabled" OFF)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-set(PICOLED_ENABLED_MODULES_NATIVE_APP
+set(LUMALINK_ENABLED_MODULES_NATIVE_APP
     outputs
     http
     effects_core
@@ -29,7 +29,7 @@ set(PICOLED_ENABLED_MODULES_NATIVE_APP
     render_stream
     web_frontend
 )
-set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
+set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     outputs
     http
     effects_core
@@ -38,7 +38,7 @@ set(PICOLED_ENABLED_MODULES_NATIVE_TESTS
     render_stream
     web_frontend
 )
-set(PICOLED_ENABLED_MODULES_PICO2W
+set(LUMALINK_ENABLED_MODULES_PICO2W
     outputs
     http
     effects_core
@@ -58,42 +58,42 @@ set(PICOLED_ENABLED_MODULES_PICO2W
 # web alias map for the pico2w target without compiling embedded firmware.
 
 file(GLOB_RECURSE PROJECT_MODULE_METADATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/module.json")
-file(GLOB PICOLED_MODULE_DECLARATIONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/Module.cmake")
+file(GLOB LUMALINK_MODULE_DECLARATIONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/Module.cmake")
 
-foreach(module_declaration IN LISTS PICOLED_MODULE_DECLARATIONS)
+foreach(module_declaration IN LISTS LUMALINK_MODULE_DECLARATIONS)
     include("${module_declaration}")
 endforeach()
 
-set(PICOLED_DECLARED_MODULE_MANIFEST
+set(LUMALINK_DECLARED_MODULE_MANIFEST
     "${CMAKE_CURRENT_BINARY_DIR}/generated/module/module-declarations.generated.json"
 )
-lumalink_write_declared_module_manifest(OUTPUT_PATH "${PICOLED_DECLARED_MODULE_MANIFEST}")
+lumalink_write_declared_module_manifest(OUTPUT_PATH "${LUMALINK_DECLARED_MODULE_MANIFEST}")
 
 execute_process(
     COMMAND
         "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_module_metadata.py"
         --root "${CMAKE_CURRENT_SOURCE_DIR}"
-        --declared-manifest "${PICOLED_DECLARED_MODULE_MANIFEST}"
-    RESULT_VARIABLE picoled_module_metadata_validation_result
-    OUTPUT_VARIABLE picoled_module_metadata_validation_stdout
-    ERROR_VARIABLE picoled_module_metadata_validation_stderr
+        --declared-manifest "${LUMALINK_DECLARED_MODULE_MANIFEST}"
+    RESULT_VARIABLE lumalink_module_metadata_validation_result
+    OUTPUT_VARIABLE lumalink_module_metadata_validation_stdout
+    ERROR_VARIABLE lumalink_module_metadata_validation_stderr
 )
 
-if(NOT picoled_module_metadata_validation_result EQUAL 0)
+if(NOT lumalink_module_metadata_validation_result EQUAL 0)
     message(FATAL_ERROR
         "Module metadata validation failed.\n"
-        "${picoled_module_metadata_validation_stdout}"
-        "${picoled_module_metadata_validation_stderr}"
+        "${lumalink_module_metadata_validation_stdout}"
+        "${lumalink_module_metadata_validation_stderr}"
     )
 endif()
 
-function(get_picoled_enabled_modules active_target out_var)
+function(get_lumalink_enabled_modules active_target out_var)
     if(active_target STREQUAL "native_app")
-        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_APP})
+        set(enabled_modules ${LUMALINK_ENABLED_MODULES_NATIVE_APP})
     elseif(active_target STREQUAL "native_tests")
-        set(enabled_modules ${PICOLED_ENABLED_MODULES_NATIVE_TESTS})
+        set(enabled_modules ${LUMALINK_ENABLED_MODULES_NATIVE_TESTS})
     elseif(active_target STREQUAL "pico2w")
-        set(enabled_modules ${PICOLED_ENABLED_MODULES_PICO2W})
+        set(enabled_modules ${LUMALINK_ENABLED_MODULES_PICO2W})
     else()
         message(FATAL_ERROR "Unsupported active target '${active_target}'.")
     endif()
@@ -101,8 +101,8 @@ function(get_picoled_enabled_modules active_target out_var)
     set(${out_var} "${enabled_modules}" PARENT_SCOPE)
 endfunction()
 
-function(configure_picoled_module_profile active_target)
-    get_picoled_enabled_modules("${active_target}" enabled_modules)
+function(configure_lumalink_module_profile active_target)
+    get_lumalink_enabled_modules("${active_target}" enabled_modules)
 
     set(profile_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
     set(selection_manifest "${profile_dir}/module/module-selection.generated.json")
@@ -113,7 +113,7 @@ function(configure_picoled_module_profile active_target)
         OUTPUT_PATH "${selection_manifest}"
     )
 
-    set_property(GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
+    set_property(GLOBAL PROPERTY "LUMALINK_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
 
     add_custom_target(web_module_aliases_${active_target}
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated"
@@ -131,76 +131,76 @@ function(configure_picoled_module_profile active_target)
     )
 endfunction()
 
-configure_picoled_module_profile(native_app)
-configure_picoled_module_profile(native_tests)
-configure_picoled_module_profile(pico2w)
+configure_lumalink_module_profile(native_app)
+configure_lumalink_module_profile(native_tests)
+configure_lumalink_module_profile(pico2w)
 
 # BLD-43: Configure-time module selection summary.
 # These messages make the resolved module set inspectable from configure output
 # without needing to read generated manifests or CMake internals.
-foreach(_picoled_diag_target IN ITEMS native_app native_tests pico2w)
-    get_picoled_enabled_modules("${_picoled_diag_target}" _picoled_diag_modules)
-    string(JOIN ", " _picoled_diag_list ${_picoled_diag_modules})
-    message(STATUS "PicoLED [${_picoled_diag_target}] modules: ${_picoled_diag_list}")
+foreach(_lumalink_diag_target IN ITEMS native_app native_tests pico2w)
+    get_lumalink_enabled_modules("${_lumalink_diag_target}" _lumalink_diag_modules)
+    string(JOIN ", " _lumalink_diag_list ${_lumalink_diag_modules})
+    message(STATUS "PicoLED [${_lumalink_diag_target}] modules: ${_lumalink_diag_list}")
 endforeach()
-unset(_picoled_diag_target)
-unset(_picoled_diag_modules)
-unset(_picoled_diag_list)
+unset(_lumalink_diag_target)
+unset(_lumalink_diag_modules)
+unset(_lumalink_diag_list)
 
 set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from PicoLED" FORCE)
 set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the PicoLED superbuild" FORCE)
 set(LUMALINK_JSON_INSTALL OFF CACHE BOOL "Disable lumalink-json install rules in the PicoLED superbuild" FORCE)
 
 FetchContent_Declare(
-    picoled_dep_lumawave
+    lumalink_dep_lumawave
     GIT_REPOSITORY https://github.com/jeffreyabecker/LumaWave.git
     GIT_TAG v0.9.0
     GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
-    picoled_dep_lumalink_platform
+    lumalink_dep_lumalink_platform
     GIT_REPOSITORY https://github.com/jeffreyabecker/lumalink-platform.git
     GIT_TAG v0.9.0
     GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
-    picoled_dep_lumalink_json
+    lumalink_dep_lumalink_json
     GIT_REPOSITORY https://github.com/jeffreyabecker/lumalink-json.git
     GIT_TAG v0.9.0
     GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
-    picoled_dep_lumalink_http_source
+    lumalink_dep_lumalink_http_source
     GIT_REPOSITORY https://github.com/jeffreyabecker/adv-http.git
     GIT_TAG v0.9.0
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR __picoled_do_not_add_subdirectory__
+    SOURCE_SUBDIR __lumalink_do_not_add_subdirectory__
 )
 
 FetchContent_Declare(
-    picoled_dep_unity_source
+    lumalink_dep_unity_source
     GIT_REPOSITORY https://github.com/ThrowTheSwitch/Unity.git
     GIT_TAG v2.6.1
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR __picoled_do_not_add_subdirectory__
+    SOURCE_SUBDIR __lumalink_do_not_add_subdirectory__
 )
 
 FetchContent_MakeAvailable(
-    picoled_dep_lumawave
-    picoled_dep_lumalink_platform
-    picoled_dep_lumalink_json
-    picoled_dep_lumalink_http_source
-    picoled_dep_unity_source
+    lumalink_dep_lumawave
+    lumalink_dep_lumalink_platform
+    lumalink_dep_lumalink_json
+    lumalink_dep_lumalink_http_source
+    lumalink_dep_unity_source
 )
 
-set(LUMAWAVE_SOURCE_DIR "${picoled_dep_lumawave_SOURCE_DIR}")
-set(LUMALINK_PLATFORM_SOURCE_DIR "${picoled_dep_lumalink_platform_SOURCE_DIR}")
-set(LUMALINK_HTTP_SOURCE_DIR "${picoled_dep_lumalink_http_source_SOURCE_DIR}")
-set(LUMALINK_JSON_SOURCE_DIR "${picoled_dep_lumalink_json_SOURCE_DIR}")
-set(PICOLED_UNITY_SOURCE_DIR "${picoled_dep_unity_source_SOURCE_DIR}")
+set(LUMAWAVE_SOURCE_DIR "${lumalink_dep_lumawave_SOURCE_DIR}")
+set(LUMALINK_PLATFORM_SOURCE_DIR "${lumalink_dep_lumalink_platform_SOURCE_DIR}")
+set(LUMALINK_HTTP_SOURCE_DIR "${lumalink_dep_lumalink_http_source_SOURCE_DIR}")
+set(LUMALINK_JSON_SOURCE_DIR "${lumalink_dep_lumalink_json_SOURCE_DIR}")
+set(LUMALINK_UNITY_SOURCE_DIR "${lumalink_dep_unity_source_SOURCE_DIR}")
 
 if(EXISTS "${LUMALINK_HTTP_SOURCE_DIR}/src/llhttp/CMakeLists.txt")
     set(LLHTTP_BUILD_SHARED_LIBS OFF CACHE BOOL "Build llhttp shared libraries" FORCE)
@@ -231,16 +231,16 @@ if(WIN32)
     target_link_libraries(lumalink_http PRIVATE ws2_32)
 endif()
 
-if(NOT PICOLED_UNITY_SOURCE_DIR STREQUAL "")
-    add_library(unity_native STATIC "${PICOLED_UNITY_SOURCE_DIR}/src/unity.c")
-    target_include_directories(unity_native PUBLIC "${PICOLED_UNITY_SOURCE_DIR}/src")
+if(NOT LUMALINK_UNITY_SOURCE_DIR STREQUAL "")
+    add_library(unity_native STATIC "${LUMALINK_UNITY_SOURCE_DIR}/src/unity.c")
+    target_include_directories(unity_native PUBLIC "${LUMALINK_UNITY_SOURCE_DIR}/src")
     add_library(unity::unity ALIAS unity_native)
 endif()
 
-file(GLOB_RECURSE PICOLED_CORE_SOURCES CONFIGURE_DEPENDS
+file(GLOB_RECURSE LUMALINK_CORE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
-list(REMOVE_ITEM PICOLED_CORE_SOURCES
+list(REMOVE_ITEM LUMALINK_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/main_arduino.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/main_native.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/arduino/ArduinoBoardIndicator.cpp"
@@ -251,11 +251,11 @@ list(REMOVE_ITEM PICOLED_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/native/NativeTaskRuntime.cpp"
 )
 
-set(PICOLED_NATIVE_RUNTIME_SOURCES
+set(LUMALINK_NATIVE_RUNTIME_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeHost.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeTaskRuntime.cpp"
 )
-set(PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS
+set(LUMALINK_NATIVE_RUNTIME_INCLUDE_DIRS
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware"
 )
 # BLD-42: modules/native_runtime/ is a deliberate build exception.
@@ -265,12 +265,12 @@ set(PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS
 # If native_runtime ever needs to be conditionally excluded, add a Module.cmake and move it
 # into the normal enabled-module flow at that time.
 
-function(add_picoled_native_support_library target_name active_target)
+function(add_lumalink_native_support_library target_name active_target)
     set(registry_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/${active_target}")
     set(registry_file "${registry_dir}/module/ModuleRegistry.h")
-    get_property(selection_manifest GLOBAL PROPERTY "PICOLED_PROFILE_${active_target}_SELECTION_MANIFEST")
+    get_property(selection_manifest GLOBAL PROPERTY "LUMALINK_PROFILE_${active_target}_SELECTION_MANIFEST")
 
-    get_picoled_enabled_modules("${active_target}" enabled_modules)
+    get_lumalink_enabled_modules("${active_target}" enabled_modules)
 
     lumalink_collect_modules(
         "${active_target}"
@@ -301,8 +301,8 @@ function(add_picoled_native_support_library target_name active_target)
     add_custom_target(${target_name}_module_registry DEPENDS "${registry_file}")
 
     add_library(${target_name} OBJECT
-        ${PICOLED_CORE_SOURCES}
-        ${PICOLED_NATIVE_RUNTIME_SOURCES}
+        ${LUMALINK_CORE_SOURCES}
+        ${LUMALINK_NATIVE_RUNTIME_SOURCES}
         ${selected_module_sources}
     )
     add_dependencies(${target_name} ${target_name}_module_registry)
@@ -313,16 +313,34 @@ function(add_picoled_native_support_library target_name active_target)
             "${CMAKE_CURRENT_SOURCE_DIR}"
             "${CMAKE_CURRENT_SOURCE_DIR}/include"
             "${CMAKE_CURRENT_SOURCE_DIR}/src"
-                ${PICOLED_NATIVE_RUNTIME_INCLUDE_DIRS}
+                ${LUMALINK_NATIVE_RUNTIME_INCLUDE_DIRS}
                 ${selected_module_include_dirs}
     )
 
-    set(_picoled_extra_defs "")
+    set(_lumalink_extra_defs "")
     if(DEFINED ENV{LUMALINK_LOG_MIN_LEVEL})
-        list(APPEND _picoled_extra_defs "LUMALINK_LOG_MIN_LEVEL=$ENV{LUMALINK_LOG_MIN_LEVEL}")
+        list(APPEND _lumalink_extra_defs "LUMALINK_LOG_MIN_LEVEL=$ENV{LUMALINK_LOG_MIN_LEVEL}")
     endif()
     if(DEFINED ENV{LUMALINK_TRACE_RENDER_FRAME})
-        list(APPEND _picoled_extra_defs "LUMALINK_TRACE_RENDER_FRAME=$ENV{LUMALINK_TRACE_RENDER_FRAME}")
+        list(APPEND _lumalink_extra_defs "LUMALINK_TRACE_RENDER_FRAME=$ENV{LUMALINK_TRACE_RENDER_FRAME}")
+    endif()
+    if(DEFINED ENV{LUMALINK_RENDER_TICK_PERIOD_MS})
+        list(APPEND _lumalink_extra_defs "LUMALINK_RENDER_TICK_PERIOD_MS=$ENV{LUMALINK_RENDER_TICK_PERIOD_MS}")
+    endif()
+    if(DEFINED ENV{LUMALINK_RENDER_COMMAND_QUEUE_DEPTH})
+        list(APPEND _lumalink_extra_defs "LUMALINK_RENDER_COMMAND_QUEUE_DEPTH=$ENV{LUMALINK_RENDER_COMMAND_QUEUE_DEPTH}")
+    endif()
+    if(DEFINED ENV{LUMALINK_ENABLE_HTTP_OPENAPI})
+        list(APPEND _lumalink_extra_defs "LUMALINK_ENABLE_HTTP_OPENAPI=$ENV{LUMALINK_ENABLE_HTTP_OPENAPI}")
+    endif()
+    if(DEFINED ENV{LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH})
+        list(APPEND _lumalink_extra_defs "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH=$ENV{LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH}")
+    endif()
+    if(DEFINED ENV{LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES})
+        list(APPEND _lumalink_extra_defs "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES=$ENV{LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES}")
+    endif()
+    if(DEFINED ENV{LUMALINK_PRESET_VALUE_STORE_ROOT})
+        list(APPEND _lumalink_extra_defs "LUMALINK_PRESET_VALUE_STORE_ROOT=$ENV{LUMALINK_PRESET_VALUE_STORE_ROOT}")
     endif()
 
     target_compile_definitions(${target_name}
@@ -335,7 +353,7 @@ function(add_picoled_native_support_library target_name active_target)
             LW_PALETTE_DOMAIN_MAX_INDEX=1023u
             NATIVE_BUILD
             LUMALINK_PLATFORM_NATIVE=1
-            ${_picoled_extra_defs}
+            ${_lumalink_extra_defs}
             ${ARGN}
     )
 
@@ -374,8 +392,8 @@ function(stage_windows_gcc_runtime target_name)
     endforeach()
 endfunction()
 
-if(PICOLED_BUILD_NATIVE_APP)
-    add_picoled_native_support_library(
+if(LUMALINK_BUILD_NATIVE_APP)
+    add_lumalink_native_support_library(
         lumalink_native_app_common
         native_app
         NATIVE_APP
@@ -391,12 +409,12 @@ if(PICOLED_BUILD_NATIVE_APP)
     stage_windows_gcc_runtime(lumalink_native_app)
 endif()
 
-if(PICOLED_BUILD_NATIVE_TESTS)
-    file(GLOB PICOLED_TEST_SOURCES CONFIGURE_DEPENDS
+if(LUMALINK_BUILD_NATIVE_TESTS)
+    file(GLOB LUMALINK_TEST_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/test/test_native/*.cpp"
     )
 
-    add_picoled_native_support_library(
+    add_lumalink_native_support_library(
         lumalink_native_tests_common
         native_tests
         UNIT_TEST
@@ -405,7 +423,7 @@ if(PICOLED_BUILD_NATIVE_TESTS)
         LUMALINK_EXCLUDE_NATIVE_SERIAL_STREAM_FRAMER_TEST=1
     )
 
-    add_executable(lumalink_native_tests ${PICOLED_TEST_SOURCES})
+    add_executable(lumalink_native_tests ${LUMALINK_TEST_SOURCES})
     target_link_libraries(lumalink_native_tests PRIVATE lumalink_native_tests_common)
     target_link_libraries(lumalink_native_tests PRIVATE unity::unity)
     target_include_directories(lumalink_native_tests PRIVATE
@@ -417,18 +435,20 @@ if(PICOLED_BUILD_NATIVE_TESTS)
         NATIVE_TESTS
         LUMALINK_ENTRY_NATIVE_TESTS=1
         LUMALINK_EXCLUDE_NATIVE_SERIAL_STREAM_FRAMER_TEST=1
-        LUMALINK_LOG_MIN_LEVEL=2
     )
+    if(NOT DEFINED ENV{LUMALINK_LOG_MIN_LEVEL})
+        target_compile_definitions(lumalink_native_tests PRIVATE LUMALINK_LOG_MIN_LEVEL=2)
+    endif()
     stage_windows_gcc_runtime(lumalink_native_tests)
     add_test(NAME lumalink_native_tests COMMAND lumalink_native_tests)
 endif()
 
-if(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI)
-    file(GLOB PICOLED_TEST_SOURCES_NO_OPENAPI CONFIGURE_DEPENDS
+if(LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI)
+    file(GLOB LUMALINK_TEST_SOURCES_NO_OPENAPI CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/test/test_native/*.cpp"
     )
 
-    add_picoled_native_support_library(
+    add_lumalink_native_support_library(
         lumalink_native_tests_no_openapi_common
         native_tests
         UNIT_TEST
@@ -438,7 +458,7 @@ if(PICOLED_BUILD_NATIVE_TESTS_NO_OPENAPI)
         LUMALINK_ENABLE_HTTP_OPENAPI=0
     )
 
-    add_executable(lumalink_native_tests_no_openapi ${PICOLED_TEST_SOURCES_NO_OPENAPI})
+    add_executable(lumalink_native_tests_no_openapi ${LUMALINK_TEST_SOURCES_NO_OPENAPI})
     target_link_libraries(lumalink_native_tests_no_openapi PRIVATE lumalink_native_tests_no_openapi_common)
     target_link_libraries(lumalink_native_tests_no_openapi PRIVATE unity::unity)
     target_include_directories(lumalink_native_tests_no_openapi PRIVATE

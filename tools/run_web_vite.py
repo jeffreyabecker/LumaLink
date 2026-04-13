@@ -3,7 +3,7 @@
 
 This script replaces the platform-specific cmake invocations that were previously
 inlined in web/package.json.  It detects the active cmake preset from the
-PICOLED_CMAKE_PRESET environment variable, falling back to a platform default if
+LUMALINK_CMAKE_PRESET environment variable, falling back to a platform default if
 not set.
 
 Usage:
@@ -24,7 +24,7 @@ from pathlib import Path
 
 
 def _default_cmake_preset() -> str:
-    env_preset = os.environ.get("PICOLED_CMAKE_PRESET")
+    env_preset = os.environ.get("LUMALINK_CMAKE_PRESET")
     if env_preset:
         return env_preset
     return "windows-msvc-debug" if platform.system() == "Windows" else "linux-gcc-debug"
@@ -69,7 +69,7 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help=(
             "CMake preset to use for configure/build. "
-            "Defaults to the PICOLED_CMAKE_PRESET environment variable, "
+            "Defaults to the LUMALINK_CMAKE_PRESET environment variable, "
             "then 'windows-msvc-debug' on Windows or 'linux-gcc-debug' on Linux/macOS."
         ),
     )
