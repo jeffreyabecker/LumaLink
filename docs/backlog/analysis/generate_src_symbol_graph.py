@@ -2,15 +2,14 @@ from __future__ import annotations
 
 import json
 import shlex
-from collections import defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, Optional, Set
+from typing import Dict, Optional, Set
 
 from clang import cindex
 
 ROOT = Path(r"c:\ode\pled").resolve()
 SRC_ROOT = (ROOT / "src").resolve()
-COMPILE_COMMANDS = ROOT / "compile_commands.json"
+COMPILE_COMMANDS = ROOT / "out" / "build" / "windows-msvc-debug" / "compile_commands.json"
 OUTPUT_PATH = ROOT / "docs" / "backlog" / "analysis" / "src-symbol-graph.json"
 LIBCLANG = Path(r"C:\Program Files\LLVM\bin\libclang.dll")
 
@@ -48,6 +47,7 @@ DEPENDENCY_KINDS = {
 }
 
 CPP_SUFFIXES = {".cpp", ".cc", ".cxx"}
+HEADER_SUFFIXES = {".h", ".hpp", ".hh", ".hxx"}
 
 
 MOVES = [
@@ -167,9 +167,16 @@ def normalize_args(command: str, entry_file: Path, directory: Path) -> list[str]
     args = shlex.split(command, posix=False)
     normalized: list[str] = []
     skip_next = False
+    passthrough_path_flag: Optional[str] = None
     for arg in args[1:]:
         if skip_next:
             skip_next = False
+            continue
+
+        if passthrough_path_flag is not None:
+            normalized.append(passthrough_path_flag)
+            normalized.append(normalize_path(arg, directory))
+            passthrough_path_flag = None
             continue
 
         if arg in {"-o", "/Fo"}:
@@ -180,8 +187,17 @@ def normalize_args(command: str, entry_file: Path, directory: Path) -> list[str]
             continue
 
         if arg in {"-isystem", "-include", "-imacros"}:
-            normalized.append(arg)
+            passthrough_path_flag = arg
+            continue
+
+        if arg in {"-MD", "-MMD", "-MP", "-Winvalid-imported-macros", "-fmodules-ts"}:
+            continue
+
+        if arg in {"-MF", "-MT", "-MQ", "-x"}:
             skip_next = True
+            continue
+
+        if arg.startswith("-fmodule-mapper=") or arg.startswith("-fdeps-format="):
             continue
 
         if arg.startswith("-I") and len(arg) > 2:
@@ -356,7 +372,7 @@ def walk_symbols(cursor: cindex.Cursor, symbols: Dict[str, dict]) -> None:
 def build_graph() -> dict:
     cindex.Config.set_library_file(str(LIBCLANG))
     compilation_db = json.loads(COMPILE_COMMANDS.read_text())
-    src_entries = []
+    src_entries_by_file: Dict[Path, tuple[Path, Path, str]] = {}
     for entry in compilation_db:
         file_path = Path(entry["file"])
         if not file_path.is_absolute():
@@ -367,21 +383,45 @@ def build_graph() -> dict:
             continue
         if not is_under(file_path, SRC_ROOT):
             continue
-        src_entries.append((file_path, Path(entry["directory"]).resolve(), entry["command"]))
+        if not file_path.exists():
+            continue
+        src_entries_by_file.setdefault(file_path, (file_path, Path(entry["directory"]).resolve(), entry["command"]))
+
+    src_entries = sorted(src_entries_by_file.values(), key=lambda item: str(item[0]))
 
     index = cindex.Index.create()
     symbols: Dict[str, dict] = {}
+    parse_options = cindex.TranslationUnit.PARSE_INCOMPLETE | cindex.TranslationUnit.PARSE_SKIP_FUNCTION_BODIES
+    skipped_files: list[dict[str, str]] = []
+    header_args: Optional[list[str]] = None
+
+    def try_parse(file_path: Path, directory: Path, command: str) -> Optional[cindex.TranslationUnit]:
+        args = normalize_args(command, file_path, directory)
+        try:
+            return index.parse(str(file_path), args=args, options=parse_options)
+        except cindex.TranslationUnitLoadError as exc:
+            skipped_files.append(
+                {
+                    "filename": str(file_path.relative_to(ROOT)).replace('\\', '/'),
+                    "reason": f"translation-unit-load-error: {exc}",
+                }
+            )
+            return None
 
     for file_path, directory, command in src_entries:
-        args = normalize_args(command, file_path, directory)
-        tu = index.parse(str(file_path), args=args)
+        tu = try_parse(file_path, directory, command)
+        if tu is None:
+            continue
+        if header_args is None:
+            header_args = normalize_args(command, file_path, directory)
         walk_symbols(tu.cursor, symbols)
 
     symbol_ids = set(symbols.keys())
 
     for file_path, directory, command in src_entries:
-        args = normalize_args(command, file_path, directory)
-        tu = index.parse(str(file_path), args=args)
+        tu = try_parse(file_path, directory, command)
+        if tu is None:
+            continue
         stack: list[cindex.Cursor] = [tu.cursor]
         while stack:
             cursor = stack.pop()
@@ -395,6 +435,38 @@ def build_graph() -> dict:
                 if child_path is None or not is_under(child_path, SRC_ROOT):
                     continue
                 stack.append(child)
+
+    if header_args is not None:
+        for header_path in sorted(SRC_ROOT.rglob("*")):
+            if header_path.suffix.lower() not in HEADER_SUFFIXES:
+                continue
+            try:
+                tu = index.parse(str(header_path), args=header_args + ["-xc++-header"], options=parse_options)
+            except cindex.TranslationUnitLoadError:
+                continue
+            walk_symbols(tu.cursor, symbols)
+
+        symbol_ids = set(symbols.keys())
+        for header_path in sorted(SRC_ROOT.rglob("*")):
+            if header_path.suffix.lower() not in HEADER_SUFFIXES:
+                continue
+            try:
+                tu = index.parse(str(header_path), args=header_args + ["-xc++-header"], options=parse_options)
+            except cindex.TranslationUnitLoadError:
+                continue
+            stack: list[cindex.Cursor] = [tu.cursor]
+            while stack:
+                cursor = stack.pop()
+                if should_emit_symbol(cursor):
+                    symbol_id = symbol_identity(cursor)
+                    seen: Set[str] = set()
+                    symbols[symbol_id]["dependsOn"].update(collect_dependencies(cursor, symbol_id, seen, symbol_ids))
+                    continue
+                for child in cursor.get_children():
+                    child_path = location_path(child)
+                    if child_path is None or not is_under(child_path, SRC_ROOT):
+                        continue
+                    stack.append(child)
 
     ordered_symbols = sorted(
         (
@@ -411,6 +483,7 @@ def build_graph() -> dict:
     return {
         "symbols": ordered_symbols,
         "moves": MOVES,
+        "skippedFiles": skipped_files,
     }
 
 
