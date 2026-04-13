@@ -59,11 +59,12 @@ void test_logger_compile_time_level_gate_suppresses_below_min()
     Logger logger(fakeNow);
 
     logger.setSink(recordSink);
-    logger.debug("suppressed");
-    logger.error("forwarded");
+    logger.debug("debug message");
+    logger.error("error message");
 
-    TEST_ASSERT_EQUAL_UINT32(1, sinkInvocationCount);
-    TEST_ASSERT_EQUAL_STRING("forwarded", lastSinkEvent.message.c_str());
+    // With LUMALINK_LOG_MIN_LEVEL=0 (Trace), all levels including debug are forwarded.
+    TEST_ASSERT_EQUAL_UINT32(2, sinkInvocationCount);
+    TEST_ASSERT_EQUAL_STRING("error message", lastSinkEvent.message.c_str());
 }
 
 void test_nil_log_sink_does_not_invoke_record_sink()

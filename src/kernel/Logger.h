@@ -32,7 +32,7 @@ struct LogEvent
 void nilLogSink(const LogEvent& event);
 
 #ifndef LUMALINK_LOG_MIN_LEVEL
-#define LUMALINK_LOG_MIN_LEVEL 2 // Info
+#define LUMALINK_LOG_MIN_LEVEL 0 // Trace
 #endif
 static constexpr LogLevel CompileTimeLogMinLevel = static_cast<LogLevel>(LUMALINK_LOG_MIN_LEVEL);
 
