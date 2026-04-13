@@ -53,7 +53,7 @@ set(PICOLED_ENABLED_MODULES_PICO2W
 # different module sets get separate list variables here.
 #
 # BLD-40: The pico2w profile is a metadata-only profile in root CMake.
-# The embedded PlatformIO firmware build is NOT driven by this CMakeLists.txt.
+# The embedded firmware build for pico2w is not driven by this CMakeLists.txt.
 # The pico2w profile exists here to produce a correct selected-module manifest and
 # web alias map for the pico2w target without compiling embedded firmware.
 

@@ -16,3 +16,4 @@ native-build.log
 out/
 # Python cache directories
 __pycache__/
+compile_commands.json
