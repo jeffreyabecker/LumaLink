@@ -230,6 +230,10 @@ render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
                 return instance;
             }
         }
+        if (logger_ != nullptr)
+        {
+            logger_->warn("Effect not found, using fallback: {}", effectId);
+        }
     }
 
     if (effectManager_ != nullptr)
@@ -245,6 +249,10 @@ render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
         }
     }
 
+    if (logger_ != nullptr)
+    {
+        logger_->warn("No effect manager or fallback effect available, using FillEffect");
+    }
     return std::make_unique<render::FillEffect>();
 }
 
@@ -434,6 +442,10 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
     if (!resolveSegmentPixels(runtimeSegment, segmentDefinition))
     {
+        if (logger_ != nullptr)
+        {
+            logger_->warn("Failed to resolve pixels for segment: {}", configuredSegment.segmentKey);
+        }
         return false;
     }
 
@@ -509,7 +521,23 @@ bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
 
 bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
 {
-    return upsertRuntimeSegment(command.configuredSegment, command.segmentDefinition);
+    const bool result = upsertRuntimeSegment(command.configuredSegment, command.segmentDefinition);
+    if (logger_ != nullptr)
+    {
+        if (result)
+        {
+            const bool hasDef = command.segmentDefinition.has_value();
+            logger_->info("{} runtime segment: {} (definition={})",
+                          runtimeSegments_.count(command.configuredSegment.segmentKey) ? "Updated" : "Added",
+                          command.configuredSegment.segmentKey,
+                          hasDef ? command.segmentDefinition->key : "none");
+        }
+        else
+        {
+            logger_->warn("Failed to upsert runtime segment: {}", command.configuredSegment.segmentKey);
+        }
+    }
+    return result;
 }
 
 bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
@@ -527,11 +555,21 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
     }
 
     runtimeSegments_.erase(runtimeSegmentIterator);
+
+    if (logger_ != nullptr)
+    {
+        logger_->info("Deleted runtime segment: {}", command.segmentKey);
+    }
+
     return true;
 }
 
 bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand& command)
 {
+    if (logger_ != nullptr && globalLightEnabled_ != command.enabled)
+    {
+        logger_->info("Global light state: {}", command.enabled ? "on" : "off");
+    }
     globalLightEnabled_ = command.enabled;
     pendingOutputShow_ = true;
     return true;
@@ -539,6 +577,10 @@ bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand&
 
 bool RenderPipeline::setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command)
 {
+    if (logger_ != nullptr && globalBrightness_ != command.brightness)
+    {
+        logger_->debug("Global brightness: {} -> {}", globalBrightness_, command.brightness);
+    }
     globalBrightness_ = command.brightness;
 
     for (auto& [key, output] : outputs_)
@@ -562,6 +604,10 @@ bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderComman
         return false;
     }
 
+    if (logger_ != nullptr)
+    {
+        logger_->debug("Segment {} render mode: {}", command.segmentKey, static_cast<int>(command.renderMode));
+    }
     runtimeSegment->renderMode = command.renderMode;
     resetSegmentRuntime(*runtimeSegment);
     return true;
@@ -575,6 +621,10 @@ bool RenderPipeline::setSegmentEnabled(const SetSegmentEnabledRenderCommand& com
         return false;
     }
 
+    if (logger_ != nullptr && runtimeSegment->enabled != command.enabled)
+    {
+        logger_->debug("Segment {}: enabled={}", command.segmentKey, command.enabled);
+    }
     runtimeSegment->enabled = command.enabled;
     resetSegmentRuntime(*runtimeSegment);
     return true;
@@ -588,6 +638,11 @@ bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& com
         return false;
     }
 
+    if (logger_ != nullptr)
+    {
+        logger_->debug("Segment {} palette: source={} params={}", command.segmentKey, command.paletteSource,
+                       command.paletteParameters.size());
+    }
     runtimeSegment->palette = resolvePalette(command.paletteSource);
     applyPaletteParameters(runtimeSegment->palette.get(), command.paletteParameters);
     resetSegmentRuntime(*runtimeSegment);
@@ -602,6 +657,11 @@ bool RenderPipeline::setSegmentEffectStage(const SetSegmentEffectStageRenderComm
         return false;
     }
 
+    if (logger_ != nullptr)
+    {
+        logger_->debug("Segment {} effect stage[{}]: effectId={} enabled={}", command.segmentKey, command.stageIndex,
+                       command.effectStage.requestedEffectId, command.effectStage.enabled);
+    }
     while (runtimeSegment->effectStages.size() <= command.stageIndex)
     {
         runtimeSegment->effectStages.push_back(nullptr);
@@ -620,6 +680,10 @@ bool RenderPipeline::deleteSegmentEffectStage(const DeleteSegmentEffectStageRend
         return false;
     }
 
+    if (logger_ != nullptr)
+    {
+        logger_->debug("Segment {} deleted effect stage[{}]", command.segmentKey, command.stageIndex);
+    }
     runtimeSegment->effectStages.erase(runtimeSegment->effectStages.begin() +
                                        static_cast<std::ptrdiff_t>(command.stageIndex));
     resetSegmentRuntime(*runtimeSegment);
