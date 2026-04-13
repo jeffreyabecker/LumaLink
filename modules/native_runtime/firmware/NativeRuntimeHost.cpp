@@ -17,7 +17,6 @@
 #include <thread>
 #include <cstdlib>
 
-#include "kernel/RuntimeBootstrap.h"
 #include "NativeThreadSafeQueue.h"
 
 namespace

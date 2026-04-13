@@ -80,7 +80,6 @@ lumalink/
 │   ├── platform/               # Project-owned platform seams and adapters around canonical lumalink platform imports
 │   │   ├── IByteStream.h       # Project-owned byte-stream seam used by firmware code
 │   │   ├── IFileSystem.h       # Project-owned filesystem seam used by firmware code
-│   │   ├── RuntimeBootstrap.h
 │   │   ├── arduino/            # Firmware-side platform adapters
 │   │   │   ├── ArduinoBoardIndicator.h
 │   │   │   ├── ArduinoBoardIndicator.cpp
@@ -95,7 +94,6 @@ lumalink/
 │   │   │   ├── ArduinoSerialTransport.h
 │   │   │   └── ArduinoSerialTransport.cpp
 │   │   └── native/             # Host-side platform adapters
-│   │       └── NativeRuntimeBootstrap.cpp
 │   │
 │   ├── rendering/              # Rendering runtime and effect system
 │   │   ├── RenderingManager.h  # Kernel-owned render/output runtime owner

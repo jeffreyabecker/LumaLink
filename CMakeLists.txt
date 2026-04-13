@@ -252,7 +252,6 @@ list(REMOVE_ITEM PICOLED_CORE_SOURCES
 )
 
 set(PICOLED_NATIVE_RUNTIME_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeBootstrap.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeHost.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeTaskRuntime.cpp"
 )
