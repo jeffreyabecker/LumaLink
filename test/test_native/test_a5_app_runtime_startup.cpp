@@ -13,9 +13,9 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
-#include "observability/Logger.h"
-#include "platform/IRuntime.h"
-#include "platform/native/NativeThreadSafeQueue.h"
+#include "kernel/Logger.h"
+#include "kernel/IRuntime.h"
+#include "NativeThreadSafeQueue.h"
 
 using lumalink::App;
 using lumalink::AppDependencies;
@@ -163,7 +163,7 @@ class RuntimeStub final : public IRuntime
         return true;
     }
 
-    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
+    std::unique_ptr<lumalink::ThreadSafeQueue<lumalink::RenderCommandBatch>> createRenderCommandQueue() override
     {
         ++queueCreateCount;
         return std::make_unique<lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch>>(

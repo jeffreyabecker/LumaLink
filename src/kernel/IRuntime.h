@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "kernel/ThreadSafeQueue.h"
+#include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderTiming.h"
 
@@ -40,7 +42,7 @@ class IRuntime
     virtual RuntimeControlSnapshot getRuntimeControlSnapshot() const = 0;
     virtual bool requestOrderlyShutdown() = 0;
     virtual bool requestReboot() = 0;
-    virtual std::unique_ptr<IRenderCommandQueue> createRenderCommandQueue() = 0;
+    virtual std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> createRenderCommandQueue() = 0;
 };
 
 } // namespace lumalink

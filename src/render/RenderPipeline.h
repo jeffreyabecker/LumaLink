@@ -10,12 +10,14 @@
 #include <string_view>
 #include <vector>
 
-#include "config/RenderingConfigs.h"
+#include "kernel/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 #include "kernel/IFindEffectRegistrations.h"
 #include "kernel/ICreatePalettes.h"
-#include "observability/Logger.h"
+#include "kernel/Logger.h"
 #include "render/RenderCommandQueueDrainer.h"
+#include "kernel/ThreadSafeQueue.h"
+#include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderFrameRenderer.h"
 #include "render/RenderSegmentState.h"
@@ -31,7 +33,7 @@ class RenderPipeline
   public:
     using PostRenderCallback = std::function<void(const RenderPipeline&)>;
 
-    RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateOutputBusses& outputFactory,
+    RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ICreateOutputBusses& outputFactory,
                    const IFindEffectRegistrations* effectManager = nullptr,
                    const ICreatePalettes* paletteCatalogStore = nullptr,
                    Logger* logger = nullptr);
@@ -59,7 +61,7 @@ class RenderPipeline
         PostRenderCallback callback{};
     };
 
-    IRenderCommandQueue& renderCommandQueue_;
+    ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
     ICreateOutputBusses& outputFactory_;
     const IFindEffectRegistrations* effectManager_ = nullptr;
     const ICreatePalettes* paletteCatalogStore_ = nullptr;

@@ -2,7 +2,8 @@
 
 #include <functional>
 
-#include "render/RenderCommandQueue.h"
+#include "kernel/ThreadSafeQueue.h"
+#include "render/RenderCommand.h"
 
 namespace lumalink
 {
@@ -12,12 +13,12 @@ class RenderCommandQueueDrainer
   public:
     using ApplyCommandFn = std::function<bool(const RenderCommand&)>;
 
-    RenderCommandQueueDrainer(IRenderCommandQueue& renderCommandQueue, ApplyCommandFn applyCommand);
+    RenderCommandQueueDrainer(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ApplyCommandFn applyCommand);
 
      bool drain();
 
   private:
-    IRenderCommandQueue& renderCommandQueue_;
+    ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
     ApplyCommandFn applyCommand_;
 };
 

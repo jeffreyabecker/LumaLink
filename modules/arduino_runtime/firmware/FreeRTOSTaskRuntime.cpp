@@ -8,7 +8,7 @@
 #include <task.h>
 
 #include "kernel/Tasks.h"
-#include "platform/arduino/FreeRTOSRenderCommandQueue.h"
+#include "FreeRTOSThreadSafeQueue.h"
 
 namespace lumalink
 {
@@ -132,9 +132,9 @@ bool FreeRTOSTaskRuntime::requestReboot()
     return false;
 }
 
-std::unique_ptr<IRenderCommandQueue> FreeRTOSTaskRuntime::createRenderCommandQueue()
+std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> FreeRTOSTaskRuntime::createRenderCommandQueue()
 {
-    return std::make_unique<FreeRTOSRenderCommandQueue>();
+    return std::make_unique<FreeRTOSThreadSafeQueue<RenderCommandBatch>>(static_cast<UBaseType_t>(RenderCommandQueueDepth));
 }
 
 } // namespace lumalink

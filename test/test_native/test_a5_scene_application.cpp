@@ -7,10 +7,10 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
-#include "observability/Logger.h"
+#include "kernel/Logger.h"
 #include <lumalink/platform/TransportFactory.h>
-#include "platform/IRuntime.h"
-#include "platform/native/NativeThreadSafeQueue.h"
+#include "kernel/IRuntime.h"
+#include "NativeThreadSafeQueue.h"
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::App;
@@ -50,7 +50,7 @@ class RuntimeStub final : public lumalink::IRuntime
      RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
     bool requestOrderlyShutdown() override { return true; }
     bool requestReboot() override { return true; }
-    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
+    std::unique_ptr<lumalink::ThreadSafeQueue<lumalink::RenderCommandBatch>> createRenderCommandQueue() override
     {
         return std::make_unique<lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch>>(
             lumalink::RenderCommandQueueDepth);

@@ -79,7 +79,7 @@ class FakeTaskRuntime final : public IRuntime
         return false;
     }
 
-    std::unique_ptr<lumalink::IRenderCommandQueue> createRenderCommandQueue() override
+    std::unique_ptr<lumalink::ThreadSafeQueue<lumalink::RenderCommandBatch>> createRenderCommandQueue() override
     {
         return {};
     }

@@ -3,7 +3,7 @@
 #include <LumaLinkHttp.h>
 #include <LumaLinkJson.h>
 
-#include "config/RenderingConfigJsonSpecs.h"
+#include "kernel/RenderingConfigJsonSpecs.h"
 #include "modules/effects_core/firmware/api/RenderingService.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"

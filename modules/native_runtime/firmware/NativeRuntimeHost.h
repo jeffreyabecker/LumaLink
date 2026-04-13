@@ -23,8 +23,8 @@
 
 #include "App.h"
 #include "module/ServiceRegistry.h"
-#include "observability/Logger.h"
-#include "platform/IRuntime.h"
+#include "kernel/Logger.h"
+#include "kernel/IRuntime.h"
 #include "NativeTaskRuntime.h"
 
 namespace lumalink
@@ -122,7 +122,7 @@ class NativeRuntimeHost : public IRuntime
      RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;
-    std::unique_ptr<IRenderCommandQueue> createRenderCommandQueue() override;
+    std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> createRenderCommandQueue() override;
 
   private:
      NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;

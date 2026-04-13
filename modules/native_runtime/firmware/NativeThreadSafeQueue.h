@@ -9,7 +9,7 @@
 #include <mutex>
 #include <utility>
 
-#include "platform/ThreadSafeQueue.h"
+#include "kernel/ThreadSafeQueue.h"
 
 namespace lumalink
 {

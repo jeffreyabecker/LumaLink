@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 0 complete. Phase 1A complete. Phase 1B complete. Phase 1C complete. Phase 2 complete. Phase 3A complete. Phase 3B implementation complete; manual smoke pending. Phase 4D implementation complete; manual smoke pending. Phase 4F implementation complete; manual smoke pending.
+Current status: All implementation phases are complete except the Home page and the final Scenes manual smoke verification. Most pages, composables, and tests are implemented and passing; only `VUE-109` (Scenes manual smoke) and the Home page tasks (`VUE-110`–`VUE-112`) remain.
 
 ## Scope
 

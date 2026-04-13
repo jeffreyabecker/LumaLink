@@ -1,6 +1,6 @@
 #include "LumaLinkBuild.h"
 #include "App.h"
-#include "platform/RuntimeBootstrap.h"
+#include "kernel/RuntimeBootstrap.h"
 
 #if LUMALINK_ENTRY_ARDUINO
 

@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "config/RenderingConfigs.h"
+#include "kernel/RenderingConfigs.h"
 #include "kernel/DebugOnlyOutput.h"
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"

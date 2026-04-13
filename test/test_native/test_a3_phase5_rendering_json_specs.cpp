@@ -10,7 +10,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "config/RenderingConfigJsonSpecs.h"
+#include "kernel/RenderingConfigJsonSpecs.h"
 #include "kernel/DebugOnlyOutput.h"
 #include "module/OutputTypeDescriptor.h"
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"

@@ -6,11 +6,12 @@
 #include <string_view>
 #include <vector>
 
-#include "config/RenderingConfigs.h"
+#include "kernel/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectRegistration.h"
 #include "kernel/IFindEffectRegistrations.h"
-#include "render/RenderCommandQueue.h"
+#include "kernel/ThreadSafeQueue.h"
+#include "render/RenderCommand.h"
 
 namespace lumalink
 {
@@ -25,7 +26,7 @@ class RenderingManager
 
     void bindEffectManager(const IFindEffectRegistrations& effectManager);
     void bindOutputFactory(const OutputFactory& outputFactory);
-    void bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue);
+    void bindRenderCommandQueue(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue);
     bool begin();
     bool ready() const;
 
@@ -69,7 +70,7 @@ class RenderingManager
     ConfigurationManager& configurationManager_;
     const IFindEffectRegistrations* effectManager_ = nullptr;
     const OutputFactory* outputFactory_ = nullptr;
-    IRenderCommandQueue* renderCommandQueue_ = nullptr;
+    ThreadSafeQueue<RenderCommandBatch>* renderCommandQueue_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     std::vector<ConfiguredRenderSegmentState> configuredSegments_{};

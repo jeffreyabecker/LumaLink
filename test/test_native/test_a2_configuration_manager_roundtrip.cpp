@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include "config/DeviceConfig.h"
+#include "kernel/DeviceConfig.h"
 #include "kernel/ConfigurationManager.h"
 #include "HostFsFixture.h"
 

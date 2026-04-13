@@ -14,7 +14,7 @@
 #include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 #include "module/OutputTypeDescriptor.h"
 #include "modules/http/firmware/Common.h"
-#include "config/RenderingConfigs.h"
+#include "kernel/RenderingConfigs.h"
 
 namespace
 {

@@ -19,11 +19,13 @@
 #include "module/ModuleManager.h"
 #include "modules/effects_core/firmware/EffectManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
-#include "observability/Logger.h"
+#include "kernel/Logger.h"
 #include "modules/presets/firmware/PresetValueStore.h"
 #include <LumaLinkPlatform.h>
-#include "platform/IRuntime.h"
+#include "kernel/IRuntime.h"
 #include "render/OutputFactory.h"
+#include "kernel/ThreadSafeQueue.h"
+#include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
@@ -90,7 +92,7 @@ class App
     RenderingManager renderingManager_;
     SceneApplicationService sceneApplicationService_;
     SystemControlService systemControlService_;
-    std::unique_ptr<IRenderCommandQueue> renderCommandQueue_{};
+    std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> renderCommandQueue_{};
     OutputFactory outputFactory_;
     DebugOnlyOutputTypeDescriptor debugOnlyOutputTypeDescriptor_{};
     std::optional<RenderPipeline> renderPipeline_{};

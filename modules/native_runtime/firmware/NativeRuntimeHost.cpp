@@ -17,8 +17,8 @@
 #include <thread>
 #include <cstdlib>
 
-#include "platform/RuntimeBootstrap.h"
-#include "platform/native/NativeThreadSafeQueue.h"
+#include "kernel/RuntimeBootstrap.h"
+#include "NativeThreadSafeQueue.h"
 
 namespace
 {
@@ -321,7 +321,7 @@ void NativeRuntimeHost::delayUntil(TickCount& lastWakeTime, const TickCount peri
     taskRuntime_.delayUntil(lastWakeTime, periodTicks);
 }
 
-std::unique_ptr<IRenderCommandQueue> NativeRuntimeHost::createRenderCommandQueue()
+std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> NativeRuntimeHost::createRenderCommandQueue()
 {
     return std::make_unique<NativeThreadSafeQueue<RenderCommandBatch>>(RenderCommandQueueDepth);
 }
@@ -513,9 +513,15 @@ void NativeRuntimeHost::installLogSink()
             std::cerr << "{\"type\":\"log\",\"tsMs\":" << event.tsMs << ",\"level\":\"" << logLevelName(event.level)
                       << "\",\"scope\":";
 
-            if (event.scope.has_value())
+            if (!event.scope.empty())
             {
-                std::cerr << "\"" << jsonEscape(*event.scope) << "\"";
+                std::cerr << "[";
+                for (std::size_t i = 0; i < event.scope.size(); ++i)
+                {
+                    if (i > 0) std::cerr << ",";
+                    std::cerr << "\"" << jsonEscape(event.scope[i]) << "\"";
+                }
+                std::cerr << "]";
             }
             else
             {

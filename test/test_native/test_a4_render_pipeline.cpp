@@ -7,7 +7,7 @@
 #include <sstream>
 #include <vector>
 
-#include "config/RenderingConfigs.h"
+#include "kernel/RenderingConfigs.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
@@ -21,7 +21,7 @@
 #include "modules/outputs/firmware/OutputsModule.h"
 #include "render/BaseEffect.h"
 #include "render/ConfiguredRenderSegmentStateDiff.h"
-#include "platform/native/InMemoryRenderCommandQueue.h"
+#include "NativeThreadSafeQueue.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
 #include "render/RenderPipeline.h"
@@ -38,7 +38,7 @@ using lumalink::ConfiguredRenderSegmentState;
 using lumalink::ConfiguredRenderSegmentStateDiff;
 using lumalink::EffectManager;
 using lumalink::EffectsCoreModule;
-using lumalink::InMemoryRenderCommandQueue;
+using lumalink::NativeThreadSafeQueue;
 using lumalink::OutputDefinition;
 using lumalink::OutputFactory;
 using lumalink::OutputsConfig;
@@ -79,7 +79,7 @@ struct RenderQueueFixture
 {
     explicit RenderQueueFixture(RenderingManager& renderingManager) { renderingManager.bindRenderCommandQueue(queue); }
 
-    InMemoryRenderCommandQueue queue{};
+    NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue{};
 };
 
 class FakePixelBus : public lw::IPixelBus<lw::Color>
@@ -341,7 +341,7 @@ lumalink::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
     return lumalink::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
 }
 
-bool enqueueSegmentDisplay(InMemoryRenderCommandQueue& queue, std::string segmentKey, std::vector<lw::Color> colors)
+bool enqueueSegmentDisplay(NativeThreadSafeQueue<lumalink::RenderCommandBatch>& queue, std::string segmentKey, std::vector<lw::Color> colors)
 {
     RenderCommandBatch commands;
     commands.push_back(std::make_unique<SetSegmentDisplayRenderCommand>(std::move(segmentKey), std::move(colors)));
@@ -1002,7 +1002,7 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "stage-3", []() { return std::make_unique<SolidColorEffect>(lw::Color{1000, 1000, 0, 0, 0}, 10); })));
 
-    InMemoryRenderCommandQueue queue;
+    NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
     OutputFactory outputFactory;
     RenderPipeline pipeline(queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
@@ -1036,7 +1036,7 @@ void test_render_pipeline_applies_global_brightness_to_existing_and_new_outputs(
 {
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
-    InMemoryRenderCommandQueue queue;
+    NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
     OutputFactory outputFactory;
     RenderPipeline pipeline(queue, outputFactory, &effectManager, &paletteManager);
 
@@ -1923,7 +1923,7 @@ void test_render_pipeline_pipeline_tick_index_increments_per_call()
 {
     // pipelineTickIndex_ is incremented before the empty-outputs guard, so
     // an otherwise empty pipeline is sufficient to verify increment behavior.
-    InMemoryRenderCommandQueue queue;
+    NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
     OutputFactory outputFactory;
     RenderPipeline pipeline(queue, outputFactory);
 

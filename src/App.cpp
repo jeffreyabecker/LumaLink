@@ -2,7 +2,7 @@
 
 #include "LumaLinkBuild.h"
 
-#include "config/DeviceConfig.h"
+#include "kernel/DeviceConfig.h"
 #include <cassert>
 #include <module/ModuleRegistry.h>
 #include "render/RenderTiming.h"
@@ -130,7 +130,7 @@ void App::setUp()
 
     if (logger_ != nullptr)
     {
-        logger_->info(std::string("Device name: ") + deviceConfig.name, std::string("config:device"));
+        logger_->info("Device name: {}", deviceConfig.name);
     }
 }
 

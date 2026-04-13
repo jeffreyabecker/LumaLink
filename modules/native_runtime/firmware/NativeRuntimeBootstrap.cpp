@@ -2,7 +2,7 @@
 
 #if LUMALINK_PLATFORM_NATIVE
 
-#include "platform/RuntimeBootstrap.h"
+#include "kernel/RuntimeBootstrap.h"
 #include <LumaLinkPlatform.h>
 
 #include <chrono>

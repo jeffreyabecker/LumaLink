@@ -5,7 +5,7 @@
 #include <iterator>
 #include <utility>
 
-#include "config/RenderingConfigs.h"
+#include "kernel/RenderingConfigs.h"
 #include "render/ConfiguredRenderSegmentStateDiff.h"
 #include "render/OutputFactory.h"
 
@@ -252,7 +252,7 @@ bool removeConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
     return true;
 }
 
-void publishRenderCommands(lumalink::IRenderCommandQueue* renderCommandQueue,
+void publishRenderCommands(lumalink::ThreadSafeQueue<lumalink::RenderCommandBatch>* renderCommandQueue,
                            lumalink::RenderCommandBatch&& commandBatch)
 {
     if (renderCommandQueue == nullptr || commandBatch.empty())
@@ -283,7 +283,7 @@ void RenderingManager::bindOutputFactory(const OutputFactory& outputFactory)
     outputFactory_ = &outputFactory;
 }
 
-void RenderingManager::bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue)
+void RenderingManager::bindRenderCommandQueue(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue)
 {
     renderCommandQueue_ = &renderCommandQueue;
 

@@ -13,7 +13,7 @@
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
-#include "platform/native/InMemoryRenderCommandQueue.h"
+#include "NativeThreadSafeQueue.h"
 #include "render/RenderPipeline.h"
 #include "BuiltInPaletteModuleSupport.h"
 #include "TestPaletteFactories.h"
@@ -22,7 +22,7 @@
 
 using lumalink::ConfigurationManager;
 using lumalink::ConfiguredRenderSegmentState;
-using lumalink::InMemoryRenderCommandQueue;
+using lumalink::NativeThreadSafeQueue;
 using lumalink::OutputFactory;
 using lumalink::PaletteCatalogStore;
 using lumalink::RenderingManager;
@@ -127,7 +127,7 @@ struct PipelineFixture
     ConfigurationManager configurationManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager;
-    InMemoryRenderCommandQueue renderCommandQueue{};
+    NativeThreadSafeQueue<lumalink::RenderCommandBatch> renderCommandQueue{};
     OutputFactory outputFactory;
     RenderPipeline pipeline;
     std::string selectedPaletteSource;

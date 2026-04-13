@@ -2,7 +2,7 @@
 
 #if LUMALINK_PLATFORM_ARDUINO
 
-#include "platform/RuntimeBootstrap.h"
+#include "kernel/RuntimeBootstrap.h"
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -30,26 +30,35 @@ using lumalink::platform::filesystem::IFileSystem;
 #include <lumalink/platform/arduino/ArduinoFileAdapter.h>
 
 #include "App.h"
+#include "LumaLinkConfig.h"
 #include "module/ServiceRegistry.h"
-#include "observability/BootLog.h"
 #include "ArduinoBoardIndicator.h"
 #include "FreeRTOSTaskRuntime.h"
 
 namespace
 {
 
+enum class LogSinkKind : uint8_t
+{
+    Nil = 0,
+    Serial = 1,
+};
+
 void serialBootLogSink(const lumalink::LogEvent& event)
 {
     JsonDocument logDocument;
     logDocument["v"] = 1;
-    logDocument["correlationId"] = event.correlationId;
     logDocument["ts"] = event.tsMs;
     logDocument["level"] = logLevelName(event.level);
     logDocument["message"] = event.message.c_str();
 
-    if (event.scope.has_value())
+    if (!event.scope.empty())
     {
-        logDocument["scope"] = event.scope->c_str();
+        auto scopeArr = logDocument["scope"].to<JsonArray>();
+        for (const auto& seg : event.scope)
+        {
+            scopeArr.add(seg.c_str());
+        }
     }
 
     serializeJson(logDocument, ::Serial);
@@ -90,7 +99,16 @@ namespace platform_bootstrap
 void prepareAppStartup(Logger& logger)
 {
     Serial.begin(115200);
-    installBootLogSink(logger, serialBootLogSink);
+    switch (static_cast<LogSinkKind>(BootLogSink))
+    {
+        case LogSinkKind::Nil:
+            logger.setSink(nilLogSink);
+            break;
+        case LogSinkKind::Serial:
+        default:
+            logger.setSink(serialBootLogSink);
+            break;
+    }
 
     (void)LittleFS.begin();
 

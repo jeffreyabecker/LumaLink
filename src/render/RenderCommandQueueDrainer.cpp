@@ -5,7 +5,7 @@
 namespace lumalink
 {
 
-RenderCommandQueueDrainer::RenderCommandQueueDrainer(IRenderCommandQueue& renderCommandQueue,
+RenderCommandQueueDrainer::RenderCommandQueueDrainer(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
                                                      ApplyCommandFn applyCommand)
     : renderCommandQueue_(renderCommandQueue), applyCommand_(std::move(applyCommand))
 {

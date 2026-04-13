@@ -6,14 +6,9 @@
 #include <thread>
 #include <vector>
 
-#include "platform/native/NativeThreadSafeQueue.h"
-#include "platform/native/InMemoryRenderCommandQueue.h"
-#include "platform/native/LockedRenderCommandQueue.h"
+#include "NativeThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 
-using lumalink::InMemoryRenderCommandQueue;
-using lumalink::IRenderCommandQueue;
-using lumalink::LockedRenderCommandQueue;
 using lumalink::NativeThreadSafeQueue;
 using lumalink::DeleteOutputRenderCommand;
 using lumalink::RenderCommandBatch;
@@ -154,152 +149,13 @@ void test_native_thread_safe_queue_preserves_command_ownership_across_batch_hand
     TEST_ASSERT_EQUAL_STRING("main", deleteCommand->outputKey.c_str());
 }
 
-// ── Compatibility aliases ───────────────────────────────────────────────────
-
-void test_in_memory_empty_on_construction()
-{
-    InMemoryRenderCommandQueue q;
-    TEST_ASSERT_EQUAL_UINT32(0, q.count());
-}
-
-void test_in_memory_enqueue_and_dequeue_single_batch()
-{
-    InMemoryRenderCommandQueue q;
-    RenderCommandBatch batch = makeBatch(3);
-    TEST_ASSERT_TRUE(q.enqueue(std::move(batch)));
-    TEST_ASSERT_EQUAL_UINT32(1, q.count());
-
-    RenderCommandBatch dequeued;
-    TEST_ASSERT_TRUE(q.tryDequeue(dequeued));
-    TEST_ASSERT_EQUAL_UINT32(3, dequeued.size());
-    TEST_ASSERT_EQUAL_UINT32(0, q.count());
-}
-
-void test_in_memory_dequeue_empty_returns_false()
-{
-    InMemoryRenderCommandQueue q;
-    RenderCommandBatch out;
-    TEST_ASSERT_FALSE(q.tryDequeue(out));
-}
-
-void test_in_memory_accepts_empty_batch()
-{
-    InMemoryRenderCommandQueue q;
-    RenderCommandBatch empty;
-    TEST_ASSERT_TRUE(q.enqueue(std::move(empty)));
-    TEST_ASSERT_EQUAL_UINT32(1, q.count());
-}
-
-void test_in_memory_respects_entry_capacity()
-{
-    InMemoryRenderCommandQueue q(2);
-    TEST_ASSERT_TRUE(q.enqueue(makeBatch(2)));
-    TEST_ASSERT_TRUE(q.enqueue(makeBatch(2)));
-    TEST_ASSERT_FALSE(q.enqueue(makeBatch(1)));
-}
-
-void test_in_memory_fifo_ordering()
-{
-    InMemoryRenderCommandQueue q(32);
-
-    RenderCommandBatch first = makeBatch(1);
-    RenderCommandBatch second = makeBatch(2);
-    RenderCommandBatch third = makeBatch(3);
-
-    TEST_ASSERT_TRUE(q.enqueue(std::move(first)));
-    TEST_ASSERT_TRUE(q.enqueue(std::move(second)));
-    TEST_ASSERT_TRUE(q.enqueue(std::move(third)));
-
-    RenderCommandBatch out;
-    TEST_ASSERT_TRUE(q.tryDequeue(out));
-    TEST_ASSERT_EQUAL_UINT32(1, out.size());
-    TEST_ASSERT_TRUE(q.tryDequeue(out));
-    TEST_ASSERT_EQUAL_UINT32(2, out.size());
-    TEST_ASSERT_TRUE(q.tryDequeue(out));
-    TEST_ASSERT_EQUAL_UINT32(3, out.size());
-    TEST_ASSERT_FALSE(q.tryDequeue(out));
-}
-
-void test_in_memory_clear_resets_count()
-{
-    InMemoryRenderCommandQueue q;
-    (void)q.enqueue(makeBatch(2));
-    (void)q.enqueue(makeBatch(2));
-    q.clear();
-    TEST_ASSERT_EQUAL_UINT32(0, q.count());
-
-    RenderCommandBatch out;
-    TEST_ASSERT_FALSE(q.tryDequeue(out));
-}
-
-// ── LockedRenderCommandQueue ────────────────────────────────────────────────
-
-void test_locked_empty_on_construction()
-{
-    LockedRenderCommandQueue q;
-    TEST_ASSERT_EQUAL_UINT32(0, q.count());
-}
-
-void test_locked_enqueue_and_dequeue()
-{
-    LockedRenderCommandQueue q;
-    TEST_ASSERT_TRUE(q.enqueue(makeBatch(4)));
-    TEST_ASSERT_EQUAL_UINT32(1, q.count());
-
-    RenderCommandBatch out;
-    TEST_ASSERT_TRUE(q.tryDequeue(out));
-    TEST_ASSERT_EQUAL_UINT32(4, out.size());
-    TEST_ASSERT_EQUAL_UINT32(0, q.count());
-}
-
-void test_locked_accepts_empty_batch()
-{
-    LockedRenderCommandQueue q;
-    RenderCommandBatch empty;
-    TEST_ASSERT_TRUE(q.enqueue(std::move(empty)));
-}
-
-void test_locked_respects_entry_capacity()
-{
-    LockedRenderCommandQueue q(2);
-    TEST_ASSERT_TRUE(q.enqueue(makeBatch(2)));
-    TEST_ASSERT_TRUE(q.enqueue(makeBatch(2)));
-    TEST_ASSERT_FALSE(q.enqueue(makeBatch(1)));
-}
-
-void test_locked_fifo_ordering()
-{
-    LockedRenderCommandQueue q(32);
-    (void)q.enqueue(makeBatch(1));
-    (void)q.enqueue(makeBatch(2));
-    (void)q.enqueue(makeBatch(3));
-
-    RenderCommandBatch out;
-    (void)q.tryDequeue(out);
-    TEST_ASSERT_EQUAL_UINT32(1, out.size());
-    (void)q.tryDequeue(out);
-    TEST_ASSERT_EQUAL_UINT32(2, out.size());
-    (void)q.tryDequeue(out);
-    TEST_ASSERT_EQUAL_UINT32(3, out.size());
-}
-
-void test_locked_clear_resets()
-{
-    LockedRenderCommandQueue q;
-    (void)q.enqueue(makeBatch(2));
-    q.clear();
-    TEST_ASSERT_EQUAL_UINT32(0, q.count());
-    RenderCommandBatch out;
-    TEST_ASSERT_FALSE(q.tryDequeue(out));
-}
-
-void test_locked_concurrent_producer_consumer()
+void test_native_thread_safe_queue_concurrent_producer_consumer()
 {
     // One producer thread enqueues batches; the main thread dequeues them.
     // Verifies that concurrent access does not corrupt the queue state.
     static constexpr std::size_t BatchesToSend = 50;
 
-    LockedRenderCommandQueue q(BatchesToSend * 2);
+    NativeThreadSafeQueue<RenderCommandBatch> q(BatchesToSend * 2);
     std::atomic<std::size_t> producedCount{0};
 
     std::thread producer(
@@ -342,14 +198,6 @@ int run_test_a4_render_command_queue()
 {
     UNITY_BEGIN();
 
-    RUN_TEST(test_in_memory_empty_on_construction);
-    RUN_TEST(test_in_memory_enqueue_and_dequeue_single_batch);
-    RUN_TEST(test_in_memory_dequeue_empty_returns_false);
-    RUN_TEST(test_in_memory_accepts_empty_batch);
-    RUN_TEST(test_in_memory_respects_entry_capacity);
-    RUN_TEST(test_in_memory_fifo_ordering);
-    RUN_TEST(test_in_memory_clear_resets_count);
-
     RUN_TEST(test_native_thread_safe_queue_empty_on_construction);
     RUN_TEST(test_native_thread_safe_queue_enqueue_and_dequeue_single_batch);
     RUN_TEST(test_native_thread_safe_queue_dequeue_empty_returns_false);
@@ -359,14 +207,7 @@ int run_test_a4_render_command_queue()
     RUN_TEST(test_native_thread_safe_queue_clear_resets_count);
     RUN_TEST(test_native_thread_safe_queue_shutdown_rejects_future_enqueue_and_allows_drain);
     RUN_TEST(test_native_thread_safe_queue_preserves_command_ownership_across_batch_handoff);
-
-    RUN_TEST(test_locked_empty_on_construction);
-    RUN_TEST(test_locked_enqueue_and_dequeue);
-    RUN_TEST(test_locked_accepts_empty_batch);
-    RUN_TEST(test_locked_respects_entry_capacity);
-    RUN_TEST(test_locked_fifo_ordering);
-    RUN_TEST(test_locked_clear_resets);
-    RUN_TEST(test_locked_concurrent_producer_consumer);
+    RUN_TEST(test_native_thread_safe_queue_concurrent_producer_consumer);
 
     return UNITY_END();
 }

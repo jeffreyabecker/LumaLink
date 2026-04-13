@@ -5,7 +5,7 @@
 #include <array>
 #include "kernel/HardwareManager.h"
 #include "kernel/RenderingManager.h"
-#include "platform/IRuntime.h"
+#include "kernel/IRuntime.h"
 
 namespace lumalink
 {

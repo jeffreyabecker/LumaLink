@@ -75,7 +75,7 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 
 } // namespace
 
-RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, ICreateOutputBusses& outputFactory,
+RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ICreateOutputBusses& outputFactory,
                                const IFindEffectRegistrations* effectManager,
                                const ICreatePalettes* paletteCatalogStore,
                                Logger* logger)
@@ -171,8 +171,7 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
 
     if (logger_ != nullptr)
     {
-        logger_->info(std::string(replacingExisting ? "Replaced render output: " : "Adopted render output: ") + key,
-                      std::string("render:output"));
+        logger_->info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
     }
 
     return true;
@@ -468,8 +467,7 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
     {
         if (logger_ != nullptr)
         {
-            logger_->warn(std::string("Failed to build render output: ") + std::string(key),
-                          std::string("render:output"));
+            logger_->warn("Failed to build render output: {}", std::string(key));
         }
 
         return false;
@@ -486,7 +484,7 @@ bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
 
     if (logger_ != nullptr)
     {
-        logger_->info(std::string("Deleted render output: ") + command.outputKey, std::string("render:output"));
+        logger_->info("Deleted render output: {}", command.outputKey);
     }
 
     std::vector<std::string> invalidSegments;
@@ -734,8 +732,7 @@ bool RenderPipeline::showOutputs()
 
             if (logger_ != nullptr && output.busySkipCount == BusySkipWarningThreshold)
             {
-                logger_->warn(std::string("Render output is not ready to update: ") + key,
-                              std::string("render:output"));
+                logger_->warn("Render output is not ready to update: {}", std::string(key));
             }
 
             continue;
@@ -743,9 +740,7 @@ bool RenderPipeline::showOutputs()
 
         if (logger_ != nullptr && output.busySkipCount >= BusySkipWarningThreshold)
         {
-            logger_->info(std::string("Render output resumed after skipped updates: ") + key +
-                              " (skipped=" + std::to_string(output.busySkipCount) + ")",
-                          std::string("render:output"));
+            logger_->info("Render output resumed after skipped updates: {} (skipped={})", std::string(key), output.busySkipCount);
         }
 
         if (!globalLightEnabled_)

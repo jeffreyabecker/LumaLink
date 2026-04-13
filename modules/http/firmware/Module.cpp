@@ -10,7 +10,7 @@
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/SystemController.h"
 
-#include "observability/Logger.h"
+#include "kernel/Logger.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 #include <FreeRTOS.h>
@@ -101,9 +101,7 @@ bool Module::start(ServiceRegistry& services)
 
     if (logger_ != nullptr)
     {
-        logger_->info(std::string("HTTP server bootstrap ready on port ") +
-                          std::to_string(hasListenPort_ ? listenPort_ : 0U),
-                      std::string("module:") + std::string(ModuleName));
+        logger_->info("HTTP server bootstrap ready on port {} (module:{})", hasListenPort_ ? listenPort_ : 0U, std::string(ModuleName));
     }
 
     return true;

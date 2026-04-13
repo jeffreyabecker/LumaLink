@@ -4,7 +4,7 @@
 
 #if LUMALINK_PLATFORM_ARDUINO
 
-#include "platform/IRuntime.h"
+#include "kernel/IRuntime.h"
 
 namespace lumalink
 {
@@ -23,7 +23,7 @@ class FreeRTOSTaskRuntime final : public IRuntime
      RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;
-    std::unique_ptr<IRenderCommandQueue> createRenderCommandQueue() override;
+    std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> createRenderCommandQueue() override;
 };
 
 } // namespace lumalink

@@ -5,7 +5,7 @@
 #include <string_view>
 #include <utility>
 
-#include "observability/Logger.h"
+#include "kernel/Logger.h"
 
 namespace lumalink
 {
@@ -40,7 +40,7 @@ bool OutputFactory::registerOutputType(OutputTypeDescriptor& descriptor)
     const auto [_, inserted] = builders_.emplace(std::string(descriptor.type()), descriptor);
     if (!inserted && logger_ != nullptr)
     {
-        logger_->warn("Output descriptor already registered for type", std::string("render:output-factory"));
+        logger_->warn("Output descriptor already registered for type: {}", std::string(descriptor.type()));
     }
 
     return inserted;
@@ -69,8 +69,7 @@ std::unique_ptr<lw::IPixelBus<lw::Color>> OutputFactory::buildBus(const OutputDe
     {
         if (logger_ != nullptr)
         {
-            logger_->warn("No output descriptor matches the configured properties",
-                          std::string("render:output-factory"));
+            logger_->warn("No output descriptor matches the configured properties: {}", std::string(config.info.type));
         }
 
         return nullptr;

@@ -10,7 +10,7 @@
 #include "kernel/IFindEffectRegistrations.h"
 #include "kernel/RenderingManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
-#include "platform/IRuntime.h"
+#include "kernel/IRuntime.h"
 
 namespace lumalink
 {
