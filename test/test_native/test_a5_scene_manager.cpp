@@ -9,7 +9,7 @@
 #include <unity.h>
 
 #include "HostFsFixture.h"
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
 
 using lumalink::ConfigurationManager;

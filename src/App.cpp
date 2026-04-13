@@ -2,7 +2,7 @@
 
 #include "LumaLinkBuild.h"
 
-#include "kernel/DeviceConfig.h"
+#include "DeviceConfig.h"
 #include <cassert>
 #include <module/ModuleRegistry.h>
 #include "render/RenderTiming.h"

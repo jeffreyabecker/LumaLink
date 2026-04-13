@@ -2,8 +2,8 @@
 
 #include <unity.h>
 
-#include "kernel/ConfigurationManager.h"
-#include "kernel/HardwareManager.h"
+#include "ConfigurationManager.h"
+#include "HardwareManager.h"
 #include "HostFsFixture.h"
 
 using lumalink::ConfigurationManager;

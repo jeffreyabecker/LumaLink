@@ -6,7 +6,7 @@
 #include <LumaLinkHttp.h>
 #include <LumaLinkJson.h>
 
-#include "kernel/SystemControlService.h"
+#include "SystemControlService.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 

@@ -9,7 +9,7 @@
 #include <thread>
 #include <vector>
 
-#include "kernel/IRuntime.h"
+#include "IRuntime.h"
 
 namespace lumalink
 {

@@ -9,7 +9,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 
 #ifndef LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH
 #define LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH 200

@@ -5,9 +5,9 @@
 
 #include <unity.h>
 
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
-#include "kernel/RenderingManager.h"
+#include "RenderingManager.h"
 #include "render/EffectParameters.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"

@@ -2,7 +2,7 @@
 
 #include <functional>
 
-#include "kernel/ThreadSafeQueue.h"
+#include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 
 namespace lumalink

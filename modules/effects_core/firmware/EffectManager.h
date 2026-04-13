@@ -3,8 +3,8 @@
 #include <span>
 #include <vector>
 
-#include "kernel/EffectRegistration.h"
-#include "kernel/IFindEffectRegistrations.h"
+#include "EffectRegistration.h"
+#include "IFindEffectRegistrations.h"
 
 namespace lumalink
 {

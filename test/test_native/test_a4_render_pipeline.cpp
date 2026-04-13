@@ -7,13 +7,13 @@
 #include <sstream>
 #include <vector>
 
-#include "kernel/RenderingConfigs.h"
+#include "RenderingConfigs.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "HostFsFixture.h"
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/EffectManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
-#include "kernel/RenderingManager.h"
+#include "RenderingManager.h"
 #include "module/ServiceRegistry.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/effects_core/firmware/effects/IntensityInSpaceOverlay.h"

@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 
 namespace lumalink
 {

@@ -7,10 +7,10 @@
 #include <vector>
 
 #include "modules/effects_core/firmware/scenes/SceneExpressionParser.h"
-#include "kernel/IFindEffectRegistrations.h"
-#include "kernel/RenderingManager.h"
+#include "IFindEffectRegistrations.h"
+#include "RenderingManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
-#include "kernel/IRuntime.h"
+#include "IRuntime.h"
 
 namespace lumalink
 {

@@ -1,4 +1,4 @@
-#include "kernel/HardwareManager.h"
+#include "HardwareManager.h"
 
 #include <algorithm>
 

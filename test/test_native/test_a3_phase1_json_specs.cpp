@@ -10,11 +10,11 @@
 
 #include <LumaLinkJson.h>
 
-#include "kernel/EffectRegistration.h"
+#include "EffectRegistration.h"
 #include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 #include "module/OutputTypeDescriptor.h"
 #include "modules/http/firmware/Common.h"
-#include "kernel/RenderingConfigs.h"
+#include "RenderingConfigs.h"
 
 namespace
 {

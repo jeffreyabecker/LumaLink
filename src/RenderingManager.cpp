@@ -1,11 +1,11 @@
-#include "kernel/RenderingManager.h"
+#include "RenderingManager.h"
 
 #include <algorithm>
 #include <functional>
 #include <iterator>
 #include <utility>
 
-#include "kernel/RenderingConfigs.h"
+#include "RenderingConfigs.h"
 #include "render/ConfiguredRenderSegmentStateDiff.h"
 #include "render/OutputFactory.h"
 

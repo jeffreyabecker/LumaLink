@@ -5,8 +5,8 @@
 
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
-#include "kernel/ConfigurationManager.h"
-#include "kernel/RenderingManager.h"
+#include "ConfigurationManager.h"
+#include "RenderingManager.h"
 #include "module/ServiceRegistry.h"
 #include "modules/effects_core/firmware/EffectManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"

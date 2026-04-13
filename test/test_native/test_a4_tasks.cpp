@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "kernel/Tasks.h"
+#include "Tasks.h"
 
 using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;

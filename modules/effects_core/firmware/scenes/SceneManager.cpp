@@ -9,7 +9,7 @@
 #include <string_view>
 #include <unordered_set>
 
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 #include "modules/effects_core/firmware/effects/Waveform.h"
 

@@ -7,7 +7,7 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
-#include "kernel/Tasks.h"
+#include "Tasks.h"
 #include "FreeRTOSThreadSafeQueue.h"
 
 namespace lumalink

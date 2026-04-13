@@ -11,7 +11,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "kernel/EffectRegistration.h"
+#include "EffectRegistration.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 

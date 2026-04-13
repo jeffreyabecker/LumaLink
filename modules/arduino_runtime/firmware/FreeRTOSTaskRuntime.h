@@ -4,7 +4,7 @@
 
 #if LUMALINK_PLATFORM_ARDUINO
 
-#include "kernel/IRuntime.h"
+#include "IRuntime.h"
 
 namespace lumalink
 {

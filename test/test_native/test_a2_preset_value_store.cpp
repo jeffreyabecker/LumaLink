@@ -8,7 +8,7 @@
 #include <unity.h>
 
 #include "HostFsFixture.h"
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "modules/presets/firmware/PresetValueStore.h"
 
 using lumalink::ConfigurationManager;

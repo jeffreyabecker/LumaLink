@@ -7,8 +7,8 @@
 #include <string_view>
 #include <vector>
 
-#include "kernel/DeviceConfig.h"
-#include "kernel/ConfigurationManager.h"
+#include "DeviceConfig.h"
+#include "ConfigurationManager.h"
 #include "HostFsFixture.h"
 
 using lumalink::ConfigDocument;

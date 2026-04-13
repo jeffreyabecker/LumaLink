@@ -7,9 +7,9 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
-#include "kernel/Logger.h"
+#include "Logger.h"
 #include <lumalink/platform/TransportFactory.h>
-#include "kernel/IRuntime.h"
+#include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 #include "test/support/include/OutputTestBuilders.h"
 

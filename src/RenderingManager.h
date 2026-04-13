@@ -6,11 +6,11 @@
 #include <string_view>
 #include <vector>
 
-#include "kernel/RenderingConfigs.h"
-#include "kernel/ConfigurationManager.h"
-#include "kernel/EffectRegistration.h"
-#include "kernel/IFindEffectRegistrations.h"
-#include "kernel/ThreadSafeQueue.h"
+#include "RenderingConfigs.h"
+#include "ConfigurationManager.h"
+#include "EffectRegistration.h"
+#include "IFindEffectRegistrations.h"
+#include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 
 namespace lumalink

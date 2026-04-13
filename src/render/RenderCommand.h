@@ -8,7 +8,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "kernel/RenderingConfigs.h"
+#include "RenderingConfigs.h"
 #include "render/RenderStateTypes.h"
 
 

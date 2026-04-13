@@ -1,4 +1,4 @@
-#include "kernel/SystemControlService.h"
+#include "SystemControlService.h"
 
 namespace lumalink
 {

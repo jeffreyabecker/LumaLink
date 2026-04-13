@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "kernel/RenderingManager.h"
+#include "RenderingManager.h"
 #include "module/OutputTypeDescriptor.h"
 #include "render/OutputFactory.h"
 

@@ -15,7 +15,7 @@
 #include "LumaLinkBuild.h"
 
 #include "modules/render_stream/firmware/RenderStreamJsonSpecs.h"
-#include "kernel/Logger.h"
+#include "Logger.h"
 #include "render/RenderPipeline.h"
 
 #if LUMALINK_PLATFORM_ARDUINO

@@ -1,8 +1,8 @@
-﻿#include "../support/include/ConsolidatedNativeSuite.h"
+#include "../support/include/ConsolidatedNativeSuite.h"
 
 #include <unity.h>
 
-#include "kernel/Logger.h"
+#include "Logger.h"
 
 using lumalink::LogEvent;
 using lumalink::Logger;

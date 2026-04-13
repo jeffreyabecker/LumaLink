@@ -23,8 +23,8 @@
 
 #include "App.h"
 #include "module/ServiceRegistry.h"
-#include "kernel/Logger.h"
-#include "kernel/IRuntime.h"
+#include "Logger.h"
+#include "IRuntime.h"
 #include "NativeTaskRuntime.h"
 
 namespace lumalink

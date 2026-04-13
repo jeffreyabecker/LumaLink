@@ -10,7 +10,7 @@
 #include <FreeRTOS.h>
 #include <queue.h>
 
-#include "kernel/ThreadSafeQueue.h"
+#include "ThreadSafeQueue.h"
 
 namespace lumalink
 {

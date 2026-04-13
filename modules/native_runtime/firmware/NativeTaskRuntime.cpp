@@ -7,7 +7,7 @@
 #include <chrono>
 #include <cstdint>
 
-#include "kernel/Tasks.h"
+#include "Tasks.h"
 
 namespace lumalink
 {

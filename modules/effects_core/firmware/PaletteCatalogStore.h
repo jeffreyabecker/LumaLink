@@ -9,9 +9,9 @@
 #include <string_view>
 #include <vector>
 
-#include "kernel/ConfigurationManager.h"
-#include "kernel/ICreatePalettes.h"
-#include "kernel/EffectRegistration.h"
+#include "ConfigurationManager.h"
+#include "ICreatePalettes.h"
+#include "EffectRegistration.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink

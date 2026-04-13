@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
-#include "kernel/RenderingConfigs.h"
-#include "kernel/DebugOnlyOutput.h"
+#include "RenderingConfigs.h"
+#include "DebugOnlyOutput.h"
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
 #include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"

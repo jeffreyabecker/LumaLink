@@ -5,7 +5,7 @@
 #include <string_view>
 #include <utility>
 
-#include "kernel/Logger.h"
+#include "Logger.h"
 
 namespace lumalink
 {

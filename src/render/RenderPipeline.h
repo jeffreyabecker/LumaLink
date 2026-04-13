@@ -10,13 +10,13 @@
 #include <string_view>
 #include <vector>
 
-#include "kernel/RenderingConfigs.h"
+#include "RenderingConfigs.h"
 #include "core/IPixelBus.h"
-#include "kernel/IFindEffectRegistrations.h"
-#include "kernel/ICreatePalettes.h"
-#include "kernel/Logger.h"
+#include "IFindEffectRegistrations.h"
+#include "ICreatePalettes.h"
+#include "Logger.h"
 #include "render/RenderCommandQueueDrainer.h"
-#include "kernel/ThreadSafeQueue.h"
+#include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderFrameRenderer.h"

@@ -9,7 +9,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "kernel/DebugOnlyOutput.h"
+#include "DebugOnlyOutput.h"
 #include "module/OutputTypeDescriptor.h"
 #include "modules/outputs/firmware/platform/arduino/OneWireOutput.h"
 #include "render/OutputFactory.h"

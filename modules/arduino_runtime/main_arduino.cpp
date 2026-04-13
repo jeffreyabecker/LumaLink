@@ -6,7 +6,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
-#include "kernel/Logger.h"
+#include "Logger.h"
 #include "LumaLinkConfig.h"
 #include "ArduinoBoardIndicator.h"
 

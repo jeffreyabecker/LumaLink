@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "kernel/ThreadSafeQueue.h"
+#include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderTiming.h"

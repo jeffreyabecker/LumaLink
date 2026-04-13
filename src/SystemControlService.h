@@ -3,9 +3,9 @@
 #include <LumaLinkJson.h>
 
 #include <array>
-#include "kernel/HardwareManager.h"
-#include "kernel/RenderingManager.h"
-#include "kernel/IRuntime.h"
+#include "HardwareManager.h"
+#include "RenderingManager.h"
+#include "IRuntime.h"
 
 namespace lumalink
 {

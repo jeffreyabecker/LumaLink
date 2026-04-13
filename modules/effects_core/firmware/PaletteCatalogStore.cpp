@@ -6,7 +6,7 @@
 #include <string>
 #include <unordered_set>
 
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 

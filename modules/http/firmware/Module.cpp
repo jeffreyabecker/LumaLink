@@ -5,12 +5,12 @@
 #include <thread>
 
 #include "modules/http/firmware/HttpBuild.h"
-#include "kernel/Tasks.h"
-#include "kernel/SystemControlService.h"
+#include "Tasks.h"
+#include "SystemControlService.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/SystemController.h"
 
-#include "kernel/Logger.h"
+#include "Logger.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
 #include <FreeRTOS.h>

@@ -13,8 +13,8 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
-#include "kernel/Logger.h"
-#include "kernel/IRuntime.h"
+#include "Logger.h"
+#include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 
 using lumalink::App;

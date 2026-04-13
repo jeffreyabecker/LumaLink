@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-#include "kernel/EffectRegistration.h"
+#include "EffectRegistration.h"
 #include "module/OutputTypeDescriptor.h"
 #include "render/BaseEffect.h"
 #include "render/RenderStateTypes.h"

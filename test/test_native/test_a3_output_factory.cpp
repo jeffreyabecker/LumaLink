@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-#include "kernel/DebugOnlyOutput.h"
+#include "DebugOnlyOutput.h"
 #include "module/ServiceRegistry.h"
 #include "render/OutputFactory.h"
 #include "test/support/include/OutputTestBuilders.h"

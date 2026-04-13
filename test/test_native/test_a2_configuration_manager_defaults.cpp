@@ -7,7 +7,7 @@
 #include <vector>
 #include <unity.h>
 
-#include "kernel/ConfigurationManager.h"
+#include "ConfigurationManager.h"
 #include "HostFsFixture.h"
 
 using lumalink::ConfigurationManager;
