@@ -180,7 +180,7 @@ Configuration safety rules:
 
 ## Multicore / Multiprocess Considerations
 
-Current PicoLED operating model is dual-core (A2/A3):
+Current LumaLink operating model is dual-core (A2/A3):
 
 - Core 0: control adapters, CQRS mutations, config persistence, diagnostics query projection.
 - Core 1: render loop, output show cycle, render-path anomaly reporting.
@@ -245,3 +245,4 @@ Future multiprocess-hosted environments (simulator/gateway) should preserve the 
 - Operational dashboards and tools can derive status from documented schemas.
 - Observability config can be changed safely at runtime with deterministic validation behavior.
 - Cross-core observability reports queue pressure and committed-vs-applied state lag.
+

@@ -1,4 +1,4 @@
-# PicoLED Main App Src Structure Reorganization Backlog
+# LumaLink Main App Src Structure Reorganization Backlog
 
 Purpose: make the main runtime structure under `src/` legible and ownership-driven so that `App` is a clear composition root, core infrastructure lives in predictable places, and rendering or app-domain code is no longer split across `src/` and deep module-owned paths.
 

@@ -1,6 +1,6 @@
-# Power Limiting / ABL — WLED Reference and PicoLED Mapping
+# Power Limiting / ABL — WLED Reference and LumaLink Mapping
 
-This document keeps a concise reference of WLED's ABL behavior and maps it to PicoLED's current LumaWave-based design.
+This document keeps a concise reference of WLED's ABL behavior and maps it to LumaLink's current LumaWave-based design.
 
 ---
 
@@ -19,9 +19,9 @@ This model depends on WLED-specific bus internals and the `setBrightness(immedia
 
 ---
 
-## PicoLED + LumaWave Model (current target)
+## LumaLink + LumaWave Model (current target)
 
-PicoLED should implement power limiting through LumaWave's shader pipeline, not through a WLED-style immediate brightness API.
+LumaLink should implement power limiting through LumaWave's shader pipeline, not through a WLED-style immediate brightness API.
 
 Relevant LumaWave primitives:
 
@@ -29,7 +29,7 @@ Relevant LumaWave primitives:
 - Per-strand composition: `IProtocol<Color>` + `ITransport` + optional `IShader<Color>`.
 - `CurrentLimiterShader<Color>` for current estimation and scaling.
 
-### Per-frame flow in PicoLED
+### Per-frame flow in LumaLink
 
 ```
 RenderPipeline
@@ -62,19 +62,20 @@ The shader computes estimated draw, scales channels uniformly if needed, and rec
 
 ---
 
-## Design Notes for PicoLED
+## Design Notes for LumaLink
 
 - Power limiting remains an estimate, not a physical current measurement.
 - Exclusion of outputs is structural: only outputs/strands that attach `CurrentLimiterShader` are limited.
-- No WLED-only call paths should be documented for PicoLED (`BusDigital::setBrightness(..., immediate)`, `PolyBus`, `EXCLUDE_FROM_ABL`, etc.).
-- If PicoLED adds non-addressable outputs (for example relay/network/HUB-style), those should either:
+- No WLED-only call paths should be documented for LumaLink (`BusDigital::setBrightness(..., immediate)`, `PolyBus`, `EXCLUDE_FROM_ABL`, etc.).
+- If LumaLink adds non-addressable outputs (for example relay/network/HUB-style), those should either:
   - have their own limiter model, or
-  - be explicitly marked out-of-scope for ABL accounting in PicoLED docs/config.
+  - be explicitly marked out-of-scope for ABL accounting in LumaLink docs/config.
 
 ---
 
-## Migration Summary (WLED → PicoLED)
+## Migration Summary (WLED → LumaLink)
 
 - Replace global output brightness clamping with per-output/per-strand shader limiting.
 - Replace immediate/deferred brightness dual writes with one frame-stage limiter pass in `show()`.
 - Replace WLED-specific bus exclusion macros with explicit limiter attachment policy.
+

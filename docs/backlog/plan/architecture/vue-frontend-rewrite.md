@@ -1,4 +1,4 @@
-# PicoLED Vue Frontend Rewrite — Architecture & Specification
+# LumaLink Vue Frontend Rewrite — Architecture & Specification
 
 ## Status
 
@@ -6,7 +6,7 @@ Draft — April 2026
 
 ## Scope
 
-This is a **full from-scratch rewrite** of the PicoLED browser frontend.
+This is a **full from-scratch rewrite** of the LumaLink browser frontend.
 
 Every existing frontend source file, build plugin, HTML template, web component, shell script, page script, generated-page pipeline artifact, and posthtml transformation will be **deleted** before new work begins. The new frontend is built from whole cloth using Vue 3 and a redesigned build pipeline. Nothing from the old frontend is carried forward by copy, adaptation, or incremental migration.
 
@@ -201,7 +201,7 @@ Shell state fields:
 #### R1.7 Chrome Data Lifecycle
 
 - **Hydration:** On shell init, fetch `GET /api/system/runtime` and `GET /api/system/global-light` in parallel. Populate shell state from responses.
-- **Caching:** Global light snapshot cached in `sessionStorage` with 30s TTL. Cache key: `picoled:shell:global-light:v1`. Cached value used as fallback when live fetch fails.
+- **Caching:** Global light snapshot cached in `sessionStorage` with 30s TTL. Cache key: `lumalink:shell:global-light:v1`. Cached value used as fallback when live fetch fails.
 - **Polling:** Auto-refresh every 15 seconds (configurable). If no response within 30 seconds, mark freshness as `stale` with warning notification.
 - **Post-mutation refresh:** After power toggle or brightness commit, immediately re-fetch chrome state.
 - **Status resolution:** `critical` if any pill is `danger`. `warning` if any pill is `warning`. `loading` if any pill is `loading`. Otherwise `healthy`.
@@ -305,7 +305,7 @@ routes.push({
     navRoot: 'root.settings',
     navLabel: 'Settings',
     navOrder: 10,
-    title: 'PicoLED — Settings',
+    title: 'LumaLink — Settings',
   },
 });
 ```
@@ -655,7 +655,7 @@ Vite emits static assets to `data/www/` for normal builds. For `native_app` debu
 
 ### Single-Page Application with Vue Router
 
-PicoLED's frontend is a **single-page application (SPA)**. The device serves one `index.html` entry point from LittleFS. All page navigation is handled client-side by `vue-router` in **HTML5 history mode** with a catch-all fallback so the device serves `index.html` for every unmatched path.
+LumaLink's frontend is a **single-page application (SPA)**. The device serves one `index.html` entry point from LittleFS. All page navigation is handled client-side by `vue-router` in **HTML5 history mode** with a catch-all fallback so the device serves `index.html` for every unmatched path.
 
 The application:
 
@@ -966,7 +966,7 @@ export function useOutputs() {
 
 ### Why Not Pinia?
 
-Pinia is excellent for complex SPAs with deeply shared state. PicoLED's state model is simple: shell state (connection, brightness, notifications) is long-lived, and page state (list items, drafts, selections) resets on navigation. Composable-scoped `ref()` handles both patterns directly. Shell composables use module-scope refs that persist because the Vue app instance stays alive. Page composables use function-scope refs that reset naturally when the route component unmounts and remounts.
+Pinia is excellent for complex SPAs with deeply shared state. LumaLink's state model is simple: shell state (connection, brightness, notifications) is long-lived, and page state (list items, drafts, selections) resets on navigation. Composable-scoped `ref()` handles both patterns directly. Shell composables use module-scope refs that persist because the Vue app instance stays alive. Page composables use function-scope refs that reset naturally when the route component unmounts and remounts.
 
 If a future requirement demands more sophisticated cross-page shared state (e.g., optimistic updates visible across pages), Pinia can be added later as an incremental upgrade without architectural changes.
 
@@ -1170,8 +1170,8 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': { target: 'http://picoled.local', changeOrigin: true },
-      '/ws': { target: 'ws://picoled.local', ws: true },
+      '/api': { target: 'http://lumalink.local', changeOrigin: true },
+      '/ws': { target: 'ws://lumalink.local', ws: true },
     },
   },
 });
@@ -1313,7 +1313,7 @@ Navigation components use `<router-link>` instead of plain `<a>` tags. This prov
 
 ### Page Identity
 
-The current page identity is derived from `router.currentRoute.value.meta.pageId` instead of reading `<meta name="picoled:current-page">` from the HTML head. Shell area (`primary` / `settings`) is resolved by looking up the current route's `navRoot` in the roots table.
+The current page identity is derived from `router.currentRoute.value.meta.pageId` instead of reading `<meta name="lumalink:current-page">` from the HTML head. Shell area (`primary` / `settings`) is resolved by looking up the current route's `navRoot` in the roots table.
 
 ### Navigation Behavior Changes (MPA → SPA)
 
@@ -1643,3 +1643,4 @@ This document **does not change**:
 - `docs/usage/cqrs-contract-boundaries.md` — CQRS boundaries are unchanged.
 - `docs/vision-plan/07-web-and-http.md` — HTTP and serving architecture is unchanged (the server serves static files and REST APIs).
 - `docs/vision-plan/08-control-interfaces.md` — control interface contracts are unchanged.
+

@@ -1,10 +1,10 @@
-# PicoLED — Output Management (LumaWave-Centered)
+# LumaLink — Output Management (LumaWave-Centered)
 
-This document defines PicoLED's output-management architecture for the LumaWave runtime model.
+This document defines LumaLink's output-management architecture for the LumaWave runtime model.
 
 Implementation note:
 
-- Keep LumaWave types out of PicoLED public output headers when practical.
+- Keep LumaWave types out of LumaLink public output headers when practical.
 - In output implementation files, prefer the narrowest LumaWave headers needed for the concrete buses, protocols, and transports in use.
 
 Scope:
@@ -16,18 +16,18 @@ Scope:
 
 Color policy:
 
-- PicoLED uses a project color alias: `using Color = lw::Rgbcw16Color`.
-- PicoLED interface/output surfaces always operate in 16-bit 5-channel color.
+- LumaLink uses a project color alias: `using Color = lw::Rgbcw16Color`.
+- LumaLink interface/output surfaces always operate in 16-bit 5-channel color.
 - Output surfaces expose `span<Color>` for addressable writes.
 - LumaWave protocol descriptors perform narrowing/remapping to wire formats (`RGB`, `RGBW`, etc.) as needed.
-- PicoLED does not pre-narrow to per-strip component widths before handing data to LumaWave.
+- LumaLink does not pre-narrow to per-strip component widths before handing data to LumaWave.
 
 Required compile-time overrides:
 
 - `-D LW_COLOR_MINIMUM_COMPONENT_COUNT=5`
 - `-D LW_COLOR_MINIMUM_COMPONENT_SIZE=16`
 
-These flags keep the broader LumaWave color floor aligned with PicoLED's explicit interface color policy and follow the LumaWave guidance in `C:\ode\NpbNext\docs\usage\compilation-flags.md`.
+These flags keep the broader LumaWave color floor aligned with LumaLink's explicit interface color policy and follow the LumaWave guidance in `C:\ode\NpbNext\docs\usage\compilation-flags.md`.
 
 Non-goals:
 
@@ -40,9 +40,9 @@ Non-goals:
 
 ### 1. Descriptor ownership vs runtime ownership
 
-`RenderingManager` owns the committed output and segment descriptor configuration. `RenderPipeline` owns the live built outputs, resolver, and per-frame show path. Each addressable runtime output wraps one LumaWave `IPixelBus<Color>` instance plus metadata needed by PicoLED.
+`RenderingManager` owns the committed output and segment descriptor configuration. `RenderPipeline` owns the live built outputs, resolver, and per-frame show path. Each addressable runtime output wraps one LumaWave `IPixelBus<Color>` instance plus metadata needed by LumaLink.
 
-To normalize access across output kinds while preserving the preferred span-based write model, PicoLED should introduce a local wrapper interface above LumaWave:
+To normalize access across output kinds while preserving the preferred span-based write model, LumaLink should introduce a local wrapper interface above LumaWave:
 
 ```cpp
 using Color = lw::Color;
@@ -65,7 +65,7 @@ public:
 };
 ```
 
-This keeps LumaWave untouched while giving PicoLED one normalized output surface contract.
+This keeps LumaWave untouched while giving LumaLink one normalized output surface contract.
 
 ```cpp
 struct OutputRuntime
@@ -104,7 +104,7 @@ Classification rule:
 - A single-point endpoint is a `Light`, not a `Strip`.
 - This is a logical/UI/control distinction, not an implementation detail.
 - A `Light` may be backed by scalar channels, `LightBus`, or even a one-pixel `IPixelBus<Color>` implementation.
-- PicoLED must not promote a `Light` to `Strip` semantics merely because the underlying transport happens to expose one pixel.
+- LumaLink must not promote a `Light` to `Strip` semantics merely because the underlying transport happens to expose one pixel.
 
 Wrapper mapping:
 
@@ -115,15 +115,15 @@ Do not coerce `Light` into a `length=1` addressable strip. That shortcut caused 
 
 ### 2. LumaWave owns encoding + transport
 
-PicoLED does not duplicate protocol logic. It uses LumaWave's stack:
+LumaLink does not duplicate protocol logic. It uses LumaWave's stack:
 
 - `IProtocol<Color>`: color span → wire-byte span.
 - `ITransport`: wire-byte transmission (RP2040 PIO/SPI/UART, etc.).
 - `IShader<Color>`: optional per-frame transforms (gamma/current limit/white balance).
 
-In PicoLED docs/code, treat those internal generic seams as `Color`-bound (`lw::Color` configured to `Rgbcw16` via flags above).
+In LumaLink docs/code, treat those internal generic seams as `Color`-bound (`lw::Color` configured to `Rgbcw16` via flags above).
 
-This preserves one clean seam: PicoLED configures and schedules strip/light outputs; LumaWave performs protocol and transport work.
+This preserves one clean seam: LumaLink configures and schedules strip/light outputs; LumaWave performs protocol and transport work.
 
 ### 3. Readiness-aware frame push
 
@@ -221,7 +221,7 @@ Legacy `lightType` plus positional `pin` or `pins` arrays are still accepted by 
 
 ## Descriptor Mapping Strategy
 
-PicoLED maps each configured addressable output into a LumaWave descriptor + transport pair.
+LumaLink maps each configured addressable output into a LumaWave descriptor + transport pair.
 
 Examples:
 
@@ -269,7 +269,7 @@ Reconfigure is serialized against render-time `show()` calls with a dedicated ou
 
 ## Global Pixel Addressing
 
-PicoLED keeps a global logical LED space for segments. `RenderingManager` owns the segment descriptor configuration, and `RenderPipeline` owns the mapping runtime that resolves those descriptors into LumaWave `PixelView` windows/chunks.
+LumaLink keeps a global logical LED space for segments. `RenderingManager` owns the segment descriptor configuration, and `RenderPipeline` owns the mapping runtime that resolves those descriptors into LumaWave `PixelView` windows/chunks.
 
 This section applies only to `AddressableStrip` outputs.
 
@@ -286,7 +286,7 @@ Implementation preference:
 
 - Build mapping tables at configure/reconfigure time.
 - Use LumaWave `PixelView::slice(...)` and aggregate/composite chunk composition for render-time access.
-- Avoid a PicoLED hot-path per-pixel resolver when a precomputed view/window can be used instead.
+- Avoid a LumaLink hot-path per-pixel resolver when a precomputed view/window can be used instead.
 
 If outputs overlap, policy is explicit and deterministic (default: last-writer-wins during composition). Overlap should be warned in diagnostics.
 
@@ -344,3 +344,4 @@ UI/API shape should expose output class explicitly so clients can render the cor
 - Keep protocol and transport details inside LumaWave interfaces.
 
 The design center is now `IPixelBus<Color>` orchestration and configuration-driven composition.
+

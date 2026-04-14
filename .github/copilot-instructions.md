@@ -1,8 +1,8 @@
-# Copilot Instructions for PicoLED
+# Copilot Instructions for LumaLink
 
 ## Project Context
 
-- Firmware targets Raspberry Pi Pico 2 W with PlatformIO + Arduino core (Earlephilhower).
+- Firmware targets Raspberry Pi Pico 2 W with the Arduino core (Earlephilhower).
 - Language standard is locked to C++23 (`-std=gnu++23`).
 - Runtime architecture is modular around kernel services and modules.
 - Web UI uses Vite + vanilla JavaScript + standard HTML components (no Preact/React/TypeScript by default).
@@ -28,7 +28,7 @@ When generating or changing code, documentation, or anything else, *IGNORE* the 
 - Use C++23 features as supported by the project toolchain.
 - Follow Allman braces and 4-space indentation.
 - Use `#pragma once` in headers.
-- For LumaWave dependencies, do not expose LumaWave types from PicoLED public headers when avoidable.
+- For LumaWave dependencies, do not expose LumaWave types from LumaLink public headers when avoidable.
 - In `.cpp` files or other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
 - Prefer `std::string` over Arduino `String`; only use `String` when required by an external Arduino API or an established interface that already depends on it.
@@ -49,7 +49,7 @@ When generating or changing code, documentation, or anything else, *IGNORE* the 
 ## Compiler Constants and Macros
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
-- Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- Use macros primarily as compile-time override hooks for build flags.
 - Define every overrideable compiler constant using this pattern:
 
 ```cpp
@@ -64,9 +64,9 @@ static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 
 ## Build and Configuration
 
-- Keep `platformio.ini` minimal and use `pio/*.ini` for environment-specific settings.
-- Preserve and extend `[env:pico2w]` in `pio/env_pico2w.ini`.
-- Keep shared flags/dependencies in `pio/common.ini`.
+- Keep root CMake and `CMakePresets.json` as the primary build entrypoints.
+- Preserve and extend the `pico2w` profile and selected-module generation flow in root CMake when embedded-target metadata changes.
+- Keep shared build logic in `CMakeLists.txt` and `cmake/`.
 - If adding environments, follow existing naming and composition patterns.
 - For now, validate changes against the native app or native-host workflows only unless the user explicitly asks for Pico/device validation.
 - Do not run `pico2w` build/test/device-smoke checks by default; treat those as opt-in until the user asks for them or the task is explicitly hardware-only.

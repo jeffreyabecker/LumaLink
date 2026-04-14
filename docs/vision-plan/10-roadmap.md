@@ -1,4 +1,4 @@
-# PicoLED — Implementation Roadmap
+# LumaLink — Implementation Roadmap
 
 ## Phased Approach
 
@@ -193,3 +193,4 @@ The project is complete when:
 - Configuration persists across reboots
 - A developer can create and build an external module using documentation only
 - CI produces release-ready firmware artifacts for Pico W and Pico 2 W
+

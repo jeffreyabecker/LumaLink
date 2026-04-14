@@ -1,4 +1,4 @@
-# PicoLED Native Build Acceleration Backlog
+# LumaLink Native Build Acceleration Backlog
 
 Purpose: reduce native inner-loop build time by stopping unnecessary recompilation of stable external code, cutting repeated header parsing, and narrowing the default build graph to the targets developers actually need during day-to-day work.
 
@@ -68,20 +68,20 @@ These costs are especially painful because the outside code in question changes 
 - Add a native precompiled-header strategy that reduces repeated parse cost without obscuring ownership.
 - Reduce the cost of interface-only dependencies by shrinking transitive include surfaces and avoiding heavyweight umbrella-header use where possible.
 - Preserve the current CMake-first workflow and module-selection model while making it faster.
-- Keep embedded PlatformIO and native CMake concerns separate rather than trying to solve both lanes with one blunt mechanism.
+- Keep embedded firmware-lane and native CMake concerns separate rather than trying to solve both lanes with one blunt mechanism.
 
 ## Non-Goals
 
 - Converting the whole codebase to named C++ modules.
 - Redesigning the module system or changing module-selection authority away from root CMake.
 - Replacing the native test framework or changing test semantics as part of the performance work.
-- Reworking the embedded PlatformIO firmware lane in the same backlog unless a later phase needs a narrow compatibility adjustment.
+- Reworking the embedded firmware lane in the same backlog unless a later phase needs a narrow compatibility adjustment.
 - Chasing micro-optimizations in individual source files before the build graph is fixed.
 
 ## Key Design Constraints
 
 - Root `CMakeLists.txt` remains the source of truth for native target composition and enabled-module lists.
-- The embedded `pico2w` firmware lane remains PlatformIO-owned; native build acceleration work must not assume root CMake builds embedded firmware.
+- The embedded `pico2w` firmware lane remains outside root CMake compilation; native build acceleration work must not assume root CMake builds embedded firmware.
 - Stable dependency consumption should prefer explicit imported targets or package discovery over ad hoc local source globs.
 - Any precompiled-header strategy should be applied narrowly to the native common targets rather than becoming a repo-wide hidden dependency.
 - Compiler caching must remain optional and degrade gracefully on machines that do not have the cache tool installed.

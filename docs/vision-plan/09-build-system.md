@@ -2,7 +2,7 @@
 
 ## Overview
 
-LumaLink is a CMake-first project for native validation, local development, and CI.  The embedded firmware lane (Raspberry Pi Pico 2 W) is still built via PlatformIO; root CMake does not compile embedded firmware today.  Web UI is built with Vite.
+LumaLink is a CMake-first project for native validation, local development, and CI. The embedded firmware lane (Raspberry Pi Pico 2 W) is not compiled by root CMake today; root CMake currently provides metadata generation for the `pico2w` profile. Web UI is built with Vite.
 
 ## Build Phases
 
@@ -56,9 +56,9 @@ See `docs/usage/selected-module-manifest-contract.md` for the manifest schema an
 |---|---|---|---|
 | `native_app` | `LUMALINK_ENABLED_MODULES_NATIVE_APP` | Yes — compiled by CMake | Full app with web_frontend, palette, scene |
 | `native_tests` | `LUMALINK_ENABLED_MODULES_NATIVE_TESTS` | Yes — compiled by CMake | Subset without web_frontend |
-| `pico2w` | `LUMALINK_ENABLED_MODULES_PICO2W` | No — metadata-only today | Embedded firmware compiled by PlatformIO |
+| `pico2w` | `LUMALINK_ENABLED_MODULES_PICO2W` | No — metadata-only today | Embedded firmware is outside root CMake compilation |
 
-**`pico2w` in root CMake is a metadata-only profile.**  It produces a selected-module manifest and web alias map for the pico2w target but does not compile embedded firmware.  PlatformIO owns the embedded build via `modules/arduino_runtime/`.
+**`pico2w` in root CMake is a metadata-only profile.** It produces a selected-module manifest and web alias map for the pico2w target but does not compile embedded firmware. The dedicated firmware lane lives under `modules/arduino_runtime/` and remains outside root CMake compilation.
 
 ## Generator Handoff Points
 

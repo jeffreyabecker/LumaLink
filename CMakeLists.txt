@@ -4,7 +4,7 @@ if(WIN32 AND NOT MSVC)
     set(CMAKE_NINJA_FORCE_RESPONSE_FILE ON CACHE BOOL "Force Ninja response files for long MinGW command lines" FORCE)
 endif()
 
-project(PicoLEDNative LANGUAGES C CXX)
+project(LumaLinkNative LANGUAGES C CXX)
 
 include(CTest)
 include(FetchContent)
@@ -152,15 +152,15 @@ configure_lumalink_module_profile(pico2w)
 foreach(_lumalink_diag_target IN ITEMS native_app native_tests pico2w)
     get_lumalink_enabled_modules("${_lumalink_diag_target}" _lumalink_diag_modules)
     string(JOIN ", " _lumalink_diag_list ${_lumalink_diag_modules})
-    message(STATUS "PicoLED [${_lumalink_diag_target}] modules: ${_lumalink_diag_list}")
+    message(STATUS "LumaLink [${_lumalink_diag_target}] modules: ${_lumalink_diag_list}")
 endforeach()
 unset(_lumalink_diag_target)
 unset(_lumalink_diag_modules)
 unset(_lumalink_diag_list)
 
-set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from PicoLED" FORCE)
-set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the PicoLED superbuild" FORCE)
-set(LUMALINK_JSON_INSTALL OFF CACHE BOOL "Disable lumalink-json install rules in the PicoLED superbuild" FORCE)
+set(BUILD_TESTS OFF CACHE BOOL "Disable dependency-native tests when consuming dependencies from LumaLink" FORCE)
+set(LUMALINK_JSON_BUILD_TESTS OFF CACHE BOOL "Disable lumalink-json tests in the LumaLink superbuild" FORCE)
+set(LUMALINK_JSON_INSTALL OFF CACHE BOOL "Disable lumalink-json install rules in the LumaLink superbuild" FORCE)
 
 FetchContent_Declare(
     lumalink_dep_lumawave

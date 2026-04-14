@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This note defines where control-side contract DTOs should live in PicoLED and what must remain inside the executable control implementation.
+This note defines where control-side contract DTOs should live in LumaLink and what must remain inside the executable control implementation.
 
 The current architecture does not use the removed `src/msgbus/` runtime. Commands, queries, and read models should therefore stay transport-agnostic without assuming a generic message-bus layer exists underneath them.
 
@@ -76,3 +76,4 @@ When adding or editing a control contract, verify the following:
 - Policy validation lives with the owner that can explain it.
 - Transport serialization is explicit and local to the active boundary.
 - The change does not reintroduce generic runtime metadata as an implicit source of API behavior.
+

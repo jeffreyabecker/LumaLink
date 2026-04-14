@@ -124,7 +124,7 @@ Rules:
 
 ## 2. Global Light Semantics
 
-The UX-facing global light model is a PicoLED control contract above the output-bus seam.
+The UX-facing global light model is a LumaLink control contract above the output-bus seam.
 
 Ownership:
 
@@ -147,12 +147,12 @@ Required read-model fields:
 | `power` | `on` or `off` |
 | `brightness` | Integer brightness value in the device-global range |
 | `brightnessRange` | Explicit min and max supported by the contract |
-| `transitionMs` | Optional retained global transition intent if PicoLED preserves one global transition setting |
+| `transitionMs` | Optional retained global transition intent if LumaLink preserves one global transition setting |
 
 Rules:
 
 - Global brightness is immediate. It does not require a render draft, an apply call, or a browser-owned commit boundary.
-- Shell hydration must read brightness from the authoritative PicoLED layer even if the final applied value is delegated to bus-level brightness storage.
+- Shell hydration must read brightness from the authoritative LumaLink layer even if the final applied value is delegated to bus-level brightness storage.
 - Brightness validation stays integer-domain and device-global.
 - Power and brightness remain device-wide controls, not segment-scoped edits.
 
@@ -181,7 +181,7 @@ Required payload fields:
 | `sources` | Compact source tags such as `ddp`, `serial`, `scene-runtime`, or `module:<id>` |
 | `reasons` | User-readable short explanations |
 | `affectedScopes` | Which scopes are impacted, such as `global` or `segment:<key>` |
-| `localWritesAllowed` | Whether PicoLED will currently accept local UX mutations |
+| `localWritesAllowed` | Whether LumaLink will currently accept local UX mutations |
 
 Rules:
 
@@ -191,7 +191,7 @@ Rules:
 
 ## 4. Buffered Render Edit Model
 
-PicoLED chooses the buffered draft model for apply-driven rendering edits.
+LumaLink chooses the buffered draft model for apply-driven rendering edits.
 
 Chosen model:
 
@@ -214,7 +214,7 @@ Required rules for the draft model:
 - Draft state is RAM-only and never persisted.
 - Draft state is process-global, owner-global state rather than a transport-specific browser session.
 - Draft state is cleared on restart, cold boot, and explicit discard.
-- If committed state changes through a non-draft path while a draft exists, PicoLED should reject the conflicting draft mutation or require the draft to be discarded before continuing.
+- If committed state changes through a non-draft path while a draft exists, LumaLink should reject the conflicting draft mutation or require the draft to be discarded before continuing.
 - Global brightness is excluded from this model and remains on its own immediate contract path.
 - Existing rendering read contracts continue to report committed state rather than the staged working copy.
 

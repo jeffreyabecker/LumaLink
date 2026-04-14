@@ -30,7 +30,7 @@ PRIMITIVE_TYPES = {
 
 
 def fetch_openapi_spec(url: str) -> dict:
-    request = Request(url, headers={"User-Agent": "picoled-openapi-fetcher/1.0"})
+    request = Request(url, headers={"User-Agent": "lumalink-openapi-fetcher/1.0"})
     with urlopen(request, timeout=10) as response:
         payload = response.read().decode("utf-8")
 
@@ -328,11 +328,22 @@ def _resolve_success_response(operation: dict) -> dict:
     }
 
 
+def _find_derived_from_extension(operation: dict) -> dict:
+    for key, value in operation.items():
+        if not isinstance(key, str) or not isinstance(value, dict):
+            continue
+
+        if key.startswith("x-") and key.endswith("-derived-from"):
+            return value
+
+    return {}
+
+
 def _build_operation(
     path: str, path_item: dict, method: str, operation: dict, components: dict, type_registry: _TypeRegistry
 ) -> dict:
     operation_id = operation.get("operationId") or f"{method}_{path}"
-    message_id = ((operation.get("x-picoled-derived-from") or {}).get("messageId")) or ""
+    message_id = (_find_derived_from_extension(operation).get("messageId")) or ""
     proxy_path = _message_id_to_proxy_path(message_id) if message_id else _fallback_proxy_path(operation_id)
 
     request_typedef = f"{_pascal_identifier(operation_id)}Request"

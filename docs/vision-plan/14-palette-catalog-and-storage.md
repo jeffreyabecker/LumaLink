@@ -1,10 +1,10 @@
-# PicoLED — Palette Catalog And Storage
+# LumaLink — Palette Catalog And Storage
 
-This document defines the current palette model used by PicoLED after the palette-runtime simplification.
+This document defines the current palette model used by LumaLink after the palette-runtime simplification.
 
 ## Design Summary
 
-- PicoLED keeps generator-backed startup registrations and a persisted stopped-palette library as distinct layers.
+- LumaLink keeps generator-backed startup registrations and a persisted stopped-palette library as distinct layers.
 - `PaletteCatalogStore` is the current owner for both the startup-visible palette catalog and the filesystem-backed stopped-palette library.
 - `PaletteCatalogStore` performs palette-library filesystem I/O directly against its managed document roots rather than routing those records through `PresetValueStore`.
 - The startup catalog is seeded by built-in registrations, optional module registrations during kernel startup, and lightweight stopped-palette summaries loaded from the filesystem.
@@ -149,7 +149,7 @@ Additional startup registrations are sorted by `displayName`, then `id`, for sta
 
 ## Generator Registry
 
-PicoLED should define a stable generator registry independent of C++ type names.
+LumaLink should define a stable generator registry independent of C++ type names.
 
 Recommended initial generator identifiers:
 
@@ -234,7 +234,7 @@ generator itself.
 
 ## Shipped Palette Definitions
 
-PicoLED does not ship a monolithic `palettes.json` catalog file.
+LumaLink does not ship a monolithic `palettes.json` catalog file.
 
 Current runtime behavior:
 
@@ -250,7 +250,7 @@ Current runtime behavior:
 Implication:
 
 - The authoritative palette-library behavior now lives in `PaletteCatalogStore` as a manager-owned combination of startup registrations, persisted stopped-palette records, and curation state.
-- Each palette registration supplies explicit `EffectParameterDescriptor` metadata; PicoLED does not derive control
+- Each palette registration supplies explicit `EffectParameterDescriptor` metadata; LumaLink does not derive control
   contract parameter descriptors from LumaWave setting descriptors.
 - `default-palettes.json` is obsolete in the current model and should not be treated as a source of truth.
 
@@ -258,7 +258,7 @@ Implication:
 
 ## Runtime Ownership Model
 
-PicoLED should separate persisted palette definitions from resolved runtime palette sources.
+LumaLink should separate persisted palette definitions from resolved runtime palette sources.
 
 Suggested conceptual layers:
 
@@ -308,4 +308,5 @@ Current guidance:
 6. Treat non-MessagePack palette-library documents as invalid input; `PaletteCatalogStore` reads and writes MessagePack only.
 
 ---
+
 

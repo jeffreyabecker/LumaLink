@@ -2,9 +2,9 @@
 
 ## Objective
 
-Capture the relevant WLED `fx.cpp` findings for warm fire and candle-style effects so PicoLED can clone the useful behavioral seams without copying WLED's runtime model, metadata format, or segment-global state layout.
+Capture the relevant WLED `fx.cpp` findings for warm fire and candle-style effects so LumaLink can clone the useful behavioral seams without copying WLED's runtime model, metadata format, or segment-global state layout.
 
-This note is a behavior reference, not a source-of-truth design override. The backlog and A4 rendering architecture remain authoritative for PicoLED decomposition.
+This note is a behavior reference, not a source-of-truth design override. The backlog and A4 rendering architecture remain authoritative for LumaLink decomposition.
 
 For the broader fire-family motion taxonomy across WLED fire, noise-fire, and particle-fire variants, see `A4-wled-fire-motion-systems-reference.md`.
 
@@ -13,7 +13,7 @@ For the broader fire-family motion taxonomy across WLED fire, noise-fire, and pa
 - WLED `Candle` and `Candle Multi` shared engine behavior.
 - WLED `Fire Flicker` relationship to the candle path.
 - WLED `Fire 2012` relationship to the candle path.
-- Practical implications for PicoLED's `flicker_family` design.
+- Practical implications for LumaLink's `flicker_family` design.
 
 ## Summary
 
@@ -23,7 +23,7 @@ The WLED warm-flicker family splits into three distinct implementations:
 2. `mode_fire_flicker()` is a separate stateless random dimmer and does not use the candle engine.
 3. `mode_fire_2012()` is a separate heat-map simulation and does not use the candle engine.
 
-For PicoLED backlog purposes, the verified shared-core family is therefore still correctly described as:
+For LumaLink backlog purposes, the verified shared-core family is therefore still correctly described as:
 
 - `flicker_family` -> `Candle`, `Candle Multi`
 
@@ -56,7 +56,7 @@ Single-candle mode stores one triplet in segment environment fields:
 
 Multi-candle mode allocates three bytes per independent flicker instance in `SEGENV.data` and evolves each instance separately.
 
-That state model is the key seam PicoLED should preserve conceptually while moving it into per-instance effect-owned runtime storage.
+That state model is the key seam LumaLink should preserve conceptually while moving it into per-instance effect-owned runtime storage.
 
 ## Behavioral Controls In WLED
 
@@ -76,7 +76,7 @@ Low intensity:
 - keeps the envelope closer to peak brightness,
 - produces a steadier glow.
 
-This maps cleanly to PicoLED's planned `flicker_depth` vocabulary.
+This maps cleanly to LumaLink's planned `flicker_depth` vocabulary.
 
 ### 2. Speed controls response sharpness
 
@@ -94,7 +94,7 @@ Lower speed:
 - reduces `fadeStep`,
 - makes transitions softer and slower.
 
-For PicoLED this should become an explicit tick-relative control such as `cycle_rate` or another deterministic response-time parameter rather than preserving WLED's speed-bucket heuristic.
+For LumaLink this should become an explicit tick-relative control such as `cycle_rate` or another deterministic response-time parameter rather than preserving WLED's speed-bucket heuristic.
 
 ### 3. Multi-candle changes concurrency, not the envelope algorithm
 
@@ -105,7 +105,7 @@ They differ only in how many independent flicker envelopes run at once:
 - `Candle`: one envelope over the whole segment.
 - `Candle Multi`: one envelope per pixel in the current WLED implementation.
 
-This supports PicoLED's existing direction to treat the family as one shared core and expose concurrency through a parameter such as `density` or a future exact-count control rather than as a separate engine.
+This supports LumaLink's existing direction to treat the family as one shared core and expose concurrency through a parameter such as `density` or a future exact-count control rather than as a separate engine.
 
 ## Rendering Model In WLED
 
@@ -120,7 +120,7 @@ using the current envelope value `s` as the blend amount.
 
 The important architectural point is that the engine itself evolves only brightness state. The final warm look comes from the chosen color sources and blend strategy.
 
-For PicoLED, this reinforces the backlog rule that warm or ember-biased presentations should stay palette-selectable and should prefer palette generators, palette-role anchors, or registration defaults over effect-local hard-coded ember ramps.
+For LumaLink, this reinforces the backlog rule that warm or ember-biased presentations should stay palette-selectable and should prefer palette generators, palette-role anchors, or registration defaults over effect-local hard-coded ember ramps.
 
 ## Separate WLED Paths
 
@@ -146,11 +146,11 @@ That means it reads more like a stateless random dimmer than a candle flame enve
 
 This belongs with heat-map and atmosphere families, not with the candle-style flicker core.
 
-## PicoLED Design Implications
+## LumaLink Design Implications
 
 ### 1. Keep one flicker-family engine
 
-PicoLED should continue to model candle-style warm flicker as one reusable engine with per-instance runtime state for:
+LumaLink should continue to model candle-style warm flicker as one reusable engine with per-instance runtime state for:
 
 - current level,
 - target level,
@@ -159,7 +159,7 @@ PicoLED should continue to model candle-style warm flicker as one reusable engin
 
 ### 2. Treat concurrency as a family parameter or registration preset
 
-WLED's `multi` flag supports PicoLED's current design direction:
+WLED's `multi` flag supports LumaLink's current design direction:
 
 - one family engine,
 - different registrations or presets for whole-segment versus many-independent flickers,
@@ -167,7 +167,7 @@ WLED's `multi` flag supports PicoLED's current design direction:
 
 ### 3. Prefer explicit temporal semantics over WLED speed buckets
 
-PicoLED should not copy WLED's bucketed `speedFactor` behavior directly.
+LumaLink should not copy WLED's bucketed `speedFactor` behavior directly.
 
 Instead:
 
@@ -179,7 +179,7 @@ Instead:
 
 Warm-flicker presets should not silently collapse into fixed ember math.
 
-Preferred PicoLED approach:
+Preferred LumaLink approach:
 
 - palette-derived foreground and background roles,
 - warm or ember-biased palette generators where needed,
@@ -187,13 +187,13 @@ Preferred PicoLED approach:
 
 ### 5. Keep `Fire Flicker` and `Fire 2012` separate in architecture work
 
-If PicoLED later exposes WLED-inspired variants near the same user-facing area, the architecture should still keep the engines distinct:
+If LumaLink later exposes WLED-inspired variants near the same user-facing area, the architecture should still keep the engines distinct:
 
 - `flicker_family` for candle-style target-chasing brightness envelopes,
 - a separate stateless dimmer-style path if a `fire_flicker` registration is wanted,
 - a separate heat/simulation path for `Fire 2012`-style effects.
 
-## Recommended PicoLED Family Shape
+## Recommended LumaLink Family Shape
 
 For the Phase F backlog, the current family guidance remains sound:
 

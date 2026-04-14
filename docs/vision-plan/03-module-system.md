@@ -1,4 +1,4 @@
-# PicoLED — Module System
+# LumaLink — Module System
 
 ## Current Build-Time Module Model
 
@@ -43,7 +43,7 @@ See `docs/vision-plan/09-build-system.md` for the complete build pipeline and wo
 
 ## Overview
 
-The Module is the fundamental organizational and extensibility unit in PicoLED. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, PicoLED modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.
+The Module is the fundamental organizational and extensibility unit in LumaLink. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, LumaLink modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.
 
 Module selection is entirely a **build-time concern**. One of the primary targets is embedded devices (Raspberry Pi Pico 2 W) which do not support dynamic module load/unload. Changing the module set requires producing a different build; the active CMake profile owns compiled-module selection and generator inputs, while `modules.json` remains module catalog metadata rather than a target-selection authority.
 
@@ -65,7 +65,7 @@ Module selection is entirely a **build-time concern**. One of the primary target
 The module base class defines identity, criticality, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by the CMake enabled-module lists and `Module.cmake` declarations.
 
 ```cpp
-namespace PicoLED
+namespace lumalink
 {
 
 class Module
@@ -107,7 +107,7 @@ private:
     bool critical_ = false;
 };
 
-} // namespace PicoLED
+} // namespace lumalink
 ```
 
 ---
@@ -122,7 +122,7 @@ Effect catalog ownership remains kernel-owned through `EffectManager`, but concr
 - Boot-time effect packs should treat their module name as the stable ownership boundary for every effect id they contribute.
 - `EffectRegistration::tags` is a public comma-separated string used by the UI to organize and filter effect families inside a module's catalog slice.
 
-This keeps first-party and future extension effect packs on the same lifecycle path as every other PicoLED module.
+This keeps first-party and future extension effect packs on the same lifecycle path as every other LumaLink module.
 
 The initial default-built first-party effect-pack wave is a single `effects.core` module.
 
@@ -133,11 +133,11 @@ The initial default-built first-party effect-pack wave is a single `effects.core
 
 > **Note:** The API examples in the remaining sections below are illustrative of each pattern's intent. The actual Module base class and lifecycle signatures are defined in `src/module/Module.h`; code shown here may reference aspirational hooks (e.g. `getModuleData`, `enabledByDefault`, `configureRoutes`, `teardown`, `loop`, `onEvent`) that are not part of the current implementation.
 
-WLED's `um_data_t` uses a `void**` array with type tags — error-prone and untyped. PicoLED uses **a template method on ModuleManager** that returns a typed pointer:
+WLED's `um_data_t` uses a `void**` array with type tags — error-prone and untyped. LumaLink uses **a template method on ModuleManager** that returns a typed pointer:
 
 ```cpp
 // Module that provides data declares a known struct:
-namespace PicoLED::AudioData
+namespace lumalink::audio_data
 {
     struct FrequencyData
     {
@@ -392,7 +392,7 @@ Boot
 
 #include "module/Module.h"
 
-namespace PicoLED
+namespace lumalink
 {
 
 class ButtonModule : public Module
@@ -493,16 +493,16 @@ private:
     uint32_t pressStart_ = 0;
 };
 
-} // namespace PicoLED
+} // namespace lumalink
 ```
 
 ---
 
-## Comparison: WLED UserMod vs. PicoLED Module
+## Comparison: WLED UserMod vs. LumaLink Module
 
-Both WLED and PicoLED determine the module set at build time. The difference is architectural quality, not runtime dynamism.
+Both WLED and LumaLink determine the module set at build time. The difference is architectural quality, not runtime dynamism.
 
-| Aspect | WLED UserMod | PicoLED Module |
+| Aspect | WLED UserMod | LumaLink Module |
 |--------|-------------|----------------|
 | **Max count** | 4-6 (fixed array) | Unlimited (`std::vector`) |
 | **Registration** | `#ifdef` + `usermods.add(new ...)` | `modules.json` + generated registry (`ModuleRegistry.h`) |
@@ -514,3 +514,4 @@ Both WLED and PicoLED determine the module set at build time. The difference is 
 | **Shutdown** | None | `shutdown()` with RAII resource release |
 | **Dependencies** | Access all globals | `ServiceRegistry&` reference, explicit service resolution |
 | **Ordering** | Registration order only | Rank-ordered lifecycle with dependency-safe generation |
+

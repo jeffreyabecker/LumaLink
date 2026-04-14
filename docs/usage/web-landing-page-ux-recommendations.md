@@ -2,12 +2,12 @@
 
 ## Purpose
 
-This note reviews the observed WLED landing page at `http://wled-wall-art.home.arpa/` and proposes a clearer default landing-page direction for PicoLED.
+This note reviews the observed WLED landing page at `http://wled-wall-art.home.arpa/` and proposes a clearer default landing-page direction for LumaLink.
 
 The goal is not to copy WLED's main screen. The goal is to define:
 
 - which functions belong in shared app chrome,
-- whether PicoLED is a good fit for a more modern navigation model,
+- whether LumaLink is a good fit for a more modern navigation model,
 - which backend capabilities are still missing for a good shell and landing page,
 - what the default landing page should and should not do,
 - how Scenes should relate to the main frontend experience.
@@ -23,8 +23,8 @@ This note should be read alongside:
 ## Short Answer
 
 - The current WLED landing page is confusing because it mixes global state, segment editing, effect browsing, preset workflows, diagnostics, and multi-instance controls into one surface.
-- PicoLED should treat the landing page as an overview and launch surface, not as the full control editor.
-- PicoLED should keep a responsive shell, but compact breakpoints should default to a shell-owned utility-first mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
+- LumaLink should treat the landing page as an overview and launch surface, not as the full control editor.
+- LumaLink should keep a responsive shell, but compact breakpoints should default to a shell-owned utility-first mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
 - A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
 - The current shell now uses a short-lived cached bootstrap, targeted refresh after local writes, and lightweight polling so healthy-state collapse can stay frontend-owned without adding a dedicated shell-status projection.
 - Scene browsing and authoring should feel first-class in the main frontend.
@@ -35,7 +35,7 @@ The first shell pass proved some useful things, but it also exposed a few incorr
 
 ### 1. Compact breakpoints should use an action dock, not a navigation bar
 
-The current phone bottom navigation consumes persistent space even though PicoLED's mobile Home goal is a curated launch screen with very little actual navigation demand. Tablet should follow the same utility-first rule so the compact shell does not split into two unrelated interaction models.
+The current phone bottom navigation consumes persistent space even though LumaLink's mobile Home goal is a curated launch screen with very little actual navigation demand. Tablet should follow the same utility-first rule so the compact shell does not split into two unrelated interaction models.
 
 The better rule is:
 
@@ -82,7 +82,7 @@ Current implementation notes:
 
 The current shell has too many visible frames inside frames: shell chrome, control-strip grouping, page sections, and card-level headers can stack into a matryoshka-doll layout that spends more space explaining containers than showing content.
 
-PicoLED should adopt a flatter surface model.
+LumaLink should adopt a flatter surface model.
 
 - Use one strong shell frame, not repeated ornamental framing at every level.
 - Prefer spacing, alignment, and typography to communicate grouping before adding bordered or filled containers.
@@ -124,7 +124,7 @@ Current implementation notes:
 
 ### 3. Healthy statuses should collapse instead of living as a static list
 
-The current `picoled-shell__control-group picoled-shell__control-group--status` pattern is too noisy when everything is healthy. A permanent list of "connected", "healthy", and "local control" pills is only useful when one of those values changes or becomes exceptional.
+The current `lumalink-shell__control-group lumalink-shell__control-group--status` pattern is too noisy when everything is healthy. A permanent list of "connected", "healthy", and "local control" pills is only useful when one of those values changes or becomes exceptional.
 
 The shell should move to a dynamic status policy.
 
@@ -158,7 +158,7 @@ Current implementation notes:
 
 ### 4. Eyebrows should be rare and semantic
 
-The current eyebrow usage is inconsistent. In some places it duplicates the visible header. In others, such as the PicoLED app title treatment, it downgrades information that should probably be the primary identity line.
+The current eyebrow usage is inconsistent. In some places it duplicates the visible header. In others, such as the LumaLink app title treatment, it downgrades information that should probably be the primary identity line.
 
 Rules going forward:
 
@@ -177,7 +177,7 @@ Phase D title and eyebrow policy should therefore be:
 
 Current implementation notes:
 
-- The shared shell header no longer renders a decorative PicoLED eyebrow above the active page title.
+- The shared shell header no longer renders a decorative LumaLink eyebrow above the active page title.
 - The bootstrap Home page and generated settings overview no longer duplicate their primary heading as eyebrow-plus-title pairs.
 - Dock panel headings now use one shell-owned label and title slot that changes with the active panel instead of introducing per-panel decorative eyebrow treatments.
 
@@ -221,9 +221,9 @@ That creates several UX problems.
 
 The main lesson is not that WLED has too many features. The main lesson is that the landing page is doing too many jobs.
 
-## UX Principles For PicoLED
+## UX Principles For LumaLink
 
-PicoLED should use a stricter page-responsibility model.
+LumaLink should use a stricter page-responsibility model.
 
 1. The landing page should answer "what is happening now?" before it asks the user to edit anything.
 2. Shared app chrome should hold global controls and global status so feature pages can stay focused.
@@ -262,7 +262,7 @@ These functions belong in shared shell chrome or a shell-owned global status reg
 
 The key rule is that global chrome should expose status and quick control, not full editors.
 
-## Is PicoLED A Good Candidate For Bottom Navigation
+## Is LumaLink A Good Candidate For Bottom Navigation
 
 Only as a narrow optional part of a responsive shell, not as the default mobile frame for the whole app.
 
@@ -272,9 +272,9 @@ Bottom navigation is a good fit on phones when:
 - users need frequent switching between those destinations,
 - the content is task-based rather than document-based.
 
-PicoLED only partially matches that pattern.
+LumaLink only partially matches that pattern.
 
-PicoLED is not a good fit for persistent bottom navigation as the dominant mobile shell because:
+LumaLink is not a good fit for persistent bottom navigation as the dominant mobile shell because:
 
 - the module set is build-dependent,
 - tool pages can grow over time,
@@ -446,7 +446,7 @@ That is enough to build prototypes, but not enough for a clean landing page with
 
 The landing page should not have to assemble itself from a large number of unrelated requests.
 
-PicoLED needs a compact overview query that returns the minimum shell-facing snapshot for the home page. That snapshot should include:
+LumaLink needs a compact overview query that returns the minimum shell-facing snapshot for the home page. That snapshot should include:
 
 - device identity,
 - runtime status,
@@ -465,7 +465,7 @@ The shell needs a stable read model for:
 
 - current global light state,
 - master brightness,
-- transition value if PicoLED keeps one at the global UX level.
+- transition value if LumaLink keeps one at the global UX level.
 
 The landing page should not need to infer these from unrelated domains.
 
@@ -692,7 +692,7 @@ Library owns:
 - saved Scene entries,
 - organization and naming workflows.
 
-If PicoLED wants a more opinionated consumer-style UX, Home can surface a small slice of Library, but Library remains the management page.
+If LumaLink wants a more opinionated consumer-style UX, Home can surface a small slice of Library, but Library remains the management page.
 
 ### Settings
 
@@ -744,7 +744,7 @@ This section describes a concrete default landing page without prescribing final
 
 ```text
 +-----------------------------------------------------------------------------------+
-| PicoLED      Device Name         Ready / Degraded        Notifications            |
+| LumaLink      Device Name         Ready / Degraded        Notifications            |
 | Power [on]   Brightness [====]   Scope: All Segments     Override: None/Active    |
 +----------------------+------------------------------------------------------------+
 | Nav Rail             | Home                                                     |
@@ -779,7 +779,7 @@ This section describes a concrete default landing page without prescribing final
 
 ```text
 +--------------------------------------+
-| PicoLED   Device Name   Ready        |
+| LumaLink   Device Name   Ready        |
 | Override: None / Active              |
 | Power [on]  Brightness [====]        |
 +--------------------------------------+
@@ -965,7 +965,7 @@ Status labels:
 | Global brightness write | Shell control strip | missing | none visible in current generated API | Add dedicated command with clear ownership |
 | Palette apply command | Palettes page, Home launcher, segment workflow | missing | none visible in current generated API | Add explicit palette apply command with clear target ownership |
 | One-color palette fast-path command | Color picker launch flow | missing | none visible in current generated API | Add a direct apply path for a single-color palette or a well-defined equivalent |
-| Transition read | Home summary, advanced playback controls | missing | none visible in current generated API | Decide whether transition is global UX state in PicoLED |
+| Transition read | Home summary, advanced playback controls | missing | none visible in current generated API | Decide whether transition is global UX state in LumaLink |
 | Segment definition list | Active Now section, Segments page | missing | only single-segment definition get is visible | Add list query or include in overview snapshot |
 | Segment render-state list | Active Now section, Segments page | missing | only single-segment state get is visible | Add list query or include in overview snapshot |
 | Segment render-mode summary | Active Now, override banner | partial | visible only through per-segment state if key is known | Needs aggregate read |
@@ -1000,7 +1000,7 @@ The exact transport id can vary, but the payload should be compact and shell-ori
 	"schemaVersion": 1,
 	"stateVersion": 42,
 	"device": {
-		"name": "PicoLED",
+		"name": "LumaLink",
 		"connectionState": "connected"
 	},
 	"runtime": {
@@ -1058,3 +1058,4 @@ Recommended order of backend work:
 6. Add push or subscription after the read models are stable.
 
 This keeps the UX honest. The shell should not promise authoritative control until the backend can explain when that authority is limited.
+

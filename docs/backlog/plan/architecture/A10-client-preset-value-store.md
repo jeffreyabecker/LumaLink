@@ -8,7 +8,7 @@ The store is intentionally client-facing:
 
 - the device stores and returns string values,
 - the client decides how to interpret the value,
-- the client issues normal PicoLED commands to realize the stored preset.
+- the client issues normal LumaLink commands to realize the stored preset.
 
 This keeps preset authoring and UI-specific composition flexible while preserving one authoritative command path for actual device state changes.
 
@@ -55,7 +55,7 @@ The intended flow is:
 1. A client stores a rich preset document under a key path.
 2. A client later queries that key and receives the raw string value.
 3. The client interprets that value, typically as JSON.
-4. The client issues the corresponding PicoLED commands through the normal CQRS command path.
+4. The client issues the corresponding LumaLink commands through the normal CQRS command path.
 
 That separation is the point of the design. The device persists data, but does not gain hidden preset semantics outside the command/query contracts.
 
@@ -371,7 +371,7 @@ Expected UI behavior:
 2. List available preset keys.
 3. Fetch a selected value.
 4. Interpret the returned string locally, typically as JSON.
-5. Issue normal PicoLED commands to apply the user's chosen state.
+5. Issue normal LumaLink commands to apply the user's chosen state.
 
 Important rule:
 

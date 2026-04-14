@@ -6,7 +6,7 @@ Deliver deterministic rendering with strict ownership, explicit effect/palette s
 
 Include policy:
 
-- PicoLED public headers for this architecture should avoid exposing LumaWave types when practical.
+- LumaLink public headers for this architecture should avoid exposing LumaWave types when practical.
 - References here to palette and generator primitives describe runtime behavior; private implementation files may include the narrow LumaWave headers they need.
 
 ## Scope
@@ -328,3 +328,4 @@ Additional contracts:
 - Blend/wrap policy choices are visible in config and reflected in sampled output behavior.
 - Module-provided effects and palette/generator sources have stable ownership metadata and unavailable ids resolve without render instability.
 - Core 0 command commits converge on Core 1-applied render state in order, with observable version progress.
+

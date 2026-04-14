@@ -1,8 +1,8 @@
-# PicoLED — Rendering, Effects & Palettes
+# LumaLink — Rendering, Effects & Palettes
 
 ## Overview
 
-The rendering system is PicoLED's core visual engine. It manages the pipeline from effect computation to physical LED output. The design draws heavily from WLED's proven `Segment` + `WS2812FX` model but introduces cleaner abstractions, richer effect parameters, and thread-safe operation via FreeRTOS.
+The rendering system is LumaLink's core visual engine. It manages the pipeline from effect computation to physical LED output. The design draws heavily from WLED's proven `Segment` + `WS2812FX` model but introduces cleaner abstractions, richer effect parameters, and thread-safe operation via FreeRTOS.
 
 Compatibility note: API examples that use `std::span` assume the project C++23 compatibility header `include/span.hpp`.
 
@@ -73,7 +73,7 @@ Render handoff rule:
 
 ### LumaWave Driver Contract
 
-PicoLED's output path is built directly on LumaWave's runtime interfaces:
+LumaLink's output path is built directly on LumaWave's runtime interfaces:
 
 - `IPixelBus<Color>` (`begin()`, `show()`, `isReadyToUpdate()`, `pixelBuffer()`, `topologyOrNull()`).
 - `PixelBus<Color>` composition of per-strand:
@@ -81,17 +81,17 @@ PicoLED's output path is built directly on LumaWave's runtime interfaces:
   - `ITransport` for hardware output,
     - optional `IShader<Color>` for frame-stage transforms.
 
-Design implication: PicoLED should orchestrate output lifecycle and mapping, not re-implement protocol/transport logic.
+Design implication: LumaLink should orchestrate output lifecycle and mapping, not re-implement protocol/transport logic.
 
-PicoLED should expose a local wrapper layer (for example `IOutputSurface`) so render code targets one normalized output contract while still leveraging LumaWave for addressable transport/protocol execution.
+LumaLink should expose a local wrapper layer (for example `IOutputSurface`) so render code targets one normalized output contract while still leveraging LumaWave for addressable transport/protocol execution.
 
 Interface color policy:
 
-- PicoLED uses `using Color = lw::Rgbcw16Color` as its canonical internal/output-surface type.
+- LumaLink uses `using Color = lw::Rgbcw16Color` as its canonical internal/output-surface type.
 - All rendering and output-surface work is done in 16-bit 5-channel color.
 - Addressable writes flow through `span<Color>`.
 - LumaWave performs protocol-specific narrowing/remapping to strip wire color formats.
-- This intentionally relies on LumaWave conversion behavior instead of per-output manual narrowing in PicoLED.
+- This intentionally relies on LumaWave conversion behavior instead of per-output manual narrowing in LumaLink.
 
 Palette ownership split:
 
@@ -103,7 +103,7 @@ Palette ownership split:
 
 The end-state `RenderingManager` is the control-side owner of configured outputs, segment-to-output mapping descriptors, and persisted render intent. It validates mutations, persists them, and emits the ordered render-command sequence that tells the render task exactly what to rebuild or update.
 
-For addressable rendering, the preferred seam is a precomputed range-to-`PixelView` mapping rather than a per-pixel lookup API. PicoLED should stay thin here and let LumaWave's view slicing/chunk composition represent subranges and aggregates directly.
+For addressable rendering, the preferred seam is a precomputed range-to-`PixelView` mapping rather than a per-pixel lookup API. LumaLink should stay thin here and let LumaWave's view slicing/chunk composition represent subranges and aggregates directly.
 
 ```cpp
 class RenderingManager
@@ -129,13 +129,13 @@ private:
 
 ### Why this replaces the old wrapper model
 
-The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era design where PicoLED owned most pixel transforms itself. In the updated strip/light output model with LumaWave:
+The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era design where LumaLink owned most pixel transforms itself. In the updated strip/light output model with LumaWave:
 
 - transform stages are naturally shader-based (`IShader`),
 - protocol and transport are already modular seams,
 - buffer ownership and dirty/always-update behavior are in `PixelBus<Color>`.
 
-PicoLED therefore stays thinner and more maintainable by using `IPixelBus<Color>` as its primary hardware abstraction.
+LumaLink therefore stays thinner and more maintainable by using `IPixelBus<Color>` as its primary hardware abstraction.
 
 This manager should be kernel-owned in the long-term runtime graph. The current `OutputManager` name and separate `output/` folder are transitional implementation details, not the intended steady-state architecture.
 
@@ -223,7 +223,7 @@ private:
 
 ### Key Improvements Over WLED Segments
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **Role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **Effect state** | `data`, `step`, `call`, `aux0`, `aux1` on segment | Owned by `EffectInstance` subclasses, with ownership held by Segment |
@@ -269,7 +269,7 @@ This separation means multiple segments can run the same effect type with comple
 ### Common Types
 
 ```cpp
-namespace PicoLED
+namespace lumalink
 {
 
 /// The return value from an effect instance's render function.
@@ -309,7 +309,7 @@ struct EffectParameterValue
     int32_t value = 0;
 };
 
-} // namespace PicoLED
+} // namespace lumalink
 ```
 
 ### EffectInstance (Live Renderer)
@@ -558,7 +558,7 @@ WLED encodes effect metadata in cryptic PROGMEM strings like:
 
 This forces a fixed set of parameter slots, mixes metadata with rendering, and requires a parser to decode.
 
-PicoLED separates concerns cleanly:
+LumaLink separates concerns cleanly:
 - **Registration vs. instance** — metadata is declared once on the `Effect` registration; runtime state lives in the `EffectInstance`. Multiple segments running the same effect type have independent state.
 - **Typed descriptors** — the web UI auto-generates controls of the correct type from `EffectParameterDescriptor`, including explicit form-control hints such as `slider`, `numeric`, `color-picker`, `radio`, and `select`.
 - **Unlimited parameters** — effects can have any number of parameters, not just speed + intensity + 3 customs.
@@ -572,7 +572,7 @@ PicoLED separates concerns cleanly:
 
 ### Palette Class
 
-PicoLED uses a variable-size `Palette` instead of the fixed-16-entry `CRGBPalette16` from FastLED. A palette is an ordered list of gradient stops at arbitrary positions in `[0, 255]`. This allows everything from 2-stop linear gradients to 256-stop hand-mapped color tables.
+LumaLink uses a variable-size `Palette` instead of the fixed-16-entry `CRGBPalette16` from FastLED. A palette is an ordered list of gradient stops at arbitrary positions in `[0, 255]`. This allows everything from 2-stop linear gradients to 256-stop hand-mapped color tables.
 
 ```cpp
 /// A single color stop in a gradient.
@@ -631,7 +631,7 @@ private:
 
 #### Design Rationale
 
-| Aspect | FastLED `CRGBPalette16` | PicoLED `Palette` |
+| Aspect | FastLED `CRGBPalette16` | LumaLink `Palette` |
 |--------|------------------------|-------------------|
 | **Entry count** | Fixed 16 | Any number of gradient stops |
 | **Memory** | 48 bytes always (16 × RGB) | `sizeof(GradientStop) × N` — scales with complexity |
@@ -682,7 +682,7 @@ public:
 
 Implementation note:
 
-- Firmware code that consumes LumaWave palette support should avoid exposing LumaWave types from PicoLED public headers.
+- Firmware code that consumes LumaWave palette support should avoid exposing LumaWave types from LumaLink public headers.
 - In private implementation files, prefer the narrowest LumaWave headers needed for palette types and parsing helpers.
 
 Same rich set as WLED: Rainbow, Forest, Ocean, Lava, Party, Heat, Cloud, plus WLED's extended gradient palettes. Defined as `constexpr` `GradientStop` arrays and loaded at boot.
@@ -840,9 +840,9 @@ struct Color
 
 ---
 
-## Comparison: WLED vs. PicoLED Rendering
+## Comparison: WLED vs. LumaLink Rendering
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **Task isolation** | Runs in main `loop()`, guarded by volatile flags | Dedicated FreeRTOS render task on Core 1 |
 | **Effect type** | `uint16_t (*)(void)` function pointer | `Effect` registration + `EffectInstance` live renderer |
@@ -857,3 +857,4 @@ struct Color
 | **Output abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<Color>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |
+

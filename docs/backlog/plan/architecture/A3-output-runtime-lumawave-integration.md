@@ -6,7 +6,7 @@ Implement robust output orchestration directly on top of LumaWave strip/light pr
 
 Include policy:
 
-- PicoLED public headers for this architecture should avoid exposing LumaWave types when practical.
+- LumaLink public headers for this architecture should avoid exposing LumaWave types when practical.
 - Output implementation files may include the narrow LumaWave headers required for the buses, protocols, and transports they instantiate.
 
 ## Scope
@@ -123,7 +123,7 @@ struct OutputRuntime
 
 Covered with LumaWave-native windows over `PixelView`.
 
-Note: current LumaWave exports segment behavior through view slicing/windowing; it does not require a distinct `SegmentBus` seam to model segment outputs in PicoLED.
+Note: current LumaWave exports segment behavior through view slicing/windowing; it does not require a distinct `SegmentBus` seam to model segment outputs in LumaLink.
 
 - A logical strip may target `baseOffset + length` within an output's `pixels()` view.
 - Segment views should be implemented using `PixelView::slice(start, end)` and/or chunk-level offsets.
@@ -182,13 +182,13 @@ public:
 };
 ```
 
-Naming decision: use LumaWave `PixelView` as the canonical view type. If a PicoLED-specific adapter remains needed for resolver metadata, name it `OutputPixelView` to avoid API ambiguity.
+Naming decision: use LumaWave `PixelView` as the canonical view type. If a LumaLink-specific adapter remains needed for resolver metadata, name it `OutputPixelView` to avoid API ambiguity.
 
 Iterator/view decision:
 
 - LumaWave `PixelView` already provides `begin()/end()`, `chunks()`, `concatenate(...)`, and `slice(start, end)`.
 - A3 should consume those directly rather than re-implementing iterator or chunk traversal types.
-- No 2D coordinate API should be added to PicoLED `PixelView` adapters.
+- No 2D coordinate API should be added to LumaLink `PixelView` adapters.
 
 ## Descriptor and Validation Rules
 
@@ -217,7 +217,7 @@ Iterator/view decision:
 - Preferred implementation:
     - contiguous interval or chunk table built at configure/reconfigure time,
     - render-time resolution that reuses `PixelView::slice(...)` and aggregate/composite chunk composition,
-    - no PicoLED hot-path per-pixel lookup when a cached range mapping is sufficient.
+    - no LumaLink hot-path per-pixel lookup when a cached range mapping is sufficient.
 
 ## Show Cycle Semantics (Normative)
 
@@ -314,7 +314,7 @@ Buffering integration note (LumaWave):
 
 ## Strip/Light-First Runtime Decision
 
-Decision: consume raw `lw::IPixelBus<Color>` in the runtime core, not a parallel PicoLED output-surface virtual hierarchy.
+Decision: consume raw `lw::IPixelBus<Color>` in the runtime core, not a parallel LumaLink output-surface virtual hierarchy.
 
 Rationale:
 
@@ -323,7 +323,7 @@ Rationale:
 - Aggregate composition exists natively (`AggregateBus`, `CompositeBus`), so orchestration can remain LumaWave-native.
 - `LightBus` and one-pixel `IPixelBus` implementations can back `Light` outputs while still preserving a dedicated logical-light descriptor path.
 
-Allowed PicoLED wrappers:
+Allowed LumaLink wrappers:
 
 - Metadata-only wrappers for descriptor provenance, diagnostics keys, and mapping intervals.
 - No wrapper should duplicate pixel-access or readiness/show APIs already present on `IPixelBus`.
@@ -333,7 +333,7 @@ Builder-provider decision:
 - Preserve one runtime seam (`IPixelBus`) while allowing many construction strategies via pluggable providers.
 - Built-in providers cover stock LumaWave strips/lights/aggregates.
 - Module providers extend protocol/transport support without changing A3 runtime orchestration logic.
-- Logical output class (`Strip` vs `Light`) remains a PicoLED semantic decision independent of the specific LumaWave primitive used underneath.
+- Logical output class (`Strip` vs `Light`) remains a LumaLink semantic decision independent of the specific LumaWave primitive used underneath.
 
 ## Performance and Safety Constraints
 
@@ -509,5 +509,6 @@ Builder-provider decision:
 
 - Whether skip budget thresholds are global or per-output configurable.
 - Whether reconfigure supports dry-run validation mode for UI planning.
-- Whether PicoLED should expose both `AggregateBus` (non-owning) and `CompositeBus` (owning) in descriptor model or standardize on one runtime ownership policy.
+- Whether LumaLink should expose both `AggregateBus` (non-owning) and `CompositeBus` (owning) in descriptor model or standardize on one runtime ownership policy.
 - Whether `builderProviderId` should be mandatory for module-defined custom protocol/transport descriptors.
+

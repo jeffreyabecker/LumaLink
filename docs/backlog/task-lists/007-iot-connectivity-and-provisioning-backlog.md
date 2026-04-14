@@ -1,4 +1,4 @@
-# PicoLED IoT Connectivity And Provisioning Backlog
+# LumaLink IoT Connectivity And Provisioning Backlog
 
 Purpose: define a coherent module plan for device connectivity on Pico W class targets, including Wi-Fi station mode, fallback captive-portal provisioning, browser-based Wi-Fi configuration, and adjacent discovery services such as mDNS.
 
@@ -20,7 +20,7 @@ Status legend:
 
 ## Problem Statement
 
-PicoLED needs a first-pass connectivity story for firmware targets that use Arduino networking on Raspberry Pi Pico W class hardware.
+LumaLink needs a first-pass connectivity story for firmware targets that use Arduino networking on Raspberry Pi Pico W class hardware.
 
 That story must cover:
 
@@ -149,7 +149,7 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| IOT-01 | todo | Lock the PicoLED connectivity module split | none | The repo docs and backlog explicitly treat platform networking, `wifi`, `http`, `frontend_core`, and `mdns` as separate responsibilities with no catch-all `iot` owner for mutable runtime state |
+| IOT-01 | todo | Lock the LumaLink connectivity module split | none | The repo docs and backlog explicitly treat platform networking, `wifi`, `http`, `frontend_core`, and `mdns` as separate responsibilities with no catch-all `iot` owner for mutable runtime state |
 | IOT-02 | todo | Document captive-portal ownership boundaries | IOT-01 | The docs state that captive portal is primarily `wifi` policy plus `http` hosting, not a reason to split `http` into service-provider and API modules |
 | IOT-03 | todo | Define first-pass Wi-Fi configuration contract | IOT-01 | A contract note or backlog-owned draft identifies the persisted Wi-Fi settings and runtime status fields needed for provisioning and diagnostics |
 | IOT-04 | todo | Update state-ownership documentation for connectivity domains | IOT-02, IOT-03 | `docs/usage/app-state-ownership.md` records authoritative owners for Wi-Fi config, Wi-Fi runtime status, captive-portal state, and mDNS state |

@@ -1,8 +1,8 @@
-# PicoLED — Configuration System
+# LumaLink — Configuration System
 
 ## Overview
 
-PicoLED centralizes persistence through `ConfigurationManager`, but **ownership is fully domain-scoped**. `ConfigurationManager` is a raw document store for `/config`; each owning manager or module decides how a document is encoded, decoded, validated, defaulted, and migrated. Unlike WLED's approach, where configuration is scattered across globals and large central serialization functions, PicoLED keeps config isolated per owning service.
+LumaLink centralizes persistence through `ConfigurationManager`, but **ownership is fully domain-scoped**. `ConfigurationManager` is a raw document store for `/config`; each owning manager or module decides how a document is encoded, decoded, validated, defaulted, and migrated. Unlike WLED's approach, where configuration is scattered across globals and large central serialization functions, LumaLink keeps config isolated per owning service.
 
 ---
 
@@ -35,7 +35,7 @@ Example domain-owned JSON file (`/config/wifi.json`):
 {
     "enabled": true,
     "ssid": "MyNetwork",
-    "hostname": "picoled",
+    "hostname": "lumalink",
     "channel": 0,
     "hidden": false
 }
@@ -54,7 +54,7 @@ Example domain-owned JSON file (`/config/wifi.json`):
 ## ConfigurationManager API
 
 ```cpp
-namespace PicoLED
+namespace lumalink
 {
 
 class ConfigurationManager
@@ -78,7 +78,7 @@ private:
     std::string configPath_;
 };
 
-} // namespace PicoLED
+} // namespace lumalink
 ```
 
 `ConfigurationManager` is intentionally a raw-byte persistence gateway only.
@@ -199,9 +199,9 @@ WifiConfig readWifiConfig(ConfigurationManager& configurationManager, const Wifi
 
 ---
 
-## Comparison: WLED vs. PicoLED Configuration
+## Comparison: WLED vs. LumaLink Configuration
 
-| Aspect | WLED | PicoLED |
+| Aspect | WLED | LumaLink |
 |--------|------|---------|
 | **Storage** | `/cfg.json` on SPIFFS/LittleFS | `/config/<domain>.*` on LittleFS for persisted domains; compile-time static config where persistence is unnecessary |
 | **Write safety** | Direct overwrite | Atomic write-rename |
@@ -213,3 +213,4 @@ WifiConfig readWifiConfig(ConfigurationManager& configurationManager, const Wifi
 | **Defaults** | Hardcoded in variable declarations, re-applied by deserialize | Codified in owner-side DTOs plus named free codec functions |
 | **Access pattern** | Any code reads/writes globals directly | Owning domain reads or writes its own document through `ConfigurationManager::readDocument()` / `writeDocument()` |
 | **API pattern** | Centralized `addToConfig`/`readFromConfig` callbacks | Each module owns its `/api/<module>/config` endpoints |
+

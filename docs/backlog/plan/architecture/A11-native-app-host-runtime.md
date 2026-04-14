@@ -2,7 +2,7 @@
 
 ## Objective
 
-Turn PicoLED's shared runtime into a long-lived desktop-native process with an explicit entrypoint, explicit host platform adapters, a persistent application data root, module-hosted control surfaces, and delegated output adapters while preserving the existing single-writer ownership rules.
+Turn LumaLink's shared runtime into a long-lived desktop-native process with an explicit entrypoint, explicit host platform adapters, a persistent application data root, module-hosted control surfaces, and delegated output adapters while preserving the existing single-writer ownership rules.
 
 ## Scope
 
@@ -57,7 +57,7 @@ What is still missing is the actual host-runtime architecture behind `native_app
 
 ## Design Summary
 
-The native app should be modeled as a host process that composes the same PicoLED runtime graph through explicit host adapters rather than through compile-time shortcuts inside shared runtime code.
+The native app should be modeled as a host process that composes the same LumaLink runtime graph through explicit host adapters rather than through compile-time shortcuts inside shared runtime code.
 
 ### Runtime Layers
 
@@ -75,10 +75,10 @@ The key architectural move is to stop treating `App` as both a runtime graph and
 
 Decision for the initial `native_app` architecture:
 
-- `native_app` should not rely on the global `PicoLED::app` singleton as its runtime root.
+- `native_app` should not rely on the global `lumalink::app` singleton as its runtime root.
 - `App` remains the shared runtime graph type.
 - A native bootstrap or runtime-host object should own the host-native dependency bundle and the explicit `App` instance used by `native_app`.
-- The existing global `PicoLED::app` shape may remain temporarily for Arduino entrypoint compatibility while shared runtime seams are still being extracted.
+- The existing global `lumalink::app` shape may remain temporarily for Arduino entrypoint compatibility while shared runtime seams are still being extracted.
 
 ## Entrypoint Contract
 
@@ -98,7 +98,7 @@ Startup-input policy for the initial `native_app` implementation:
 - Use CLI flags only for native-app-specific startup inputs.
 - Do not add a separate native-only config file or environment-variable policy in the first pass.
 - Keep host-process bootstrap concerns such as path selection and bind policy in the CLI surface.
-- Keep long-lived PicoLED runtime behavior in the normal persisted runtime configuration under the resolved data root rather than creating a second native-only settings plane.
+- Keep long-lived LumaLink runtime behavior in the normal persisted runtime configuration under the resolved data root rather than creating a second native-only settings plane.
 - The only required startup path input in the first pass is `dataRoot`.
 - `assetRoot` and `configRoot` should be derived from `dataRoot` rather than accepted as independent required inputs.
 
@@ -118,7 +118,7 @@ Recommended first-pass CLI flags:
 
 Recommended first-pass parsing rule:
 
-- `native_app` should accept a small explicit CLI contract for host bootstrap concerns only, then hand off all persisted runtime behavior to the normal PicoLED configuration model loaded from `dataRoot`.
+- `native_app` should accept a small explicit CLI contract for host bootstrap concerns only, then hand off all persisted runtime behavior to the normal LumaLink configuration model loaded from `dataRoot`.
 - On Windows, the first-pass default `dataRoot` should be the repo-local `data/` directory.
 - The initial service mode should be a lifecycle mode only; do not model Windows-specific service registration or SCM integration in Phase A.
 - `src/main_native.cpp` should construct a native runtime-host/bootstrap object that owns both the host-native dependency bundle and the explicit `App` instance for the process lifetime.
@@ -191,14 +191,14 @@ Required handoff rules:
 
 ### Portable Task Runtime Policy
 
-The portability target is not "make FreeRTOS run everywhere". The target is to keep PicoLED task roles stable while moving platform-specific task APIs behind a project-owned seam.
+The portability target is not "make FreeRTOS run everywhere". The target is to keep LumaLink task roles stable while moving platform-specific task APIs behind a project-owned seam.
 
 That means:
 
-- shared runtime code should describe logical task roles, ownership, pacing, and shutdown through PicoLED task or executor contracts rather than through direct `xTaskCreate*`, `TaskHandle_t`, or host-thread calls,
+- shared runtime code should describe logical task roles, ownership, pacing, and shutdown through LumaLink task or executor contracts rather than through direct `xTaskCreate*`, `TaskHandle_t`, or host-thread calls,
 - firmware builds may continue to realize those contracts with FreeRTOS-backed adapters,
 - `native_app` should realize the same contracts with host executors or threads,
-- lifecycle operations such as start, stop, join, cancellation, and health reporting should be modeled once at the PicoLED seam and mapped to the underlying platform runtime.
+- lifecycle operations such as start, stop, join, cancellation, and health reporting should be modeled once at the LumaLink seam and mapped to the underlying platform runtime.
 
 The goal is portability of ownership and lifecycle semantics, not identical platform primitives.
 
@@ -262,7 +262,7 @@ The host-native design does, however, gain one useful implementation seam from `
 - the library already provides a host-compatible `Compat::PosixFS`,
 - native static-file serving should use that abstraction rather than introducing a second host-only file-serving path.
 
-That implies the native app should not just mount static assets through the HTTP module using the library's existing filesystem abstraction. The broader migration should also retire Arduino-shaped filesystem coupling from shared runtime code so PicoLED-owned persistence seams and HTTP file-serving seams are compatible by construction.
+That implies the native app should not just mount static assets through the HTTP module using the library's existing filesystem abstraction. The broader migration should also retire Arduino-shaped filesystem coupling from shared runtime code so LumaLink-owned persistence seams and HTTP file-serving seams are compatible by construction.
 
 ## Delegated Output Model
 

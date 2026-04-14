@@ -1,14 +1,14 @@
-# PicoLED — FreeRTOS Task Architecture
+# LumaLink — FreeRTOS Task Architecture
 
 ## Overview
 
-PicoLED uses FreeRTOS to isolate concerns into dedicated tasks, replacing WLED's single-loop model where all code runs sequentially on one core. The RP2350 (Pico 2 W) provides two Cortex-M33 cores; PicoLED pins time-critical rendering to Core 1 and shares Core 0 between networking and module logic.
+LumaLink uses FreeRTOS to isolate concerns into dedicated tasks, replacing WLED's single-loop model where all code runs sequentially on one core. The RP2350 (Pico 2 W) provides two Cortex-M33 cores; LumaLink pins time-critical rendering to Core 1 and shares Core 0 between networking and module logic.
 
 Inter-task communication uses FreeRTOS queues and mutexes — never volatile flags, busy-wait loops, or bare shared globals.
 
 Portability rule:
 
-- This document defines PicoLED task roles, ownership, priorities, pacing, and handoff policy.
+- This document defines LumaLink task roles, ownership, priorities, pacing, and handoff policy.
 - Shared runtime code should depend on project-owned task and executor seams rather than directly on FreeRTOS APIs.
 - Direct `xTaskCreate*`, `TaskHandle_t`, `vTaskDelay*`, queue, and mutex calls belong in firmware adapters or platform-runtime bindings that realize these roles on FreeRTOS.
 - The current FreeRTOS task launcher and queue bindings live under `src/platform/arduino/`; the host-native task runtime lives under `src/platform/native/`.
@@ -217,7 +217,7 @@ void moduleTaskFn(void *param)
 
 ## Task Creation
 
-The code below is the firmware realization of the task architecture, not the shared-runtime contract. The shared runtime should register logical task roles and lifecycle requirements through PicoLED-owned seams; firmware startup is then free to map those roles onto FreeRTOS task creation.
+The code below is the firmware realization of the task architecture, not the shared-runtime contract. The shared runtime should register logical task roles and lifecycle requirements through LumaLink-owned seams; firmware startup is then free to map those roles onto FreeRTOS task creation.
 
 All three tasks are created after the kernel boot sequence completes (services constructed, modules registered, configured, and set up). The `Kernel` or `main.cpp` owns the task handles for shutdown.
 
@@ -513,7 +513,7 @@ This simplifies early development while preserving the task-isolation architectu
 
 ## RAII Wrappers
 
-PicoLED provides RAII wrappers in `src/util/FreeRTOS.h` to prevent resource leaks and simplify FreeRTOS usage:
+LumaLink provides RAII wrappers in `src/util/FreeRTOS.h` to prevent resource leaks and simplify FreeRTOS usage:
 
 | Wrapper        | Wraps                         | Purpose                                            |
 |----------------|-------------------------------|-----------------------------------------------------|
@@ -555,3 +555,4 @@ Communication channels:
 - **Config Mutex** — guarded `ConfigurationManager` access
 - **Output Mutex** — guarded output reconfiguration
 - **`broadcast()`** — same-task synchronous event dispatch
+

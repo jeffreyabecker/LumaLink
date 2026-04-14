@@ -1,4 +1,4 @@
-# PicoLED — Control Interfaces
+# LumaLink — Control Interfaces
 
 ## Overview
 
@@ -37,7 +37,7 @@ In many LED systems, HTTP becomes the implicit source of truth and other interfa
 - Duplicate validation and business logic.
 - Hard-to-debug race conditions when multiple interfaces mutate state.
 
-PicoLED should avoid this by defining one core control model and exposing it through multiple transports.
+LumaLink should avoid this by defining one core control model and exposing it through multiple transports.
 
 ---
 
@@ -204,7 +204,7 @@ Where transport constraints exist (e.g., payload size), use chunking/paging or a
 
 ## Concurrency and Precedence
 
-PicoLED should define explicit multi-interface arbitration:
+LumaLink should define explicit multi-interface arbitration:
 
 - Global ordering model for commands (task/queue-based, monotonic application).
 - Explicit policy for streaming-vs-local control precedence (e.g., DDP override window).
@@ -271,3 +271,4 @@ Because Web UI is a peer client, it should:
 - Validation and conflict semantics are identical regardless of ingress interface.
 - Adding a new command/query does not require duplicating business logic in adapters.
 - Users can fully operate and recover the system without relying solely on the web UI.
+

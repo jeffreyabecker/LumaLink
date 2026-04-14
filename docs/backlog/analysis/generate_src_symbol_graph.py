@@ -7,7 +7,7 @@ from typing import Dict, Optional, Set
 
 from clang import cindex
 
-ROOT = Path(r"c:\ode\pled").resolve()
+ROOT = Path(__file__).resolve().parents[3]
 SRC_ROOT = (ROOT / "src").resolve()
 COMPILE_COMMANDS = ROOT / ".out" / "build" / "windows-msvc-debug" / "compile_commands.json"
 OUTPUT_PATH = ROOT / "docs" / "backlog" / "analysis" / "src-symbol-graph.json"

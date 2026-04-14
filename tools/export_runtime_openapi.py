@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 
 
 def fetch_openapi(url: str) -> dict:
-    req = Request(url, headers={"User-Agent": "picoled-export-openapi/1.0"})
+    req = Request(url, headers={"User-Agent": "lumalink-export-openapi/1.0"})
     with urlopen(req, timeout=10) as resp:
         payload = resp.read().decode("utf-8")
     try:

@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Define the architectural changes needed to support a **cast-target** device role — a very-low-resource PicoLED build that receives rendered pixel frames from another device and drives local outputs, but does not perform effect computation, palette management, or scene authoring locally. The device exposes only enough API and UI surface to allow network configuration and output topology setup.
+Define the architectural changes needed to support a **cast-target** device role — a very-low-resource LumaLink build that receives rendered pixel frames from another device and drives local outputs, but does not perform effect computation, palette management, or scene authoring locally. The device exposes only enough API and UI surface to allow network configuration and output topology setup.
 
 ## Motivation
 
-The full PicoLED firmware carries a substantial render pipeline (effects, palettes, scenes, overlays), a rich HTTP API surface, and a full web UI. For a device whose sole job is to receive pixel data from a cast source and push it to a local LED bus, most of that machinery is dead weight:
+The full LumaLink firmware carries a substantial render pipeline (effects, palettes, scenes, overlays), a rich HTTP API surface, and a full web UI. For a device whose sole job is to receive pixel data from a cast source and push it to a local LED bus, most of that machinery is dead weight:
 
 - Effect and palette registries consume flash and RAM for definitions never invoked.
 - Scene management, preset storage, and palette curation endpoints add HTTP handler surface and persistence I/O that serve no purpose.
@@ -529,3 +529,4 @@ The dominant resource savings come from **flash** (smaller firmware image + smal
 - **A7 (Module ecosystem and extension model):** This cast-target profile depends on a stricter interpretation of module ownership, especially around moving concrete effect behavior and effect-facing metadata out of core code and into effect modules.
 - **A2 (Configuration and CQRS control core):** Scene application and HTTP route ownership should be revisited so that transport hosting stays separate from feature-specific control surfaces.
 - **Render runtime rewrite boundary:** Cast-target operation exercises only the `External` render-mode code path. The rewrite boundary constraints (stable seams, command-only mutation) apply identically.
+

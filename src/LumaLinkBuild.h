@@ -1,6 +1,6 @@
 #pragma once
 
-// Canonical build-profile macros. PlatformIO environments should define the
+// Canonical build-profile macros. Build configurations should define the
 // LUMALINK_* selectors directly, while legacy ARDUINO_BUILD/NATIVE_* flags
 // remain supported here as a compatibility bridge for older code paths.
 

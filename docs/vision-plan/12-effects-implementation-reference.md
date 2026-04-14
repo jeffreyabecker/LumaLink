@@ -12,16 +12,16 @@ Registry-based effect system — each mode is registered via `addEffect(id, &han
 - [`wled00/FX.h`](wled00/FX.h) — class definitions, `color_from_palette()` inline
 - [`wled00/palettes.h`](wled00/palettes.h) — static gradient palette table
 
-## WLED-to-PicoLED Mapping Notes
+## WLED-to-LumaLink Mapping Notes
 
-These notes are intended to guide PicoLED implementation planning, not to preserve WLED's flat mode catalog one-to-one.
+These notes are intended to guide LumaLink implementation planning, not to preserve WLED's flat mode catalog one-to-one.
 
 ### Important Naming Correction
 
 - `mode_rainbow()` is registered as **`ColorLoop`**, not `Rainbow`.
 - `mode_rainbow_cycle()` is the effect registered as **`Rainbow`**.
 
-For PicoLED, these should remain separate registrations:
+For LumaLink, these should remain separate registrations:
 
 - `ColorLoop`: whole-segment hue rotation
 - `rainbow`: spatial rainbow moving across the segment
@@ -31,7 +31,7 @@ For PicoLED, these should remain separate registrations:
 Many WLED modes are thin wrappers over a smaller set of core implementations.
 
 - **Blink/strobe family**: `Blink`, `Blink Rainbow`, `Strobe`, `Strobe Rainbow` all dispatch to the same `blink(...)` helper with different color sources and strobe timing flags.
-- **Wipe/sweep family**: `Wipe`, `Sweep`, `Wipe Random`, and `Sweep Random` all dispatch to one shared travel-seam implementation. In PicoLED that consolidation should stay explicit through the shared `WipeTravelEffect` engine.
+- **Wipe/sweep family**: `Wipe`, `Sweep`, `Wipe Random`, and `Sweep Random` all dispatch to one shared travel-seam implementation. In LumaLink that consolidation should stay explicit through the shared `WipeTravelEffect` engine.
 - **Scan family**: `Scan` and `Scan Dual` share the same `scan(bool dual)` implementation.
 - **Theater/running family**: `Theater` and `Theater Rainbow` share the `running(...)` helper; `Running`, `Running Dual`, and `Saw` share `running_base(saw, dual)`.
 - **Scanner family**: `Scanner` and `Scanner Dual` share `larson_scanner(bool dual)`.
@@ -48,24 +48,24 @@ Many WLED modes are thin wrappers over a smaller set of core implementations.
 
 Several WLED modes are differentiated as much by baked metadata defaults as by their core algorithm. In WLED this usually appears as `pal=...` in the metadata string.
 
-- `Palette` is very close to PicoLED's current palette-fill default effect concept: sample the active palette across the segment and optionally animate the offset.
-- PicoLED `DefaultEffect` should be treated as the zero-motion baseline of a broader fill compositor, not as a separate visual family from WLED `Palette`.
-- PicoLED should not expose separate `palette`, `solid`, or `gradient` registrations for that family. If the catalog needs a selectable fill effect at all, it should be one fill-style registration whose visible result comes from palette choice plus optional palette scrolling; transition and background behavior should live in overlays or dedicated motion families.
-- `Glitter` is explicitly layered over a palette-filled background in the implementation; it is better modeled in PicoLED as an overlay or a preset over palette fill rather than as a completely separate base algorithm.
+- `Palette` is very close to LumaLink's current palette-fill default effect concept: sample the active palette across the segment and optionally animate the offset.
+- LumaLink `DefaultEffect` should be treated as the zero-motion baseline of a broader fill compositor, not as a separate visual family from WLED `Palette`.
+- LumaLink should not expose separate `palette`, `solid`, or `gradient` registrations for that family. If the catalog needs a selectable fill effect at all, it should be one fill-style registration whose visible result comes from palette choice plus optional palette scrolling; transition and background behavior should live in overlays or dedicated motion families.
+- `Glitter` is explicitly layered over a palette-filled background in the implementation; it is better modeled in LumaLink as an overlay or a preset over palette fill rather than as a completely separate base algorithm.
 - `Solid Glitter` is the same overlay idea over a solid background.
 - `Fire Flicker`, `Candle`, and `Candle Multi` look more like presets over a warm flicker family than three fundamentally different engines.
-- `Fireworks`, `Rain`, `Fireworks Starburst`, and `Fireworks 1D` are related enough that PicoLED should likely expose one or two simulation cores plus named presets rather than a fully separate implementation for each WLED label.
+- `Fireworks`, `Rain`, `Fireworks Starburst`, and `Fireworks 1D` are related enough that LumaLink should likely expose one or two simulation cores plus named presets rather than a fully separate implementation for each WLED label.
 - `Static Pattern` and `Solid Pattern Tri` fit a generic pattern-fill family better than they fit standalone effect identities.
-- WLED `Gradient` is not a distinct PicoLED family requirement; it is one parameterized presentation of the same generalized fill compositor.
+- WLED `Gradient` is not a distinct LumaLink family requirement; it is one parameterized presentation of the same generalized fill compositor.
 - `Pacifica`, `Aurora`, `Colorwaves`, and `Fire 2012` still appear to be real effect identities; the default palette matters, but the algorithm is not reducible to palette choice alone.
 
-### PicoLED Next-Pass Classification
+### LumaLink Next-Pass Classification
 
 Scope note: this next-pass classification is intentionally limited to the **1D non-audio** WLED catalog. Audio-reactive, 2D, GIF/image, and particle-system-heavy effects should remain deferred.
 
-#### Unique Algorithms PicoLED Should Implement Directly
+#### Unique Algorithms LumaLink Should Implement Directly
 
-These should be treated as real effect identities or core engines in PicoLED rather than mere WLED compatibility wrappers.
+These should be treated as real effect identities or core engines in LumaLink rather than mere WLED compatibility wrappers.
 
 - `Breathe`
 - `Fade`
@@ -135,7 +135,7 @@ These should generally collapse into one registration per family, with parameter
 
 #### Names That Should Become Presets or Overlays Instead of Standalone Effects
 
-These are good candidates for a PicoLED preset/overlay model rather than direct one-class-per-name cloning.
+These are good candidates for a LumaLink preset/overlay model rather than direct one-class-per-name cloning.
 
 - `Palette`, `Solid`, and `Gradient`:
   collapse into the fallback/default fill path or one optional `fill` registration rather than separate effect ids
@@ -152,9 +152,9 @@ These are good candidates for a PicoLED preset/overlay model rather than direct 
 - `Rain`:
   best modeled as a preset/variant over the fireworks or falling-spark simulation family, not as a separate top-level engine
 
-### PicoLED Design Implication
+### LumaLink Design Implication
 
-The WLED catalog is broader than the number of distinct rendering engines it actually contains. PicoLED should therefore favor this decomposition:
+The WLED catalog is broader than the number of distinct rendering engines it actually contains. LumaLink should therefore favor this decomposition:
 
 1. **Core algorithms**: a small number of real effect engines
 2. **Registrations**: human-facing entries with ids, labels, typed params, and clear palette participation semantics
@@ -163,7 +163,7 @@ The WLED catalog is broader than the number of distinct rendering engines it act
 
 Fill-family implication:
 
-- PicoLED should not carry both a `solid_fill` engine and a `DefaultEffect` engine if both mean static palette sampling with no motion.
+- LumaLink should not carry both a `solid_fill` engine and a `DefaultEffect` engine if both mean static palette sampling with no motion.
 - `DefaultEffect` should remain the runtime's fallback/default implementation and also act as the zero-motion baseline for a generalized fill compositor.
 - A user-facing solid look should come from choosing a solid palette over that baseline rather than from a duplicate effect implementation.
 - WLED `Palette` is the same fill family with user-visible offset motion; zero offset motion collapses back to the `DefaultEffect` semantics.
@@ -171,25 +171,25 @@ Fill-family implication:
 
 Palette-participation review implication:
 
-- PicoLED should keep palette selection globally available rather than carrying a per-registration palette-selection flag.
+- LumaLink should keep palette selection globally available rather than carrying a per-registration palette-selection flag.
 - The clearest early candidates for better palette participation are `ColorLoop`, `Rainbow`, `Random Colors`, `Dynamic`, warm-locked flicker presets such as `Candle` and `Fire Flicker`, `Sunrise`, and `TV Simulator`.
 - For those candidates, prefer palette remappers, palette generators, or clearer palette-role sampling rather than disabling palette interaction or internalizing all color logic inside the effect.
 
-This is a better fit for PicoLED than cloning WLED's flat list mechanically, and it aligns with the project goal of replacing WLED's fixed metadata-string model with richer typed effect descriptors.
+This is a better fit for LumaLink than cloning WLED's flat list mechanically, and it aligns with the project goal of replacing WLED's fixed metadata-string model with richer typed effect descriptors.
 
-### PicoLED Consolidation Rules
+### LumaLink Consolidation Rules
 
-These rules summarize how the WLED inventory should be translated into PicoLED effect registrations and parameter descriptors.
+These rules summarize how the WLED inventory should be translated into LumaLink effect registrations and parameter descriptors.
 
-- Treat WLED names as user-facing registrations, not as proof that each name needs its own PicoLED engine class.
+- Treat WLED names as user-facing registrations, not as proof that each name needs its own LumaLink engine class.
 - Prefer one reusable implementation per motion or simulation pattern, with multiple registrations supplying fixed flags, fixed color-source modes, and different default values.
-- Promote only user-meaningful controls into PicoLED parameter descriptors. If a WLED variant differs only by a hard-coded flag, palette default, or color source choice, model that as a preset registration rather than as a new public parameter.
+- Promote only user-meaningful controls into LumaLink parameter descriptors. If a WLED variant differs only by a hard-coded flag, palette default, or color source choice, model that as a preset registration rather than as a new public parameter.
 - Use one stable parameter id per behavior across the catalog. The same rendering concept should keep the same id and display name across families.
 - Name parameters after rendered behavior, not after WLED slider labels such as `speed`, `intensity`, `# of dots`, or `Fade rate`.
 
 ### Canonical Parameter Vocabulary
 
-For the first-party timing-sensitive effects currently implemented in PicoLED, stable `_rate` ids remain the public wire names, but their values are duration-oriented: callers provide seconds per full cycle rather than raw internal phase-step magnitudes.
+For the first-party timing-sensitive effects currently implemented in LumaLink, stable `_rate` ids remain the public wire names, but their values are duration-oriented: callers provide seconds per full cycle rather than raw internal phase-step magnitudes.
 
 | Parameter id | Display name | Meaning |
 |---|---|---|
@@ -223,7 +223,7 @@ For the first-party timing-sensitive effects currently implemented in PicoLED, s
 
 Palette-only color model:
 
-- PicoLED render state carries an active `paletteId` per segment, not WLED-style global `color1`/`color2` slots.
+- LumaLink render state carries an active `paletteId` per segment, not WLED-style global `color1`/`color2` slots.
 - A solid look comes from choosing a single-color palette, not from a separate primary-color state channel.
 - If an effect needs more than one visible color role at once, those roles must come from distinct sampling strategies over the same active palette, hidden registration presets that lock different palette anchors, or effect-local procedural generation.
 - Do not design shared effect parameters around nonexistent global primary or secondary colors.
@@ -288,7 +288,7 @@ First-wave guidance:
 
 ### Confirmed WLED Shared-Core Families
 
-| PicoLED core | WLED registrations sharing the core | Consolidation note |
+| LumaLink core | WLED registrations sharing the core | Consolidation note |
 |---|---|---|
 | `blink_gate` | `Blink`, `Blink Rainbow`, `Strobe`, `Strobe Rainbow` | One gated on/off engine. WLED varies foreground color source and lit-window style. |
 | `wipe_travel` | `Wipe`, `Sweep`, `Wipe Random`, `Sweep Random` | One travelling boundary engine. WLED varies direction behavior and random per-pass color choice. |
@@ -304,11 +304,11 @@ First-wave guidance:
 | `spot_field` | `Spots`, `Spots Fade` | One hotspot field with static versus time-modulated thresholding. |
 | `flicker_family` | `Candle`, `Candle Multi` | One candle-flicker engine with different numbers of independent flicker instances. |
 
-### PicoLED Family Design Map
+### LumaLink Family Design Map
 
 #### Phase D Baseline Families
 
-| PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
+| LumaLink core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
 | `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `wrap_mode`, `blend_mode` when those behaviors are exposed | `DefaultEffect` should stay as the simple palette-fill baseline; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; transition/background behavior should move into overlays or dedicated motion families rather than staying in the baseline fill registration |
 | `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `background_mode` | palette-derived foreground roles should stay locked by registration or explicit anchor parameters rather than a public mode switch |
@@ -320,7 +320,7 @@ First-wave guidance:
 
 #### Phase E Motion And Twinkle Families
 
-| PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
+| LumaLink core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
 | `scan_bounce` | one parameterized `scan` family | `travel_rate`, `band_width`, `background_mode`, `mirror_mode` | mirrored or dual behavior should come from `mirror_mode`, not a second id |
 | `theater_crawl` | one parameterized `theater` family | `travel_rate`, `band_width`, `gap_width`, `background_mode` | rainbow and non-rainbow forms should be distinct registrations or hidden presets rather than a shared mode switch |
@@ -333,7 +333,7 @@ First-wave guidance:
 
 #### Phase F Atmosphere And Showcase Families
 
-| PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
+| LumaLink core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
 | `flicker_family` | one parameterized warm-flicker family | `cycle_rate`, `flicker_depth`, `density`, `background_mode` | fire-flicker, candle, and candle-multi behavior should come from dedicated registrations, presets, or palette generators rather than a shared mode switch |
 | `fireworks_burst` | one parameterized burst family | `spawn_rate`, `trail_decay`, `background_mode` | rain-like directional drift and later audio-reactive behavior should layer on through parameters or adjacent presets rather than separate ids |
@@ -351,7 +351,7 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 | Registration | Shared core | Planned parameters | Notes |
 |---|---|---|---|
 | `fill` | `fill` | `phase_rate`, `wrap_mode`, `blend_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll is the only behavior owned by this baseline source, and palette sampling should use explicit wrap and blend policies rather than implicit defaults. |
-| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, palette-derived blink variants should stay fixed by registration or explicit anchor parameters rather than public `palette` or `palette_accent` color-mode options. `background_mode` should use the shared palette-derived background enum rather than anchored accent semantics. |
+| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In LumaLink, palette-derived blink variants should stay fixed by registration or explicit anchor parameters rather than public `palette` or `palette_accent` color-mode options. `background_mode` should use the shared palette-derived background enum rather than anchored accent semantics. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
 | `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode`, `mirror_mode` | The default foreground should stay palette-derived without a public mode switch. `mirror_mode` should default to `one_way_reset` for the wipe registration. |
@@ -735,3 +735,4 @@ Set these through your active build configuration's compile definitions.
 **Last Updated:** February 2026
 **WLED Version:** Current main branch
 **Notes:** This reference is auto-generated from source analysis. Effect implementations may vary based on build configuration and enabled features.
+

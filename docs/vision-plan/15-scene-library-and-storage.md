@@ -4,7 +4,7 @@ This document defines the control-side ownership and persisted storage model for
 
 ## Design Summary
 
-- PicoLED keeps Scene-definition storage separate from the generic preset key or value store.
+- LumaLink keeps Scene-definition storage separate from the generic preset key or value store.
 - `SceneManager` is the control-side owner for Scene-definition library records and homepage Scene curation state.
 - `SceneManager` performs Scene-library filesystem I/O directly against its managed document roots rather than routing Scene documents through `PresetValueStore`.
 - Scene-definition records are persisted as one JSON document per Scene under a dedicated Scene library root.

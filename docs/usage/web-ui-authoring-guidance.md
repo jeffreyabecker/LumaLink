@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document captures frontend authoring rules for PicoLED UI work that are specific to component structure, responsive labeling, and action layout.
+This document captures frontend authoring rules for LumaLink UI work that are specific to component structure, responsive labeling, and action layout.
 
 It complements:
 
@@ -15,7 +15,7 @@ It complements:
 
 - Prefer framework-free browser primitives.
 - Prefer web components when a UI element has a clear reusable behavior or lifecycle.
-- Do not use Shadow DOM for normal PicoLED UI components.
+- Do not use Shadow DOM for normal LumaLink UI components.
 - Keep component DOM in the light DOM so shared shell and page CSS can style the full surface consistently.
 - Prefer semantic HTML inside components rather than div-heavy wrappers.
 
@@ -95,7 +95,7 @@ The intended behavior is:
 
 ## 5. Primary Detail Record Editing
 
-Many PicoLED management pages are record editors: the user browses a collection on one side and edits the selected record on the other.
+Many LumaLink management pages are record editors: the user browses a collection on one side and edits the selected record on the other.
 
 The default pattern for that work should be a primary/detail layout.
 
@@ -228,7 +228,7 @@ On phone layouts, the user should still be able to understand three things immed
 
 ### Implementation Default For Settings-Style Editors
 
-Unless a page has a strong reason to diverge, PicoLED record-management pages should default to:
+Unless a page has a strong reason to diverge, LumaLink record-management pages should default to:
 
 - a collection pane or region for browsing and selection,
 - an `Add` or equivalent create-entry CTA in the primary region,
@@ -242,7 +242,7 @@ Unless a page has a strong reason to diverge, PicoLED record-management pages sh
 
 ## 6. Authoring Checklist
 
-When implementing or reviewing a PicoLED frontend surface, check these questions:
+When implementing or reviewing a LumaLink frontend surface, check these questions:
 
 - Should this be a plain template fragment, or does it genuinely benefit from becoming a custom element?
 - If it is a custom element, can it stay entirely in the light DOM?
@@ -257,7 +257,7 @@ When implementing or reviewing a PicoLED frontend surface, check these questions
 
 ## Implementation Default
 
-Unless a specific UI task says otherwise, new PicoLED frontend work should default to:
+Unless a specific UI task says otherwise, new LumaLink frontend work should default to:
 
 - semantic HTML,
 - template cloning for repeated structure,

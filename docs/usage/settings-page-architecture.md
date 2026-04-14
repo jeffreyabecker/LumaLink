@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the standard frontend architecture for PicoLED settings pages that follow the primary/detail record-editing pattern.
+This document defines the standard frontend architecture for LumaLink settings pages that follow the primary/detail record-editing pattern.
 It applies to outputs, segments, palettes, scenes, and any future settings page that lets the user browse a collection and edit individual records.
 
 This document complements:
@@ -20,7 +20,7 @@ If a concept can be expressed as a plain function call, a direct property assign
 
 ## Anti-Patterns To Avoid
 
-These patterns have proven harmful in prior PicoLED settings-page work and must not be reintroduced:
+These patterns have proven harmful in prior LumaLink settings-page work and must not be reintroduced:
 
 - **Generic workflow state machines.** Do not express page behavior through a reusable state-machine primitive with dense callback configuration objects.
   Page lifecycle should be readable as straight-line code, not as a set of hook functions wired into a generic engine.
@@ -249,3 +249,4 @@ To add a new settings page using this architecture:
 4. Create one or two custom elements (list + editor) if the page follows primary/detail.
 5. Wire `store.subscribe()` → component `setState()` and component events → `store.update()` / mutations.
 6. Add a `schema-fields.ts` only if the page uses JSON Schema to drive form fields and the logic is non-trivial.
+

@@ -2,9 +2,9 @@
 
 ## Objective
 
-Extract the motion systems used by WLED fire-family effects in `C:\ode\wled\wled00\fx.cpp` so PicoLED can reuse the useful animation ideas without copying WLED's runtime model, global segment state, or exact effect packaging.
+Extract the motion systems used by WLED fire-family effects in `C:\ode\wled\wled00\fx.cpp` so LumaLink can reuse the useful animation ideas without copying WLED's runtime model, global segment state, or exact effect packaging.
 
-This note is a behavior inventory and decomposition aid. It is not the source of truth for PicoLED architecture. PicoLED backlog and rendering docs remain authoritative.
+This note is a behavior inventory and decomposition aid. It is not the source of truth for LumaLink architecture. LumaLink backlog and rendering docs remain authoritative.
 
 ## Scope
 
@@ -28,7 +28,7 @@ WLED does not use one shared fire motion model. Its fire-looking effects are bui
 
 Those systems differ more in how motion is generated than in how color is rendered. In several cases, the final fire appearance is mostly palette mapping layered on top of a separate motion engine.
 
-For PicoLED, that means "fire" should not be treated as one monolithic implementation category. The reusable seams are motion families plus color families, with only a narrow hotspot contract when chroma needs pre-brightness coupling.
+For LumaLink, that means "fire" should not be treated as one monolithic implementation category. The reusable seams are motion families plus color families, with only a narrow hotspot contract when chroma needs pre-brightness coupling.
 
 ## Motion-System Taxonomy
 
@@ -70,7 +70,7 @@ What this is not:
 - not a coherent upward motion model
 - not a hotspot propagation model
 
-PicoLED interpretation:
+LumaLink interpretation:
 
 - treat this as a brightness overlay pattern, not as a fire source
 - this belongs with flicker/attenuation overlays, not with chroma generation
@@ -114,7 +114,7 @@ What this is not:
 - not a heat-column model
 - not an explicit turbulence or advection system
 
-PicoLED interpretation:
+LumaLink interpretation:
 
 - treat this as a reusable temporal brightness engine
 - concurrency should be a parameter of the engine, not a separate effect architecture
@@ -163,7 +163,7 @@ What this is not:
 - not just flicker depth modulation
 - not a palette animation with arbitrary post-effects
 
-PicoLED interpretation:
+LumaLink interpretation:
 
 - this is the strongest example of a source-side fire model
 - the important reusable seam is the heat or hotspot scalar field, not the exact WLED data layout
@@ -228,7 +228,7 @@ What this is not:
 - not hotspot transport in the Fire 2012 sense
 - not a convincing ember-spark emission model by itself
 
-PicoLED interpretation:
+LumaLink interpretation:
 
 - this is best understood as chroma-domain or texture-domain source motion
 - it can feed a fire palette well, but it does not by itself solve white-core hotspot behavior
@@ -300,14 +300,14 @@ What this is not:
 - not as compact or deterministic as a heat-cell model
 - not naturally equivalent to a simple overlay stack
 
-PicoLED interpretation:
+LumaLink interpretation:
 
 - this is a separate source family from Fire 2012-style scalar heat
-- if PicoLED wants fire with controllable wind and turbulence, particles are the cleanest reference seam
+- if LumaLink wants fire with controllable wind and turbulence, particles are the cleanest reference seam
 
 ## Comparative Table
 
-| WLED effect | Primary motion system | State shape | Spatial coherence source | Best PicoLED interpretation |
+| WLED effect | Primary motion system | State shape | Spatial coherence source | Best LumaLink interpretation |
 |---|---|---|---|---|
 | `Fire Flicker` | stateless random dimming | none beyond current frame | none; independent random attenuation | brightness overlay |
 | `Candle` | target-chasing envelope | current, target, fade step | one shared envelope | intensity overlay or warm flicker family |
@@ -318,11 +318,11 @@ PicoLED interpretation:
 | `PS Fire` | 2D particle flame sprays | particle set plus sources | shared sources, forces, and blur | advanced fire source |
 | `PS Fire 1D` | 1D particle spray | particle set plus sources | source emissions and blur | stylized 1D fire source |
 
-## Design Implications For PicoLED
+## Design Implications For LumaLink
 
 ## 1. Separate motion family from color family
 
-WLED frequently gets a fire look by combining a motion system with a fire-colored palette. PicoLED should preserve that separation where possible:
+WLED frequently gets a fire look by combining a motion system with a fire-colored palette. LumaLink should preserve that separation where possible:
 
 - motion system decides how energy moves
 - chroma system decides how heat or brightness is colored
@@ -330,7 +330,7 @@ WLED frequently gets a fire look by combining a motion system with a fire-colore
 
 ## 2. Not all fire-looking effects should become one module type internally
 
-PicoLED should expect at least these internal families:
+LumaLink should expect at least these internal families:
 
 - brightness overlays for random dimming and candle-like envelopes
 - scalar fire sources for heat-field motion
@@ -353,7 +353,7 @@ Others are mostly temporal brightness or noise evolution:
 - `2D Firenoise`
 - `Noisefire`
 
-That matters because PicoLED should not force every fire effect through one "rising heat" abstraction.
+That matters because LumaLink should not force every fire effect through one "rising heat" abstraction.
 
 ## 4. Brightness overlays should stay simple
 
@@ -373,9 +373,9 @@ Across these families, the most reusable fire-specific bridge into chroma is not
 - yellow-white collapse at peaks
 - bright spark emphasis without globally washing out the palette
 
-That matches PicoLED's current direction of encoding or preserving a narrow hotspot contract between fire source and fire-aware overlays.
+That matches LumaLink's current direction of encoding or preserving a narrow hotspot contract between fire source and fire-aware overlays.
 
-## Recommended PicoLED Mapping
+## Recommended LumaLink Mapping
 
 - `Fire Flicker` -> brightness overlay preset or simple fire-specific overlay
 - `Candle` and `Candle Multi` -> warm flicker family overlays
