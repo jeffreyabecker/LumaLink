@@ -22,20 +22,24 @@ Currently the Vite shell app (`web/`) and the web_frontend module pages (`module
 ```
 modules/web_frontend/
   firmware/            ← unchanged
-  app/                 ← was web/ (Vite shell, package.json, vite.config.ts, etc.)
-    build-generated/
-    index.html
-    package.json
-    tsconfig.json
-    vite.config.ts
-    scripts/           ← was web/scripts/
-    src/               ← was web/src/ (shell, api, composables, entries, …)
-  web/                 ← module pages/composables/routes, unchanged
-  Module.cmake
+  web/                 ← merged: Vite shell app + existing module pages/composables/routes
+    build-generated/   ← from web/
+    index.html         ← from web/ (Vite SPA entry); legacy module index.html deleted
+    package.json       ← from web/
+    tsconfig.json      ← from web/
+    vite.config.ts     ← from web/
+    scripts/           ← from web/scripts/
+    src/               ← from web/src/ (shell, api, composables, entries, …)
+    pages/             ← existing; unchanged
+    composables/       ← existing; unchanged
+    routes.ts          ← existing; unchanged
+    settings/          ← existing; unchanged
+    assets/            ← existing; unchanged
+  Module.cmake         ← WEB_DIRECTORY already points at web/; no change needed
   module.json
 ```
 
-`web/src/` and `modules/web_frontend/web/` are NOT merged at the file level; `app/src/` keeps the shell and the `@modules/web_frontend` alias continues to point at `web/` for page-level imports.
+The `@modules/web_frontend` alias (generated from `WEB_DIRECTORY`) continues to point at `modules/web_frontend/web/`, which is now also the Vite app root. Shell code that imports `@modules/web_frontend/pages/X.vue` still resolves correctly. The legacy `modules/web_frontend/web/index.html` (a multi-page-shell artefact pointing at a deleted entry) is deleted and replaced by the Vite SPA `index.html` from `web/`.
 
 ## Non-Goals
 
@@ -51,28 +55,29 @@ modules/web_frontend/
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CFW-001 | todo | Move `web/` → `modules/web_frontend/app/` (rename, no content changes) | none | Directory exists at new path; old `web/` is gone |
-| CFW-002 | todo | Update `vite.config.ts`: adjust `repoRoot` derivation from `path.resolve(webRoot, '..')` to `path.resolve(webRoot, '../..')` | CFW-001 | `repoRoot` correctly resolves to repo root from new location |
-| CFW-003 | todo | Update `package.json` script paths: `../tools/` → `../../tools/` | CFW-001 | All `generate:api`, `predev`, `prebuild`, etc. script paths correct |
-| CFW-004 | todo | Update `CMakeLists.txt` `web_module_aliases_*` target: replace hardcoded `web/build-generated/` path with new `modules/web_frontend/app/build-generated/` path | CFW-001 | CMake configure succeeds; alias JSON written to correct location |
-| CFW-005 | todo | Update `tools/run_web_vite.py`: replace hardcoded `web/` repo-relative path with `modules/web_frontend/app/` | CFW-001 | `dev` and `build` invocations resolve to new directory |
-| CFW-006 | todo | Update `tools/gen_web_http_api.py` output path (if hardcoded to `web/`) | CFW-001 | API type files generated into correct location |
-| CFW-007 | todo | Update the `Dev: Native App + Vite Proxy` VS Code task in `.vscode/tasks.json`: `Push-Location web` → `Push-Location modules/web_frontend/app` | CFW-001 | Dev task starts Vite from new directory |
-| CFW-008 | todo | Update `modules/web_frontend/Module.cmake`: point `WEB_DIRECTORY` at `web/` (relative path stays the same; verify it still resolves correctly after move) | CFW-001 | CMake configure does not error on missing web directory |
+| CFW-001 | todo | Delete legacy `modules/web_frontend/web/index.html` (old multi-page-shell artefact, entry path no longer exists) | none | File deleted; no other file in `modules/web_frontend/web/` references it |
+| CFW-002 | todo | Move `web/` contents into `modules/web_frontend/web/` (merge alongside existing pages/composables/routes; `node_modules/` excluded — will be reinstalled) | CFW-001 | All files from `web/` present under `modules/web_frontend/web/`; old `web/` directory gone |
+| CFW-003 | todo | Update `vite.config.ts`: adjust `repoRoot` from `path.resolve(webRoot, '..')` to `path.resolve(webRoot, '../..')` (new depth: `web/` → `web_frontend/` → `modules/`) | CFW-002 | `repoRoot` resolves to repo root; `buildOutDir` points at `data/www/` correctly |
+| CFW-004 | todo | Update `package.json` script paths: `../tools/` → `../../tools/` | CFW-002 | All `generate:api`, `predev`, `prebuild`, etc. script paths resolve correctly |
+| CFW-005 | todo | Update `CMakeLists.txt` `web_module_aliases_*` target: replace `${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated/` with `${CMAKE_CURRENT_SOURCE_DIR}/modules/web_frontend/web/build-generated/` | CFW-002 | CMake configure succeeds; alias JSON written to correct location |
+| CFW-006 | todo | Update `tools/run_web_vite.py`: replace `repo_root / "web"` with `repo_root / "modules/web_frontend/web"` | CFW-002 | `dev` and `build` invocations resolve to new directory |
+| CFW-007 | todo | Update `tools/gen_web_http_api.py`: replace `web/build-generated/` and `web/src/api/` path constants with paths under `modules/web_frontend/web/` | CFW-002 | API type files and stale-spec cache written to correct locations |
+| CFW-008 | todo | Update the `Dev: Native App + Vite Proxy` VS Code task in `.vscode/tasks.json`: `Push-Location web` → `Push-Location modules/web_frontend/web` | CFW-002 | Dev task starts Vite from new directory |
+| CFW-009 | todo | `modules/web_frontend/Module.cmake` `WEB_DIRECTORY` already points at `${CMAKE_CURRENT_LIST_DIR}/web` — verify no path change is needed after merge | CFW-002 | CMake configure does not error on missing web directory; alias resolves to merged dir |
 
 ## Phase 2 — Gate Builds on Module Enablement
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CFW-010 | todo | In `configure_lumalink_module_profile`, wrap `add_custom_target(web_module_aliases_*)` in `if("web_frontend" IN_LIST enabled_modules)` | CFW-004 | Profiles without `web_frontend` skip the alias target entirely; profiles with it still produce correct JSON |
-| CFW-011 | todo | In `tools/run_web_vite.py`, surface a clear error (not a vague file-not-found) when called for a profile whose selection manifest excludes `web_frontend` | CFW-005 | Invoking `run_web_vite.py` for a `web_frontend`-less profile prints a diagnostic and exits non-zero |
+| CFW-010 | todo | In `configure_lumalink_module_profile`, wrap `add_custom_target(web_module_aliases_*)` in `if("web_frontend" IN_LIST enabled_modules)` | CFW-005 | Profiles without `web_frontend` skip the alias target entirely; profiles with it still produce correct JSON |
+| CFW-011 | todo | In `tools/run_web_vite.py`, surface a clear error (not a vague file-not-found) when called for a profile whose selection manifest excludes `web_frontend` | CFW-006 | Invoking `run_web_vite.py` for a `web_frontend`-less profile prints a diagnostic and exits non-zero |
 
 ## Phase 3 — Verification
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CFW-020 | todo | `cmake --preset windows-msvc-debug` configures cleanly; `web_module_aliases_native_app` target builds; alias JSON at new path | CFW-001–CFW-008 | No CMake errors or warnings about missing paths |
-| CFW-021 | todo | `npm run dev:native` (from new app dir) starts Vite dev server against local native app | CFW-005, CFW-007 | Browser loads at `localhost:5174` without console errors |
-| CFW-022 | todo | `npm run build` (from new app dir) produces `data/www/` output unchanged | CFW-001–CFW-008 | Build output is byte-for-byte equivalent or diff-clean relative to pre-consolidation output |
-| CFW-023 | todo | vitest (`npm run test`) passes from new app directory | CFW-001 | No test path resolution failures |
+| CFW-020 | todo | `cmake --preset windows-msvc-debug` configures cleanly; `web_module_aliases_native_app` target builds; alias JSON at new path | CFW-001–CFW-009 | No CMake errors or warnings about missing paths |
+| CFW-021 | todo | `npm run dev:native` (from new `modules/web_frontend/web/` dir) starts Vite dev server against local native app | CFW-006, CFW-008 | Browser loads at `localhost:5174` without console errors |
+| CFW-022 | todo | `npm run build` (from new `modules/web_frontend/web/` dir) produces `data/www/` output unchanged | CFW-001–CFW-009 | Build output is byte-for-byte equivalent or diff-clean relative to pre-consolidation output |
+| CFW-023 | todo | vitest (`npm run test`) passes from new directory | CFW-002 | No test path resolution failures |
 | CFW-024 | todo | A profile with `web_frontend` removed from its enabled-module list configures without errors and does not define the `web_module_aliases_*` target | CFW-010 | CMake configure output confirms target absent |
