@@ -48,7 +48,7 @@ That split creates several problems:
 
 ### Current ownership mismatch
 
-- `modules/effects_core`, `modules/fire`, `modules/http`, `modules/outputs`, `modules/presets`, `modules/render_stream`, and `modules/web_frontend` participate in module selection, but their native unit tests are not declared through the same seam.
+- `modules/effects_core`, `modules/fire`, `modules/http`, `modules/outputs`, `modules/presets`, `modules/frontend_render_stream`, and `modules/frontend_core` participate in module selection, but their native unit tests are not declared through the same seam.
 - Some existing native tests clearly belong to module-owned code, but the filesystem layout does not express that ownership.
 - Some native tests cover app-owned or kernel-owned code under `src/`; those should not be forced into arbitrary modules just to satisfy a layout preference.
 
@@ -66,7 +66,6 @@ That split creates several problems:
 - Forcing every existing test into a module when the covered code is app-owned under `src/`.
 - Converting device smoke tests or other non-native lanes into the same structure immediately.
 - Turning build-time module selection into runtime module discovery or loadable plugins.
-- Solving web UI testing in this backlog unless a later phase explicitly adds a module-owned frontend test contract.
 
 ## Key Design Constraints
 
@@ -176,7 +175,7 @@ Rationale:
 | DEC-MOT-1 | done | Should module-owned native tests be declared through `TEST_SOURCE_ROOTS` style arguments on `Module.cmake`, or should they be inferred by convention from the filesystem alone? | Selected: declare module-owned native tests explicitly through the module declaration seam so generated test inclusion uses the same ownership model as production sources |
 | DEC-MOT-2 | todo | Should the selected-module manifest carry module-test roots, or should CMake keep that as an internal build detail? | Prefer the smaller contract unless a real downstream consumer needs test metadata |
 | DEC-MOT-3 | done | What is the lowest-friction replacement for the manual suite list in `test_main.cpp`? | Selected: generated suite inclusion or registration derived from the selected module-test inputs, mirroring the generated module-list approach used by the main app |
-| DEC-MOT-4 | todo | Should module-owned frontend tests eventually follow the same co-location model, or should this backlog stay native-firmware only? | Native firmware unit tests are the immediate scope; frontend test ownership can be deferred |
+| DEC-MOT-4 | done | Should module-owned frontend tests eventually follow the same co-location model, or should this backlog stay native-firmware only? | Done: frontend web tests are now co-located with their owning modules (`frontend_outputs`, `frontend_palettes_manager`, `frontend_scenes_manager`, `frontend_render_stream`). Tests in external modules resolve shared packages via `resolve.dedupe` in the `frontend_core` Vite config. This backlog remains scoped to native firmware unit tests. |
 
 ## Source References
 
