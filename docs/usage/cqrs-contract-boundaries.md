@@ -61,11 +61,15 @@ Transport support code may reference contract DTOs, but transport wrappers shoul
 - Keep contract-owned payload validation in the owning spec, shared spec alias, or owner-local codec so decode, encode, and schema output stay aligned.
 - Keep boundary-owned reconciliation rules and service-owned live-state checks outside the raw contract spec. Do not hide policy rules in generic transport metadata.
 - Keep HTTP contract ownership explicit. Route semantics and browser API surfaces should be readable without reconstructing deleted runtime metadata.
+- Keep effect and palette control metadata in control-boundary contract providers, not in runtime registration types or render-engine classes.
+- Keep Effect Control Model and Palette Control Model as distinct contract families. Shared scalar or enum primitives are acceptable, but palette contracts must not be an aliasing reuse of effect-descriptor ownership.
+- Keep authored-value policy split cleanly: contract metadata lives with the control boundary, while live coercion, defaulting, validation, and compilation policy lives with `SceneApplicationService` or a seam directly owned under it.
 
 ## Placement Guidance
 
 - Contract DTOs belong under the owning control-contract area.
 - Reusable contract primitives such as identifier or preset-key specs should live next to the owning domain or shared source seam, not in transport adapters.
+- Effect and palette catalog descriptors should be emitted from Scene/control-side contract providers rather than reconstructed from runtime registration metadata.
 - Control services and handlers belong under the owning runtime or service area.
 - Transport-specific request and response helpers belong next to the adapter that uses them.
 - HTTP adapters should prefer structured parse failures from `parserErrorResponse(...)` for spec-validation errors and reserve handwritten `problemResponse(...)` branches for boundary-owned or service-owned outcomes.

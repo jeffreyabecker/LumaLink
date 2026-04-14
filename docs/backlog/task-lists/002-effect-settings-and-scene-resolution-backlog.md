@@ -61,9 +61,9 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ESR-01 | todo | Lock the ownership boundaries for effect settings, palette controls, Scene application, and runtime rendering | none | The backlog and linked docs state that runtime classes are not the source of browser-facing descriptor metadata and that Scene application owns authored-value policy |
-| ESR-02 | todo | Define the canonical split between Effect Control Model and Palette Control Model | ESR-01 | The repo has a stable statement of what is shared between the two descriptor families and what must remain independently versioned |
-| ESR-03 | todo | Update state-ownership and CQRS notes to match the new authored-policy owner | ESR-01, ESR-02 | `docs/usage/app-state-ownership.md` and any needed contract-boundary docs record the new ownership model without ambiguity |
+| ESR-01 | done | Lock the ownership boundaries for effect settings, palette controls, Scene application, and runtime rendering | none | The backlog and linked docs state that runtime classes are not the source of browser-facing descriptor metadata and that Scene application owns authored-value policy |
+| ESR-02 | done | Define the canonical split between Effect Control Model and Palette Control Model | ESR-01 | The repo has a stable statement of what is shared between the two descriptor families and what must remain independently versioned |
+| ESR-03 | done | Update state-ownership and CQRS notes to match the new authored-policy owner | ESR-01, ESR-02 | `docs/usage/app-state-ownership.md` and any needed contract-boundary docs record the new ownership model without ambiguity |
 
 ## Phase B - Contract Ownership Extraction
 
