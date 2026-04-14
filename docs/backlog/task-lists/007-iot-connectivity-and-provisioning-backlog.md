@@ -41,10 +41,6 @@ The architecture should fit the current repo rules:
 
 ## Recommended Module Boundaries
 
-### `network`
-
-Keep `network` as the low-level platform transport and socket-factory provider. It should not become the owner of Wi-Fi credentials, connection policy, captive-portal flow, or browser-facing provisioning semantics.
-
 ### `wifi`
 
 Add a dedicated `wifi` module that owns:
@@ -79,7 +75,7 @@ The captive portal should preferably land the browser on a small provisioning pa
 
 ### `mdns`
 
-Add `mdns` as a peer module that depends on successful network attachment from `wifi`.
+Add `mdns` as a peer module that depends on the device having a publishable network identity and reachable service endpoints, not on `wifi` being the owner of that state.
 
 It should own:
 
@@ -107,13 +103,13 @@ Split the `http` module only if the implementation reveals a real repeated need 
 
 Suggested startup and steady-state ordering:
 
-1. `network` publishes platform transport factories.
+1. Platform networking services become available for the selected target.
 2. `wifi` loads persisted Wi-Fi config and decides startup mode.
 3. `wifi` attempts station attach when credentials are valid.
 4. `wifi` falls back to AP plus captive-portal provisioning mode when attach fails, times out, or credentials are absent.
 5. `http` starts and hosts both normal and provisioning route surfaces.
 6. `frontend_core` serves browser assets appropriate to the active mode.
-7. `mdns` starts only when the device has a stable hostname and IP identity worth advertising.
+7. `mdns` starts only when the device has a stable hostname and reachable endpoint identity worth advertising.
 
 Suggested control responsibilities:
 
@@ -126,7 +122,7 @@ Suggested control responsibilities:
 - Persisted Wi-Fi settings should flow through `ConfigurationManager` with module-owned codec functions.
 - HTTP handlers should not directly mutate transport or Wi-Fi runtime internals outside the `wifi` owner seam.
 - Background reconnect loops, AP watchdogs, captive-portal checks, and mDNS announce refresh should be module-owned tasks registered through `Tasks`.
-- `mdns` should observe `wifi` state through explicit services or module-owned query seams rather than duplicating connectivity state.
+- `mdns` should consume an explicit network-identity or endpoint-availability seam rather than depending on `wifi` as the runtime owner of publishability.
 - Any implementation that changes runtime ownership or persistence flow must update `docs/usage/app-state-ownership.md`.
 
 ## Scope
@@ -139,7 +135,7 @@ This backlog owns:
 - captive-portal support planning and implementation,
 - Wi-Fi browser configuration API contracts,
 - provisioning-page backend prerequisites,
-- mDNS module planning tied to Wi-Fi availability,
+- mDNS module planning tied to publishable network identity and endpoint availability,
 - ownership and task-model documentation updates required by the implementation.
 
 This backlog does not own:
@@ -153,7 +149,7 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| IOT-01 | todo | Lock the PicoLED connectivity module split | none | The repo docs and backlog explicitly treat `network`, `wifi`, `http`, `frontend_core`, and `mdns` as separate responsibilities with no catch-all `iot` owner for mutable runtime state |
+| IOT-01 | todo | Lock the PicoLED connectivity module split | none | The repo docs and backlog explicitly treat platform networking, `wifi`, `http`, `frontend_core`, and `mdns` as separate responsibilities with no catch-all `iot` owner for mutable runtime state |
 | IOT-02 | todo | Document captive-portal ownership boundaries | IOT-01 | The docs state that captive portal is primarily `wifi` policy plus `http` hosting, not a reason to split `http` into service-provider and API modules |
 | IOT-03 | todo | Define first-pass Wi-Fi configuration contract | IOT-01 | A contract note or backlog-owned draft identifies the persisted Wi-Fi settings and runtime status fields needed for provisioning and diagnostics |
 | IOT-04 | todo | Update state-ownership documentation for connectivity domains | IOT-02, IOT-03 | `docs/usage/app-state-ownership.md` records authoritative owners for Wi-Fi config, Wi-Fi runtime status, captive-portal state, and mDNS state |
@@ -182,14 +178,14 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| IOT-15 | todo | Add `mdns` module bootstrap and dependency on Wi-Fi readiness | IOT-07 | `mdns` starts only when connectivity prerequisites are met and publishes health or status metadata |
+| IOT-15 | todo | Add `mdns` module bootstrap and publishability gating seam | IOT-01 | `mdns` starts only when publishability prerequisites are met and publishes health or status metadata |
 | IOT-16 | todo | Publish device web endpoint and host identity via mDNS | IOT-15 | The device advertises a stable host name and HTTP service record suitable for browser discovery on the local network |
 
 ## Phase E - Hardening And Follow-on Integration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| IOT-19 | todo | Define degraded-mode behavior when connectivity flaps | IOT-07, IOT-09, IOT-15 | The repo documents how Wi-Fi loss affects provisioning, mDNS, and HTTP availability, including retry versus fallback rules |
+| IOT-19 | todo | Define degraded-mode behavior when connectivity flaps | IOT-07, IOT-09, IOT-15 | The repo documents how connectivity loss affects provisioning, mDNS publishability, and HTTP availability, including retry versus fallback rules |
 | IOT-20 | todo | Add module status projections for shared diagnostics and shell hydration | IOT-08, IOT-16 | Existing runtime or module status reads can report Wi-Fi, provisioning, and mDNS health without introducing browser-owned truth |
 | IOT-21 | todo | Reconcile connectivity work with the broader network backlog | IOT-14 | Cross-links and dependencies are updated in `998-network-http-web-backlog.md` so the repo has one coherent network-facing plan |
 
