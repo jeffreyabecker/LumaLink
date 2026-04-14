@@ -342,6 +342,9 @@ function(add_lumalink_native_support_library target_name active_target)
     if(DEFINED ENV{LUMALINK_PRESET_VALUE_STORE_ROOT})
         list(APPEND _lumalink_extra_defs "LUMALINK_PRESET_VALUE_STORE_ROOT=$ENV{LUMALINK_PRESET_VALUE_STORE_ROOT}")
     endif()
+    if(DEFINED ENV{LUMALINK_APP_RUNTIME_DATA_DIR})
+        list(APPEND _lumalink_extra_defs "LUMALINK_APP_RUNTIME_DATA_DIR=\"$ENV{LUMALINK_APP_RUNTIME_DATA_DIR}\"")
+    endif()
 
     target_compile_definitions(${target_name}
         PUBLIC

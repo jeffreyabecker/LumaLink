@@ -51,14 +51,13 @@ void Logger::clearSink()
 
 void Logger::log(LogEvent event)
 {
-    if (!shouldLog(event.level))
+    if(event.level < CompileTimeLogMinLevel)
     {
         return;
     }
-
-    if (event.tsMs == 0)
+    if (event.timestamp.value == 0)
     {
-        event.tsMs = timestampNow();
+        event.timestamp = timestampNow();
     }
 
     if (sinkCallback_)
@@ -67,16 +66,11 @@ void Logger::log(LogEvent event)
     }
 }
 
-bool Logger::shouldLog(LogLevel level) const
-{
-    return static_cast<uint8_t>(level) >= static_cast<uint8_t>(CompileTimeLogMinLevel);
-}
-
-uint32_t Logger::timestampNow() const
+lumalink::platform::time::MonotonicMillis Logger::timestampNow() const
 {
     if (!timestampProvider_)
     {
-        return 0;
+        return {};
     }
 
     return timestampProvider_();

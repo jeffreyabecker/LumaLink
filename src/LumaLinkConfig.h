@@ -27,6 +27,13 @@ static constexpr const char* DeviceVersion = LUMALINK_DEVICE_VERSION;
 #endif
 static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;
 
+// Leaf directory name used as the runtime data root in foreground (dev) mode.
+// Override to point the app at a different data directory without changing the working directory.
+#ifndef LUMALINK_APP_RUNTIME_DATA_DIR
+#define LUMALINK_APP_RUNTIME_DATA_DIR ".app_runtime_data"
+#endif
+static constexpr const char* AppRuntimeDataDir = LUMALINK_APP_RUNTIME_DATA_DIR;
+
 // Set to 1 to enable trace-level per-frame pixel hex dumps in RenderPipeline::showOutputs().
 // Extremely verbose — intended only for short diagnostic sessions on small strip counts.
 #ifndef LUMALINK_TRACE_RENDER_FRAME

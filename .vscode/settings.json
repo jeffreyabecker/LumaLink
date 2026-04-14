@@ -18,7 +18,10 @@
         // -- Preset store --
         // "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH": "",
         // "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES": "",
-        // "LUMALINK_PRESET_VALUE_STORE_ROOT": ""
+        // "LUMALINK_PRESET_VALUE_STORE_ROOT": "",
+
+        // -- Data root --
+        // "LUMALINK_APP_RUNTIME_DATA_DIR": ".app_runtime_data"
     },
     "terminal.integrated.env.linux": {
         // -- Diagnostics (actively set for dev sessions) --
@@ -35,6 +38,9 @@
         // -- Preset store --
         // "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH": "",
         // "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES": "",
-        // "LUMALINK_PRESET_VALUE_STORE_ROOT": ""
+        // "LUMALINK_PRESET_VALUE_STORE_ROOT": "",
+
+        // -- Data root --
+        // "LUMALINK_APP_RUNTIME_DATA_DIR": ".app_runtime_data"
     }
 }

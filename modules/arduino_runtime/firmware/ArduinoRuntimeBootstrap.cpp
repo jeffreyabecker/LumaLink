@@ -35,7 +35,7 @@ namespace
 
 lumalink::platform::arduino::ArduinoFS DefaultFileSystem(LittleFS);
 lumalink::platform::MonotonicClock DefaultMonotonicClock;
-lumalink::Logger DefaultLogger([]() { return static_cast<uint32_t>(DefaultMonotonicClock.monotonicNow().value); });
+lumalink::Logger DefaultLogger([]() { return DefaultMonotonicClock.monotonicNow(); });
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 lumalink::platform::TransportFactory DefaultTransportFactory;
 uint16_t DefaultHttpListenPort = 80;

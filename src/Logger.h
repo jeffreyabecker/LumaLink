@@ -5,6 +5,8 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include <LumaLinkJson.h>
+#include <LumaLinkPlatform.h>
 
 namespace lumalink
 {
@@ -19,15 +21,84 @@ enum class LogLevel : uint8_t
     Critical,
 };
 
-const char* logLevelName(LogLevel level);
-
 struct LogEvent
 {
     LogLevel level = LogLevel::Info;
     std::string message;
     std::vector<std::string> scope;
-    uint32_t tsMs = 0;
+    platform::time::MonotonicMillis timestamp;
 };
+
+struct LogLevelSpec : json::enum_codec<LogLevelSpec, LogLevel>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<LogLevel>, 6> values{{
+        {"trace", LogLevel::Trace},
+        {"debug", LogLevel::Debug},
+        {"info", LogLevel::Info},
+        {"warn", LogLevel::Warn},
+        {"error", LogLevel::Error},
+        {"critical", LogLevel::Critical},
+    }};
+
+    static LogLevel get_enum_value(const std::string_view name)
+    {
+        for (const auto& entry : values)
+        {
+            if (entry.token == name)
+            {
+                return entry.value;
+            }
+        }
+        return LogLevel::Info; // default
+    }
+    static constexpr std::string_view get_token(LogLevel value)
+    {
+        for (const auto& entry : values)
+        {
+            if (entry.value == value)
+            {
+                return entry.token;
+            }
+        }
+        return "info"; // default
+    }
+};
+
+struct MonotonicMillisCodec
+{
+    template <typename InnerSpec, typename T>
+    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state& state)
+    {
+        static_assert(std::is_same_v<T, platform::time::MonotonicMillis>,
+                      "MonotonicMillisCodec only supports MonotonicMillis");
+        if (!source.is<std::uint64_t>())
+        {
+            return std::unexpected(json::detail::make_error<InnerSpec>(
+                json::error_code::unexpected_type, state.context, "expected integer"));
+        }
+        return platform::time::MonotonicMillis{source.as<std::uint64_t>()};
+    }
+
+    template <typename InnerSpec, typename T>
+    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
+    {
+        static_assert(std::is_same_v<T, platform::time::MonotonicMillis>,
+                      "MonotonicMillisCodec only supports MonotonicMillis");
+        destination.set(value.value);
+        return {};
+    }
+};
+
+using MonotonicMillisSpec = json::spec::with_codec<json::spec::integer<>, MonotonicMillisCodec>;
+
+using LogEventSpec = json::spec::object<
+    json::spec::field<"level", json::spec::enum_string<LogLevelSpec>>,
+    json::spec::field<"message", json::spec::string<>>,
+    json::spec::field<"scope", json::spec::array_of<json::spec::string<>>>,
+    json::spec::field<"tsMs", MonotonicMillisSpec>>;
+
+const char* logLevelName(LogLevel level);
+
 
 void nilLogSink(const LogEvent& event);
 
@@ -39,7 +110,7 @@ static constexpr LogLevel CompileTimeLogMinLevel = static_cast<LogLevel>(LUMALIN
 class Logger
 {
   public:
-    using TimestampProvider = std::function<uint32_t()>;
+    using TimestampProvider = std::function<platform::time::MonotonicMillis()>;
     using SinkCallback = std::function<void(const LogEvent& event)>;
 
     explicit Logger(TimestampProvider timestampProvider = {});
@@ -137,8 +208,7 @@ class Logger
     }
 
   private:
-    bool shouldLog(LogLevel level) const;
-    uint32_t timestampNow() const;
+    platform::time::MonotonicMillis timestampNow() const;
 
     TimestampProvider timestampProvider_{};
     SinkCallback sinkCallback_{};

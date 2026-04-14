@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <LumaLinkPlatform.h>
+#include <LumaLinkJson.h>
 
 #if defined(_WIN32)
 #include <lumalink/platform/windows/WindowsFileAdapter.h>
@@ -29,12 +30,6 @@
 
 namespace lumalink
 {
-
-enum class NativeRunMode : uint8_t
-{
-    Foreground,
-    Service,
-};
 
 enum class NativeLifecycleState : uint8_t
 {
@@ -72,7 +67,6 @@ enum class NativeExitCode : int
 struct NativeAppOptions
 {
     std::filesystem::path dataRoot;
-    NativeRunMode mode = NativeRunMode::Foreground;
     uint16_t httpListenPort = 80;
     bool showHelp = false;
 };
@@ -95,6 +89,61 @@ struct NativeRuntimeReport
     std::vector<std::string> diagnostics{};
 };
 
+struct NativeLifecycleStateSpec : json::enum_codec<NativeLifecycleStateSpec, NativeLifecycleState>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<NativeLifecycleState>, 9> values{{
+        {"Constructed", NativeLifecycleState::Constructed},
+        {"Configuring", NativeLifecycleState::Configuring},
+        {"SettingUp", NativeLifecycleState::SettingUp},
+        {"Starting", NativeLifecycleState::Starting},
+        {"Running", NativeLifecycleState::Running},
+        {"Degraded", NativeLifecycleState::Degraded},
+        {"Stopping", NativeLifecycleState::Stopping},
+        {"Stopped", NativeLifecycleState::Stopped},
+        {"Faulted", NativeLifecycleState::Faulted},
+    }};
+
+    static constexpr std::string_view get_token(NativeLifecycleState value)
+    {
+        for (const auto& entry : values)
+        {
+            if (entry.value == value)
+                return entry.token;
+        }
+        return "Constructed";
+    }
+};
+
+struct NativeRuntimeOutcomeSpec : json::enum_codec<NativeRuntimeOutcomeSpec, NativeRuntimeOutcome>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<NativeRuntimeOutcome>, 7> values{{
+        {"invalid-cli", NativeRuntimeOutcome::InvalidCli},
+        {"bootstrap-path-failure", NativeRuntimeOutcome::BootstrapPathFailure},
+        {"startup-dependency-failure", NativeRuntimeOutcome::StartupDependencyFailure},
+        {"degraded-but-running", NativeRuntimeOutcome::DegradedButRunning},
+        {"running", NativeRuntimeOutcome::Running},
+        {"runtime-fatal-fault", NativeRuntimeOutcome::RuntimeFatalFault},
+        {"clean-stop", NativeRuntimeOutcome::CleanStop},
+    }};
+};
+
+struct NativeExitCodeSpec : json::enum_codec<NativeExitCodeSpec, NativeExitCode>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<NativeExitCode>, 5> values{{
+        {"success", NativeExitCode::Success},
+        {"invalid-cli", NativeExitCode::InvalidCli},
+        {"bootstrap-path-failure", NativeExitCode::BootstrapPathFailure},
+        {"startup-dependency-failure", NativeExitCode::StartupDependencyFailure},
+        {"runtime-fatal-fault", NativeExitCode::RuntimeFatalFault},
+    }};
+};
+
+using NativeRuntimeReportSpec =
+    json::spec::object<json::spec::field<"outcome", json::spec::enum_string<NativeRuntimeOutcomeSpec>>,
+                       json::spec::field<"state", json::spec::enum_string<NativeLifecycleStateSpec>>,
+                       json::spec::field<"exitCode", json::spec::enum_string<NativeExitCodeSpec>>,
+                       json::spec::field<"diagnostics", json::spec::array_of<json::spec::string<>>>>;
+
 class NativeRuntimeHost : public IRuntime
 {
   public:
@@ -103,32 +152,32 @@ class NativeRuntimeHost : public IRuntime
 
     explicit NativeRuntimeHost(NativeAppOptions options);
 
-     NativeRuntimeReport start();
-     NativeRuntimeReport run();
-     NativeRuntimeReport stop();
+    NativeRuntimeReport start();
+    NativeRuntimeReport run();
+    NativeRuntimeReport stop();
 
     void requestStop() override;
-     App& app();
-     Logger& logger();
-     const NativePathPolicy& paths() const;
+    App& app();
+    Logger& logger();
+    const NativePathPolicy& paths() const;
 
     bool start(KernelTaskRegistration& task) override;
-     TickCount currentTickCount() const override;
-     TickCount millisecondsToTicks(uint32_t milliseconds) const override;
+    TickCount currentTickCount() const override;
+    TickCount millisecondsToTicks(uint32_t milliseconds) const override;
     void delay(TickCount ticks) const override;
     void yield() const override;
     void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override;
     void join() override;
-     RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
+    RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;
     std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> createRenderCommandQueue() override;
 
   private:
-     NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
-     NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
-                                                 std::vector<std::string> diagnostics = {}) const;
-     bool ensureDataDirectories(std::vector<std::string>& diagnostics);
+    NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
+    NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
+                                   std::vector<std::string> diagnostics = {}) const;
+    bool ensureDataDirectories(std::vector<std::string>& diagnostics);
     void installLogSink();
     void emitReport(const NativeRuntimeReport& report, const char* stage) const;
     void rememberDiagnostics(const std::vector<std::string>& diagnostics);

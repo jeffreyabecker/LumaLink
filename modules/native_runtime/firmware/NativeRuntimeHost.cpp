@@ -3,6 +3,7 @@
 #if LUMALINK_PLATFORM_NATIVE
 
 #include "NativeRuntimeHost.h"
+#include "LumaLinkConfig.h"
 
 #include <array>
 #include <charconv>
@@ -35,69 +36,6 @@ void nativeSignalHandler(int)
     }
 }
 
-const char* runModeName(const lumalink::NativeRunMode mode)
-{
-    switch (mode)
-    {
-        case lumalink::NativeRunMode::Foreground:
-            return "foreground";
-        case lumalink::NativeRunMode::Service:
-            return "service";
-    }
-
-    return "foreground";
-}
-
-const char* lifecycleStateName(const lumalink::NativeLifecycleState state)
-{
-    switch (state)
-    {
-        case lumalink::NativeLifecycleState::Constructed:
-            return "Constructed";
-        case lumalink::NativeLifecycleState::Configuring:
-            return "Configuring";
-        case lumalink::NativeLifecycleState::SettingUp:
-            return "SettingUp";
-        case lumalink::NativeLifecycleState::Starting:
-            return "Starting";
-        case lumalink::NativeLifecycleState::Running:
-            return "Running";
-        case lumalink::NativeLifecycleState::Degraded:
-            return "Degraded";
-        case lumalink::NativeLifecycleState::Stopping:
-            return "Stopping";
-        case lumalink::NativeLifecycleState::Stopped:
-            return "Stopped";
-        case lumalink::NativeLifecycleState::Faulted:
-            return "Faulted";
-    }
-
-    return "Constructed";
-}
-
-const char* outcomeName(const lumalink::NativeRuntimeOutcome outcome)
-{
-    switch (outcome)
-    {
-        case lumalink::NativeRuntimeOutcome::InvalidCli:
-            return "invalid-cli";
-        case lumalink::NativeRuntimeOutcome::BootstrapPathFailure:
-            return "bootstrap-path-failure";
-        case lumalink::NativeRuntimeOutcome::StartupDependencyFailure:
-            return "startup-dependency-failure";
-        case lumalink::NativeRuntimeOutcome::DegradedButRunning:
-            return "degraded-but-running";
-        case lumalink::NativeRuntimeOutcome::Running:
-            return "running";
-        case lumalink::NativeRuntimeOutcome::RuntimeFatalFault:
-            return "runtime-fatal-fault";
-        case lumalink::NativeRuntimeOutcome::CleanStop:
-            return "clean-stop";
-    }
-
-    return "startup-dependency-failure";
-}
-
 int exitCodeValue(const lumalink::NativeRuntimeOutcome outcome)
 {
     switch (outcome)
@@ -119,57 +57,19 @@ int exitCodeValue(const lumalink::NativeRuntimeOutcome outcome)
     return static_cast<int>(lumalink::NativeExitCode::StartupDependencyFailure);
 }
 
-std::filesystem::path defaultDataRootForMode(const lumalink::NativeRunMode mode)
+std::filesystem::path defaultDataRoot()
 {
-    if (mode == lumalink::NativeRunMode::Service)
-    {
 #if defined(_WIN32)
-        const char* progData = std::getenv("PROGRAMDATA");
-        if (progData && *progData)
-        {
-            return std::filesystem::path(progData) / "LumaLink" / ".app_runtime_data";
-        }
-        return std::filesystem::path("C:/ProgramData") / "LumaLink" / ".app_runtime_data";
-#elif defined(__APPLE__)
-        return std::filesystem::path("/Library/Application Support/LumaLink/.app_runtime_data");
+    const char* localAppData = std::getenv("LOCALAPPDATA");
+    const std::string base = (localAppData && *localAppData)
+                                 ? localAppData
+                                 : "C:/Users/Default/AppData/Local";
+    return std::filesystem::path(base) / AppRuntimeDataDir;
 #else
-        return std::filesystem::path("/var/lib/lumalink/.app_runtime_data");
+    const char* home = std::getenv("HOME");
+    const std::filesystem::path base = (home && *home) ? home : std::filesystem::current_path();
+    return base / AppRuntimeDataDir;
 #endif
-    }
-
-    return std::filesystem::current_path() / ".app_runtime_data";
-}
-
-std::string jsonEscape(const std::string& value)
-{
-    std::string escaped;
-    escaped.reserve(value.size());
-    for (const char ch : value)
-    {
-        switch (ch)
-        {
-            case '\\':
-                escaped += "\\\\";
-                break;
-            case '"':
-                escaped += "\\\"";
-                break;
-            case '\n':
-                escaped += "\\n";
-                break;
-            case '\r':
-                escaped += "\\r";
-                break;
-            case '\t':
-                escaped += "\\t";
-                break;
-            default:
-                escaped += ch;
-                break;
-        }
-    }
-
-    return escaped;
 }
 
 } // namespace
@@ -203,29 +103,6 @@ std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int
             continue;
         }
 
-        if (argument == "--mode")
-        {
-            if ((index + 1) >= argc)
-            {
-                return std::unexpected("Missing value for --mode");
-            }
-
-            const std::string_view value = argv[++index];
-            if (value == "foreground")
-            {
-                options.mode = NativeRunMode::Foreground;
-                continue;
-            }
-
-            if (value == "service")
-            {
-                options.mode = NativeRunMode::Service;
-                continue;
-            }
-
-            return std::unexpected("Unsupported value for --mode: " + std::string(value));
-        }
-
         if (argument == "--http-port")
         {
             if ((index + 1) >= argc)
@@ -250,7 +127,7 @@ std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int
 
     if (!dataRootProvided)
     {
-        options.dataRoot = defaultDataRootForMode(options.mode);
+        options.dataRoot = defaultDataRoot();
     }
 
     return options;
@@ -260,11 +137,10 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 {
     std::ostringstream stream;
     stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
-           << " [--data-root <path>] [--mode <foreground|service>] [--http-port <1-65535>] [--help]\n";
+           << " [--data-root <path>] [--http-port <1-65535>] [--help]\n";
     stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
-    stream << "               If omitted: for foreground runs defaults to ./.app_runtime_data under the current "
-              "working directory; for service runs defaults to a system data folder.\n";
-    stream << "  --mode       Lifecycle label for the host process. Default: foreground\n";
+    stream << "               If omitted: defaults to %LOCALAPPDATA%/" << AppRuntimeDataDir
+           << " on Windows or ~/" << AppRuntimeDataDir << " on macOS/Linux.\n";
     stream << "  --http-port  HTTP listen port for the hosted control surface. Default: " << DefaultHttpListenPort
            << "\n";
     stream << "  --help       Print this usage text and exit\n";
@@ -274,18 +150,19 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
       filesystem_(paths_.dataRoot.generic_string()),
-      logger_([this]() { return static_cast<uint32_t>(monotonicClock_.monotonicNow().value); }), configPath_("/config"),
-      services_([this]()
-                {
-                    ServiceRegistry services;
-                    services.set(ServiceRegistry::FileSystemServiceTag,
-                                 static_cast<lumalink::platform::filesystem::IFileSystem&>(filesystem_));
-                    services.set(ServiceRegistry::RuntimeServiceTag, static_cast<IRuntime*>(this));
-                    services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
-                                 static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
-                    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, options_.httpListenPort);
-                    return services;
-                }()),
+      logger_([this]() { return monotonicClock_.monotonicNow(); }), configPath_("/config"),
+      services_(
+          [this]()
+          {
+              ServiceRegistry services;
+              services.set(ServiceRegistry::FileSystemServiceTag,
+                           static_cast<lumalink::platform::filesystem::IFileSystem&>(filesystem_));
+              services.set(ServiceRegistry::RuntimeServiceTag, static_cast<IRuntime*>(this));
+              services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
+                           static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
+              services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, options_.httpListenPort);
+              return services;
+          }()),
       app_(AppDependencies{.logger = logger_, .services = services_, .configPath = configPath_.c_str()})
 {
 }
@@ -415,7 +292,7 @@ void NativeRuntimeHost::join()
 RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
 {
     RuntimeControlSnapshot snapshot;
-    snapshot.lifecycleState = lifecycleStateName(state_.load());
+    snapshot.lifecycleState = std::string(NativeLifecycleStateSpec::get_token(state_.load()));
     snapshot.ready =
         (state_.load() == NativeLifecycleState::Running || state_.load() == NativeLifecycleState::Degraded);
     snapshot.degraded =
@@ -508,50 +385,27 @@ void NativeRuntimeHost::installLogSink()
     logger_.setSink(
         [this](const LogEvent& event)
         {
-            std::scoped_lock lock(g_consoleMutex);
-            std::cerr << "{\"type\":\"log\",\"tsMs\":" << event.tsMs << ",\"level\":\"" << logLevelName(event.level)
-                      << "\",\"scope\":";
+            JsonDocument logEntry;
+            lumalink::json::serialize<LogEventSpec>( event, logEntry);
+            serializeJsonPretty(logEntry, std::cerr);
 
-            if (!event.scope.empty())
-            {
-                std::cerr << "[";
-                for (std::size_t i = 0; i < event.scope.size(); ++i)
-                {
-                    if (i > 0) std::cerr << ",";
-                    std::cerr << "\"" << jsonEscape(event.scope[i]) << "\"";
-                }
-                std::cerr << "]";
-            }
-            else
-            {
-                std::cerr << "null";
-            }
-
-            std::cerr << ",\"message\":\"" << jsonEscape(event.message) << "\"}" << std::endl;
+            std::cerr << std::endl;
         });
 }
 
 void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char* stage) const
 {
+    JsonDocument doc;
+    json::serialize<NativeRuntimeReportSpec>(report, doc);
+    doc["type"] = "native-runtime-report";
+    doc["stage"] = stage;
+    doc["dataRoot"] = paths_.dataRoot.generic_string();
+    doc["configRoot"] = paths_.configRoot.generic_string();
+    doc["assetRoot"] = paths_.assetRoot.generic_string();
+
     std::scoped_lock lock(g_consoleMutex);
-    std::cout << "{\"type\":\"native-runtime-report\",\"stage\":\"" << stage << "\",\"outcome\":\""
-              << outcomeName(report.outcome) << "\",\"state\":\"" << lifecycleStateName(report.state)
-              << "\",\"exitCode\":" << static_cast<int>(report.exitCode) << ",\"mode\":\"" << runModeName(options_.mode)
-              << "\",\"dataRoot\":\"" << jsonEscape(paths_.dataRoot.generic_string()) << "\",\"configRoot\":\""
-              << jsonEscape(paths_.configRoot.generic_string()) << "\",\"assetRoot\":\""
-              << jsonEscape(paths_.assetRoot.generic_string()) << "\",\"diagnostics\":[";
-
-    for (std::size_t index = 0; index < report.diagnostics.size(); ++index)
-    {
-        if (index > 0)
-        {
-            std::cout << ',';
-        }
-
-        std::cout << "\"" << jsonEscape(report.diagnostics[index]) << "\"";
-    }
-
-    std::cout << "]}" << std::endl;
+    serializeJson(doc, std::cout);
+    std::cout << std::endl;
 }
 
 void NativeRuntimeHost::rememberDiagnostics(const std::vector<std::string>& diagnostics)
