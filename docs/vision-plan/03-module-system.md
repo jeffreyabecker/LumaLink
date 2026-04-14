@@ -7,7 +7,7 @@ Module selection and registration are CMake-driven.
 - Root `CMakeLists.txt` owns the enabled-module lists per build profile (`LUMALINK_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`). These lists are the sole authority for which modules are active.
 - Every module provides `modules/<name>/Module.cmake` declaring sources, include roots, optional `TARGETS` restriction, and optional `WEB_DIRECTORY`.
 - Modules that own native host suites may also declare `TEST_SOURCE_ROOTS` and optional `TEST_INCLUDE_ROOTS` in `Module.cmake`.
-- `cmake/ModuleMetadata.cmake` aggregates all declarations and emits per-target selected-module manifests at configure time under `out/build/<preset>/generated/<target>/module/module-selection.generated.json`.
+- `cmake/ModuleMetadata.cmake` aggregates all declarations and emits per-target selected-module manifests at configure time under `.out/build/<preset>/generated/<target>/module/module-selection.generated.json`.
 - `tools/gen_module_list.py` reads the manifest to emit `ModuleRegistry.h`.
 - For the `native_tests` target, CMake also gathers selected module-owned native test sources and emits `NativeTestRegistry.h` for the consolidated test runner.
 - `tools/gen_web_module_aliases.py` reads the manifest to emit `web/build-generated/module-aliases.generated.json` for Vite alias resolution.

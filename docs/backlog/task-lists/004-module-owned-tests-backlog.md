@@ -69,6 +69,8 @@ That split creates several problems:
 - Migrated to module-local native test roots under `modules/presets/tests/native/`: `test_a2_preset_value_store`
 - Root-owned app tests now live under `test/test_native/app/`.
 - Root-owned integration tests and temporary holdouts now live under `test/test_native/integration/`.
+- Current lightweight audit result for the `native_tests` selection manifest: `effects_core`, `fire`, and `presets` declare module-owned native test roots; `outputs`, `http`, `frontend_render_stream`, and `frontend_core` still do not.
+- The standalone `lumalink_native_tests_no_openapi` build and ctest run pass with the same generated suite registry and selected module-owned suite layout.
 
 ## Goals
 
@@ -183,8 +185,8 @@ Rationale:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | MOT-40 | done | Add focused native build and test verification for the new module-owned test collection path | MOT-21 | Native configure, build, and test flows stay green after module-owned test migration |
-| MOT-41 | todo | Add a lightweight audit or CI check that reports selected modules with production code but no declared native unit tests, once the migration baseline is stable | MOT-30, MOT-40 | Missing module-owned native test coverage becomes visible without blocking early migration work unnecessarily |
-| MOT-42 | todo | Confirm that the no-OpenAPI test variant still exercises the same selected module-owned suites under its compile-definition differences | MOT-12, MOT-40 | Both native test executables stay aligned on suite ownership and discovery |
+| MOT-41 | done | Add a lightweight audit or CI check that reports selected modules with production code but no declared native unit tests, once the migration baseline is stable | MOT-30, MOT-40 | Missing module-owned native test coverage becomes visible without blocking early migration work unnecessarily |
+| MOT-42 | done | Confirm that the no-OpenAPI test variant still exercises the same selected module-owned suites under its compile-definition differences | MOT-12, MOT-40 | Both native test executables stay aligned on suite ownership and discovery |
 
 ## Open Decisions
 
