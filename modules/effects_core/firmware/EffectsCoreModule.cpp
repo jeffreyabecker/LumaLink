@@ -11,8 +11,6 @@
 #include "modules/effects_core/firmware/EffectManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/api/CatalogController.h"
-#include "modules/effects_core/firmware/api/RenderingController.h"
-#include "modules/effects_core/firmware/api/RenderingService.h"
 #include "modules/effects_core/firmware/api/SceneController.h"
 #include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
 #include "modules/effects_core/firmware/effects/ComplementOverlay.h"
@@ -677,13 +675,12 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
 
     auto* httpConfig = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
     auto* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
-    auto* outputFactory = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
     auto* sceneManager = services.find<SceneManager>(ServiceRegistry::SceneManagerServiceTag);
     auto* sceneApplicationService =
         services.find<SceneApplicationService>(ServiceRegistry::SceneApplicationServiceTag);
     auto* openApiBuilder = services.find<module::http::openapi::OpenApiBuilder>(ServiceRegistry::HttpOpenApiAccessorServiceTag);
 
-    if (httpConfig == nullptr || renderingManager == nullptr || outputFactory == nullptr || sceneManager == nullptr ||
+    if (httpConfig == nullptr || renderingManager == nullptr || sceneManager == nullptr ||
         sceneApplicationService == nullptr)
     {
         return false;
@@ -691,16 +688,6 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
 
     renderingManager->bindEffectManager(*effectManager_);
     sceneApplicationService->bindEffectManager(*effectManager_);
-
-    if (renderingService_ == nullptr)
-    {
-        renderingService_ = std::make_unique<module::http::RenderingService>(*renderingManager, *outputFactory);
-    }
-
-    if (renderingController_ == nullptr)
-    {
-        renderingController_ = std::make_unique<module::http::RenderingController>(*renderingService_);
-    }
 
     if (catalogController_ == nullptr)
     {
@@ -712,8 +699,7 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
         sceneController_ = std::make_unique<module::http::SceneController>(*sceneManager, *sceneApplicationService);
     }
 
-    routesRegistered_ = renderingController_->setup(*httpConfig, openApiBuilder) &&
-                        catalogController_->setup(*httpConfig, openApiBuilder) &&
+    routesRegistered_ = catalogController_->setup(*httpConfig, openApiBuilder) &&
                         sceneController_->setup(*httpConfig, openApiBuilder);
     return routesRegistered_;
 }
@@ -722,8 +708,6 @@ void EffectsCoreModule::shutdown(ServiceRegistry&)
 {
     sceneController_.reset();
     catalogController_.reset();
-    renderingController_.reset();
-    renderingService_.reset();
     routesRegistered_ = false;
 }
 

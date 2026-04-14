@@ -4,9 +4,9 @@
 #include <LumaLinkJson.h>
 
 #include "RenderingConfigs.h"
-#include "modules/effects_core/firmware/api/RenderingService.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
+#include "modules/http/firmware/RenderingService.h"
 
 namespace lumalink::module::http
 {

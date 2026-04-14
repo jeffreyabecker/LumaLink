@@ -1,4 +1,4 @@
-#include "modules/effects_core/firmware/api/RenderingService.h"
+#include "modules/http/firmware/RenderingService.h"
 
 #include <algorithm>
 

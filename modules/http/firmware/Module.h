@@ -21,6 +21,8 @@ class SystemControlService;
 
 namespace lumalink::module::http
 {
+class RenderingController;
+class RenderingService;
 class SystemController;
 
 class Module : public lumalink::Module
@@ -53,6 +55,8 @@ class Module : public lumalink::Module
     lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
     std::unique_ptr<openapi::OpenApiBuilder> openApiBuilder_{};
+    std::unique_ptr<RenderingService> renderingService_{};
+    std::unique_ptr<RenderingController> renderingController_{};
     std::unique_ptr<SystemController> systemController_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;

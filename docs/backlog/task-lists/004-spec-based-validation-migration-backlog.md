@@ -54,7 +54,7 @@ The repo already uses `lumalink::json::deserialize(...)` and `serialize(...)`, b
 
 ### Controller-local helper validators
 
-- `modules/effects_core/firmware/api/RenderingController.cpp`
+- `modules/http/firmware/RenderingController.cpp`
   - `validateSegmentDefinition(...)`
 - `modules/effects_core/firmware/api/SceneController.cpp`
   - `validateSceneApplyRequest(...)`
@@ -75,7 +75,7 @@ The repo already uses `lumalink::json::deserialize(...)` and `serialize(...)`, b
 
 These are not validator functions themselves, but they will likely need updates once validation moves into specs:
 
-- controller parse-error handling in `modules/effects_core/firmware/api/RenderingController.cpp`
+- controller parse-error handling in `modules/http/firmware/RenderingController.cpp`
 - controller parse-error handling in `modules/effects_core/firmware/api/SceneController.cpp`
 - any OpenAPI/schema output that currently understates runtime validation
 - persistence decode paths that still accept structurally valid but semantically weak payloads because validation no longer lives beside the spec
@@ -108,7 +108,7 @@ Use this section as a decision log for rules that may need to remain post-decode
 ##### Rendering boundary and segment-definition flow
 
 Likely contract-owned and good spec candidates:
-- `validateSegmentDefinition(...)` in `modules/effects_core/firmware/api/RenderingController.cpp`
+- `validateSegmentDefinition(...)` in `modules/http/firmware/RenderingController.cpp`
   - `segment.key` must be non-empty
   - `segment.title` must be non-empty
   - every run `outputKey` must be non-empty
@@ -116,7 +116,7 @@ Likely contract-owned and good spec candidates:
   - runs within a single segment definition must not overlap on the same output
 
 Review as possible runtime-only or service-owned:
-- `RenderingService::upsertSegmentDefinition(...)` in `modules/effects_core/firmware/api/RenderingService.cpp`
+- `RenderingService::upsertSegmentDefinition(...)` in `modules/http/firmware/RenderingService.cpp`
   - segment runs must reference outputs that currently exist in `RenderingManager`
   - segment runs must fit within the currently configured output bounds
   - question for review: these rules depend on live output inventory and configured output lengths, so they look service-owned unless the contract is explicitly defined against current device state
@@ -124,7 +124,7 @@ Review as possible runtime-only or service-owned:
   - overlapping runs within a single segment definition on the same output are also rejected here as a duplicate enforcement point
   - runs whose computed end exceeds the resolved output pixel range are rejected at runtime
   - question for review: the overlap rule itself appears contract-owned because it only inspects one segment definition, while the output-range check remains runtime-dependent because it uses resolved output pixel counts
-- `RenderingController::upsertSegmentDefinition(...)` conflict wording in `modules/effects_core/firmware/api/RenderingController.cpp`
+- `RenderingController::upsertSegmentDefinition(...)` conflict wording in `modules/http/firmware/RenderingController.cpp`
   - "stay outside the staged render-draft workflow" is not a payload-shape rule; it describes manager workflow ownership and should remain outside JSON specs unless the API contract is intentionally redefined around draft state
 
 ##### Scene HTTP and scene-library flow
@@ -215,7 +215,7 @@ For each candidate above, record one of these outcomes during migration:
 Status: `todo`
 
 Scope:
-- `modules/effects_core/firmware/api/RenderingController.cpp`
+- `modules/http/firmware/RenderingController.cpp`
 - render contract specs that back `SegmentDefinitionConfigSpec` and related run specs
 
 Tasks:

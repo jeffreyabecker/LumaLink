@@ -1,6 +1,7 @@
-#include "modules/effects_core/firmware/api/RenderingController.h"
+#include "modules/http/firmware/RenderingController.h"
 
 #include "modules/http/firmware/HttpBuild.h"
+
 #include <string>
 
 namespace lumalink::module::http
@@ -169,7 +170,8 @@ HandlerResult RenderingController::getSegmentDefinition(HttpRequestContext& cont
     return jsonResponse(HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult RenderingController::deleteSegmentDefinition(HttpRequestContext& context, RouteParameters&& params) const
+HandlerResult RenderingController::deleteSegmentDefinition(HttpRequestContext& context,
+                                                           RouteParameters&& params) const
 {
     (void)context;
     const auto segmentKey = routeParam(params, "segmentKey");

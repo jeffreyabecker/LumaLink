@@ -9,8 +9,6 @@ namespace lumalink
 namespace module::http
 {
 class CatalogController;
-class RenderingController;
-class RenderingService;
 class SceneController;
 } // namespace module::http
 
@@ -61,8 +59,6 @@ class EffectsCoreModule : public Module
 
     std::unique_ptr<EffectManager> effectManager_{};
     std::unique_ptr<PaletteCatalogStore> paletteCatalogStore_{};
-    std::unique_ptr<module::http::RenderingService> renderingService_{};
-    std::unique_ptr<module::http::RenderingController> renderingController_{};
     std::unique_ptr<module::http::CatalogController> catalogController_{};
     std::unique_ptr<module::http::SceneController> sceneController_{};
     bool routesRegistered_ = false;

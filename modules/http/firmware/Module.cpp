@@ -7,7 +7,11 @@
 #include "modules/http/firmware/HttpBuild.h"
 #include "Tasks.h"
 #include "SystemControlService.h"
+#include "RenderingManager.h"
+#include "render/OutputFactory.h"
 #include "modules/http/firmware/Common.h"
+#include "modules/http/firmware/RenderingController.h"
+#include "modules/http/firmware/RenderingService.h"
 #include "modules/http/firmware/SystemController.h"
 
 #include "Logger.h"
@@ -115,6 +119,8 @@ void Module::shutdown(ServiceRegistry& services)
         serverStarted_ = false;
     }
 
+    renderingController_.reset();
+    renderingService_.reset();
     systemController_.reset();
 
     server_.reset();
@@ -163,9 +169,26 @@ bool Module::ensureRoutes(ServiceRegistry& services)
         return false;
     }
 
+    auto* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
+    auto* outputFactory = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
+    if (renderingManager == nullptr || outputFactory == nullptr)
+    {
+        return false;
+    }
+
     if (systemController_ == nullptr)
     {
         systemController_ = std::make_unique<SystemController>(*systemControlService_);
+    }
+
+    if (renderingService_ == nullptr)
+    {
+        renderingService_ = std::make_unique<RenderingService>(*renderingManager, *outputFactory);
+    }
+
+    if (renderingController_ == nullptr)
+    {
+        renderingController_ = std::make_unique<RenderingController>(*renderingService_);
     }
 
     openapi::OpenApiBuilder* openApiBuilder = nullptr;
@@ -200,7 +223,8 @@ bool Module::ensureRoutes(ServiceRegistry& services)
         openApiBuilder = openApiBuilder_.get();
     }
 
-    if (!systemController_->setup(server_->cfg(), openApiBuilder))
+    if (!systemController_->setup(server_->cfg(), openApiBuilder) ||
+        !renderingController_->setup(server_->cfg(), openApiBuilder))
     {
         return false;
     }
