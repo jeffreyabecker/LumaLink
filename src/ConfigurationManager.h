@@ -24,6 +24,7 @@ struct ConfigDocument
     std::vector<uint8_t> content;
 };
 
+template <typename TDocument, typename TDocumentSpec> class TypedConfig;
 class ConfigurationManager
 {
   public:
