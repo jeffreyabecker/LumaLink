@@ -1,5 +1,5 @@
 lumalink_declare_module(
-    NAME render_stream
+    NAME frontend_render_stream
     DEPENDS http
     SOURCE_ROOTS
         "${CMAKE_CURRENT_LIST_DIR}/firmware"

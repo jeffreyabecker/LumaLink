@@ -1,0 +1,7 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "frontend_scenes_manager",
+  "displayName": "Frontend Scenes Manager",
+  "description": "Web pages for managing scene definitions, abstract parameters, and homepage curation.",
+  "dependencies": ["frontend_core"]
+}

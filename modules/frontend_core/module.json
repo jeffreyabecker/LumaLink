@@ -1,7 +1,7 @@
 {
   "$schema": "../../docs/schemas/module.schema.json",
-  "name": "web_frontend",
-  "displayName": "Web Frontend",
+  "name": "frontend_core",
+  "displayName": "Frontend Core",
   "description": "Static web asset serving configuration for the browser frontend.",
   "dependencies": ["http"],
   "firmware": {

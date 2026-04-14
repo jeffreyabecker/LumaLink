@@ -55,7 +55,8 @@ export default defineConfig({
     vue(),
   ],
   resolve: {
-    alias: loadModuleAliases()
+    alias: loadModuleAliases(),
+    dedupe: ['vue', 'vue-router', '@vue/test-utils'],
   },
   build: {
     outDir: buildOutDir,

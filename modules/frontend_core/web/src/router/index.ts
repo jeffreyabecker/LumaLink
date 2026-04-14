@@ -1,10 +1,10 @@
 import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
-import { routes as renderStreamRoutes } from '@modules/render_stream/routes';
-import { routes as webFrontendRoutes } from '../../routes';
+import { routes as renderStreamRoutes } from '@modules/frontend_render_stream/routes';
+import { routes as frontendOutputsRoutes } from '@modules/frontend_outputs/routes';
+import { routes as palettesRoutes } from '@modules/frontend_palettes_manager/routes';
+import { routes as scenesRoutes } from '@modules/frontend_scenes_manager/routes';
 import HomePage from '@src/pages/HomePage.vue';
-import PalettesPage from '@src/pages/PalettesPage.vue';
-import ScenesPage from '@src/pages/ScenesPage.vue';
 import SettingsOverview from '@shell/pages/SettingsOverview.vue';
 import ToolsOverview from '@shell/pages/ToolsOverview.vue';
 
@@ -32,30 +32,6 @@ const routes: RouteRecordRaw[] = [
         },
     },
     {
-        path: '/tools/scenes',
-        component: ScenesPage,
-        meta: {
-            pageId: 'tools.scenes',
-            navRoot: 'root.tools',
-            navLabel: 'Scenes',
-            navOrder: 20,
-            navDescription: 'Manage scene definitions, abstract parameters, and homepage curation order.',
-            title: 'LumaLink - Scenes',
-        },
-    },
-    {
-        path: '/tools/palettes',
-        component: PalettesPage,
-        meta: {
-            pageId: 'tools.palettes',
-            navRoot: 'root.tools',
-            navLabel: 'Palettes',
-            navOrder: 30,
-            navDescription: 'Manage saved stopped palettes, browse built-in palettes, and curate homepage visibility.',
-            title: 'LumaLink - Palettes',
-        },
-    },
-    {
         path: '/tools',
         component: ToolsOverview,
         meta: {
@@ -67,7 +43,9 @@ const routes: RouteRecordRaw[] = [
         },
     },
     ...renderStreamRoutes,
-    ...webFrontendRoutes,
+    ...frontendOutputsRoutes,
+    ...palettesRoutes,
+    ...scenesRoutes,
 ];
 
 function createHistory()

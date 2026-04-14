@@ -107,8 +107,8 @@ const scenesStateMock = {
 
 scenesStateMock.selectedScene.value = scenesStateMock.scenes.value[0] ?? null;
 
-vi.mock('@src/composables/useScenes', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@src/composables/useScenes')>();
+vi.mock('@modules/frontend_scenes_manager/composables/useScenes', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@modules/frontend_scenes_manager/composables/useScenes')>();
     return {
         ...actual,
         useScenes: () => scenesStateMock,

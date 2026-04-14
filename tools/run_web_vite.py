@@ -104,13 +104,13 @@ def _parse_args() -> argparse.Namespace:
 def main() -> None:
     args = _parse_args()
     repo_root = Path(__file__).resolve().parents[1]
-    web_root = repo_root / "modules" / "web_frontend" / "web"
+    web_root = repo_root / "modules" / "frontend_core" / "web"
 
-    _, has_web_frontend = has_selected_module(repo_root, "web_frontend", explicit_target=args.target)
-    if not has_web_frontend:
+    _, has_frontend_core = has_selected_module(repo_root, "frontend_core", explicit_target=args.target)
+    if not has_frontend_core:
         print(
             f"[run-web-vite] error: target '{args.target}' does not include the "
-            "'web_frontend' module. Vite build is not available for this profile.",
+            "'frontend_core' module. Vite build is not available for this profile.",
             flush=True,
         )
         sys.exit(1)

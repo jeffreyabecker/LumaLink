@@ -1,0 +1,7 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "frontend_palettes_manager",
+  "displayName": "Frontend Palettes Manager",
+  "description": "Web pages for managing saved and built-in colour palettes.",
+  "dependencies": ["frontend_core"]
+}

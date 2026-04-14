@@ -81,3 +81,62 @@ The `@modules/web_frontend` alias (generated from `WEB_DIRECTORY`) continues to 
 | CFW-022 | todo | `npm run build` (from new `modules/web_frontend/web/` dir) produces `data/www/` output unchanged | CFW-001–CFW-009 | Build output is byte-for-byte equivalent or diff-clean relative to pre-consolidation output |
 | CFW-023 | done | vitest (`npm run test`) passes from new directory | CFW-002 | No test path resolution failures |
 | CFW-024 | todo | A profile with `web_frontend` removed from its enabled-module list configures without errors and does not define the `web_module_aliases_*` target | CFW-010 | CMake configure output confirms target absent |
+
+---
+
+## Phase 4 — Module Renames
+
+Rename `render_stream` → `frontend_render_stream` and `web_frontend` → `frontend_core` to align module identifiers with the naming convention established by the new decomposition phases that follow.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| CFW-040 | todo | Rename `modules/render_stream/` to `modules/frontend_render_stream/`; update `Module.cmake` (NAME), `module.json` (name), `CMakeLists.txt` module lists, `modules.json` (name + path) | none | CMake configure resolves module; `@modules/frontend_render_stream` alias present in generated JSON |
+| CFW-041 | todo | Rename `modules/web_frontend/` to `modules/frontend_core/`; update `Module.cmake` (NAME), `module.json` (name), `CMakeLists.txt` module lists + alias target path + gate condition, `modules.json` (name + path), `tools/run_web_vite.py`, `tools/gen_web_http_api.py`, `.vscode/tasks.json` Push-Location, `.gitignore` node_modules path | CFW-040 | All tooling resolves paths to new `modules/frontend_core/web/`; router `@modules/frontend_render_stream/routes` import resolves correctly |
+| CFW-042 | todo | Update `modules/frontend_core/web/src/router/index.ts`: replace `@modules/render_stream/routes` with `@modules/frontend_render_stream/routes` | CFW-040, CFW-041 | No unresolved module alias at dev/build time |
+
+## Phase 5 — Extract `frontend_outputs` Module
+
+Move the Outputs and Segments pages, their composables (useOutputs, useSegments), routes, assets, and tests out of `frontend_core` into a dedicated `frontend_outputs` module. After this phase the `frontend_core` module no longer owns any page-level route contributions for settings.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| CFW-050 | todo | Create `modules/frontend_outputs/module.json` (web-only; no firmware) and `modules/frontend_outputs/Module.cmake` (WEB_DIRECTORY only; DEPENDS frontend_core) | CFW-041 | Module metadata valid against schema; CMake recognises new module |
+| CFW-051 | todo | Move `frontend_core/web/pages/OutputsPage.vue` + `OutputsPage/`, `SegmentsPage.vue` + `SegmentsPage/` → `frontend_outputs/web/pages/`; move `frontend_core/web/composables/useOutputs.ts` + `useSegments.ts` (and their `.test.ts` siblings) → `frontend_outputs/web/composables/`; move `frontend_core/web/src/pages/OutputsPage.test.ts` + `SegmentsPage.test.ts` → `frontend_outputs/web/pages/`; move `frontend_core/web/routes.ts` → `frontend_outputs/web/routes.ts`; move `frontend_core/web/assets/settings-outputs.svg` + `settings-segments.svg` → `frontend_outputs/web/assets/` | CFW-050 | All files present at new paths; `frontend_core/web/pages/` and `frontend_core/web/composables/` directories removed |
+| CFW-052 | todo | Fix import paths in moved files: `OutputsPage.test.ts` import `../../composables/useOutputs` → `../composables/useOutputs`; `SegmentsPage.test.ts` equivalent fix | CFW-051 | `npm run test` passes for all moved test files |
+| CFW-053 | todo | Update `frontend_core/web/src/router/index.ts`: replace `import { routes as webFrontendRoutes } from '../../routes'` + `...webFrontendRoutes` spread with `import { routes as frontendOutputsRoutes } from '@modules/frontend_outputs/routes'` + `...frontendOutputsRoutes` spread | CFW-051 | Router resolves Outputs and Segments routes via module alias |
+| CFW-054 | todo | Add `frontend_outputs` to CMakeLists.txt enabled-module lists (native_app, native_tests, pico2w) and `modules.json` | CFW-050 | CMake configure emits `@modules/frontend_outputs` alias entry in generated JSON |
+
+## Phase 6 — Extract `frontend_palettes_manager` Module
+
+Move the Palettes page, usePalettes composable, and related tests out of `frontend_core`'s inline shell pages into a dedicated `frontend_palettes_manager` module with its own `routes.ts` contribution.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| CFW-060 | todo | Create `modules/frontend_palettes_manager/module.json` (web-only; no firmware) and `Module.cmake` (WEB_DIRECTORY only; DEPENDS frontend_core) | CFW-041 | Module schema validates; CMake recognises new module |
+| CFW-061 | todo | Move `frontend_core/web/src/pages/PalettesPage.vue` + `PalettesPage/` + `PalettesPage.test.ts` → `frontend_palettes_manager/web/pages/`; move `frontend_core/web/src/composables/usePalettes.ts` + `usePalettes.test.ts` → `frontend_palettes_manager/web/composables/` | CFW-060 | All files present at new paths |
+| CFW-062 | todo | Create `modules/frontend_palettes_manager/web/routes.ts` with the palettes route extracted from the current inline router definition (path `/tools/palettes`, meta pageId `tools.palettes`, navRoot `root.tools`, navLabel `Palettes`, navOrder 30) | CFW-061 | Route contributed via `ModuleRouteContribution`; component lazy-loaded from `./pages/PalettesPage.vue` |
+| CFW-063 | todo | Update `frontend_core/web/src/router/index.ts`: remove direct `PalettesPage` import + inline `/tools/palettes` route; add `import { routes as palettesRoutes } from '@modules/frontend_palettes_manager/routes'` and `...palettesRoutes` spread | CFW-062 | No direct page import for PalettesPage in router; palettes route resolves via module alias |
+| CFW-064 | todo | Fix `PalettesPage.test.ts` vi.mock path: `@src/composables/usePalettes` → `@modules/frontend_palettes_manager/composables/usePalettes` | CFW-061 | All palettes tests pass |
+| CFW-065 | todo | Add `frontend_palettes_manager` to CMakeLists.txt enabled-module lists and `modules.json` | CFW-060 | `@modules/frontend_palettes_manager` alias present in generated JSON |
+
+## Phase 7 — Extract `frontend_scenes_manager` Module
+
+Move the Scenes page, useScenes composable, and related tests out of `frontend_core`'s inline shell pages into a dedicated `frontend_scenes_manager` module with its own `routes.ts` contribution.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| CFW-070 | todo | Create `modules/frontend_scenes_manager/module.json` (web-only; no firmware) and `Module.cmake` (WEB_DIRECTORY only; DEPENDS frontend_core) | CFW-041 | Module schema validates; CMake recognises new module |
+| CFW-071 | todo | Move `frontend_core/web/src/pages/ScenesPage.vue` + `ScenesPage/` + `ScenesPage.test.ts` → `frontend_scenes_manager/web/pages/`; move `frontend_core/web/src/composables/useScenes.ts` + `useScenes.test.ts` → `frontend_scenes_manager/web/composables/` | CFW-070 | All files present at new paths |
+| CFW-072 | todo | Create `modules/frontend_scenes_manager/web/routes.ts` with the scenes route extracted from the current inline router definition (path `/tools/scenes`, meta pageId `tools.scenes`, navRoot `root.tools`, navLabel `Scenes`, navOrder 20) | CFW-071 | Route contributed via `ModuleRouteContribution`; component lazy-loaded from `./pages/ScenesPage.vue` |
+| CFW-073 | todo | Update `frontend_core/web/src/router/index.ts`: remove direct `ScenesPage` import + inline `/tools/scenes` route; add `import { routes as scenesRoutes } from '@modules/frontend_scenes_manager/routes'` and `...scenesRoutes` spread | CFW-072 | No direct page import for ScenesPage in router; scenes route resolves via module alias |
+| CFW-074 | todo | Fix `ScenesPage.test.ts` vi.mock path: `@src/composables/useScenes` → `@modules/frontend_scenes_manager/composables/useScenes` | CFW-071 | All scenes tests pass |
+| CFW-075 | todo | Add `frontend_scenes_manager` to CMakeLists.txt enabled-module lists and `modules.json` | CFW-070 | `@modules/frontend_scenes_manager` alias present in generated JSON |
+
+## Phase 8 — Verification
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| CFW-080 | todo | `cmake --preset windows-msvc-debug` configures cleanly with all renamed and new modules | CFW-040–CFW-075 | No CMake errors; all five web alias entries present in generated JSON |
+| CFW-081 | todo | vitest (`npm run test`) passes from `modules/frontend_core/web/` | CFW-040–CFW-075 | All tests pass; no unresolved alias warnings |
+| CFW-082 | todo | `npm run dev:native` smoke test: browser loads at `localhost:5174`; Outputs, Segments, Palettes, Scenes, Render Stream pages all reachable | CFW-040–CFW-075 | No console errors; all nav entries render |
+| CFW-083 | todo | `npm run build` produces `data/www/` output with all routes included | CFW-040–CFW-075 | Build succeeds; no missing chunk warnings for moved pages |

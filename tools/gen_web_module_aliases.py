@@ -98,14 +98,14 @@ def generate_alias_file(
     output_path: Path | None = None,
     selection_manifest_path: Path | None = None,
 ) -> tuple[Path, bool]:
-    resolved_target, web_frontend_selected = has_selected_module(
+    resolved_target, frontend_core_selected = has_selected_module(
         repo_root,
-        "web_frontend",
+        "frontend_core",
         target,
         selection_manifest_path,
     )
     alias_map: dict[str, str] = {}
-    if web_frontend_selected:
+    if frontend_core_selected:
         alias_map = _collect_aliases(repo_root, resolved_target, selection_manifest_path)
 
     if output_path is None:
@@ -123,7 +123,7 @@ def generate_alias_file(
         "aliases": alias_map,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    return output_path, web_frontend_selected
+    return output_path, frontend_core_selected
 
 
 def _parse_args() -> argparse.Namespace:
@@ -159,17 +159,17 @@ def main() -> int:
     args = _parse_args()
     repo_root = args.root.resolve()
     try:
-        output, web_frontend_selected = generate_alias_file(
+        output, frontend_core_selected = generate_alias_file(
             repo_root,
             args.target,
             args.output,
             args.selection_manifest,
         )
-        if web_frontend_selected:
+        if frontend_core_selected:
             print(f"[gen-web-module-aliases] Wrote {output.relative_to(repo_root)}")
         else:
             print(
-                "[gen-web-module-aliases] web_frontend is not selected; "
+                "[gen-web-module-aliases] frontend_core is not selected; "
                 f"wrote empty aliases to {output.relative_to(repo_root)}"
             )
         return 0

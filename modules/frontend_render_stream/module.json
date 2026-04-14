@@ -1,6 +1,6 @@
 {
   "$schema": "../../docs/schemas/module.schema.json",
-  "name": "render_stream",
+  "name": "frontend_render_stream",
   "displayName": "Render Stream",
   "description": "WebSocket broadcast of rendered frame data.",
   "dependencies": ["http"],

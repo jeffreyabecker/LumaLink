@@ -1,5 +1,5 @@
 lumalink_declare_module(
-    NAME web_frontend
+    NAME frontend_core
     DEPENDS http
     TARGETS native_app native_tests pico2w
     SOURCE_ROOTS

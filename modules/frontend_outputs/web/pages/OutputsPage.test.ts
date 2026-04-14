@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { HardwareSnapshot, OutputCapability, OutputRecord } from '../../composables/useOutputs';
+import type { HardwareSnapshot, OutputCapability, OutputRecord } from '../composables/useOutputs';
 
 const outputsStateMock = {
     outputs: ref<Array<OutputRecord>>([
@@ -74,17 +74,17 @@ const outputsStateMock = {
     patchDraft: vi.fn(),
 };
 
-vi.mock('../../composables/useOutputs', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../composables/useOutputs')>();
+vi.mock('../composables/useOutputs', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../composables/useOutputs')>();
     return {
         ...actual,
         useOutputs: () => outputsStateMock,
     };
 });
 
-import OutputEditor from '../../pages/OutputsPage/OutputEditor.vue';
-import OutputList from '../../pages/OutputsPage/OutputList.vue';
-import OutputsPage from '../../pages/OutputsPage.vue';
+import OutputEditor from './OutputsPage/OutputEditor.vue';
+import OutputList from './OutputsPage/OutputList.vue';
+import OutputsPage from './OutputsPage.vue';
 
 afterEach(() => {
     vi.clearAllMocks();

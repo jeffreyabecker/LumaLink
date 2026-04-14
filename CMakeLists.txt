@@ -26,8 +26,11 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_APP
     effects_core
     fire
     presets
-    render_stream
-    web_frontend
+    frontend_render_stream
+    frontend_core
+    frontend_outputs
+    frontend_palettes_manager
+    frontend_scenes_manager
 )
 set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     outputs
@@ -35,8 +38,11 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     effects_core
     fire
     presets
-    render_stream
-    web_frontend
+    frontend_render_stream
+    frontend_core
+    frontend_outputs
+    frontend_palettes_manager
+    frontend_scenes_manager
 )
 set(LUMALINK_ENABLED_MODULES_PICO2W
     outputs
@@ -44,8 +50,11 @@ set(LUMALINK_ENABLED_MODULES_PICO2W
     effects_core
     fire
     presets
-    render_stream
-    web_frontend
+    frontend_render_stream
+    frontend_core
+    frontend_outputs
+    frontend_palettes_manager
+    frontend_scenes_manager
 )
 # BLD-41: Enabled-module lists live inline here in root CMakeLists.txt; this is intentional.
 # CMake owns active module selection.  Moving lists to presets or profile files would
@@ -115,14 +124,14 @@ function(configure_lumalink_module_profile active_target)
 
     set_property(GLOBAL PROPERTY "LUMALINK_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
 
-    if("web_frontend" IN_LIST enabled_modules)
+    if("frontend_core" IN_LIST enabled_modules)
         add_custom_target(web_module_aliases_${active_target}
-            COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/modules/web_frontend/web/build-generated"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/modules/frontend_core/web/build-generated"
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
                 --root "${CMAKE_CURRENT_SOURCE_DIR}"
                 --target "${active_target}"
                 --selection-manifest "${selection_manifest}"
-                --output "${CMAKE_CURRENT_SOURCE_DIR}/modules/web_frontend/web/build-generated/module-aliases.generated.json"
+                --output "${CMAKE_CURRENT_SOURCE_DIR}/modules/frontend_core/web/build-generated/module-aliases.generated.json"
             DEPENDS
                 "${selection_manifest}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"

@@ -22,8 +22,8 @@
       "enabled": true
     },
     {
-      "name": "render_stream",
-      "path": "modules/render_stream",
+      "name": "frontend_render_stream",
+      "path": "modules/frontend_render_stream",
       "enabled": true
     },
     {
@@ -32,12 +32,27 @@
       "enabled": true
     },
     {
-      "name": "web_frontend",
-      "path": "modules/web_frontend",
+      "name": "frontend_core",
+      "path": "modules/frontend_core",
       "enabled": true,
       "targets": {
         "include": ["pico2w", "native_app", "native_tests"]
       }
+    },
+    {
+      "name": "frontend_outputs",
+      "path": "modules/frontend_outputs",
+      "enabled": true
+    },
+    {
+      "name": "frontend_palettes_manager",
+      "path": "modules/frontend_palettes_manager",
+      "enabled": true
+    },
+    {
+      "name": "frontend_scenes_manager",
+      "path": "modules/frontend_scenes_manager",
+      "enabled": true
     }
   ]
 }

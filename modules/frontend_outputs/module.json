@@ -1,0 +1,7 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "frontend_outputs",
+  "displayName": "Frontend Outputs",
+  "description": "Web pages for configuring output transports and pixel segments.",
+  "dependencies": ["frontend_core"]
+}

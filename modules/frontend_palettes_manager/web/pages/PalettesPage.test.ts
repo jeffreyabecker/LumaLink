@@ -64,8 +64,8 @@ const palettesStateMock = {
     isCurated: vi.fn((id: string) => ['custom-dawn'].includes(id)),
 };
 
-vi.mock('@src/composables/usePalettes', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@src/composables/usePalettes')>();
+vi.mock('@modules/frontend_palettes_manager/composables/usePalettes', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@modules/frontend_palettes_manager/composables/usePalettes')>();
     return {
         ...actual,
         usePalettes: () => palettesStateMock,
