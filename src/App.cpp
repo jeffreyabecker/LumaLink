@@ -112,7 +112,6 @@ void App::setUp()
     refreshServices(*services_);
     (void)moduleManager_.initialize(*services_);
 
-    (void)configurationManager_.begin();
     registerDefaultHardwarePools(hardwareManager_);
     (void)hardwareManager_.begin();
     (void)sceneManager_.begin();

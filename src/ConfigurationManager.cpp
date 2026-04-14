@@ -12,19 +12,19 @@ namespace lumalink
 namespace
 {
 
- bool isPathSeparator(const char value)
+bool isPathSeparator(const char value)
 {
     return value == '/' || value == '\\';
 }
 
- std::string normalizePath(std::string_view path)
+std::string normalizePath(std::string_view path)
 {
     std::string normalized(path.begin(), path.end());
     std::replace(normalized.begin(), normalized.end(), '\\', '/');
     return normalized;
 }
 
- std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
+std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
 {
     std::string normalizedRoot = normalizePath(rootPath);
     while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
@@ -45,8 +45,8 @@ namespace
     return normalizedEntry;
 }
 
- bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string& path,
-                                std::span<const uint8_t> content)
+bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string& path,
+                  std::span<const uint8_t> content)
 {
     lumalink::platform::filesystem::FileHandle file =
         filesystem.open(path, lumalink::platform::filesystem::FileOpenMode::Write);
@@ -70,49 +70,6 @@ ConfigurationManager::ConfigurationManager(lumalink::platform::filesystem::IFile
                                            const char* configPath)
     : filesystem_(filesystem), configPath_(configPath)
 {
-}
-
-std::string ConfigurationManager::documentKeyFor(std::string_view rootPath, std::string_view key)
-{
-    std::string documentKey(rootPath.begin(), rootPath.end());
-    while (!documentKey.empty() && documentKey.back() == '/')
-    {
-        documentKey.pop_back();
-    }
-
-    if (!key.empty())
-    {
-        if (!documentKey.empty())
-        {
-            documentKey.push_back('/');
-        }
-
-        documentKey.append(key.begin(), key.end());
-    }
-
-    return documentKey;
-}
-
-bool ConfigurationManager::begin()
-{
-    if (initialized_)
-    {
-        return true;
-    }
-
-    if (!filesystem_.exists(configPath_.c_str()))
-    {
-        initialized_ = filesystem_.mkdir(configPath_.c_str());
-        return initialized_;
-    }
-
-    initialized_ = true;
-    return true;
-}
-
-bool ConfigurationManager::ready() const
-{
-    return initialized_;
 }
 
 ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
@@ -222,7 +179,11 @@ std::vector<std::string> ConfigurationManager::listDocuments(std::string_view di
     std::sort(documentKeys.begin(), documentKeys.end());
     return documentKeys;
 }
-
+bool ConfigurationManager::exists(std::string_view documentKey) const
+{
+    const std::string path = documentPath(documentKey);
+    return filesystem_.exists(path.c_str());
+}
 bool ConfigurationManager::ensureParentDirectory(std::string_view documentKey)
 {
     const std::string finalPath = documentPath(documentKey);

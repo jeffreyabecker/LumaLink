@@ -16,53 +16,22 @@ constexpr std::string_view OutputsDocumentKey = "rendering/outputs";
 constexpr std::string_view SegmentDocumentKey = "rendering/segments";
 constexpr std::string_view RenderStateDocumentKey = "rendering/render-state";
 
- inline lumalink::OutputsConfig readOutputsConfigDocument(
-    lumalink::ConfigurationManager& configurationManager,
-    const lumalink::OutputsConfig& defaultValue = lumalink::OutputsConfig{})
+lumalink::TypedConfig<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>
+outputsConfigManager(lumalink::ConfigurationManager& configurationManager)
 {
-    return configurationManager
-        .readDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(OutputsDocumentKey)
-        .value_or(defaultValue);
+    return {configurationManager, OutputsDocumentKey};
 }
 
- inline bool writeOutputsConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                                                     const lumalink::OutputsConfig& config)
+lumalink::TypedConfig<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>
+segmentConfigManager(lumalink::ConfigurationManager& configurationManager)
 {
-    return configurationManager.writeDocumentModel<lumalink::OutputsConfig, lumalink::OutputsConfigDocumentSpec>(
-    OutputsDocumentKey, config);
+    return {configurationManager, SegmentDocumentKey};
 }
 
- inline lumalink::SegmentConfig readSegmentConfigDocument(
-    lumalink::ConfigurationManager& configurationManager,
-    const lumalink::SegmentConfig& defaultValue = lumalink::SegmentConfig{})
+lumalink::TypedConfig<lumalink::RenderStateConfig, lumalink::RenderStateConfigDocumentSpec>
+renderStateConfigManager(lumalink::ConfigurationManager& configurationManager)
 {
-    return configurationManager
-        .readDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(SegmentDocumentKey)
-        .value_or(defaultValue);
-}
-
- inline bool writeSegmentConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                                                     const lumalink::SegmentConfig& config)
-{
-    return configurationManager.writeDocumentModel<lumalink::SegmentConfig, lumalink::SegmentConfigDocumentSpec>(
-    SegmentDocumentKey, config);
-}
-
- inline lumalink::RenderStateConfig readRenderStateConfigDocument(
-    lumalink::ConfigurationManager& configurationManager,
-    const lumalink::RenderStateConfig& defaultValue = lumalink::RenderStateConfig{})
-{
-    return configurationManager
-        .readDocumentModel<lumalink::RenderStateConfig, lumalink::RenderStateConfigDocumentSpec>(RenderStateDocumentKey)
-        .value_or(defaultValue);
-}
-
- inline bool writeRenderStateConfigDocument(lumalink::ConfigurationManager& configurationManager,
-                                                         const lumalink::RenderStateConfig& config)
-{
-    return configurationManager.writeDocumentModel<lumalink::RenderStateConfig,
-                                                   lumalink::RenderStateConfigDocumentSpec>(
-    RenderStateDocumentKey, config);
+    return {configurationManager, RenderStateDocumentKey};
 }
 
  lumalink::ConfiguredRenderSegmentState
@@ -300,19 +269,14 @@ bool RenderingManager::begin()
         return true;
     }
 
-    if (!configurationManager_.ready())
-    {
-        return false;
-    }
-
-    outputsConfig_ = readOutputsConfigDocument(configurationManager_);
+    outputsConfig_ = outputsConfigManager(configurationManager_).read().value_or(OutputsConfig{});
     if (outputFactory_ == nullptr && !outputsConfig_.outputs.empty())
     {
         return false;
     }
 
-    segmentConfig_ = readSegmentConfigDocument(configurationManager_);
-    const RenderStateConfig persistedRenderState = readRenderStateConfigDocument(configurationManager_);
+    segmentConfig_ = segmentConfigManager(configurationManager_).read().value_or(SegmentConfig{});
+    const RenderStateConfig persistedRenderState = renderStateConfigManager(configurationManager_).read().value_or(RenderStateConfig{});
 
     std::vector<ConfiguredRenderSegmentState> candidateSegments;
     if (!segmentConfig_.segments.empty())
@@ -337,7 +301,7 @@ bool RenderingManager::begin()
         buildRenderStateConfig(candidateSegments, [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); });
     if (!(normalizedRenderState == persistedRenderState) &&
-        !writeRenderStateConfigDocument(configurationManager_, normalizedRenderState))
+        !renderStateConfigManager(configurationManager_).write(normalizedRenderState))
     {
         return false;
     }
@@ -390,7 +354,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         nextOutputs.outputs.push_back(std::move(outputConfig));
     }
 
-    if (!writeOutputsConfigDocument(configurationManager_, nextOutputs))
+    if (!outputsConfigManager(configurationManager_).write(nextOutputs))
     {
         return false;
     }
@@ -410,8 +374,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         createdSegmentState = upsertConfiguredSegment(nextConfiguredSegments, makeDisabledConfiguredRenderSegment(outputKey));
     }
 
-    if (createdSegmentDefinition &&
-        !writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+    if (createdSegmentDefinition && !segmentConfigManager(configurationManager_).write(nextSegmentConfig))
     {
         return false;
     }
@@ -473,13 +436,13 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     std::vector<ConfiguredRenderSegmentState> nextConfiguredSegments = configuredSegments_;
     removeSegmentsMappedToOutput(outputKey, nextSegmentConfig, nextConfiguredSegments);
 
-    if (!writeOutputsConfigDocument(configurationManager_, nextOutputs))
+    if (!outputsConfigManager(configurationManager_).write(nextOutputs))
     {
         return false;
     }
 
     if (nextSegmentConfig.segments.size() != segmentConfig_.segments.size() &&
-        !writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+        !segmentConfigManager(configurationManager_).write(nextSegmentConfig))
     {
         return false;
     }
@@ -529,7 +492,7 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
         nextSegmentConfig.segments.push_back(segmentDefinition);
     }
 
-    if (!writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+    if (!segmentConfigManager(configurationManager_).write(nextSegmentConfig))
     {
         return false;
     }
@@ -576,7 +539,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     std::erase_if(nextSegmentConfig.segments,
                   [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
 
-    if (!writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
+    if (!segmentConfigManager(configurationManager_).write(nextSegmentConfig))
     {
         return false;
     }
@@ -904,8 +867,7 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
 
 bool RenderingManager::persistConfiguredState(const std::span<const ConfiguredRenderSegmentState> configuredSegments)
 {
-    return writeRenderStateConfigDocument(
-        configurationManager_,
+    return renderStateConfigManager(configurationManager_).write(
         buildRenderStateConfig(configuredSegments, [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); }));
 }

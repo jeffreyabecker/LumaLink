@@ -114,6 +114,11 @@ struct HomepageSceneCurationDocument
      bool operator==(const HomepageSceneCurationDocument& other) const = default;
 };
 
+using HomepageSceneCurationDocumentSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"sceneIds",
+                                                             lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+
 class SceneManager
 {
   public:
@@ -149,3 +154,9 @@ class SceneManager
 };
 
 } // namespace lumalink
+
+template <> struct lumalink::json::traits::object_fields<lumalink::HomepageSceneCurationDocument>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::HomepageSceneCurationDocument::kind,
+                                                    &lumalink::HomepageSceneCurationDocument::sceneIds);
+};

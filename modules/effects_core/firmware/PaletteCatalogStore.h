@@ -137,3 +137,10 @@ template <> struct lumalink::json::traits::object_fields<lumalink::PaletteCatalo
                         &lumalink::PaletteCatalogEntry::displayName, &lumalink::PaletteCatalogEntry::stops,
                         &lumalink::PaletteCatalogEntry::parameters);
 };
+
+template <> struct lumalink::json::traits::object_fields<lumalink::HomepagePaletteCurationDocument>
+{
+    static constexpr auto members = std::make_tuple(&lumalink::HomepagePaletteCurationDocument::schemaVersion,
+                                                    &lumalink::HomepagePaletteCurationDocument::kind,
+                                                    &lumalink::HomepagePaletteCurationDocument::paletteIds);
+};

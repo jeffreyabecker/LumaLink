@@ -7,6 +7,20 @@
 
 namespace lumalink
 {
+
+namespace
+{
+
+std::string presetDocumentKey(const std::string_view key)
+{
+    std::string documentKey(LUMALINK_PRESET_VALUE_STORE_ROOT);
+    documentKey += '/';
+    documentKey.append(key.begin(), key.end());
+    return documentKey;
+}
+
+} // namespace
+
 PresetValueStore::PresetValueStore(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
@@ -74,7 +88,7 @@ std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view 
         return std::nullopt;
     }
 
-    ConfigDocument document = configManager_->readDocument(ConfigurationManager::documentKeyFor(StoreRoot, key));
+    ConfigDocument document = configManager_->readDocument(presetDocumentKey(key));
     if (!document.exists)
     {
         return std::nullopt;
@@ -95,7 +109,7 @@ bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>
         return false;
     }
 
-    if (!configManager_->writeDocument(ConfigurationManager::documentKeyFor(StoreRoot, key), value))
+    if (!configManager_->writeDocument(presetDocumentKey(key), value))
     {
         return false;
     }
@@ -116,7 +130,7 @@ bool PresetValueStore::removeValue(std::string_view key)
     }
 
     const bool existed = getValue(key).has_value();
-    if (existed && !configManager_->removeDocument(ConfigurationManager::documentKeyFor(StoreRoot, key)))
+    if (existed && !configManager_->removeDocument(presetDocumentKey(key)))
     {
         return false;
     }
