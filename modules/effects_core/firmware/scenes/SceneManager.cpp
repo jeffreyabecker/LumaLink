@@ -30,16 +30,16 @@ static constexpr std::string_view HomepageSceneCurationDocumentKey = "scenes/cur
     return key;
 }
 
-TypedConfig<SceneDefinitionRecord, SceneDefinitionDocumentSpec>
-sceneDocumentManager(ConfigurationManager& configurationManager, std::string_view sceneId)
+TypedConfigManager<SceneDefinitionRecord, SceneDefinitionDocumentSpec>
+sceneDocumentManager(ConfigurationManager& configurationManager)
 {
-    return {configurationManager, sceneDocumentKey(sceneId)};
+    return TypedConfigManager<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(configurationManager);
 }
 
-TypedConfig<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>
+TypedConfigManager<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>
 homepageCurationManager(ConfigurationManager& configurationManager)
 {
-    return {configurationManager, HomepageSceneCurationDocumentKey};
+    return TypedConfigManager<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(configurationManager);
 }
 
 const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
@@ -117,147 +117,6 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
 void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
 {
     std::sort(scenes.begin(), scenes.end(), sceneLess);
-}
-
-void normalizeOptionalString(std::optional<std::string>& value)
-{
-    if (value.has_value() && value->empty())
-    {
-        value.reset();
-    }
-}
-
-void normalizeAbstractParameterDescriptor(SceneAbstractParameterDescriptor& descriptor)
-{
-    normalizeOptionalString(descriptor.builtInType);
-    normalizeOptionalString(descriptor.unit);
-    normalizeOptionalString(descriptor.icon);
-}
-
-void normalizeSceneDefinitionRecord(SceneDefinitionRecord& record)
-{
-    record.tags.erase(std::remove(record.tags.begin(), record.tags.end(), std::string{}), record.tags.end());
-
-    for (SceneAbstractParameterDescriptor& descriptor : record.abstractParameters)
-    {
-        normalizeAbstractParameterDescriptor(descriptor);
-    }
-}
-
- bool validateAbstractParameterDescriptorRecord(const SceneAbstractParameterDescriptor& descriptor)
-{
-    if (descriptor.id.empty() || descriptor.displayName.empty())
-    {
-        return false;
-    }
-
-    if (descriptor.type == SceneAbstractParameterType::Lookup)
-    {
-        const bool hasChoices = !descriptor.choices.empty();
-        const bool hasBuiltInType = descriptor.builtInType.has_value() && !descriptor.builtInType->empty();
-        if (hasChoices == hasBuiltInType || !descriptor.defaultChoice.has_value())
-        {
-            return false;
-        }
-
-        if (hasChoices)
-        {
-            return *descriptor.defaultChoice < descriptor.choices.size();
-        }
-
-        for (const SceneLookupChoice& choice : descriptor.choices)
-        {
-            if (choice.displayName.empty())
-            {
-                return false;
-            }
-        }
-
-        const std::span<const SceneLookupChoice> builtInChoices =
-            SceneManager::builtInLookupChoices(*descriptor.builtInType);
-        return !builtInChoices.empty() && *descriptor.defaultChoice < builtInChoices.size();
-    }
-
-    if (descriptor.defaultChoice.has_value() || !descriptor.choices.empty() || descriptor.builtInType.has_value())
-    {
-        return false;
-    }
-
-    if (descriptor.type == SceneAbstractParameterType::Toggle)
-    {
-        return descriptor.defaultValue.has_value();
-    }
-
-    return descriptor.minValue.has_value() && descriptor.maxValue.has_value() && descriptor.defaultValue.has_value();
-}
-
- bool validateStageParameterValue(const SceneStageParameterValue& value)
-{
-    if (const auto* expression = std::get_if<SceneExpressionValue>(&value))
-    {
-        return !expression->expression.empty();
-    }
-
-    if (const auto* reference = std::get_if<SceneReferenceValue>(&value))
-    {
-        return !reference->parameterId.empty();
-    }
-
-    return true;
-}
-
- bool validateStageRecord(const SceneStageRecord& stage)
-{
-    if (stage.effectId.empty())
-    {
-        return false;
-    }
-
-    std::unordered_set<std::string> parameterIds;
-    for (const SceneStageParameter& binding : stage.parameters)
-    {
-        if (binding.parameterId.empty() || !parameterIds.insert(binding.parameterId).second ||
-            !validateStageParameterValue(binding.value))
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
- bool validateSceneDefinitionRecord(const SceneDefinitionRecord& record, const bool requireStages)
-{
-    if (record.kind != "scene-definition" || !isValidSceneId(record.id) || record.displayName.empty())
-    {
-        return false;
-    }
-
-    if (requireStages && record.stages.empty())
-    {
-        return false;
-    }
-
-    for (const SceneAbstractParameterDescriptor& descriptor : record.abstractParameters)
-    {
-        if (!validateAbstractParameterDescriptorRecord(descriptor))
-        {
-            return false;
-        }
-    }
-
-    uint32_t expectedStageIndex = 0;
-    for (const SceneStageRecord& stage : record.stages)
-    {
-        if (stage.stageIndex != expectedStageIndex || !validateStageRecord(stage))
-        {
-            return false;
-        }
-
-        ++expectedStageIndex;
-    }
-
-    return true;
 }
 
 } // namespace
@@ -380,7 +239,7 @@ bool SceneManager::removeScene(const std::string_view sceneId)
         return false;
     }
 
-    if (!configManager_->removeDocument(sceneDocumentKey(sceneId)))
+    if (!sceneDocumentManager(*configManager_).remove(sceneDocumentKey(sceneId)))
     {
         return false;
     }
@@ -407,40 +266,6 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
     return true;
 }
 
-bool SceneManager::parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record)
-{
-    const auto decoded =
-        lumalink::json::deserialize<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
-            document.as<JsonVariantConst>());
-    if (!decoded.has_value())
-    {
-        return false;
-    }
-
-    SceneDefinitionRecord normalized = decoded.value();
-    normalizeSceneDefinitionRecord(normalized);
-    if (!validateSceneDefinitionRecord(normalized, false))
-    {
-        return false;
-    }
-
-    record = std::move(normalized);
-    return true;
-}
-
-bool SceneManager::serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document)
-{
-    SceneDefinitionRecord normalized = record;
-    normalizeSceneDefinitionRecord(normalized);
-    if (!validateSceneDefinitionRecord(normalized, true))
-    {
-        return false;
-    }
-
-    document.clear();
-    return lumalink::json::serialize<SceneDefinitionDocumentSpec>(normalized, document).has_value();
-}
-
 bool SceneManager::validateSceneId(const std::string_view sceneId)
 {
     return isValidSceneId(sceneId);
@@ -454,7 +279,7 @@ std::vector<std::string> SceneManager::loadSceneDocuments() const
         return sceneIds;
     }
 
-    const std::vector<std::string> keys = configManager_->listDocuments(SceneLibraryRoot);
+    const std::vector<std::string> keys = sceneDocumentManager(*configManager_).listDocuments(SceneLibraryRoot);
     sceneIds.reserve(keys.size());
     for (const std::string& key : keys)
     {
@@ -483,7 +308,7 @@ std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::
         return std::nullopt;
     }
 
-    const std::optional<SceneDefinitionRecord> record = sceneDocumentManager(*configManager_, sceneId).read();
+    const std::optional<SceneDefinitionRecord> record = sceneDocumentManager(*configManager_).read(sceneDocumentKey(sceneId));
     if (!record.has_value() || record->id != sceneId)
     {
         return std::nullopt;
@@ -500,7 +325,8 @@ std::vector<std::string> SceneManager::loadHomepageCuration() const
         return sceneIds;
     }
 
-    const std::optional<HomepageSceneCurationDocument> homepageDocument = homepageCurationManager(*configManager_).read();
+    const std::optional<HomepageSceneCurationDocument> homepageDocument =
+        homepageCurationManager(*configManager_).read(HomepageSceneCurationDocumentKey);
     if (!homepageDocument.has_value())
     {
         return sceneIds;
@@ -518,7 +344,7 @@ bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
         return false;
     }
 
-    return sceneDocumentManager(*configManager_, record.id).write(record);
+    return sceneDocumentManager(*configManager_).write(sceneDocumentKey(record.id), record);
 }
 
 bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const
@@ -529,7 +355,7 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
     }
 
     const HomepageSceneCurationDocument homepageDocument{"scene-homepage-curation", sceneIds};
-    return homepageCurationManager(*configManager_).write(homepageDocument);
+    return homepageCurationManager(*configManager_).write(HomepageSceneCurationDocumentKey, homepageDocument);
 }
 
 void SceneManager::normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const

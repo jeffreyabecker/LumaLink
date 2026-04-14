@@ -133,8 +133,6 @@ class SceneManager
      std::vector<std::string> homepageSceneIds() const;
      static std::span<const SceneBuiltInLookupDefinition> builtInLookups();
      static std::span<const SceneLookupChoice> builtInLookupChoices(std::string_view builtInType);
-     static bool parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record);
-     static bool serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document);
     bool upsertScene(SceneDefinitionRecord scene);
     bool removeScene(std::string_view sceneId);
     bool setHomepageSceneIds(std::vector<std::string> sceneIds);

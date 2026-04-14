@@ -10,6 +10,7 @@
 #include "HostFsFixture.h"
 #include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 
 using lumalink::ConfigurationManager;
 using lumalink::SceneAbstractParameterDescriptor;
@@ -29,8 +30,27 @@ namespace
 ConfigurationManager makeConfigManager(HostFsFixture& fixture)
 {
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
-    TEST_ASSERT_TRUE(configManager.begin());
     return configManager;
+}
+
+bool parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record)
+{
+    const auto decoded =
+        lumalink::json::deserialize<SceneDefinitionRecord, lumalink::SceneDefinitionDocumentSpec>(
+            document.as<JsonVariantConst>());
+    if (!decoded.has_value())
+    {
+        return false;
+    }
+
+    record = *decoded;
+    return true;
+}
+
+bool serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document)
+{
+    document.clear();
+    return lumalink::json::serialize<lumalink::SceneDefinitionDocumentSpec>(record, document).has_value();
 }
 
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
@@ -337,7 +357,7 @@ static void localTearDown()
 {
 }
 
-void test_scene_manager_rejects_invalid_scene_document_mutations()
+void test_scene_manager_decodes_structurally_valid_scene_documents_without_domain_validation()
 {
     HostFsFixture fixture;
     ConfigurationManager configManager = makeConfigManager(fixture);
@@ -353,21 +373,23 @@ void test_scene_manager_rejects_invalid_scene_document_mutations()
             document,
             R"json({"kind":"scene-definition","id":"Bad Id","displayName":"Bad","abstractParameters":[],"stages":[]})json") ==
         DeserializationError::Ok);
-    TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
+    TEST_ASSERT_FALSE(parseSceneDocument(document, record));
 
     TEST_ASSERT_TRUE(
         deserializeJson(
             document,
             R"json({"kind":"scene-definition","id":"good-id","displayName":"","abstractParameters":[],"stages":[]})json") ==
         DeserializationError::Ok);
-    TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
+    TEST_ASSERT_FALSE(parseSceneDocument(document, record));
 
     TEST_ASSERT_TRUE(
         deserializeJson(
             document,
             R"json({"kind":"scene-definition","id":"good-id","displayName":"Good","description":"","tags":[],"abstractParameters":[{"id":"waveform","displayName":"Waveform","type":"Lookup","minValue":null,"maxValue":null,"defaultValue":null,"choices":[],"defaultChoice":0,"builtInType":"missing","unit":null,"icon":null}],"stages":[{"stageIndex":0,"effectId":"colorloop","parameters":[{"parameterId":"scale_palette","value":false}]}]})json") ==
         DeserializationError::Ok);
-    TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
+    TEST_ASSERT_TRUE(parseSceneDocument(document, record));
+    TEST_ASSERT_TRUE(record.abstractParameters[0].builtInType.has_value());
+    TEST_ASSERT_EQUAL_STRING("missing", record.abstractParameters[0].builtInType->c_str());
 }
 
 void test_scene_manager_exposes_builtin_lookup_definitions()
@@ -450,7 +472,7 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
     TEST_ASSERT_TRUE(deserializeJson(doc, json) == DeserializationError::Ok);
 
     SceneDefinitionRecord record;
-    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(doc, record));
+    TEST_ASSERT_TRUE(parseSceneDocument(doc, record));
     TEST_ASSERT_EQUAL_UINT32(0, record.abstractParameters.size());
     TEST_ASSERT_EQUAL_UINT32(1, record.stages.size());
     TEST_ASSERT_EQUAL_UINT32(4, record.stages[0].parameters.size());
@@ -459,7 +481,7 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
 void test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_schema()
 {
     JsonDocument canonical;
-    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(makeComprehensiveSceneRecord(), canonical));
+    TEST_ASSERT_TRUE(serializeSceneDocument(makeComprehensiveSceneRecord(), canonical));
 
     std::string json;
     serializeJson(canonical, json);
@@ -468,15 +490,15 @@ void test_scene_manager_parse_and_serialize_round_trips_complete_scene_document_
     TEST_ASSERT_TRUE(deserializeJson(input, json) == DeserializationError::Ok);
 
     SceneDefinitionRecord parsed;
-    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(input, parsed));
+    TEST_ASSERT_TRUE(parseSceneDocument(input, parsed));
     assertComprehensiveSceneRecord(parsed);
 
     JsonDocument serialized;
-    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(parsed, serialized));
+    TEST_ASSERT_TRUE(serializeSceneDocument(parsed, serialized));
     assertComprehensiveSceneDocument(serialized);
 
     SceneDefinitionRecord reparsed;
-    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(serialized, reparsed));
+    TEST_ASSERT_TRUE(parseSceneDocument(serialized, reparsed));
     TEST_ASSERT_TRUE(parsed == reparsed);
 }
 
@@ -485,11 +507,11 @@ void test_scene_manager_serialize_and_parse_round_trips_complete_scene_record_sc
     const SceneDefinitionRecord record = makeComprehensiveSceneRecord();
 
     JsonDocument serialized;
-    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(record, serialized));
+    TEST_ASSERT_TRUE(serializeSceneDocument(record, serialized));
     assertComprehensiveSceneDocument(serialized);
 
     SceneDefinitionRecord reparsed;
-    TEST_ASSERT_TRUE(SceneManager::parseSceneDocument(serialized, reparsed));
+    TEST_ASSERT_TRUE(parseSceneDocument(serialized, reparsed));
     assertComprehensiveSceneRecord(reparsed);
     TEST_ASSERT_TRUE(record == reparsed);
 }
@@ -497,7 +519,7 @@ void test_scene_manager_serialize_and_parse_round_trips_complete_scene_record_sc
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_scene_manager_rejects_invalid_scene_document_mutations);
+    RUN_TEST(test_scene_manager_decodes_structurally_valid_scene_documents_without_domain_validation);
     RUN_TEST(test_scene_manager_exposes_builtin_lookup_definitions);
     RUN_TEST(test_scene_manager_persists_scene_upserts_and_reloads_library_state);
     RUN_TEST(test_scene_manager_remove_prunes_homepage_curation_and_persists_result);

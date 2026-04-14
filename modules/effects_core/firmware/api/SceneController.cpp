@@ -155,7 +155,7 @@ HandlerResult SceneController::applyScene(HttpRequestContext& context, JsonDocum
         lumalink::json::deserialize<SceneApplyRequest, SceneApplyRequestSpec>(body.as<JsonVariantConst>());
     if (!decoded.has_value())
     {
-        return parserErrorResponse(decoded.error());
+        return parserErrorResponse(decoded.error(), "Failed to parse scene apply request");
     }
 
     SceneApplyRequest request = *decoded;
@@ -179,11 +179,13 @@ HandlerResult SceneController::upsertScene(HttpRequestContext& context, RoutePar
     }
 
     SceneDefinitionRecord record;
-    if (!SceneManager::parseSceneDocument(body, record))
+    auto decoded = lumalink::json::deserialize<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(body.as<JsonVariantConst>());
+    if (!decoded.has_value())
     {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request",
-                               "Request body must be a valid scene-definition document");
+        return parserErrorResponse(decoded.error(), "Failed to parse scene definition document");
     }
+
+    record = *decoded;
 
     if (record.id.empty())
     {
@@ -263,7 +265,7 @@ HandlerResult SceneController::setHomepageSceneIds(HttpRequestContext& context, 
         body.as<JsonVariantConst>());
     if (!decoded.has_value())
     {
-        return parserErrorResponse(decoded.error());
+        return parserErrorResponse(decoded.error(), "Failed to parse homepage scene curation request");
     }
 
     std::vector<std::string> sceneIds = decoded->sceneIds;

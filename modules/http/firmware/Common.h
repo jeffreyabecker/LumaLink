@@ -58,7 +58,7 @@ routeParam(const RouteParameters& params, const std::string_view key)
  HandlerResult problemResponse(HttpStatus status, std::string code, std::string message);
  HandlerResult problemResponse(HttpStatus status, const ProblemResponse& problem);
  HandlerResult internalServerErrorResponse(std::string message = "An internal server error occurred");
- HandlerResult parserErrorResponse(const lumalink::json::error& error);
+ HandlerResult parserErrorResponse(const lumalink::json::error& error, std::string_view message = "Failed to parse request body");
  HandlerResult acceptedResponse();
  HandlerResult mutationResponse(std::string_view outcome);
 using ProblemResponseSpec =

@@ -38,7 +38,6 @@ void test_hardware_manager_exposes_platform_resource_inventory()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager;
 
-    TEST_ASSERT_TRUE(configurationManager.begin());
     registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
     TEST_ASSERT_TRUE(hardwareManager.ready());
@@ -58,7 +57,6 @@ void test_hardware_manager_prevents_conflicting_claims()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager;
 
-    TEST_ASSERT_TRUE(configurationManager.begin());
     registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
@@ -92,7 +90,6 @@ void test_hardware_manager_releases_by_owner()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager;
 
-    TEST_ASSERT_TRUE(configurationManager.begin());
     registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
@@ -127,7 +124,6 @@ void test_hardware_manager_can_query_allocations_for_specific_owner()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager;
 
-    TEST_ASSERT_TRUE(configurationManager.begin());
     registerTestPools(hardwareManager);
     TEST_ASSERT_TRUE(hardwareManager.begin());
 
@@ -190,7 +186,6 @@ void test_hardware_manager_can_register_additional_pool_types()
         .individuallyAddressable = true,
     }));
 
-    TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(hardwareManager.begin());
     TEST_ASSERT_EQUAL_UINT32(4, hardwareManager.totalCount("adcChannel"));
     TEST_ASSERT_EQUAL_UINT32(4, hardwareManager.availableCount("adcChannel"));

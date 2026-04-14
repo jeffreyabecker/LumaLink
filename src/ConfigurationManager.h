@@ -112,17 +112,19 @@ class ConfigurationManager
         const DocumentFormat format = endsWith(documentKey, JsonExtension)
                                           ? DocumentFormat::Json
                                           : endsWith(documentKey, MessagePackExtension) ? DocumentFormat::MessagePack
-                                                                                         : PreferredDocumentFormat;
+                                                                                        : PreferredDocumentFormat;
         if (format == DocumentFormat::Json)
         {
-            if (serializeJson(jsonDocument, content) == 0)
+            content.reserve(measureJson(jsonDocument) + 1);
+            if (serializeJson(jsonDocument, content.data(), content.size()) == 0)
             {
                 return false;
             }
         }
         else
         {
-            if (serializeMsgPack(jsonDocument, content) == 0)
+            content.reserve(measureMsgPack(jsonDocument));
+            if (serializeMsgPack(jsonDocument, content.data(), content.size()) == 0)
             {
                 return false;
             }
@@ -165,31 +167,42 @@ class ConfigurationManager
 };
 
 
-template <typename TDocument, typename TDocumentSpec> class TypedConfig
+template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
 {
-  public:
-    TypedConfig(ConfigurationManager& configurationManager, std::string_view documentKey,
-                ConfigurationManager::DocumentFormat format = ConfigurationManager::PreferredDocumentFormat)
-        : configurationManager_(configurationManager), documentKey_(""), documentFormat_(format)    
+    private:
+    struct Keys{
+        std::string typedDocumentKey;
+        std::string alternateDocumentKey;
+        std::string baseDocumentKey;
+    };
+    static Keys generateKeys(std::string_view documentKey, ConfigurationManager::DocumentFormat format)
     {
-        documentKey_ = std::string(ConfigurationManager::stripExtension(documentKey));
-
-        typedDocumentKey_ = ConfigurationManager::withExtension(documentKey_, format);
-        alternateDocumentKey_ = ConfigurationManager::withExtension(
-            documentKey_, ConfigurationManager::alternateDocumentFormatForFormat(format));
+        const std::string baseDocumentKey(ConfigurationManager::stripExtension(documentKey));
+        const std::string typedDocumentKey = ConfigurationManager::withExtension(baseDocumentKey, format);
+        const std::string alternateDocumentKey =
+            ConfigurationManager::withExtension(baseDocumentKey, ConfigurationManager::alternateDocumentFormatForFormat(format));
+        return {typedDocumentKey, alternateDocumentKey, baseDocumentKey};
+    }
+  public:
+    TypedConfigManager(ConfigurationManager& configurationManager,
+                ConfigurationManager::DocumentFormat format = ConfigurationManager::PreferredDocumentFormat)
+        : configurationManager_(configurationManager), documentFormat_(format)    
+    {
     }
 
-    std::optional<TDocument> read() const
+    std::optional<TDocument> read(std::string_view documentKey) const
     {
+            const auto keys = generateKeys(documentKey, documentFormat_);
+
         ConfigDocument documentData = {};
-        if (configurationManager_.exists(typedDocumentKey_))
+        if (configurationManager_.exists(keys.typedDocumentKey))
         {
-            documentData = configurationManager_.readDocument(typedDocumentKey_);
+            documentData = configurationManager_.readDocument(keys.typedDocumentKey);
             return deserialize(documentData, documentFormat_);
         }
-        else if (configurationManager_.exists(alternateDocumentKey_))
+        else if (configurationManager_.exists(keys.alternateDocumentKey))
         {
-            documentData = configurationManager_.readDocument(alternateDocumentKey_);
+            documentData = configurationManager_.readDocument(keys.alternateDocumentKey);
             return deserialize(documentData, ConfigurationManager::alternateDocumentFormatForFormat(documentFormat_));
         }
         else
@@ -198,7 +211,7 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfig
         }
     }
 
-    bool write(const TDocument& document) const
+    bool write(std::string_view documentKey, const TDocument& document) const
     {
         auto data = serialize(document, documentFormat_);
         if (!data.has_value())
@@ -206,30 +219,41 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfig
             return false;
         }
 
-        if (!configurationManager_.writeDocument(typedDocumentKey_, *data))
+        const auto keys = generateKeys(documentKey, documentFormat_);
+        if (!configurationManager_.writeDocument(keys.typedDocumentKey, *data))
         {
             return false;
         }
 
-        configurationManager_.removeDocument(alternateDocumentKey_);
-        configurationManager_.removeDocument(documentKey_);
+        configurationManager_.removeDocument(keys.alternateDocumentKey);
+        configurationManager_.removeDocument(keys.baseDocumentKey);
         return true;
     }
 
-    bool remove() const
+    bool remove(std::string_view documentKey) const
     {
+        const auto keys = generateKeys(documentKey, documentFormat_);
         bool result = false;
-        result = result || configurationManager_.removeDocument(typedDocumentKey_);
-        result = result || configurationManager_.removeDocument(alternateDocumentKey_);
-        result = result || configurationManager_.removeDocument(documentKey_);
+        const bool removedTyped = configurationManager_.removeDocument(keys.typedDocumentKey);
+        const bool removedAlternate = configurationManager_.removeDocument(keys.alternateDocumentKey);
+        const bool removedBase = configurationManager_.removeDocument(keys.baseDocumentKey);
+        result = removedTyped || removedAlternate || removedBase;
         return result;
+    }
+    std::vector<std::string> listDocuments(std::string_view directoryKey){
+        auto keys = configurationManager_.listDocuments(directoryKey);
+
+        for (std::string& key : keys)
+        {
+            key = std::string(ConfigurationManager::stripExtension(key));
+        }
+
+        return keys;
     }
 
   private:
     ConfigurationManager& configurationManager_;
-    std::string documentKey_;
-    std::string typedDocumentKey_;
-    std::string alternateDocumentKey_;
+
     ConfigurationManager::DocumentFormat documentFormat_;
     static std::optional<TDocument> deserialize(const ConfigDocument& documentData,
                                                 ConfigurationManager::DocumentFormat format)
@@ -279,19 +303,29 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfig
         if (format == ConfigurationManager::DocumentFormat::Json)
         {
             std::vector<uint8_t> content;
-            if (!serializeJson(jsonDoc, content))
+            const size_t contentSize = measureJson(jsonDoc) + 1;
+            content.resize(contentSize);
+            const size_t written = serializeJson(jsonDoc, content.data(), contentSize);
+            if (written == 0)
             {
                 return std::nullopt;
             }
+
+            content.resize(written);
             return content;
         }
         else if (format == ConfigurationManager::DocumentFormat::MessagePack)
         {
             std::vector<uint8_t> content;
-            if (!serializeMsgPack(jsonDoc, content))
+            const size_t contentSize = measureMsgPack(jsonDoc);
+            content.resize(contentSize);
+            const size_t written = serializeMsgPack(jsonDoc, content.data(), contentSize);
+            if (written == 0)
             {
                 return std::nullopt;
             }
+
+            content.resize(written);
             return content;
         }
         else

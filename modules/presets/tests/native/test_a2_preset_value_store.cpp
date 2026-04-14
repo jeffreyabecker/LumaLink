@@ -32,7 +32,6 @@ void test_preset_value_store_roundtrips_hierarchical_json_payloads()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    TEST_ASSERT_TRUE(configurationManager.begin());
     PresetValueStore store(configurationManager);
     const std::vector<uint8_t> payload =
         bytes({0x82, 0xA5, 's', 'c',  'e', 'n', 'e', 0xAB, 'm', 'o', 'v', 'i', 'e', '-', 'n', 'i',
@@ -63,7 +62,6 @@ void test_preset_value_store_rejects_invalid_keys()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    TEST_ASSERT_TRUE(configurationManager.begin());
     PresetValueStore store(configurationManager);
     const std::vector<uint8_t> payload = bytes({0x80});
 
@@ -77,7 +75,6 @@ void test_preset_value_store_remove_keeps_missing_delete_idempotent()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    TEST_ASSERT_TRUE(configurationManager.begin());
     PresetValueStore store(configurationManager);
     const std::vector<uint8_t> payload = bytes({0x81, 0xA4, 'm', 'o', 'd', 'e', 0xA4, 't', 'e', 's', 't'});
 

@@ -37,16 +37,28 @@ HandlerResult internalServerErrorResponse(std::string message)
     return lumalink::http::handlers::HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
         HttpStatus::InternalServerError(), std::string_view{"text/plain"}, std::string(std::move(message))));
 }
-
-HandlerResult parserErrorResponse(const lumalink::json::error& error)
+struct ParserErrorResponse
 {
-    JsonDocument response;
-    const auto result = lumalink::json::serialize<lumalink::json::spec::error>(error, response);
+    std::string message;
+    lumalink::json::error& error;
+};
+using ParserErrorResponseSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"message", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"error", lumalink::json::spec::error>>;
+HandlerResult parserErrorResponse(const lumalink::json::error& error,
+                                  std::string_view message)
+{
+    ParserErrorResponse response{
+        .message = std::string(message),
+        .error = const_cast<lumalink::json::error&>(error),
+    };
+    JsonDocument responseDoc;
+    const auto result = lumalink::json::serialize<ParserErrorResponseSpec>(response, responseDoc);
     if (!result.has_value())
     {
-        return internalServerErrorResponse("Failed to serialize parser error response");
+        return internalServerErrorResponse("Failed to serialize parser error response. Original parse error: " + std::string(message));
     }
-    return jsonResponse(HttpStatus::BadRequest(), std::move(response));
+    return jsonResponse(HttpStatus::BadRequest(), std::move(responseDoc));
 }
 
 HandlerResult acceptedResponse()

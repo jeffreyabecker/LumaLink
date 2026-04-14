@@ -82,8 +82,6 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 {
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
-
-    TEST_ASSERT_TRUE(configManager.begin());
     PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
@@ -94,7 +92,6 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
     TEST_ASSERT_TRUE(persistedPalette->kind == lumalink::PaletteKind::Stopped);
 
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
-    TEST_ASSERT_TRUE(reloadedConfigManager.begin());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
     const std::optional<lumalink::PaletteCatalogEntry> record = reloadedManager.findPalette("custom-dawn");

@@ -154,7 +154,6 @@ ConfiguredRenderSegmentState requireConfiguredSegment(const RenderingManager& re
 
 void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
 {
-    TEST_ASSERT_TRUE(fixture.configurationManager.begin());
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(fixture.paletteManager, fixture.outputFactory));
     TEST_ASSERT_TRUE(fixture.renderingManager.begin());
 
