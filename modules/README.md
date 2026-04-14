@@ -9,9 +9,10 @@ This directory contains all module-owned firmware and web assets.
 
 2. Declare the module for CMake
 - Create `modules/<module-name>/Module.cmake`
-- Call `lumalink_declare_module(NAME <module-name> DEPENDS <deps...> SOURCE_ROOTS ... [TARGETS <t1> <t2>] [WEB_DIRECTORY ...])`
+- Call `lumalink_declare_module(NAME <module-name> DEPENDS <deps...> SOURCE_ROOTS ... [TEST_SOURCE_ROOTS ...] [TEST_INCLUDE_ROOTS ...] [TARGETS <t1> <t2>] [WEB_DIRECTORY ...])`
 - `TARGETS` is required only when the module is restricted to a subset of build targets; omit it for universally available modules
 - `WEB_DIRECTORY` is required only when the module contributes web assets; set it to `${CMAKE_CURRENT_LIST_DIR}/web`
+- `TEST_SOURCE_ROOTS` should point at `modules/<module-name>/tests/native` when the module owns native host tests
 
 3. Add module metadata
 - Create `modules/<module-name>/module.json`
@@ -36,9 +37,15 @@ This directory contains all module-owned firmware and web assets.
 - Add web files under that folder; its presence is what opts the module into the web build
 - Set `WEB_DIRECTORY` in `Module.cmake` to include this directory in the web alias map
 
+9. Add native tests (optional but preferred)
+- Create `modules/<module-name>/tests/native/`
+- Keep module-owned native host suites there when the tests primarily exercise that module's firmware seam
+- Use `TEST_SOURCE_ROOTS` in `Module.cmake` so the `native_tests` build picks them up through module selection instead of a root-level catch-all list
+
 ## Conventions
 
 - Keep module-owned firmware headers and sources under `modules/<module-name>/firmware/`.
+- Keep module-owned native host tests under `modules/<module-name>/tests/native/`.
 - Keep module-owned web sources under `modules/<module-name>/web/`.
 - Treat the presence of `modules/<module-name>/web/` as the web-build inclusion seam.
 - Do not edit generated files under `out/build/` or `web/build-generated/` manually; they are generated at build time.

@@ -41,16 +41,32 @@ That split creates several problems:
 
 ### Current native test model
 
-- `lumalink_native_tests` and `lumalink_native_tests_no_openapi` both collect test sources with a root-level glob over `test/test_native/*.cpp`.
-- `test/test_native/test_main.cpp` manually declares and invokes every suite entrypoint.
+- `lumalink_native_tests` and `lumalink_native_tests_no_openapi` now combine root-owned suites from `test/test_native/` with selected module-owned suites declared through `TEST_SOURCE_ROOTS`.
+- `test/test_native/test_main.cpp` now consumes a generated suite registry header instead of a hand-maintained entrypoint list.
 - Shared native test support currently lives under `test/native/include` and `test/support/include`.
-- No module currently has a co-located test directory under `modules/<name>/`.
+- The first co-located module-native test roots now exist under `modules/effects_core/tests/native/`, `modules/fire/tests/native/`, and `modules/presets/tests/native/`; migration is still partial.
 
 ### Current ownership mismatch
 
-- `modules/effects_core`, `modules/fire`, `modules/http`, `modules/outputs`, `modules/presets`, `modules/frontend_render_stream`, and `modules/frontend_core` participate in module selection, but their native unit tests are not declared through the same seam.
+- `modules/http`, `modules/outputs`, `modules/frontend_render_stream`, and `modules/frontend_core` still participate in module selection without declaring module-owned native tests through the same seam.
 - Some existing native tests clearly belong to module-owned code, but the filesystem layout does not express that ownership.
 - Some native tests cover app-owned or kernel-owned code under `src/`; those should not be forced into arbitrary modules just to satisfy a layout preference.
+
+### Ownership audit snapshot
+
+- `effects_core` owned: `test_a4_colorloop_effect`, `test_a4_complement_overlay`, `test_a4_fill_effect`, `test_a4_flicker_overlay`, `test_a4_intensity_in_space_overlay`, `test_a4_intensity_in_time_overlay`, `test_a4_sparkle_overlay`, `test_a4_sweep_effect`, `test_a4_waveform_engine`, `test_a4_fixedq`, `test_a4_rate_fixed_point`, `test_a4_palette_config_phase_a`, `test_a5_scene_expression`, `test_a5_palette_manager`
+- `fire` owned: `test_a4_fire_chroma_palette`
+- `presets` owned: `test_a2_preset_value_store`
+- App-owned under `src/`: `test_a1_hardware_manager_resources`, `test_a2_configuration_manager_defaults`, `test_a2_configuration_manager_roundtrip`, `test_a3_output_factory`, `test_a4_tasks`, `test_a4_render_command_queue`, `test_a8_logger`
+- Cross-module integration: `test_a3_phase1_json_specs`, `test_a3_phase2_json_specs`, `test_a3_phase3_json_specs`, `test_a3_phase4_scene_json_specs`, `test_a3_phase5_rendering_json_specs`, `test_a3_phase6a_stream_json_specs`, `test_a4_effect_manager`, `test_a4_palette_sampling`, `test_a4_render_pipeline`, `test_a5_scene_application`, `test_a5_scene_manager`, `test_a5_app_runtime_startup`
+- HTTP backlog holdouts: `test_a9_http_rendering`, `test_a9_http_non_rendering`
+
+### Migration snapshot
+
+- Migrated to module-local native test roots under `modules/effects_core/tests/native/`: `test_a4_colorloop_effect`, `test_a4_complement_overlay`, `test_a4_fill_effect`, `test_a4_flicker_overlay`, `test_a4_intensity_in_space_overlay`, `test_a4_intensity_in_time_overlay`, `test_a4_sparkle_overlay`, `test_a4_sweep_effect`, `test_a4_fixedq`, `test_a4_rate_fixed_point`, `test_a4_palette_config_phase_a`, `test_a4_waveform_engine`, `test_a4_wipe_effect`, `test_a5_scene_expression`, `test_a5_palette_manager`
+- Migrated to module-local native test roots under `modules/fire/tests/native/`: `test_a4_fire_chroma_palette`
+- Migrated to module-local native test roots under `modules/presets/tests/native/`: `test_a2_preset_value_store`
+- Remaining root-owned lane contents are still a mix of app-owned tests, integration tests, and temporary holdouts that need explicit classification or relocation.
 
 ## Goals
 
@@ -117,11 +133,11 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MOT-00 | todo | Capture the current mapping from native test files to the production owners they actually cover | none | The backlog or a supporting note identifies which existing tests belong to modules, which belong to app-owned `src/` code, and which are integration tests |
-| MOT-01 | todo | Define the canonical module-local native test path and naming convention | MOT-00 | One documented path and naming rule exists for module-owned native test sources and optional test-only helpers |
+| MOT-00 | done | Capture the current mapping from native test files to the production owners they actually cover | none | The backlog or a supporting note identifies which existing tests belong to modules, which belong to app-owned `src/` code, and which are integration tests |
+| MOT-01 | done | Define the canonical module-local native test path and naming convention | MOT-00 | One documented path and naming rule exists for module-owned native test sources and optional test-only helpers |
 | MOT-02 | todo | Define what remains outside modules: app-owned tests, integration tests, harness code, and shared support | MOT-00 | The repo has an explicit ownership rule for root-owned tests so co-location does not become cargo culting |
 | MOT-03 | done | Decide how the native runner discovers suites after migration: generated registry, self-registration, or another low-friction mechanism | MOT-00 | Selected: use generated inclusion or registration derived from the selected module set instead of a hand-maintained `test_main.cpp` extern list |
-| MOT-04 | todo | Decide whether test metadata lives only in `Module.cmake` or also in generated manifests or `module.json` | MOT-01 | The minimal required metadata path is chosen and rejected alternatives are briefly noted |
+| MOT-04 | done | Decide whether test metadata lives only in `Module.cmake` or also in generated manifests or `module.json` | MOT-01 | Selected: native test roots live only in `Module.cmake` for now; the selected-module manifest remains production-focused and CMake keeps test collection as an internal build detail |
 
 ---
 
@@ -129,10 +145,10 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MOT-10 | todo | Extend `lumalink_declare_module(...)` so a module can declare native test source roots and test include roots without special-case root CMake edits per module | MOT-01, MOT-04 | Module declarations can express module-owned native tests through the same module seam that already owns production sources |
-| MOT-11 | todo | Update `cmake/ModuleMetadata.cmake` collection logic so selected module tests can be gathered for the `native_tests` target in dependency-safe module order and emitted as generated build inputs | MOT-10 | CMake can produce a dependency-ordered generated module-test list or equivalent generated artifact for the selected test profile |
-| MOT-12 | todo | Update the native test targets so `lumalink_native_tests` and `lumalink_native_tests_no_openapi` consume generated selected-module test inputs instead of only `test/test_native/*.cpp` | MOT-11 | The native test executables are built from shared harness sources plus generated selected module-owned test sources |
-| MOT-13 | todo | Replace the current consolidated suite registration flow with generated suite inclusion or registration so adding a module-owned test does not require hand-editing a long central list | MOT-03, MOT-12 | A contributor can add a module-owned test without touching a fragile manual suite registry |
+| MOT-10 | done | Extend `lumalink_declare_module(...)` so a module can declare native test source roots and test include roots without special-case root CMake edits per module | MOT-01, MOT-04 | Module declarations can express module-owned native tests through the same module seam that already owns production sources |
+| MOT-11 | done | Update `cmake/ModuleMetadata.cmake` collection logic so selected module tests can be gathered for the `native_tests` target in dependency-safe module order and emitted as generated build inputs | MOT-10 | CMake can produce a dependency-ordered generated module-test list or equivalent generated artifact for the selected test profile |
+| MOT-12 | done | Update the native test targets so `lumalink_native_tests` and `lumalink_native_tests_no_openapi` consume generated selected-module test inputs instead of only `test/test_native/*.cpp` | MOT-11 | The native test executables are built from shared harness sources plus generated selected module-owned test sources |
+| MOT-13 | done | Replace the current consolidated suite registration flow with generated suite inclusion or registration so adding a module-owned test does not require hand-editing a long central list | MOT-03, MOT-12 | A contributor can add a module-owned test without touching a fragile manual suite registry |
 | MOT-14 | todo | Keep root-owned test support narrow by separating harness glue from actual module-specific suite bodies | MOT-12, MOT-13 | The root test tree no longer acts as the default home for module behavior tests |
 
 ---
@@ -141,8 +157,8 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MOT-20 | todo | Create module-local native test folders for the currently selected modules that already have clear unit-test coverage in the consolidated lane | MOT-01, MOT-12 | The repo has canonical co-located test directories under the relevant module roots |
-| MOT-21 | todo | Migrate existing module-specific native tests out of `test/test_native/` and into their owning modules without changing behavior | MOT-20 | Module-owned tests live beside module-owned production code and still run under the consolidated native test executable |
+| MOT-20 | done | Create module-local native test folders for the currently selected modules that already have clear unit-test coverage in the consolidated lane | MOT-01, MOT-12 | The repo has canonical co-located test directories under the relevant module roots |
+| MOT-21 | doing | Migrate existing module-specific native tests out of `test/test_native/` and into their owning modules without changing behavior | MOT-20 | Module-owned tests live beside module-owned production code and still run under the consolidated native test executable |
 | MOT-22 | todo | Move app-owned and kernel-owned tests into an explicit root-owned area so `test/test_native/` no longer pretends to own everything | MOT-02, MOT-21 | Remaining root-owned tests are clearly about app or kernel code rather than module-local behavior |
 | MOT-23 | todo | Create an explicit home for cross-module integration tests that should not be assigned to one module | MOT-02, MOT-21 | Integration coverage has a named location and policy distinct from module-owned unit tests |
 | MOT-24 | todo | Review module-specific fixtures and test helpers to keep only genuinely shared helpers in the root support tree | MOT-21 | Module-specific test scaffolding lives with the module unless it is reused broadly enough to justify centralization |
@@ -153,8 +169,8 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MOT-30 | todo | Update `modules/README.md` so creating a module includes creating or intentionally deferring module-owned native tests | MOT-20 | Module authoring guidance treats tests as part of normal module ownership |
-| MOT-31 | todo | Update `test/README.md` to explain the split between module-owned tests, app-owned tests, integration tests, and shared support | MOT-22, MOT-23 | The test layout doc matches the implemented ownership model |
+| MOT-30 | done | Update `modules/README.md` so creating a module includes creating or intentionally deferring module-owned native tests | MOT-20 | Module authoring guidance treats tests as part of normal module ownership |
+| MOT-31 | done | Update `test/README.md` to explain the split between module-owned tests, app-owned tests, integration tests, and shared support | MOT-22, MOT-23 | The test layout doc matches the implemented ownership model |
 | MOT-32 | todo | Update build docs if native test source selection or generated manifests gain module-test responsibilities | MOT-12 | `docs/vision-plan/09-build-system.md` and related docs no longer describe the old root-glob-only test model |
 | MOT-33 | todo | Update module system docs if module declarations gain test roots or other first-class test metadata | MOT-10 | `docs/vision-plan/03-module-system.md` reflects the new test ownership seam |
 
@@ -164,7 +180,7 @@ Rationale:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MOT-40 | todo | Add focused native build and test verification for the new module-owned test collection path | MOT-21 | Native configure, build, and test flows stay green after module-owned test migration |
+| MOT-40 | done | Add focused native build and test verification for the new module-owned test collection path | MOT-21 | Native configure, build, and test flows stay green after module-owned test migration |
 | MOT-41 | todo | Add a lightweight audit or CI check that reports selected modules with production code but no declared native unit tests, once the migration baseline is stable | MOT-30, MOT-40 | Missing module-owned native test coverage becomes visible without blocking early migration work unnecessarily |
 | MOT-42 | todo | Confirm that the no-OpenAPI test variant still exercises the same selected module-owned suites under its compile-definition differences | MOT-12, MOT-40 | Both native test executables stay aligned on suite ownership and discovery |
 
@@ -173,7 +189,7 @@ Rationale:
 | ID | Status | Decision | Notes |
 |---|---|---|---|
 | DEC-MOT-1 | done | Should module-owned native tests be declared through `TEST_SOURCE_ROOTS` style arguments on `Module.cmake`, or should they be inferred by convention from the filesystem alone? | Selected: declare module-owned native tests explicitly through the module declaration seam so generated test inclusion uses the same ownership model as production sources |
-| DEC-MOT-2 | todo | Should the selected-module manifest carry module-test roots, or should CMake keep that as an internal build detail? | Prefer the smaller contract unless a real downstream consumer needs test metadata |
+| DEC-MOT-2 | done | Should the selected-module manifest carry module-test roots, or should CMake keep that as an internal build detail? | Selected: keep native test roots as an internal CMake detail for now. `Module.cmake` declares them, `cmake/ModuleMetadata.cmake` collects them, and the selected-module manifest remains production-focused until a real downstream consumer needs test metadata. |
 | DEC-MOT-3 | done | What is the lowest-friction replacement for the manual suite list in `test_main.cpp`? | Selected: generated suite inclusion or registration derived from the selected module-test inputs, mirroring the generated module-list approach used by the main app |
 | DEC-MOT-4 | done | Should module-owned frontend tests eventually follow the same co-location model, or should this backlog stay native-firmware only? | Done: frontend web tests are now co-located with their owning modules (`frontend_outputs`, `frontend_palettes_manager`, `frontend_scenes_manager`, `frontend_render_stream`). Tests in external modules resolve shared packages via `resolve.dedupe` in the `frontend_core` Vite config. This backlog remains scoped to native firmware unit tests. |
 

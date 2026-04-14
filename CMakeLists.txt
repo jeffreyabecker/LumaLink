@@ -406,6 +406,56 @@ function(stage_windows_gcc_runtime target_name)
     endforeach()
 endfunction()
 
+if(LUMALINK_BUILD_NATIVE_TESTS OR LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI)
+    get_lumalink_enabled_modules("native_tests" lumalink_enabled_native_test_modules)
+    lumalink_collect_modules(
+        "native_tests"
+        ENABLED_MODULES ${lumalink_enabled_native_test_modules}
+        ORDERED_MODULES_OUT lumalink_native_test_modules
+        SOURCES_OUT lumalink_native_test_module_sources_unused
+        INCLUDE_DIRS_OUT lumalink_native_test_module_include_dirs_unused
+        TEST_SOURCES_OUT lumalink_selected_module_test_sources
+        TEST_INCLUDE_DIRS_OUT lumalink_selected_module_test_include_dirs
+    )
+
+    set(LUMALINK_NATIVE_TEST_HARNESS_SOURCE
+        "${CMAKE_CURRENT_SOURCE_DIR}/test/test_native/test_main.cpp"
+    )
+    file(GLOB LUMALINK_ROOT_NATIVE_TEST_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/test/test_native/*.cpp"
+    )
+    list(REMOVE_ITEM LUMALINK_ROOT_NATIVE_TEST_SOURCES "${LUMALINK_NATIVE_TEST_HARNESS_SOURCE}")
+
+    set(LUMALINK_NATIVE_TEST_SUITE_SOURCES
+        ${LUMALINK_ROOT_NATIVE_TEST_SOURCES}
+        ${lumalink_selected_module_test_sources}
+    )
+    list(REMOVE_DUPLICATES LUMALINK_NATIVE_TEST_SUITE_SOURCES)
+
+    set(LUMALINK_NATIVE_TEST_REGISTRY_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/native_tests/test")
+    set(LUMALINK_NATIVE_TEST_REGISTRY_HEADER "${LUMALINK_NATIVE_TEST_REGISTRY_DIR}/NativeTestRegistry.h")
+    set(LUMALINK_NATIVE_TEST_REGISTRY_ARGS)
+    foreach(native_test_source IN LISTS LUMALINK_NATIVE_TEST_SUITE_SOURCES)
+        list(APPEND LUMALINK_NATIVE_TEST_REGISTRY_ARGS --source "${native_test_source}")
+    endforeach()
+
+    add_custom_command(
+        OUTPUT "${LUMALINK_NATIVE_TEST_REGISTRY_HEADER}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${LUMALINK_NATIVE_TEST_REGISTRY_DIR}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_native_test_registry.py"
+            --root "${CMAKE_CURRENT_SOURCE_DIR}"
+            --output "${LUMALINK_NATIVE_TEST_REGISTRY_HEADER}"
+            ${LUMALINK_NATIVE_TEST_REGISTRY_ARGS}
+        DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_native_test_registry.py"
+            ${LUMALINK_NATIVE_TEST_SUITE_SOURCES}
+        COMMENT "Generating consolidated native test registry"
+        VERBATIM
+    )
+
+    add_custom_target(lumalink_native_test_registry DEPENDS "${LUMALINK_NATIVE_TEST_REGISTRY_HEADER}")
+endif()
+
 if(LUMALINK_BUILD_NATIVE_APP)
     add_lumalink_native_support_library(
         lumalink_native_app_common
@@ -424,10 +474,6 @@ if(LUMALINK_BUILD_NATIVE_APP)
 endif()
 
 if(LUMALINK_BUILD_NATIVE_TESTS)
-    file(GLOB LUMALINK_TEST_SOURCES CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/test/test_native/*.cpp"
-    )
-
     add_lumalink_native_support_library(
         lumalink_native_tests_common
         native_tests
@@ -437,12 +483,18 @@ if(LUMALINK_BUILD_NATIVE_TESTS)
         LUMALINK_EXCLUDE_NATIVE_SERIAL_STREAM_FRAMER_TEST=1
     )
 
-    add_executable(lumalink_native_tests ${LUMALINK_TEST_SOURCES})
+    add_executable(lumalink_native_tests
+        "${LUMALINK_NATIVE_TEST_HARNESS_SOURCE}"
+        ${LUMALINK_NATIVE_TEST_SUITE_SOURCES}
+    )
+    add_dependencies(lumalink_native_tests lumalink_native_test_registry)
     target_link_libraries(lumalink_native_tests PRIVATE lumalink_native_tests_common)
     target_link_libraries(lumalink_native_tests PRIVATE unity::unity)
     target_include_directories(lumalink_native_tests PRIVATE
+        "${LUMALINK_NATIVE_TEST_REGISTRY_DIR}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test/native/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/test/support/include"
+        ${lumalink_selected_module_test_include_dirs}
     )
     target_compile_definitions(lumalink_native_tests PRIVATE
         UNIT_TEST
@@ -458,10 +510,6 @@ if(LUMALINK_BUILD_NATIVE_TESTS)
 endif()
 
 if(LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI)
-    file(GLOB LUMALINK_TEST_SOURCES_NO_OPENAPI CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/test/test_native/*.cpp"
-    )
-
     add_lumalink_native_support_library(
         lumalink_native_tests_no_openapi_common
         native_tests
@@ -472,12 +520,18 @@ if(LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI)
         LUMALINK_ENABLE_HTTP_OPENAPI=0
     )
 
-    add_executable(lumalink_native_tests_no_openapi ${LUMALINK_TEST_SOURCES_NO_OPENAPI})
+    add_executable(lumalink_native_tests_no_openapi
+        "${LUMALINK_NATIVE_TEST_HARNESS_SOURCE}"
+        ${LUMALINK_NATIVE_TEST_SUITE_SOURCES}
+    )
+    add_dependencies(lumalink_native_tests_no_openapi lumalink_native_test_registry)
     target_link_libraries(lumalink_native_tests_no_openapi PRIVATE lumalink_native_tests_no_openapi_common)
     target_link_libraries(lumalink_native_tests_no_openapi PRIVATE unity::unity)
     target_include_directories(lumalink_native_tests_no_openapi PRIVATE
+        "${LUMALINK_NATIVE_TEST_REGISTRY_DIR}"
         "${CMAKE_CURRENT_SOURCE_DIR}/test/native/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/test/support/include"
+        ${lumalink_selected_module_test_include_dirs}
     )
     target_compile_definitions(lumalink_native_tests_no_openapi PRIVATE
         UNIT_TEST

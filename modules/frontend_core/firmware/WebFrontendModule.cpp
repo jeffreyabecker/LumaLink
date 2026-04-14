@@ -1,4 +1,4 @@
-#include "modules/web_frontend/firmware/WebFrontendModule.h"
+#include "modules/frontend_core/firmware/WebFrontendModule.h"
 
 #include <optional>
 #include <string>

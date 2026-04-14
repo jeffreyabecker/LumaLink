@@ -1,4 +1,4 @@
-#include "modules/render_stream/firmware/RenderStreamModule.h"
+#include "modules/frontend_render_stream/firmware/RenderStreamModule.h"
 
 #include <ArduinoJson.h>
 #include <LumaLinkHttp.h>
@@ -14,7 +14,7 @@
 
 #include "LumaLinkBuild.h"
 
-#include "modules/render_stream/firmware/RenderStreamJsonSpecs.h"
+#include "modules/frontend_render_stream/firmware/RenderStreamJsonSpecs.h"
 #include "Logger.h"
 #include "render/RenderPipeline.h"
 

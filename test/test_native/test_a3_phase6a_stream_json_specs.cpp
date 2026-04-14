@@ -9,7 +9,7 @@
 
 #include <LumaLinkJson.h>
 
-#include "modules/render_stream/firmware/RenderStreamJsonSpecs.h"
+#include "modules/frontend_render_stream/firmware/RenderStreamJsonSpecs.h"
 
 namespace
 {
