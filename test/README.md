@@ -2,7 +2,9 @@
 
 Top-level folders under `test/` represent root-owned test lanes and shared harness support:
 
-- `test/test_native/` consolidated host lane for harness code, app-owned tests, and cross-module integration tests
+- `test/test_native/` consolidated host lane root containing the harness plus explicit `app/` and `integration/` subfolders
+- `test/test_native/app/` app-owned and kernel-owned native host suites
+- `test/test_native/integration/` cross-module integration suites and temporary holdouts
 - `test/test_smoke/` device smoke lane
 - `test/test_smoke_native/` native smoke lane
 - `test/native/include/` shared native-host shims

@@ -21,6 +21,7 @@ CMake Configure
 CMake Build (native targets)
   cmake --build --preset <preset> --target lumalink_native_app
   ├── gen_module_list.py --selection-manifest -> ModuleRegistry.h
+  ├── gen_native_test_registry.py --source ... -> NativeTestRegistry.h
   └── Compiles src/** + modules/** -> host executables
 
 CMake Build (web alias target, per profile)
@@ -40,9 +41,10 @@ Test / Runtime Verification
 
 1. Root `CMakeLists.txt` owns the enabled-module lists (`LUMALINK_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`).  These lists are the sole authority for which modules are active per build profile.
 2. Every module provides `modules/<name>/Module.cmake` with a `lumalink_declare_module(...)` call.  `cmake/ModuleMetadata.cmake` aggregates these declarations.
-3. At configure time, CMake writes a **selected-module manifest** for each profile.  The manifest is a dependency-ordered JSON record of the selected module set, including source and include-dir paths.
+3. At configure time, CMake writes a **selected-module manifest** for each profile.  The manifest is a dependency-ordered JSON record of the selected module set, including production source and include-dir paths.
 4. `tools/gen_module_list.py` reads the manifest and writes `ModuleRegistry.h` as a CMake custom command.
-5. `tools/gen_web_module_aliases.py` reads the manifest and writes `web/build-generated/module-aliases.generated.json` via the `web_module_aliases_<target>` CMake custom target.
+5. For `native_tests`, CMake also gathers selected module-owned native test roots declared through `TEST_SOURCE_ROOTS` in `Module.cmake`, combines them with root-owned suites under `test/test_native/`, and generates `NativeTestRegistry.h` for the consolidated runner.
+6. `tools/gen_web_module_aliases.py` reads the manifest and writes `web/build-generated/module-aliases.generated.json` via the `web_module_aliases_<target>` CMake custom target.
 
 `modules.json` is the module catalog and compatibility metadata.  It is validated at configure time for parity with `Module.cmake` declarations.  It is **not** the active build-selection authority.
 
@@ -63,6 +65,7 @@ See `docs/usage/selected-module-manifest-contract.md` for the manifest schema an
 | Generator | Input | Output |
 |---|---|---|
 | `tools/gen_module_list.py` | CMake selected-module manifest | `ModuleRegistry.h` in `out/build/<preset>/generated/<target>/module/` |
+| `tools/gen_native_test_registry.py` | Root-owned native test sources + selected module-owned native test sources | `NativeTestRegistry.h` in `out/build/<preset>/generated/native_tests/test/` |
 | `tools/gen_web_module_aliases.py` | CMake selected-module manifest | `web/build-generated/module-aliases.generated.json` |
 | `tools/gen_web_http_api.py` | Live or on-disk OpenAPI JSON | `web/src/api/generated-client.ts` |
 | `tools/validate_module_metadata.py` | Declared-module manifest + `modules.json` | Configure-time fatal error on parity drift |
@@ -91,12 +94,22 @@ cmake/ModuleMetadata.cmake      # Module declaration and manifest generation fun
 modules/*/Module.cmake          # Per-module build declaration
 modules.json                    # Module catalog and compatibility metadata (not selection authority)
 tools/gen_module_list.py        # Manifest -> ModuleRegistry.h
+tools/gen_native_test_registry.py # Native suite list -> NativeTestRegistry.h
 tools/gen_web_module_aliases.py # Manifest -> web alias map
 tools/gen_web_http_api.py       # OpenAPI -> TypeScript client
 tools/run_web_vite.py           # Cross-platform cmake + vite runner for web dev/build
 web/build-generated/            # Generated web metadata (alias map); stays in source tree for Vite
 data/www/                       # Emitted web assets and runtime web root
 ```
+
+## Native Test Ownership Model
+
+- Module-owned native host suites live under `modules/<name>/tests/native/` and are declared with `TEST_SOURCE_ROOTS` in `modules/<name>/Module.cmake`.
+- Root-owned native host suites remain under `test/test_native/` and are split into:
+  - `test/test_native/app/` for app-owned and kernel-owned tests
+  - `test/test_native/integration/` for cross-module integration coverage and temporary holdouts
+- `test/test_native/test_main.cpp` remains the consolidated runner entrypoint but now consumes generated suite registration instead of a hand-maintained extern list.
+- The selected-module manifest stays production-focused; CMake keeps native test collection as an internal build detail until a downstream consumer needs test metadata.
 
 ## Native Runtime Special Case
 

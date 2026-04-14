@@ -44,29 +44,31 @@ That split creates several problems:
 - `lumalink_native_tests` and `lumalink_native_tests_no_openapi` now combine root-owned suites from `test/test_native/` with selected module-owned suites declared through `TEST_SOURCE_ROOTS`.
 - `test/test_native/test_main.cpp` now consumes a generated suite registry header instead of a hand-maintained entrypoint list.
 - Shared native test support currently lives under `test/native/include` and `test/support/include`.
-- The first co-located module-native test roots now exist under `modules/effects_core/tests/native/`, `modules/fire/tests/native/`, and `modules/presets/tests/native/`; migration is still partial.
+- Root-owned suites are now explicitly split between `test/test_native/app/` and `test/test_native/integration/`.
+- Co-located module-native test roots now exist under `modules/effects_core/tests/native/`, `modules/fire/tests/native/`, and `modules/presets/tests/native/`; migration is still in progress.
 
 ### Current ownership mismatch
 
 - `modules/http`, `modules/outputs`, `modules/frontend_render_stream`, and `modules/frontend_core` still participate in module selection without declaring module-owned native tests through the same seam.
-- Some existing native tests clearly belong to module-owned code, but the filesystem layout does not express that ownership.
+- Some remaining module-specific tests still live in the root integration lane as temporary holdouts.
 - Some native tests cover app-owned or kernel-owned code under `src/`; those should not be forced into arbitrary modules just to satisfy a layout preference.
 
 ### Ownership audit snapshot
 
-- `effects_core` owned: `test_a4_colorloop_effect`, `test_a4_complement_overlay`, `test_a4_fill_effect`, `test_a4_flicker_overlay`, `test_a4_intensity_in_space_overlay`, `test_a4_intensity_in_time_overlay`, `test_a4_sparkle_overlay`, `test_a4_sweep_effect`, `test_a4_waveform_engine`, `test_a4_fixedq`, `test_a4_rate_fixed_point`, `test_a4_palette_config_phase_a`, `test_a5_scene_expression`, `test_a5_palette_manager`
+- `effects_core` owned: `test_a4_colorloop_effect`, `test_a4_complement_overlay`, `test_a4_fill_effect`, `test_a4_flicker_overlay`, `test_a4_intensity_in_space_overlay`, `test_a4_intensity_in_time_overlay`, `test_a4_sparkle_overlay`, `test_a4_sweep_effect`, `test_a4_waveform_engine`, `test_a4_fixedq`, `test_a4_rate_fixed_point`, `test_a4_palette_config_phase_a`, `test_a4_effect_manager`, `test_a5_scene_expression`, `test_a5_palette_manager`, `test_a5_scene_manager`
 - `fire` owned: `test_a4_fire_chroma_palette`
 - `presets` owned: `test_a2_preset_value_store`
 - App-owned under `src/`: `test_a1_hardware_manager_resources`, `test_a2_configuration_manager_defaults`, `test_a2_configuration_manager_roundtrip`, `test_a3_output_factory`, `test_a4_tasks`, `test_a4_render_command_queue`, `test_a8_logger`
-- Cross-module integration: `test_a3_phase1_json_specs`, `test_a3_phase2_json_specs`, `test_a3_phase3_json_specs`, `test_a3_phase4_scene_json_specs`, `test_a3_phase5_rendering_json_specs`, `test_a3_phase6a_stream_json_specs`, `test_a4_effect_manager`, `test_a4_palette_sampling`, `test_a4_render_pipeline`, `test_a5_scene_application`, `test_a5_scene_manager`, `test_a5_app_runtime_startup`
+- Cross-module integration: `test_a3_phase1_json_specs`, `test_a3_phase2_json_specs`, `test_a3_phase3_json_specs`, `test_a3_phase4_scene_json_specs`, `test_a3_phase5_rendering_json_specs`, `test_a3_phase6a_stream_json_specs`, `test_a4_palette_sampling`, `test_a4_render_pipeline`, `test_a5_scene_application`, `test_a5_app_runtime_startup`
 - HTTP backlog holdouts: `test_a9_http_rendering`, `test_a9_http_non_rendering`
 
 ### Migration snapshot
 
-- Migrated to module-local native test roots under `modules/effects_core/tests/native/`: `test_a4_colorloop_effect`, `test_a4_complement_overlay`, `test_a4_fill_effect`, `test_a4_flicker_overlay`, `test_a4_intensity_in_space_overlay`, `test_a4_intensity_in_time_overlay`, `test_a4_sparkle_overlay`, `test_a4_sweep_effect`, `test_a4_fixedq`, `test_a4_rate_fixed_point`, `test_a4_palette_config_phase_a`, `test_a4_waveform_engine`, `test_a4_wipe_effect`, `test_a5_scene_expression`, `test_a5_palette_manager`
+- Migrated to module-local native test roots under `modules/effects_core/tests/native/`: `test_a4_colorloop_effect`, `test_a4_complement_overlay`, `test_a4_fill_effect`, `test_a4_flicker_overlay`, `test_a4_intensity_in_space_overlay`, `test_a4_intensity_in_time_overlay`, `test_a4_sparkle_overlay`, `test_a4_sweep_effect`, `test_a4_fixedq`, `test_a4_rate_fixed_point`, `test_a4_palette_config_phase_a`, `test_a4_effect_manager`, `test_a4_waveform_engine`, `test_a4_wipe_effect`, `test_a5_scene_expression`, `test_a5_palette_manager`, `test_a5_scene_manager`
 - Migrated to module-local native test roots under `modules/fire/tests/native/`: `test_a4_fire_chroma_palette`
 - Migrated to module-local native test roots under `modules/presets/tests/native/`: `test_a2_preset_value_store`
-- Remaining root-owned lane contents are still a mix of app-owned tests, integration tests, and temporary holdouts that need explicit classification or relocation.
+- Root-owned app tests now live under `test/test_native/app/`.
+- Root-owned integration tests and temporary holdouts now live under `test/test_native/integration/`.
 
 ## Goals
 
@@ -135,7 +137,7 @@ Rationale:
 |---|---|---|---|---|
 | MOT-00 | done | Capture the current mapping from native test files to the production owners they actually cover | none | The backlog or a supporting note identifies which existing tests belong to modules, which belong to app-owned `src/` code, and which are integration tests |
 | MOT-01 | done | Define the canonical module-local native test path and naming convention | MOT-00 | One documented path and naming rule exists for module-owned native test sources and optional test-only helpers |
-| MOT-02 | todo | Define what remains outside modules: app-owned tests, integration tests, harness code, and shared support | MOT-00 | The repo has an explicit ownership rule for root-owned tests so co-location does not become cargo culting |
+| MOT-02 | done | Define what remains outside modules: app-owned tests, integration tests, harness code, and shared support | MOT-00 | The repo has an explicit ownership rule for root-owned tests so co-location does not become cargo culting |
 | MOT-03 | done | Decide how the native runner discovers suites after migration: generated registry, self-registration, or another low-friction mechanism | MOT-00 | Selected: use generated inclusion or registration derived from the selected module set instead of a hand-maintained `test_main.cpp` extern list |
 | MOT-04 | done | Decide whether test metadata lives only in `Module.cmake` or also in generated manifests or `module.json` | MOT-01 | Selected: native test roots live only in `Module.cmake` for now; the selected-module manifest remains production-focused and CMake keeps test collection as an internal build detail |
 
@@ -149,7 +151,7 @@ Rationale:
 | MOT-11 | done | Update `cmake/ModuleMetadata.cmake` collection logic so selected module tests can be gathered for the `native_tests` target in dependency-safe module order and emitted as generated build inputs | MOT-10 | CMake can produce a dependency-ordered generated module-test list or equivalent generated artifact for the selected test profile |
 | MOT-12 | done | Update the native test targets so `lumalink_native_tests` and `lumalink_native_tests_no_openapi` consume generated selected-module test inputs instead of only `test/test_native/*.cpp` | MOT-11 | The native test executables are built from shared harness sources plus generated selected module-owned test sources |
 | MOT-13 | done | Replace the current consolidated suite registration flow with generated suite inclusion or registration so adding a module-owned test does not require hand-editing a long central list | MOT-03, MOT-12 | A contributor can add a module-owned test without touching a fragile manual suite registry |
-| MOT-14 | todo | Keep root-owned test support narrow by separating harness glue from actual module-specific suite bodies | MOT-12, MOT-13 | The root test tree no longer acts as the default home for module behavior tests |
+| MOT-14 | done | Keep root-owned test support narrow by separating harness glue from actual module-specific suite bodies | MOT-12, MOT-13 | The root test tree no longer acts as the default home for module behavior tests |
 
 ---
 
@@ -159,8 +161,8 @@ Rationale:
 |---|---|---|---|---|
 | MOT-20 | done | Create module-local native test folders for the currently selected modules that already have clear unit-test coverage in the consolidated lane | MOT-01, MOT-12 | The repo has canonical co-located test directories under the relevant module roots |
 | MOT-21 | doing | Migrate existing module-specific native tests out of `test/test_native/` and into their owning modules without changing behavior | MOT-20 | Module-owned tests live beside module-owned production code and still run under the consolidated native test executable |
-| MOT-22 | todo | Move app-owned and kernel-owned tests into an explicit root-owned area so `test/test_native/` no longer pretends to own everything | MOT-02, MOT-21 | Remaining root-owned tests are clearly about app or kernel code rather than module-local behavior |
-| MOT-23 | todo | Create an explicit home for cross-module integration tests that should not be assigned to one module | MOT-02, MOT-21 | Integration coverage has a named location and policy distinct from module-owned unit tests |
+| MOT-22 | done | Move app-owned and kernel-owned tests into an explicit root-owned area so `test/test_native/` no longer pretends to own everything | MOT-02, MOT-21 | Remaining root-owned tests are clearly about app or kernel code rather than module-local behavior |
+| MOT-23 | done | Create an explicit home for cross-module integration tests that should not be assigned to one module | MOT-02, MOT-21 | Integration coverage has a named location and policy distinct from module-owned unit tests |
 | MOT-24 | todo | Review module-specific fixtures and test helpers to keep only genuinely shared helpers in the root support tree | MOT-21 | Module-specific test scaffolding lives with the module unless it is reused broadly enough to justify centralization |
 
 ---
@@ -171,8 +173,8 @@ Rationale:
 |---|---|---|---|---|
 | MOT-30 | done | Update `modules/README.md` so creating a module includes creating or intentionally deferring module-owned native tests | MOT-20 | Module authoring guidance treats tests as part of normal module ownership |
 | MOT-31 | done | Update `test/README.md` to explain the split between module-owned tests, app-owned tests, integration tests, and shared support | MOT-22, MOT-23 | The test layout doc matches the implemented ownership model |
-| MOT-32 | todo | Update build docs if native test source selection or generated manifests gain module-test responsibilities | MOT-12 | `docs/vision-plan/09-build-system.md` and related docs no longer describe the old root-glob-only test model |
-| MOT-33 | todo | Update module system docs if module declarations gain test roots or other first-class test metadata | MOT-10 | `docs/vision-plan/03-module-system.md` reflects the new test ownership seam |
+| MOT-32 | done | Update build docs if native test source selection or generated manifests gain module-test responsibilities | MOT-12 | `docs/vision-plan/09-build-system.md` and related docs no longer describe the old root-glob-only test model |
+| MOT-33 | done | Update module system docs if module declarations gain test roots or other first-class test metadata | MOT-10 | `docs/vision-plan/03-module-system.md` reflects the new test ownership seam |
 
 ---
 

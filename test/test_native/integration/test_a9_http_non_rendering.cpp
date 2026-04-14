@@ -1,4 +1,4 @@
-#include "../support/include/ConsolidatedNativeSuite.h"
+#include "ConsolidatedNativeSuite.h"
 
 #include <unity.h>
 
@@ -15,21 +15,21 @@ static void localTearDown()
 {
 }
 
-void test_http_rendering_disabled_pending_module_rewrite()
+void test_http_non_rendering_disabled_pending_module_rewrite()
 {
-    TEST_IGNORE_MESSAGE("HTTP rendering tests disabled pending HTTP module rewrite.");
+    TEST_IGNORE_MESSAGE("HTTP non-rendering tests disabled pending HTTP module rewrite.");
 }
 
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_http_rendering_disabled_pending_module_rewrite);
+    RUN_TEST(test_http_non_rendering_disabled_pending_module_rewrite);
     return UNITY_END();
 }
 
 } // namespace
 
-int run_test_a9_http_rendering()
+int run_test_a9_http_non_rendering()
 {
     return lumalink::test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }
