@@ -16,26 +16,6 @@ constexpr const char* MutationOutcomeComponentName = "MutationOutcome";
 constexpr const char* SegmentDefinitionComponentName = "SegmentDefinition";
 constexpr const char* SegmentsOverviewComponentName = "SegmentsOverview";
 
-bool validateSegmentDefinition(const SegmentDefinitionConfig& segment, std::string& error)
-{
-    if (segment.key.empty() || segment.title.empty())
-    {
-        error = "Fields 'segment.segmentKey' and 'segment.title' are required";
-        return false;
-    }
-
-    for (const SegmentRunConfig& run : segment.runs)
-    {
-        if (run.outputKey.empty() || run.physicalLength == 0U)
-        {
-            error = "Each segment run requires 'outputKey' and 'pixelLength'";
-            return false;
-        }
-    }
-
-    return true;
-}
-
 } // namespace
 
 RenderingController::RenderingController(const RenderingService& service) : service_(service)
@@ -195,16 +175,9 @@ HandlerResult RenderingController::upsertSegmentDefinition(HttpRequestContext& c
         return parserErrorResponse(request.error());
     }
 
-    std::string error;
-    if (!validateSegmentDefinition(*request, error))
-    {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request", std::move(error));
-    }
-
     return serviceMutationResponse(service_.upsertSegmentDefinition(*request),
                                    "Requested segment definition was not found",
-                                   "Segment definition must reference existing outputs, stay within output bounds, "
-                                   "avoid overlapping runs, and stay outside the staged render-draft workflow");
+                                   "Segment definition must reference existing outputs and stay within output bounds");
 }
 
 HandlerResult RenderingController::getSegmentsOverview(HttpRequestContext& context) const

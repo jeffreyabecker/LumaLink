@@ -8,46 +8,6 @@ namespace lumalink::module::http
 namespace
 {
 
-bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
-{
-    const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
-    const uint64_t secondEnd = static_cast<uint64_t>(secondStart) + secondLength;
-    return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
-}
-
-bool hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig> existingRunsInSameSegment,
-                                    const SegmentRunConfig& run)
-{
-    for (const SegmentRunConfig& existing : existingRunsInSameSegment)
-    {
-        if (existing.outputKey != run.outputKey)
-        {
-            continue;
-        }
-
-        if (rangesOverlap(existing.physicalStart, existing.physicalLength, run.physicalStart, run.physicalLength))
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-bool segmentDefinitionHasOverlappingRunsWithinSegment(const SegmentDefinitionConfig& definition)
-{
-    for (std::size_t index = 0; index < definition.runs.size(); ++index)
-    {
-        const SegmentRunConfig& run = definition.runs[index];
-        if (hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig>{definition.runs.data(), index}, run))
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager, std::string_view outputKey)
 {
     const auto iterator =
@@ -249,9 +209,7 @@ RenderingMutationResult RenderingService::deleteSegmentDefinition(std::string_vi
 
 RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
 {
-    if (segment.key.empty() || segment.title.empty() ||
-        segmentDefinitionHasOverlappingRunsWithinSegment(segment) ||
-        !segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
+    if (!segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
         !segmentDefinitionFitsOutputBounds(renderingManager_, segment))
     {
         return mutationResult(RenderingMutationOutcome::InvalidRequest);

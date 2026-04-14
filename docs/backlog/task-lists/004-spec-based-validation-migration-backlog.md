@@ -212,7 +212,7 @@ For each candidate above, record one of these outcomes during migration:
 - `hybrid`: keep a spec-level minimum constraint and retain a narrower stateful check at runtime for live-environment validation
 
 ### 2. Rendering Contract Migration
-Status: `todo`
+Status: `done`
 
 Scope:
 - `modules/http/firmware/RenderingController.cpp`
@@ -224,6 +224,11 @@ Tasks:
 - express run-level non-empty `outputKey` and non-zero or bounded lengths through spec options or validator hooks
 - remove controller-local validation once decode provides equivalent or better guarantees
 - update parser error handling to preserve useful failure context for invalid segment-definition payloads
+
+Outcome:
+- `SegmentDefinitionConfigSpec` now owns non-empty `title`, non-empty `key`, non-empty run `outputKey`, positive `physicalLength`, and same-output overlap rejection.
+- `RenderingController::upsertSegmentDefinition(...)` now relies on structured `parserErrorResponse(...)` output for contract failures instead of local string assembly.
+- `RenderingService::upsertSegmentDefinition(...)` keeps only live-state validation for referenced outputs and current output bounds.
 
 ### 3. Scene HTTP Contract Migration
 Status: `todo`

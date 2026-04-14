@@ -1791,7 +1791,10 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 8));
-    addSegmentDefinitions(renderingManager, makeOverlappingMappedSegmentConfig());
+
+    const SegmentConfig overlappingConfig = makeOverlappingMappedSegmentConfig();
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(overlappingConfig.segments.size()));
+    TEST_ASSERT_FALSE(renderingManager.addSegmentDefinition(overlappingConfig.segments.front()));
     renderQueue.queue.clear();
 
     auto mainBus = std::make_unique<FakePixelBus>(8);
@@ -1801,7 +1804,7 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("overlap", "");
     segment.renderMode = lumalink::SegmentRenderMode::External;
-    TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
+    TEST_ASSERT_FALSE(renderingManager.upsertSegment(segment));
 
     TEST_ASSERT_FALSE(pipeline.loop());
     TEST_ASSERT_TRUE(lumalink::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());

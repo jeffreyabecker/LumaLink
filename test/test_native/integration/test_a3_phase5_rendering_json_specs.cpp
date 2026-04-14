@@ -49,6 +49,17 @@ JsonDocument roundTripMsgPack(const JsonDocument& document)
     return decoded;
 }
 
+template <typename Target, typename Spec> lumalink::json::expected<Target> deserializeExpectingResult(const JsonVariantConst source)
+{
+    return lumalink::json::deserialize<Target, Spec>(source);
+}
+
+template <typename Spec, typename Source> lumalink::json::expected_void serializeExpectingResult(const Source& value)
+{
+    JsonDocument document;
+    return lumalink::json::serialize<Spec>(value, document);
+}
+
 static void localSetUp()
 {
 }
@@ -84,6 +95,62 @@ void test_rendering_config_specs_round_trip_compact_documents()
         deserializeOrFail<lumalink::RenderStateConfig, lumalink::RenderStateConfigDocumentSpec>(
             renderStateRoundTrip.as<JsonVariantConst>());
     TEST_ASSERT_TRUE(decodedRenderState == renderState);
+}
+
+void test_segment_definition_spec_rejects_invalid_payload_shape_on_decode()
+{
+    JsonDocument emptyKeyDocument;
+    deserializeJson(emptyKeyDocument,
+                    R"({"title":"Main","key":"","curated":true,"runs":[{"outputKey":"out-1","physicalStart":0,"physicalLength":10}]})");
+    const auto emptyKey = deserializeExpectingResult<lumalink::SegmentDefinitionConfig, lumalink::SegmentDefinitionConfigSpec>(
+        emptyKeyDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(emptyKey.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(emptyKey.error().code));
+
+    JsonDocument zeroLengthDocument;
+    deserializeJson(zeroLengthDocument,
+                    R"({"title":"Main","key":"seg-main","curated":true,"runs":[{"outputKey":"out-1","physicalStart":0,"physicalLength":0}]})");
+    const auto zeroLength =
+        deserializeExpectingResult<lumalink::SegmentDefinitionConfig, lumalink::SegmentDefinitionConfigSpec>(
+            zeroLengthDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(zeroLength.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::value_out_of_range),
+                      static_cast<int>(zeroLength.error().code));
+
+    JsonDocument overlapDocument;
+    deserializeJson(overlapDocument,
+                    R"({"title":"Main","key":"seg-main","curated":true,"runs":[{"outputKey":"out-1","physicalStart":0,"physicalLength":10},{"outputKey":"out-1","physicalStart":5,"physicalLength":5}]})");
+    const auto overlap = deserializeExpectingResult<lumalink::SegmentDefinitionConfig, lumalink::SegmentDefinitionConfigSpec>(
+        overlapDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(overlap.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(overlap.error().code));
+}
+
+void test_segment_definition_spec_rejects_invalid_models_on_encode()
+{
+    lumalink::SegmentDefinitionConfig emptyTitle;
+    emptyTitle.title = "";
+    emptyTitle.key = "seg-main";
+    emptyTitle.curated = true;
+    emptyTitle.runs = {{"out-1", 0, 10}};
+
+    const auto emptyTitleEncoded = serializeExpectingResult<lumalink::SegmentDefinitionConfigSpec>(emptyTitle);
+    TEST_ASSERT_FALSE(emptyTitleEncoded.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(emptyTitleEncoded.error().code));
+
+    lumalink::SegmentDefinitionConfig overlap;
+    overlap.title = "Main";
+    overlap.key = "seg-main";
+    overlap.curated = true;
+    overlap.runs = {{"out-1", 0, 10}, {"out-1", 5, 5}};
+
+    const auto overlapEncoded = serializeExpectingResult<lumalink::SegmentDefinitionConfigSpec>(overlap);
+    TEST_ASSERT_FALSE(overlapEncoded.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(overlapEncoded.error().code));
 }
 
 void test_output_config_family_specs_round_trip_real_owner_or_projection_models()
@@ -205,6 +272,8 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_rendering_config_specs_round_trip_compact_documents);
+    RUN_TEST(test_segment_definition_spec_rejects_invalid_payload_shape_on_decode);
+    RUN_TEST(test_segment_definition_spec_rejects_invalid_models_on_encode);
     RUN_TEST(test_output_config_family_specs_round_trip_real_owner_or_projection_models);
     RUN_TEST(test_output_definition_documents_round_trip_through_registered_descriptors);
     return UNITY_END();
