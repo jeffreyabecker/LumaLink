@@ -385,10 +385,9 @@ void NativeRuntimeHost::installLogSink()
     logger_.setSink(
         [this](const LogEvent& event)
         {
-            JsonDocument logEntry;
-            lumalink::json::serialize<LogEventSpec>( event, logEntry);
-            serializeJsonPretty(logEntry, std::cerr);
-
+            std::scoped_lock lock(g_consoleMutex);
+            std::string level(LogLevelSpec::get_token(event.level));
+            std::cerr << level << ": " << event.message;
             std::cerr << std::endl;
         });
 }

@@ -2,11 +2,26 @@
   "segments": [
     {
       "segmentKey": "debug0",
-      "enabled": false,
+      "enabled": true,
       "renderMode": "effect",
-      "paletteSource": "",
+      "paletteSource": "wled-35-fire",
       "paletteParameters": [],
-      "effectStages": []
+      "effectStages": [
+        {
+          "effectId": "effects.core.default",
+          "parameters": [
+            {
+              "id": "scroll_rate",
+              "value": 0
+            },
+            {
+              "id": "wrap_mode",
+              "value": "mirror"
+            }
+          ],
+          "enabled": true
+        }
+      ]
     }
   ]
 }

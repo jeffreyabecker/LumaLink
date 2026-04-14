@@ -33,7 +33,7 @@ struct LogEvent
     LogLevel level = LogLevel::Info;
     std::string message;
     std::vector<std::string> scope;
-    platform::time::MonotonicMillis timestamp;
+    platform::time::MonotonicMillis timestamp{};
 };
 
 struct LogLevelSpec : json::enum_codec<LogLevelSpec, LogLevel>
@@ -269,14 +269,16 @@ class Logger
     template <DeferredLogMessageFactory MessageFactory>
     void logDeferred(LogLevel level, MessageFactory&& messageFactory)
     {
-        if constexpr (level >= CompileTimeLogMinLevel)
+        if (level < CompileTimeLogMinLevel || !sinkCallback_)
         {
-
-            log(LogEvent{
-                .level = level,
-                .message = std::string(std::invoke(std::forward<MessageFactory>(messageFactory))),
-            });
+            return;
         }
+
+        log(LogEvent{
+            .level = level,
+            .message = std::string(std::invoke(std::forward<MessageFactory>(messageFactory))),
+            .scope = {},
+        });
     }
 
     platform::time::MonotonicMillis timestampNow() const;

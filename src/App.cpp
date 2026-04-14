@@ -151,6 +151,7 @@ bool App::start()
     const auto* paletteCreator = services_->find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag);
 
     renderPipeline_.emplace(*renderCommandQueue_, outputFactory_, effectRegistrations, paletteCreator, logger_);
+    renderingManager_.bindRenderCommandQueue(*renderCommandQueue_);
     refreshServices(*services_);
 
     if (!moduleManager_.start(*services_))

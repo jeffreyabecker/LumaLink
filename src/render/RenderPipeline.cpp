@@ -21,6 +21,54 @@ namespace
 
 static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
 
+std::string_view renderCommandTypeName(const RenderCommandType type)
+{
+    switch (type)
+    {
+        case RenderCommandType::AddOutput:
+            return "AddOutput";
+        case RenderCommandType::DeleteOutput:
+            return "DeleteOutput";
+        case RenderCommandType::AddSegment:
+            return "AddSegment";
+        case RenderCommandType::DeleteSegment:
+            return "DeleteSegment";
+        case RenderCommandType::SetGlobalLightState:
+            return "SetGlobalLightState";
+        case RenderCommandType::SetGlobalBrightness:
+            return "SetGlobalBrightness";
+        case RenderCommandType::SetSegmentEnabled:
+            return "SetSegmentEnabled";
+        case RenderCommandType::SetSegmentRenderMode:
+            return "SetSegmentRenderMode";
+        case RenderCommandType::SetSegmentPalette:
+            return "SetSegmentPalette";
+        case RenderCommandType::SetSegmentEffectStage:
+            return "SetSegmentEffectStage";
+        case RenderCommandType::DeleteSegmentEffectStage:
+            return "DeleteSegmentEffectStage";
+        case RenderCommandType::SetSegmentDisplay:
+            return "SetSegmentDisplay";
+    }
+
+    return "Unknown";
+}
+
+std::string_view renderModeName(const SegmentRenderMode mode)
+{
+    switch (mode)
+    {
+        case SegmentRenderMode::Off:
+            return "off";
+        case SegmentRenderMode::Effect:
+            return "effect";
+        case SegmentRenderMode::External:
+            return "external";
+    }
+
+    return "unknown";
+}
+
  std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
                                                          const std::string_view endColorHex)
 {
@@ -129,6 +177,10 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
 {
     if (key.empty() || bus == nullptr)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Rejecting render output adoption: keyEmpty={} hasBus={}", key.empty(), bus != nullptr);
+        }
         return false;
     }
 
@@ -175,6 +227,8 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
     if (logger_ != nullptr)
     {
         logger_->info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
+        logger_->trace("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
+                       outputs_.size(), invalidSegments.size());
     }
 
     return true;
@@ -208,15 +262,27 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view palet
         paletteCatalogStore_ != nullptr ? paletteCatalogStore_->createPalette(paletteSource) : RuntimePaletteHandle{};
     if (palette)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Resolved palette source: {}", std::string(paletteSource));
+        }
         return palette;
     }
 
     const std::string fallbackPaletteSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
     if (paletteCatalogStore_ != nullptr)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Palette source fell back to default stops: requested={}", std::string(paletteSource));
+        }
         return paletteCatalogStore_->createPalette(fallbackPaletteSource);
     }
 
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Palette catalog unavailable; parsing fallback stops palette for {}", std::string(paletteSource));
+    }
     return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(fallbackPaletteSource.c_str());
 }
 
@@ -269,10 +335,20 @@ render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRen
     render::BaseEffectPtr instance = resolveEffect(configuredStage.requestedEffectId);
     if (instance == nullptr)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Effect stage runtime creation returned null: effectId={}", configuredStage.requestedEffectId);
+        }
         return nullptr;
     }
 
     applyEffectParameters(instance.get(), configuredStage.parameterValues);
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Built effect stage runtime: effectId={} enabled={} params={}",
+                       configuredStage.requestedEffectId, configuredStage.enabled,
+                       configuredStage.parameterValues.size());
+    }
     return instance;
 }
 
@@ -285,6 +361,10 @@ void RenderPipeline::buildEffectStages(RenderSegmentState& runtimeSegment,
     if (configuredStages.empty())
     {
         runtimeSegment.effectStages.push_back(makeEffectStageRuntime(makeConfiguredRenderEffectStage()));
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Segment {} had no configured stages; inserted default stage", runtimeSegment.segmentKey);
+        }
         return;
     }
 
@@ -318,6 +398,11 @@ void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,
 {
     if (palette == nullptr || paletteParameters.empty())
     {
+        if (logger_ != nullptr && palette == nullptr && !paletteParameters.empty())
+        {
+            logger_->trace("Skipped palette parameter application because palette was null; params={}",
+                           paletteParameters.size());
+        }
         return;
     }
 
@@ -369,12 +454,23 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
             if (run.outputKey.empty() || run.physicalLength == 0 ||
                 hasOverlappingRun(std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run))
             {
+                if (logger_ != nullptr)
+                {
+                    logger_->trace("Segment {} run[{}] invalid: outputKey='{}' length={} overlapping={}",
+                                   runtimeSegment.segmentKey, index, run.outputKey, run.physicalLength,
+                                   hasOverlappingRun(std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run));
+                }
                 return false;
             }
 
             auto outputIterator = outputs_.find(run.outputKey);
             if (outputIterator == outputs_.end() || outputIterator->second.bus == nullptr)
             {
+                if (logger_ != nullptr)
+                {
+                    logger_->trace("Segment {} run[{}] could not bind output '{}'", runtimeSegment.segmentKey, index,
+                                   run.outputKey);
+                }
                 return false;
             }
 
@@ -382,6 +478,11 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
             const uint64_t physicalEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
             if (physicalEnd > pixels.size())
             {
+                if (logger_ != nullptr)
+                {
+                    logger_->trace("Segment {} run[{}] out of range: start={} length={} outputPixels={}",
+                                   runtimeSegment.segmentKey, index, run.physicalStart, run.physicalLength, pixels.size());
+                }
                 return false;
             }
 
@@ -394,6 +495,10 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
         auto outputIterator = outputs_.find(runtimeSegment.segmentKey);
         if (outputIterator == outputs_.end() || outputIterator->second.bus == nullptr)
         {
+            if (logger_ != nullptr)
+            {
+                logger_->trace("Segment {} could not bind implicit output with same key", runtimeSegment.segmentKey);
+            }
             return false;
         }
 
@@ -405,12 +510,21 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
     if (slices.empty())
     {
         runtimeSegment.pixels = lw::PixelView<lw::Color>{};
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Segment {} resolved zero slices", runtimeSegment.segmentKey);
+        }
         return false;
     }
 
     if (slices.size() == 1U)
     {
         runtimeSegment.pixels = slices.front();
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Segment {} bound single pixel slice with {} pixels", runtimeSegment.segmentKey,
+                           runtimeSegment.pixels.size());
+        }
         return true;
     }
 
@@ -424,6 +538,11 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
     runtimeSegment.pixels =
         lw::PixelView<lw::Color>::concatenate(std::span<const std::reference_wrapper<lw::PixelView<lw::Color>>>{
             sliceReferences.data(), sliceReferences.size()});
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Segment {} concatenated {} slices into {} pixels", runtimeSegment.segmentKey,
+                       slices.size(), runtimeSegment.pixels.size());
+    }
     return true;
 }
 
@@ -442,6 +561,14 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
     applyPaletteParameters(runtimeSegment.palette.get(), configuredSegment.paletteParameters);
     buildEffectStages(runtimeSegment, configuredSegment.effectStages);
+
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Upserting runtime segment {}: enabled={} mode={} paletteSource={} paletteParams={} stages={}",
+                       configuredSegment.segmentKey, configuredSegment.enabled,
+                       std::string(renderModeName(configuredSegment.renderMode)), configuredSegment.paletteSource,
+                       configuredSegment.paletteParameters.size(), configuredSegment.effectStages.size());
+    }
 
     if (!resolveSegmentPixels(runtimeSegment, segmentDefinition))
     {
@@ -704,6 +831,12 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
     if (!runtimeSegment->enabled || runtimeSegment->renderMode != SegmentRenderMode::External ||
         runtimeSegment->pixels.size() == 0U)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Ignored external display update for segment {}: enabled={} mode={} pixels={}",
+                           command.segmentKey, runtimeSegment->enabled,
+                           std::string(renderModeName(runtimeSegment->renderMode)), runtimeSegment->pixels.size());
+        }
         return true;
     }
 
@@ -715,6 +848,11 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
 
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Applying render command: {}", std::string(renderCommandTypeName(command.typeCode())));
+    }
+
     switch (command.typeCode())
     {
         case RenderCommandType::AddOutput:
@@ -790,6 +928,10 @@ bool RenderPipeline::showOutputs()
         if (output.bus == nullptr)
         {
             output.busySkipCount = 0;
+            if (logger_ != nullptr)
+            {
+                logger_->trace("Render output {} has no bus bound", std::string(key));
+            }
             continue;
         }
 
@@ -814,6 +956,12 @@ bool RenderPipeline::showOutputs()
         {
             clearOutputPixels(output.bus->pixels());
         }
+
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
+                           std::string(key), globalBrightness_, output.bus->pixels().size(), globalLightEnabled_);
+        }
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;
@@ -826,8 +974,20 @@ bool RenderPipeline::loop()
 {
     const uint32_t tick = pipelineTickIndex_++;
 
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Render loop tick {}: outputs={} runtimeSegments={} pendingShow={}", tick, outputs_.size(),
+                       runtimeSegments_.size(), pendingOutputShow_);
+    }
+
     if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Render loop idle at tick {}: outputsEmpty={} runtimeSegmentsEmpty={} pendingShow={}", tick,
+                           outputs_.empty(), runtimeSegments_.empty(), pendingOutputShow_);
+        }
+
         if (!idleStatePublished_)
         {
             notifyPostRenderCallbacks();
@@ -841,10 +1001,19 @@ bool RenderPipeline::loop()
     idleStatePublished_ = false;
 
     const bool rendered = frameRenderer_.renderDueFrame(tick);
+    if (logger_ != nullptr)
+    {
+        logger_->trace("Render loop tick {} frameRenderer result: rendered={} pendingShowNow={}", tick, rendered,
+                       pendingOutputShow_);
+    }
     notifyPostRenderCallbacks();
 
     if (!commandQueueDrainer_.drain())
     {
+        if (logger_ != nullptr)
+        {
+            logger_->trace("Render loop tick {} halted after command drain returned false", tick);
+        }
         return false;
     }
 
