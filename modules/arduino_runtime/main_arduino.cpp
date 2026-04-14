@@ -24,7 +24,7 @@ void serialBootLogSink(const lumalink::LogEvent& event)
     JsonDocument logDocument;
     logDocument["v"] = 1;
     logDocument["ts"] = event.tsMs;
-    logDocument["level"] = logLevelName(event.level);
+    logDocument["level"] = lumalink::LogLevelSpec::get_token(event.level);
     logDocument["message"] = event.message.c_str();
 
     if (!event.scope.empty())

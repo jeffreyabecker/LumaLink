@@ -10,6 +10,8 @@
 namespace lumalink
 {
 
+class Logger;
+
 class RenderFrameRenderer
 {
   public:
@@ -17,7 +19,7 @@ class RenderFrameRenderer
     using HasOutputsFn = std::function<bool()>;
 
     RenderFrameRenderer(std::map<std::string, RenderSegmentState>& runtimeSegments, bool& pendingOutputShow,
-                        ShowOutputsFn showOutputs, HasOutputsFn hasOutputs);
+                        ShowOutputsFn showOutputs, HasOutputsFn hasOutputs, Logger* logger = nullptr);
 
      bool renderDueFrame(uint32_t tickIndex);
      bool lastOutputShowed() const { return lastOutputShowed_; }
@@ -27,6 +29,7 @@ class RenderFrameRenderer
     bool& pendingOutputShow_;
     ShowOutputsFn showOutputs_;
     HasOutputsFn hasOutputs_;
+    Logger* logger_ = nullptr;
     bool lastOutputShowed_ = false;
 };
 

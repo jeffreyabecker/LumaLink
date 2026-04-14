@@ -87,7 +87,7 @@ RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderComman
       commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(
           runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
-          [this]() { return !outputs_.empty(); })
+          [this]() { return !outputs_.empty(); }, logger_)
 {
 }
 
@@ -814,31 +814,6 @@ bool RenderPipeline::showOutputs()
         {
             clearOutputPixels(output.bus->pixels());
         }
-
-        if constexpr (TraceRenderFrame)
-        {
-            if (logger_ != nullptr)
-            {
-                const lw::PixelView<lw::Color>& pixels = output.bus->pixels();
-                const std::size_t pixelCount = pixels.size();
-                std::string hex;
-                hex.reserve(pixelCount * 7U);
-                for (std::size_t i = 0; i < pixelCount; ++i)
-                {
-                    const lw::Color& c = pixels[i];
-                    hex += std::format("{:02X}{:02X}{:02X} ",
-                                       static_cast<uint8_t>(c['r']),
-                                       static_cast<uint8_t>(c['g']),
-                                       static_cast<uint8_t>(c['b']));
-                }
-                if (!hex.empty())
-                {
-                    hex.pop_back(); // remove trailing space
-                }
-                logger_->trace("Frame output {}: [{}]", key, hex);
-            }
-        }
-
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;

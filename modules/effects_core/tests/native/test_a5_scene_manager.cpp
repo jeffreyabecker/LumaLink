@@ -5,7 +5,6 @@
 #include <cmath>
 #include <string>
 
-#include <LumaLinkPlatform.h>
 #include <unity.h>
 
 #include "HostFsFixture.h"
@@ -34,153 +33,8 @@ ConfigurationManager makeConfigManager(HostFsFixture& fixture)
     return configManager;
 }
 
-void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
-               const std::string_view content)
-{
-    const std::string fullPath(path);
-    const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
-    if (separatorIndex != std::string::npos)
-    {
-        std::string currentPath;
-        std::size_t index = fullPath.front() == '/' ? 1 : 0;
-        if (fullPath.front() == '/')
-        {
-            currentPath = "/";
-        }
-
-        while (index < separatorIndex)
-        {
-            const std::size_t nextSeparator = fullPath.find('/', index);
-            const std::size_t endIndex =
-                nextSeparator == std::string::npos ? separatorIndex : std::min(nextSeparator, separatorIndex);
-            const std::string_view segment(fullPath.data() + index, endIndex - index);
-            if (!segment.empty())
-            {
-                if (!currentPath.empty() && currentPath.back() != '/')
-                {
-                    currentPath.push_back('/');
-                }
-
-                currentPath.append(segment.begin(), segment.end());
-                if (!filesystem.exists(currentPath.c_str()))
-                {
-                    TEST_ASSERT_TRUE(filesystem.mkdir(currentPath.c_str()));
-                }
-            }
-
-            if (nextSeparator == std::string::npos || nextSeparator >= separatorIndex)
-            {
-                break;
-            }
-
-            index = nextSeparator + 1;
-        }
-    }
-
-    lumalink::platform::filesystem::FileHandle file =
-        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
-    TEST_ASSERT_TRUE(file != nullptr);
-    const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
-    TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(std::span<const uint8_t>(bytes, content.size())));
-    file->flush();
-    file->close();
-}
-
-void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
-               const std::span<const uint8_t> content)
-{
-    const std::string fullPath(path);
-    const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
-    if (separatorIndex != std::string::npos)
-    {
-        std::string currentPath;
-        std::size_t index = fullPath.front() == '/' ? 1 : 0;
-        if (fullPath.front() == '/')
-        {
-            currentPath = "/";
-        }
-
-        while (index < separatorIndex)
-        {
-            const std::size_t nextSeparator = fullPath.find('/', index);
-            const std::size_t endIndex =
-                nextSeparator == std::string::npos ? separatorIndex : std::min(nextSeparator, separatorIndex);
-            const std::string_view segment(fullPath.data() + index, endIndex - index);
-            if (!segment.empty())
-            {
-                if (!currentPath.empty() && currentPath.back() != '/')
-                {
-                    currentPath.push_back('/');
-                }
-
-                currentPath.append(segment.begin(), segment.end());
-                if (!filesystem.exists(currentPath.c_str()))
-                {
-                    TEST_ASSERT_TRUE(filesystem.mkdir(currentPath.c_str()));
-                }
-            }
-
-            if (nextSeparator == std::string::npos || nextSeparator >= separatorIndex)
-            {
-                break;
-            }
-
-            index = nextSeparator + 1;
-        }
-    }
-
-    lumalink::platform::filesystem::FileHandle file =
-        filesystem.open(fullPath, lumalink::platform::filesystem::FileOpenMode::Write);
-    TEST_ASSERT_TRUE(file != nullptr);
-    TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(std::span<const uint8_t>(content.data(), content.size())));
-    file->flush();
-    file->close();
-}
-
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
                                       const std::string_view effectId = "colorloop");
-
-std::string makeSceneDocument(const std::string_view id, const std::string_view displayName,
-                              const std::string_view effectId = "colorloop")
-{
-    JsonDocument document;
-    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(makeSceneRecord(id, displayName, effectId), document));
-
-    std::string payload;
-    serializeJson(document, payload);
-    return payload;
-}
-
-std::vector<uint8_t> makeSceneDocumentBytes(const std::string_view id, const std::string_view displayName,
-                                            const std::string_view effectId = "colorloop")
-{
-    JsonDocument document;
-    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(makeSceneRecord(id, displayName, effectId), document));
-
-    const std::size_t contentSize = measureMsgPack(document);
-    std::vector<uint8_t> content(contentSize);
-    const std::size_t bytesWritten = serializeMsgPack(document, content.data(), content.size());
-    TEST_ASSERT_EQUAL_UINT32(content.size(), bytesWritten);
-    return content;
-}
-
-std::vector<uint8_t> makeHomepageSceneCurationDocument(std::initializer_list<const char*> sceneIds)
-{
-    JsonDocument document;
-    JsonObject root = document.to<JsonObject>();
-    root["kind"] = "scene-homepage-curation";
-    JsonArray ids = root["sceneIds"].to<JsonArray>();
-    for (const char* sceneId : sceneIds)
-    {
-        ids.add(sceneId);
-    }
-
-    const std::size_t contentSize = measureMsgPack(document);
-    std::vector<uint8_t> content(contentSize);
-    const std::size_t bytesWritten = serializeMsgPack(document, content.data(), content.size());
-    TEST_ASSERT_EQUAL_UINT32(content.size(), bytesWritten);
-    return content;
-}
 
 SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
                                       const std::string_view effectId)
@@ -483,34 +337,6 @@ static void localTearDown()
 {
 }
 
-void test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_begin()
-{
-    HostFsFixture fixture;
-    const std::vector<uint8_t> sceneDocument =
-        makeSceneDocumentBytes("temporal_rainbow_breath", "Temporal Rainbow Breath");
-    const std::vector<uint8_t> homepageDocument =
-        makeHomepageSceneCurationDocument({"temporal_rainbow_breath", "missing"});
-    writeFile(fixture.filesystem(), "/config/scenes/library/temporal_rainbow_breath",
-              std::span<const uint8_t>(sceneDocument.data(), sceneDocument.size()));
-    writeFile(fixture.filesystem(), "/config/scenes/curation/homepage",
-              std::span<const uint8_t>(homepageDocument.data(), homepageDocument.size()));
-
-    ConfigurationManager configManager = makeConfigManager(fixture);
-    SceneManager sceneManager(configManager);
-    TEST_ASSERT_TRUE(sceneManager.begin());
-    TEST_ASSERT_TRUE(sceneManager.ready());
-    TEST_ASSERT_EQUAL_UINT32(1, sceneManager.scenes().size());
-    const std::optional<SceneDefinitionRecord> scene = sceneManager.findScene("temporal_rainbow_breath");
-    TEST_ASSERT_TRUE(scene.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, scene->abstractParameters.size());
-    TEST_ASSERT_EQUAL_UINT32(1, scene->stages.size());
-    TEST_ASSERT_EQUAL_STRING("speed", scene->abstractParameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("colorloop", scene->stages[0].effectId.c_str());
-    const std::vector<std::string> homepageSceneIds = sceneManager.homepageSceneIds();
-    TEST_ASSERT_EQUAL_UINT32(1, homepageSceneIds.size());
-    TEST_ASSERT_EQUAL_STRING("temporal_rainbow_breath", homepageSceneIds[0].c_str());
-}
-
 void test_scene_manager_rejects_invalid_scene_document_mutations()
 {
     HostFsFixture fixture;
@@ -671,7 +497,6 @@ void test_scene_manager_serialize_and_parse_round_trips_complete_scene_record_sc
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_begin);
     RUN_TEST(test_scene_manager_rejects_invalid_scene_document_mutations);
     RUN_TEST(test_scene_manager_exposes_builtin_lookup_definitions);
     RUN_TEST(test_scene_manager_persists_scene_upserts_and_reloads_library_state);

@@ -3,26 +3,6 @@
 namespace lumalink
 {
 
-const char* logLevelName(LogLevel level)
-{
-    switch (level)
-    {
-        case LogLevel::Trace:
-            return "trace";
-        case LogLevel::Debug:
-            return "debug";
-        case LogLevel::Info:
-            return "info";
-        case LogLevel::Warn:
-            return "warn";
-        case LogLevel::Error:
-            return "error";
-        case LogLevel::Critical:
-            return "critical";
-    }
-
-    return "info";
-}
 
 void nilLogSink(const LogEvent& event)
 {
@@ -51,19 +31,17 @@ void Logger::clearSink()
 
 void Logger::log(LogEvent event)
 {
-    if(event.level < CompileTimeLogMinLevel)
+    if (event.level < CompileTimeLogMinLevel || !sinkCallback_)
     {
         return;
     }
+
     if (event.timestamp.value == 0)
     {
         event.timestamp = timestampNow();
     }
 
-    if (sinkCallback_)
-    {
-        sinkCallback_(event);
-    }
+    sinkCallback_(event);
 }
 
 lumalink::platform::time::MonotonicMillis Logger::timestampNow() const
