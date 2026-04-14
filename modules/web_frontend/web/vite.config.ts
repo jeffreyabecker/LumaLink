@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(webRoot, '..');
+const repoRoot = path.resolve(webRoot, '../../..');
 const configuredOutDir = process.env.LUMALINK_WEB_OUT_DIR;
 const buildOutDir = configuredOutDir
   ? path.isAbsolute(configuredOutDir)
@@ -84,7 +84,7 @@ export default defineConfig({
   test: {
     include: [
       'src/**/*.test.ts',
-      '../modules/*/web/**/*.test.ts',
+      '../../../modules/*/web/**/*.test.ts',
     ],
   }
 });

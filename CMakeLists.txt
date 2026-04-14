@@ -115,20 +115,22 @@ function(configure_lumalink_module_profile active_target)
 
     set_property(GLOBAL PROPERTY "LUMALINK_PROFILE_${active_target}_SELECTION_MANIFEST" "${selection_manifest}")
 
-    add_custom_target(web_module_aliases_${active_target}
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated"
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
-            --root "${CMAKE_CURRENT_SOURCE_DIR}"
-            --target "${active_target}"
-            --selection-manifest "${selection_manifest}"
-            --output "${CMAKE_CURRENT_SOURCE_DIR}/web/build-generated/module-aliases.generated.json"
-        DEPENDS
-            "${selection_manifest}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
-            ${PROJECT_MODULE_METADATA}
-        VERBATIM
-    )
+    if("web_frontend" IN_LIST enabled_modules)
+        add_custom_target(web_module_aliases_${active_target}
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_SOURCE_DIR}/modules/web_frontend/web/build-generated"
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
+                --root "${CMAKE_CURRENT_SOURCE_DIR}"
+                --target "${active_target}"
+                --selection-manifest "${selection_manifest}"
+                --output "${CMAKE_CURRENT_SOURCE_DIR}/modules/web_frontend/web/build-generated/module-aliases.generated.json"
+            DEPENDS
+                "${selection_manifest}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_web_module_aliases.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/module_config.py"
+                ${PROJECT_MODULE_METADATA}
+            VERBATIM
+        )
+    endif()
 endfunction()
 
 configure_lumalink_module_profile(native_app)

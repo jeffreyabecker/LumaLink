@@ -5,7 +5,7 @@
 data/www/
 
 # Node artifacts
-web/node_modules/
+modules/web_frontend/web/node_modules/
 web/generated/pages/
 
 .tmp-link

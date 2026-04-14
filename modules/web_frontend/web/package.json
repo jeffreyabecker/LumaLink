@@ -1,0 +1,37 @@
+{
+  "name": "lumalink-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate:api": "python ../../../tools/gen_web_http_api.py --root ../../..",
+    "check:api": "python ../../../tools/gen_web_http_api.py --root ../../.. --url http://localhost:6402/api/openapi.json --check",
+    "predev": "python ../../../tools/gen_web_http_api.py --root ../../..",
+    "dev": "python ../../../tools/run_web_vite.py dev --target pico2w",
+    "dev:raw": "vite",
+    "predev:native": "python ../../../tools/gen_web_http_api.py --root ../../.. --url http://localhost:6402/api/openapi.json",
+    "dev:native": "python ../../../tools/run_web_vite.py dev --target native_app --api-base http://localhost:6402",
+    "prebuild": "python ../../../tools/gen_web_http_api.py --root ../../..",
+    "build": "python ../../../tools/run_web_vite.py build --target pico2w",
+    "build:raw": "vite build",
+    "preview": "vite preview",
+    "check:types": "vue-tsc --noEmit",
+    "test": "vitest run --passWithNoTests --environment jsdom"
+  },
+  "dependencies": {
+    "@msgpack/msgpack": "^3.1.2",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/test-utils": "^2.4.6",
+    "eslint-plugin-vue": "^9.33.0",
+    "jsdom": "^27.0.1",
+    "typescript": "^5.9.2",
+    "vite": "^5.4.0",
+    "vitest": "^3.1.4",
+    "vue-tsc": "^2.2.0"
+  }
+}

@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { HardwareSnapshot, OutputCapability, OutputRecord } from '../../../modules/web_frontend/web/composables/useOutputs';
+import type { HardwareSnapshot, OutputCapability, OutputRecord } from '../../composables/useOutputs';
 
 const outputsStateMock = {
     outputs: ref<Array<OutputRecord>>([
@@ -74,17 +74,17 @@ const outputsStateMock = {
     patchDraft: vi.fn(),
 };
 
-vi.mock('../../../modules/web_frontend/web/composables/useOutputs', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../modules/web_frontend/web/composables/useOutputs')>();
+vi.mock('../../composables/useOutputs', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../composables/useOutputs')>();
     return {
         ...actual,
         useOutputs: () => outputsStateMock,
     };
 });
 
-import OutputEditor from '../../../modules/web_frontend/web/pages/OutputsPage/OutputEditor.vue';
-import OutputList from '../../../modules/web_frontend/web/pages/OutputsPage/OutputList.vue';
-import OutputsPage from '../../../modules/web_frontend/web/pages/OutputsPage.vue';
+import OutputEditor from '../../pages/OutputsPage/OutputEditor.vue';
+import OutputList from '../../pages/OutputsPage/OutputList.vue';
+import OutputsPage from '../../pages/OutputsPage.vue';
 
 afterEach(() => {
     vi.clearAllMocks();

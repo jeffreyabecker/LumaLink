@@ -22,6 +22,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from module_config import has_selected_module
+
 
 def _default_cmake_preset() -> str:
     env_preset = os.environ.get("LUMALINK_CMAKE_PRESET")
@@ -101,7 +104,16 @@ def _parse_args() -> argparse.Namespace:
 def main() -> None:
     args = _parse_args()
     repo_root = Path(__file__).resolve().parents[1]
-    web_root = repo_root / "web"
+    web_root = repo_root / "modules" / "web_frontend" / "web"
+
+    _, has_web_frontend = has_selected_module(repo_root, "web_frontend", explicit_target=args.target)
+    if not has_web_frontend:
+        print(
+            f"[run-web-vite] error: target '{args.target}' does not include the "
+            "'web_frontend' module. Vite build is not available for this profile.",
+            flush=True,
+        )
+        sys.exit(1)
 
     if not args.skip_cmake:
         preset = args.cmake_preset or _default_cmake_preset()

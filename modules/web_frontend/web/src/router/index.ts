@@ -1,7 +1,7 @@
 import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
-import { routes as renderStreamRoutes } from '../../../modules/render_stream/web/routes';
-import { routes as webFrontendRoutes } from '../../../modules/web_frontend/web/routes';
+import { routes as renderStreamRoutes } from '@modules/render_stream/routes';
+import { routes as webFrontendRoutes } from '../../routes';
 import HomePage from '@src/pages/HomePage.vue';
 import PalettesPage from '@src/pages/PalettesPage.vue';
 import ScenesPage from '@src/pages/ScenesPage.vue';

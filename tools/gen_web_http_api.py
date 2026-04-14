@@ -13,10 +13,10 @@ from urllib.request import Request, urlopen
 
 
 DEFAULT_OPENAPI_URL = "http://localhost:6402/api/openapi.json"
-STALE_SPEC_PATH = Path("web/build-generated/http-openapi.json")
-GENERATED_CLIENT_PATH = Path("web/src/api/generated-client.ts")
-LEGACY_MANIFEST_PATH = Path("web/src/api/generated-manifest.js")
-LEGACY_OUTPUT_PATH = Path("web/src/api/catalog.api-spec.js")
+STALE_SPEC_PATH = Path("modules/web_frontend/web/build-generated/http-openapi.json")
+GENERATED_CLIENT_PATH = Path("modules/web_frontend/web/src/api/generated-client.ts")
+LEGACY_MANIFEST_PATH = Path("modules/web_frontend/web/src/api/generated-manifest.js")
+LEGACY_OUTPUT_PATH = Path("modules/web_frontend/web/src/api/catalog.api-spec.js")
 
 HTTP_METHODS = ("get", "post", "put", "delete")
 

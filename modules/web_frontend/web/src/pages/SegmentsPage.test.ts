@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { OutputRecord } from '../../../modules/web_frontend/web/composables/useOutputs';
-import type { SegmentOverviewItem } from '../../../modules/web_frontend/web/composables/useSegments';
+import type { OutputRecord } from '../../composables/useOutputs';
+import type { SegmentOverviewItem } from '../../composables/useSegments';
 
 const segmentsStateMock = {
     segments: ref<Array<SegmentOverviewItem>>([
@@ -56,17 +56,17 @@ const segmentsStateMock = {
 
 segmentsStateMock.selectedSegment.value = segmentsStateMock.segments.value[0] ?? null;
 
-vi.mock('../../../modules/web_frontend/web/composables/useSegments', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../modules/web_frontend/web/composables/useSegments')>();
+vi.mock('../../composables/useSegments', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../composables/useSegments')>();
     return {
         ...actual,
         useSegments: () => segmentsStateMock,
     };
 });
 
-import SegmentEditor from '../../../modules/web_frontend/web/pages/SegmentsPage/SegmentEditor.vue';
-import SegmentList from '../../../modules/web_frontend/web/pages/SegmentsPage/SegmentList.vue';
-import SegmentsPage from '../../../modules/web_frontend/web/pages/SegmentsPage.vue';
+import SegmentEditor from '../../pages/SegmentsPage/SegmentEditor.vue';
+import SegmentList from '../../pages/SegmentsPage/SegmentList.vue';
+import SegmentsPage from '../../pages/SegmentsPage.vue';
 
 afterEach(() => {
     vi.clearAllMocks();
