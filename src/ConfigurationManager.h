@@ -18,12 +18,6 @@ namespace lumalink
 #define LUMALINK_TYPED_CONFIG_PREFERRED_DOCUMENT_FORMAT (1)
 #endif
 
-struct ConfigDocument
-{
-    bool exists = false;
-    std::vector<uint8_t> content;
-};
-
 class ConfigurationManager
 {
   public:
@@ -78,17 +72,17 @@ class ConfigurationManager
     template <typename TDocument, typename TDocumentSpec>
     std::optional<TDocument> readDocumentModel(std::string_view documentKey) const
     {
-        const ConfigDocument document = const_cast<ConfigurationManager&>(*this).readDocument(documentKey);
-        if (!document.exists || document.content.empty())
+        const std::optional<std::vector<uint8_t>> document = readDocument(documentKey);
+        if (!document.has_value() || document->empty())
         {
             return std::nullopt;
         }
 
         JsonDocument jsonDocument;
-        DeserializationError error = deserializeJson(jsonDocument, document.content);
+        DeserializationError error = deserializeJson(jsonDocument, *document);
         if (error)
         {
-            error = deserializeMsgPack(jsonDocument, document.content);
+            error = deserializeMsgPack(jsonDocument, *document);
         }
 
         if (error)
@@ -144,7 +138,7 @@ class ConfigurationManager
         return filesystem_.remove(path.c_str());
     }
 
-    ConfigDocument readDocument(std::string_view documentKey);
+    std::optional<std::vector<uint8_t>> readDocument(std::string_view documentKey) const;
 
     bool writeDocument(std::string_view documentKey, std::span<const uint8_t> content);
 
@@ -194,7 +188,7 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
     {
             const auto keys = generateKeys(documentKey, documentFormat_);
 
-        ConfigDocument documentData = {};
+        std::optional<std::vector<uint8_t>> documentData = std::nullopt;
         if (configurationManager_.exists(keys.typedDocumentKey))
         {
             documentData = configurationManager_.readDocument(keys.typedDocumentKey);
@@ -255,17 +249,17 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
     ConfigurationManager& configurationManager_;
 
     ConfigurationManager::DocumentFormat documentFormat_;
-    static std::optional<TDocument> deserialize(const ConfigDocument& documentData,
+    static std::optional<TDocument> deserialize(const std::optional<std::vector<uint8_t>>& documentData,
                                                 ConfigurationManager::DocumentFormat format)
     {
-        if (!documentData.exists || documentData.content.empty())
+        if (!documentData.has_value() || documentData->empty())
         {
             return std::nullopt;
         }
         JsonDocument jsonDoc;
         if (format == ConfigurationManager::DocumentFormat::Json)
         {
-            DeserializationError error = deserializeJson(jsonDoc, documentData.content);
+            DeserializationError error = deserializeJson(jsonDoc, *documentData);
             if (error)
             {
                 return std::nullopt;
@@ -273,7 +267,7 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
         }
         else if (format == ConfigurationManager::DocumentFormat::MessagePack)
         {
-            DeserializationError error = deserializeMsgPack(jsonDoc, documentData.content);
+            DeserializationError error = deserializeMsgPack(jsonDoc, *documentData);
             if (error)
             {
                 return std::nullopt;

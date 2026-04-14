@@ -88,13 +88,13 @@ std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view 
         return std::nullopt;
     }
 
-    ConfigDocument document = configManager_->readDocument(presetDocumentKey(key));
-    if (!document.exists)
+    std::optional<std::vector<uint8_t>> document = configManager_->readDocument(presetDocumentKey(key));
+    if (!document.has_value())
     {
         return std::nullopt;
     }
 
-    return document.content;
+    return *document;
 }
 
 bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>& value)

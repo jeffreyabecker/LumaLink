@@ -15,9 +15,10 @@ bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondSta
     return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
 }
 
-bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
+bool hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig> existingRunsInSameSegment,
+                                    const SegmentRunConfig& run)
 {
-    for (const SegmentRunConfig& existing : existingRuns)
+    for (const SegmentRunConfig& existing : existingRunsInSameSegment)
     {
         if (existing.outputKey != run.outputKey)
         {
@@ -25,6 +26,20 @@ bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const Seg
         }
 
         if (rangesOverlap(existing.physicalStart, existing.physicalLength, run.physicalStart, run.physicalLength))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool segmentDefinitionHasOverlappingRunsWithinSegment(const SegmentDefinitionConfig& definition)
+{
+    for (std::size_t index = 0; index < definition.runs.size(); ++index)
+    {
+        const SegmentRunConfig& run = definition.runs[index];
+        if (hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig>{definition.runs.data(), index}, run))
         {
             return true;
         }
@@ -68,9 +83,6 @@ bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingMa
 bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
                                        const SegmentDefinitionConfig& definition)
 {
-    std::vector<SegmentRunConfig> validatedRuns;
-    validatedRuns.reserve(definition.runs.size());
-
     for (const SegmentRunConfig& run : definition.runs)
     {
         const OutputDefinition* output = findOutputByKey(renderingManager, run.outputKey);
@@ -84,13 +96,6 @@ bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
         {
             return false;
         }
-
-        if (hasOverlappingRun(validatedRuns, run))
-        {
-            return false;
-        }
-
-        validatedRuns.push_back(run);
     }
 
     return true;
@@ -245,6 +250,7 @@ RenderingMutationResult RenderingService::deleteSegmentDefinition(std::string_vi
 RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
 {
     if (segment.key.empty() || segment.title.empty() ||
+        segmentDefinitionHasOverlappingRunsWithinSegment(segment) ||
         !segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
         !segmentDefinitionFitsOutputBounds(renderingManager_, segment))
     {

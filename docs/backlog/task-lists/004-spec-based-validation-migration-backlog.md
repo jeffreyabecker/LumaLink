@@ -101,6 +101,116 @@ Status: `todo`
 - audit nearby unnamed validation logic so the migration does not stop at function names only
 - record which rules can project to schema and which are runtime-only
 
+#### Initial Audit: Candidate Runtime-Owned Rules To Review
+
+Use this section as a decision log for rules that may need to remain post-decode. Nothing in this list is pre-classified as service-owned; these are the cases that appear to depend on live manager state, route binding policy, or write-path side effects rather than pure payload shape.
+
+##### Rendering boundary and segment-definition flow
+
+Likely contract-owned and good spec candidates:
+- `validateSegmentDefinition(...)` in `modules/effects_core/firmware/api/RenderingController.cpp`
+  - `segment.key` must be non-empty
+  - `segment.title` must be non-empty
+  - every run `outputKey` must be non-empty
+  - every run `physicalLength` must be greater than zero
+  - runs within a single segment definition must not overlap on the same output
+
+Review as possible runtime-only or service-owned:
+- `RenderingService::upsertSegmentDefinition(...)` in `modules/effects_core/firmware/api/RenderingService.cpp`
+  - segment runs must reference outputs that currently exist in `RenderingManager`
+  - segment runs must fit within the currently configured output bounds
+  - question for review: these rules depend on live output inventory and configured output lengths, so they look service-owned unless the contract is explicitly defined against current device state
+- runtime segment materialization in `src/render/RenderPipeline.cpp`
+  - overlapping runs within a single segment definition on the same output are also rejected here as a duplicate enforcement point
+  - runs whose computed end exceeds the resolved output pixel range are rejected at runtime
+  - question for review: the overlap rule itself appears contract-owned because it only inspects one segment definition, while the output-range check remains runtime-dependent because it uses resolved output pixel counts
+- `RenderingController::upsertSegmentDefinition(...)` conflict wording in `modules/effects_core/firmware/api/RenderingController.cpp`
+  - "stay outside the staged render-draft workflow" is not a payload-shape rule; it describes manager workflow ownership and should remain outside JSON specs unless the API contract is intentionally redefined around draft state
+
+##### Scene HTTP and scene-library flow
+
+Likely contract-owned and good spec candidates:
+- `validateSceneApplyRequest(...)` in `modules/effects_core/firmware/api/SceneController.cpp`
+  - `sceneId` must be non-empty
+  - `segmentKeys` must be a non-empty array
+  - `segmentKeys` entries must be non-empty
+  - each abstract parameter `id` must be non-empty
+- `validateHomepageSceneIds(...)` in `modules/effects_core/firmware/api/SceneController.cpp`
+  - homepage `sceneIds` entries must be non-empty
+- `SceneManager::validateSceneId(...)` in `modules/effects_core/firmware/scenes/SceneManager.cpp`
+  - lowercase identifier grammar, separator rules, and non-empty requirement look like a reusable contract primitive rather than service logic
+
+Review as possible runtime-only or service-owned:
+- `SceneController::upsertScene(...)` in `modules/effects_core/firmware/api/SceneController.cpp`
+  - route parameter `sceneId` and body field `id` must match when the body supplies an id
+  - question for review: this is a transport-boundary reconciliation rule, not a raw document-shape rule. It may stay outside the stored document spec even if a reusable scene-id spec is introduced
+- `SceneManager::setHomepageSceneIds(...)` and `normalizeHomepageSceneIds(...)` in `modules/effects_core/firmware/scenes/SceneManager.cpp`
+  - duplicate scene ids are removed rather than rejected
+  - scene ids that do not currently exist in the persisted scene library are removed rather than rejected
+  - question for review: both behaviors depend on current manager-owned library state, so they look service-owned unless the request contract is explicitly defined as "normalize against existing library"
+- `SceneApplicationService::applyScene(...)` in `modules/effects_core/firmware/scenes/SceneApplicationService.cpp`
+  - requested scene must exist
+  - abstract parameters must resolve against the selected scene's parameter descriptors and built-in lookup definitions
+  - scene stages must resolve against the current effect catalog and runtime snapshot
+  - requested segment keys must exist in the current rendering topology
+  - duplicate segment keys in a single apply request are rejected
+  - question for review: these checks are tightly coupled to live scene, effect, runtime, and rendering-manager state, so they are strong candidates to remain post-decode
+
+##### Palette catalog and homepage curation flow
+
+Likely contract-owned and good spec candidates:
+- `PaletteCatalogStore::validateStoppedPaletteId(...)` in `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+  - id must be non-empty
+  - id character and separator grammar must match the stopped-palette identifier rules
+  - reserved literals such as `homepage` and `default` are currently treated as invalid ids; review whether those are domain-primitive rules or manager-owned reserved-name policy
+- `PaletteCatalogStore::validateStoppedPaletteDisplayName(...)` in `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+  - display name must be non-empty
+- `PaletteCatalogStore::validateStoppedPaletteStops(...)` in `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+  - stops string must be non-empty
+  - stops string must match the stop-string format heuristic used by `paletteSourceLooksLikeStops(...)`
+- homepage palette request handling in `modules/effects_core/firmware/api/CatalogController.cpp`
+  - `paletteIds` entries must be non-empty
+
+Review as possible runtime-only or service-owned:
+- `CatalogController::upsertPalette(...)` in `modules/effects_core/firmware/api/CatalogController.cpp`
+  - body field `id` must match route parameter `paletteId` when provided
+  - request `kind` must be `stopped`
+  - question for review: route/body id reconciliation is boundary-owned; `kind == stopped` may be better modeled either as a dedicated stopped-palette request spec or kept as controller policy if this endpoint intentionally accepts only one variant from a wider catalog record model
+- `PaletteCatalogStore::upsertPalette(...)` in `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+  - a persisted stopped palette must not overwrite a registered generator palette with the same id
+  - question for review: this rule depends on current registered palette inventory and looks service-owned
+- `PaletteCatalogStore::setHomepagePaletteIds(...)` and `normalizeHomepagePaletteIds(...)` in `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+  - duplicate palette ids are removed rather than rejected
+  - ids that do not currently exist in the registered or persisted palette catalog are removed rather than rejected
+  - question for review: these behaviors depend on live catalog contents and therefore look service-owned unless homepage curation is intentionally specified as a normalization request
+- `PaletteCatalogStore::removePalette(...)` in `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+  - removing a stopped palette also removes it from homepage curation if present
+  - question for review: this is a manager-owned cascade side effect, not JSON validation, and should stay runtime-owned
+
+##### Preset key and preset-value flow
+
+Likely contract-owned and good spec candidates:
+- `PresetValueStore::validateKey(...)` in `modules/presets/firmware/PresetValueStore.cpp`
+  - key must be non-empty
+  - key must not exceed `MaxKeyLength`
+  - key must not begin or end with `/` or `\\`
+  - key path segments must be non-empty
+  - key path segments must not be `.` or `..`
+  - segment characters must match the allowed preset-key grammar
+
+Review as possible runtime-only or service-owned:
+- `PresetController::setValue(...)` in `modules/presets/firmware/PresetController.cpp`
+  - serialized MsgPack payload size must not exceed `PresetValueStore::MaxValueBytes`
+  - question for review: this is a persistence and transport budget constraint over an opaque stored value, not a JSON-field rule, so it likely remains runtime validation even if preset-key validation moves into a shared contract primitive
+
+##### Suggested decision outcome to capture for each reviewed rule
+
+For each candidate above, record one of these outcomes during migration:
+- `contract-owned`: move into the owning spec, shared spec alias, or codec
+- `boundary-owned`: keep outside the stored document spec but enforce at the transport adapter boundary and document why
+- `service-owned`: keep runtime-side because the rule depends on live manager, catalog, render, or persistence state
+- `hybrid`: keep a spec-level minimum constraint and retain a narrower stateful check at runtime for live-environment validation
+
 ### 2. Rendering Contract Migration
 Status: `todo`
 

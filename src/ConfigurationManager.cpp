@@ -72,37 +72,36 @@ ConfigurationManager::ConfigurationManager(lumalink::platform::filesystem::IFile
 {
 }
 
-ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
+std::optional<std::vector<uint8_t>> ConfigurationManager::readDocument(std::string_view documentKey) const
 {
     const std::string path = documentPath(documentKey);
     if (!filesystem_.exists(path.c_str()))
     {
-        return ConfigDocument{};
+        return std::nullopt;
     }
 
     lumalink::platform::filesystem::FileHandle file =
         filesystem_.open(path, lumalink::platform::filesystem::FileOpenMode::Read);
     if (!file || file->isDirectory())
     {
-        return ConfigDocument{};
+        return std::nullopt;
     }
 
-    ConfigDocument document;
-    document.exists = true;
+    std::vector<uint8_t> content;
 
     const std::optional<std::size_t> fileSize = file->size();
     if (fileSize.has_value())
     {
-        document.content.resize(*fileSize);
+        content.resize(*fileSize);
         if (*fileSize > 0)
         {
-            const std::size_t bytesRead = file->readBytes(document.content.data(), document.content.size());
-            document.content.resize(bytesRead);
+            const std::size_t bytesRead = file->readBytes(content.data(), content.size());
+            content.resize(bytesRead);
         }
     }
 
     file->close();
-    return document;
+    return content;
 }
 
 bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span<const uint8_t> content)

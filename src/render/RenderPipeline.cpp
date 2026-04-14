@@ -83,9 +83,10 @@ std::string_view renderModeName(const SegmentRenderMode mode)
     return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
 }
 
- bool hasOverlappingRun(std::span<const SegmentRunConfig> existingRuns, const SegmentRunConfig& run)
+ bool hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig> existingRunsInSameSegment,
+                                     const SegmentRunConfig& run)
 {
-    for (const SegmentRunConfig& existing : existingRuns)
+    for (const SegmentRunConfig& existing : existingRunsInSameSegment)
     {
         if (existing.outputKey != run.outputKey)
         {
@@ -452,13 +453,15 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
         {
             const SegmentRunConfig& run = segmentDefinition->runs[index];
             if (run.outputKey.empty() || run.physicalLength == 0 ||
-                hasOverlappingRun(std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run))
+                hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index},
+                                               run))
             {
                 if (logger_ != nullptr)
                 {
                     logger_->trace("Segment {} run[{}] invalid: outputKey='{}' length={} overlapping={}",
                                    runtimeSegment.segmentKey, index, run.outputKey, run.physicalLength,
-                                   hasOverlappingRun(std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run));
+                                   hasOverlappingRunWithinSegment(
+                                       std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run));
                 }
                 return false;
             }
