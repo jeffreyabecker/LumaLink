@@ -1,0 +1,12 @@
+{
+  "segments": [
+    {
+      "segmentKey": "debug0",
+      "enabled": false,
+      "renderMode": "effect",
+      "paletteSource": "",
+      "paletteParameters": [],
+      "effectStages": []
+    }
+  ]
+}
