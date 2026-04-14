@@ -12,9 +12,9 @@
 namespace
 {
 
-constexpr std::string_view OutputsDocumentKey = "rendering/outputs.msgpack";
-constexpr std::string_view SegmentDocumentKey = "rendering/segments.msgpack";
-constexpr std::string_view RenderStateDocumentKey = "rendering/render-state.msgpack";
+constexpr std::string_view OutputsDocumentKey = "rendering/outputs";
+constexpr std::string_view SegmentDocumentKey = "rendering/segments";
+constexpr std::string_view RenderStateDocumentKey = "rendering/render-state";
 
  inline lumalink::OutputsConfig readOutputsConfigDocument(
     lumalink::ConfigurationManager& configurationManager,
