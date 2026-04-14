@@ -91,7 +91,7 @@ These are not validator functions themselves, but they will likely need updates 
 ## Work Plan
 
 ### 1. Validation Inventory And Rule Classification
-Status: `todo`
+Status: `done`
 
 - audit every current `validate*` helper and classify each rule as one of:
   - structural spec rule
@@ -211,6 +211,12 @@ For each candidate above, record one of these outcomes during migration:
 - `service-owned`: keep runtime-side because the rule depends on live manager, catalog, render, or persistence state
 - `hybrid`: keep a spec-level minimum constraint and retain a narrower stateful check at runtime for live-environment validation
 
+Outcome:
+- All named validator helpers identified at backlog start were classified and either migrated into specs/codecs or retained as explicit boundary-owned or service-owned rules.
+- Contract-owned rules now live in spec options, shared aliases such as `IdSpec` and `PresetKeySpec`, or owner-local codecs such as `StoppedPaletteCatalogEntrySpec` and `SegmentDefinitionConfigSpec`.
+- Boundary-owned rules that remain outside raw document specs are route/body reconciliation and endpoint-specific variant policy such as `kind == stopped` on the stopped-palette upsert route.
+- Service-owned rules that remain runtime-side are the checks that depend on live manager state, such as scene existence, palette catalog collisions, homepage normalization against current inventory, and rendering output-bounds validation.
+
 ### 2. Rendering Contract Migration
 Status: `done`
 
@@ -263,7 +269,7 @@ Tasks:
 - leave only business-level checks in `SceneManager` after contract validation is centralized
 
 Outcome:
-- Scene id grammar now lives in reusable `SceneIdSpec` and is shared by scene documents, scene apply requests, homepage curation payloads, and scene-id responses.
+- Scene id grammar now lives in shared `IdSpec` and is reused by scene documents, scene apply requests, homepage curation payloads, and scene-id responses.
 - The spec projects both `minLength` and a schema `pattern`, so the identifier contract is visible in generated schema output.
 - The unused `SceneManager::validateSceneId(...)` helper was removed; `SceneManager` now relies on contract validation instead of owning a duplicate identifier parser.
 
@@ -281,7 +287,7 @@ Tasks:
 - verify schema generation remains useful for palette-management HTTP surfaces if those specs are projected externally
 
 Outcome:
-- Shared palette specs now own palette id grammar, reserved palette ids, non-empty display names, and stop-string shape validation.
+- Shared palette specs now own palette id grammar, non-empty display names, and stop-string shape validation.
 - `StoppedPaletteCatalogEntrySpec` now validates persisted and upserted stopped palettes, while `PaletteCatalogEntrySpec` keeps the shared palette field constraints for catalog payloads.
 - Homepage palette request and persistence specs now validate palette id entries directly, and controller/store loops for empty ids were removed.
 - `PaletteCatalogStore` now retains only live-catalog rules such as registered-palette collision checks and homepage normalization against current catalog contents.
@@ -304,23 +310,33 @@ Outcome:
 - `PresetController` now reports invalid route keys via structured parser errors derived from the shared preset-key spec, while keeping value-size checks runtime-owned.
 
 ### 7. Shared Validation Primitives Review
-Status: `todo`
+Status: `done`
 
 Tasks:
 - identify repeated identifier and non-empty string constraints that should become shared spec aliases rather than repeated validators
 - avoid introducing generic helper utilities that merely restate standard behavior; only add shared spec aliases or codecs when they represent real contract primitives
 - document any reusable contract primitives adopted by multiple domains
 
+Outcome:
+- Shared reusable contract primitives now include `IdSpec` in `src/IdSpec.h`, `PresetKeySpec` in `modules/presets/firmware/PresetValueStore.h`, `PaletteDisplayNameSpec`, `PaletteStopsSpec`, and owner-local codec seams such as `StoppedPaletteCatalogEntrySpec`.
+- The migration avoided introducing generic validation helper layers; each shared primitive maps to a real repeated contract shape or a domain-specific codec boundary.
+- Output, segment, scene, and palette contracts now reuse the same identifier primitive instead of carrying duplicated local validators.
+
 ### 8. Error Handling And Response Normalization
-Status: `todo`
+Status: `done`
 
 Tasks:
 - standardize controller handling of spec-validation failures through `parserErrorResponse(...)` or a successor that preserves `json::error` detail consistently
 - make sure migration does not regress useful human-readable messages for expected client failures
 - verify whether any existing `problemResponse(...)` branches become unnecessary after spec validation lands
 
+Outcome:
+- Migrated decode-time contract failures now flow through `parserErrorResponse(...)` in `RenderingController`, `SceneController`, `CatalogController`, and `PresetController` instead of hand-authored invalid-request branches.
+- Remaining `problemResponse(...)` branches now primarily cover boundary-owned reconciliation, service-owned conflicts or not-found cases, and response-serialization failures rather than duplicated payload-shape validation.
+- Human-readable endpoint messages were kept where they still communicate boundary or service outcomes instead of raw contract-shape failures.
+
 ### 9. Test Migration
-Status: `todo`
+Status: `done`
 
 Tasks:
 - replace helper-focused validation tests with spec decode and encode tests where the contract now owns the rule
@@ -328,13 +344,23 @@ Tasks:
 - add schema assertions only for rules that the docs say project into schema output
 - update controller tests to assert structured parser failures where contract validation now trips during decode
 
+Outcome:
+- Native integration tests now exercise decode-time, encode-time, and schema-generation behavior for rendering, scene, palette, output, and preset validation rules owned by specs.
+- Palette and preset store tests were updated to assert current shared-contract behavior rather than the removed handwritten helper semantics.
+- The native suite now validates the shared `IdSpec` projection and the spec-backed palette and preset primitives instead of targeting deleted helper functions.
+
 ### 10. Documentation Follow-Through
-Status: `todo`
+Status: `done`
 
 Tasks:
 - update repo docs that describe request validation or contract behavior once the migration lands
 - add local notes where needed to clarify which validation remains business-owned and intentionally not part of the JSON spec
 - if the repo adopts new reusable spec aliases or codecs, document where they live and when to use them
+
+Outcome:
+- This backlog now records the final ownership split between contract-owned, boundary-owned, and service-owned validation rules.
+- `docs/usage/cqrs-contract-boundaries.md` now explicitly describes spec-owned validation placement, reusable contract primitives, and boundary handling of structured parser errors.
+- Shared reusable validation primitives adopted during the migration are documented in-place in the owning backlog and CQRS boundary guidance.
 
 ### 11. Shared Id Spec Generalization
 Status: `done`
