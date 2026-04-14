@@ -35,55 +35,6 @@ HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
     return problemResponse(HttpStatus::Conflict(), "conflict", "Scene apply request could not be applied");
 }
 
-bool validateSceneApplyRequest(const SceneApplyRequest& request, std::string& error)
-{
-    if (request.sceneId.empty())
-    {
-        error = "Field 'sceneId' is required";
-        return false;
-    }
-
-    if (request.segmentKeys.empty())
-    {
-        error = "Field 'segmentKeys' must be a non-empty array";
-        return false;
-    }
-
-    for (const std::string& segmentKey : request.segmentKeys)
-    {
-        if (segmentKey.empty())
-        {
-            error = "Field 'segmentKeys' must not contain empty keys";
-            return false;
-        }
-    }
-
-    for (const SceneAbstractParameterInput& parameter : request.abstractParameters)
-    {
-        if (parameter.id.empty())
-        {
-            error = "Each abstract parameter must contain 'id' and 'value'";
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool validateHomepageSceneIds(const std::vector<std::string>& sceneIds, std::string& error)
-{
-    for (const std::string& sceneId : sceneIds)
-    {
-        if (sceneId.empty())
-        {
-            error = "Field 'sceneIds' must not contain empty ids";
-            return false;
-        }
-    }
-
-    return true;
-}
-
 } // namespace
 
 SceneController::SceneController(SceneManager& sceneManager, const SceneApplicationService& sceneApplicationService)
@@ -158,14 +109,7 @@ HandlerResult SceneController::applyScene(HttpRequestContext& context, JsonDocum
         return parserErrorResponse(decoded.error(), "Failed to parse scene apply request");
     }
 
-    SceneApplyRequest request = *decoded;
-    std::string error;
-    if (!validateSceneApplyRequest(request, error))
-    {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request", std::move(error));
-    }
-
-    return sceneApplyMutationResponse(sceneApplicationService_.applyScene(request));
+    return sceneApplyMutationResponse(sceneApplicationService_.applyScene(*decoded));
 }
 
 HandlerResult SceneController::upsertScene(HttpRequestContext& context, RouteParameters&& params,
@@ -205,7 +149,7 @@ HandlerResult SceneController::upsertScene(HttpRequestContext& context, RoutePar
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<SceneIdSpec>(persistedSceneId, response);
+    const auto encoded = lumalink::json::serialize<IdSpec>(persistedSceneId, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Scene mutation response could not be serialized");
@@ -234,7 +178,7 @@ HandlerResult SceneController::removeScene(HttpRequestContext& context, RoutePar
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<SceneIdSpec>(*sceneId, response);
+    const auto encoded = lumalink::json::serialize<IdSpec>(*sceneId, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Scene removal response could not be serialized");
@@ -268,14 +212,7 @@ HandlerResult SceneController::setHomepageSceneIds(HttpRequestContext& context, 
         return parserErrorResponse(decoded.error(), "Failed to parse homepage scene curation request");
     }
 
-    std::vector<std::string> sceneIds = decoded->sceneIds;
-    std::string error;
-    if (!validateHomepageSceneIds(sceneIds, error))
-    {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request", std::move(error));
-    }
-
-    if (!sceneManager_.setHomepageSceneIds(std::move(sceneIds)))
+    if (!sceneManager_.setHomepageSceneIds(decoded->sceneIds))
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Homepage scene curation could not be persisted");
     }
@@ -351,7 +288,7 @@ bool SceneController::setup(lumalink::http::server::WebServerConfig& httpConfig,
 
     if (!accessor->registerSchemaComponent<SceneLibrarySpec>(SceneLibraryComponentName) ||
         !accessor->registerSchemaComponent<SceneDefinitionDocumentSpec>(SceneDefinitionDocumentComponentName) ||
-        !accessor->registerSchemaComponent<SceneIdSpec>(SceneIdComponentName) ||
+        !accessor->registerSchemaComponent<IdSpec>(SceneIdComponentName) ||
         !accessor->registerSchemaComponent<HomepageSceneCurationSpec>(HomepageSceneCurationComponentName) ||
         !accessor->registerSchemaComponent<HomepageSceneCurationRequestSpec>(HomepageSceneCurationRequestComponentName))
     {

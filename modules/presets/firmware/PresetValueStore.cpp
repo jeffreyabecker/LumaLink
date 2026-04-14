@@ -19,6 +19,12 @@ std::string presetDocumentKey(const std::string_view key)
     return documentKey;
 }
 
+lumalink::json::expected_void validatePresetKeySpec(const std::string_view key)
+{
+    JsonDocument document;
+    return lumalink::json::serialize<lumalink::PresetKeySpec>(std::string(key), document);
+}
+
 } // namespace
 
 PresetValueStore::PresetValueStore(ConfigurationManager& configManager) : configManager_(&configManager)
@@ -52,7 +58,7 @@ std::vector<std::string> PresetValueStore::keys(const std::string_view startsWit
 
 std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view key) const
 {
-    if (validateKey(key).has_value())
+    if (!validatePresetKeySpec(key).has_value())
     {
         return std::nullopt;
     }
@@ -73,7 +79,7 @@ std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view 
 
 bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>& value)
 {
-    if (validateKey(key).has_value() || value.size() > MaxValueBytes)
+    if (!validatePresetKeySpec(key).has_value() || value.size() > MaxValueBytes)
     {
         return false;
     }
@@ -93,7 +99,7 @@ bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>
 
 bool PresetValueStore::removeValue(std::string_view key)
 {
-    if (validateKey(key).has_value())
+    if (!validatePresetKeySpec(key).has_value())
     {
         return false;
     }
@@ -111,64 +117,4 @@ bool PresetValueStore::removeValue(std::string_view key)
 
     return true;
 }
-
-std::optional<std::string> PresetValueStore::validateKey(std::string_view key)
-{
-    if (key.empty())
-    {
-        return std::string("Preset key must not be empty");
-    }
-
-    if (key.size() > MaxKeyLength)
-    {
-        return std::string("Preset key exceeds the maximum length");
-    }
-
-    if (key.front() == '/' || key.front() == '\\' || key.back() == '/' || key.back() == '\\')
-    {
-        return std::string("Preset key must not begin or end with a path separator");
-    }
-
-    std::size_t segmentStart = 0;
-    while (segmentStart < key.size())
-    {
-        const std::size_t separatorIndex = key.find('/', segmentStart);
-        const std::size_t segmentEnd = separatorIndex == std::string_view::npos ? key.size() : separatorIndex;
-        const std::string_view segment = key.substr(segmentStart, segmentEnd - segmentStart);
-
-        if (segment.empty())
-        {
-            return std::string("Preset key must not contain empty path segments");
-        }
-
-        if (segment == "." || segment == "..")
-        {
-            return std::string("Preset key must not contain '.' or '..' segments");
-        }
-
-        for (const char character : segment)
-        {
-            if (!isAllowedSegmentCharacter(character))
-            {
-                return std::string("Preset key contains unsupported characters");
-            }
-        }
-
-        if (separatorIndex == std::string_view::npos)
-        {
-            break;
-        }
-
-        segmentStart = separatorIndex + 1;
-    }
-
-    return std::nullopt;
-}
-
-bool PresetValueStore::isAllowedSegmentCharacter(const char character)
-{
-    return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
-           (character >= '0' && character <= '9') || character == '.' || character == '_' || character == '-';
-}
-
 } // namespace lumalink

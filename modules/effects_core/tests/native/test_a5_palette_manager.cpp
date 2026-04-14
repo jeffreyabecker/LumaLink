@@ -101,12 +101,25 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
     TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", record->stops->c_str());
 }
 
+void test_palette_manager_rejects_invalid_stopped_palette_contracts()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    PaletteCatalogStore paletteManager(configManager);
+
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette("Homepage Palette", "Homepage", "0,010203|255,FDFCFB"));
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette("custom-dawn", "", "0,010203|255,FDFCFB"));
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "not-stops"));
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_palette_manager_resolves_missing_palette_ids_to_fallback_palette);
     RUN_TEST(test_palette_manager_accepts_inline_stop_sources_without_registration);
     RUN_TEST(test_palette_manager_persists_palette_upserts_and_reloads_library_state);
+    RUN_TEST(test_palette_manager_rejects_invalid_stopped_palette_contracts);
     return UNITY_END();
 }
 

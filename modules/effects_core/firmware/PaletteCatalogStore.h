@@ -2,15 +2,16 @@
 
 #include <LumaLinkJson.h>
 
-#include <optional>
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "ConfigurationManager.h"
 #include "ICreatePalettes.h"
+#include "IdSpec.h"
 #include "EffectRegistration.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -49,6 +50,17 @@ inline bool paletteSourceLooksLikeStops(const std::string_view source)
     return source.find(',') != std::string_view::npos || source.find('|') != std::string_view::npos;
 }
 
+using PaletteIdSpec = IdSpec;
+
+using PaletteDisplayNameSpec =
+    lumalink::json::spec::string<lumalink::json::opts::not_empty<"palette displayName is required">>;
+
+using PaletteStopsSpec = lumalink::json::spec::string<
+    lumalink::json::opts::not_empty<"palette stops are required">,
+    lumalink::json::opts::pattern<paletteSourceLooksLikeStops,
+                                  "^(?=.*[,|]).+$",
+                                  "palette stops must use the stop-string format">>;
+
 inline std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
                                                   const std::string_view endColorHex)
 {
@@ -58,19 +70,85 @@ inline std::string makeFullRangeStopPaletteSource(const std::string_view startCo
 
 using PaletteCatalogEntrySpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"kind", PaletteKindSpec>,
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"stops", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
+    lumalink::json::spec::field<"id", PaletteIdSpec>,
+    lumalink::json::spec::field<"displayName", PaletteDisplayNameSpec>,
+    lumalink::json::spec::field<"stops", lumalink::json::spec::optional<PaletteStopsSpec>>,
     lumalink::json::spec::field<"parameters", lumalink::json::spec::array_of<render::EffectParameterDescriptorSpec>>>;
+
+using StoppedPaletteCatalogEntrySchemaSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"kind", PaletteKindSpec>,
+    lumalink::json::spec::field<"id", PaletteIdSpec>,
+    lumalink::json::spec::field<"displayName", PaletteDisplayNameSpec>,
+    lumalink::json::spec::field<"stops", lumalink::json::spec::optional<PaletteStopsSpec>>,
+    lumalink::json::spec::field<"parameters", lumalink::json::spec::array_of<render::EffectParameterDescriptorSpec>>>;
+
+struct StoppedPaletteCatalogEntryCodec
+{
+    template <typename InnerSpec, typename T>
+    static lumalink::json::expected<T> decode(const JsonVariantConst source, const lumalink::json::decode_state& state)
+    {
+        static_assert(std::is_same_v<T, PaletteCatalogEntry>,
+                      "StoppedPaletteCatalogEntryCodec only supports PaletteCatalogEntry");
+
+        auto decoded = lumalink::json::decoder<InnerSpec, T>::decode(source, state);
+        if (!decoded.has_value())
+        {
+            return decoded;
+        }
+
+        if (decoded->kind != PaletteKind::Stopped)
+        {
+            return std::unexpected(lumalink::json::detail::make_error<InnerSpec>(
+                lumalink::json::error_code::validation_failed, state.context,
+                "stopped palette entries must use kind 'stopped'"));
+        }
+
+        if (!decoded->stops.has_value())
+        {
+            return std::unexpected(lumalink::json::detail::make_error<InnerSpec>(
+                lumalink::json::error_code::validation_failed, state.context,
+                "stopped palette entries must include stops"));
+        }
+
+        return decoded;
+    }
+
+    template <typename InnerSpec, typename T>
+    static lumalink::json::expected_void encode(const T& value, JsonVariant destination,
+                                                const lumalink::json::encode_state& state)
+    {
+        static_assert(std::is_same_v<T, PaletteCatalogEntry>,
+                      "StoppedPaletteCatalogEntryCodec only supports PaletteCatalogEntry");
+
+        if (value.kind != PaletteKind::Stopped)
+        {
+            return std::unexpected(lumalink::json::detail::make_error<InnerSpec>(
+                lumalink::json::error_code::validation_failed, state.context,
+                "stopped palette entries must use kind 'stopped'"));
+        }
+
+        if (!value.stops.has_value())
+        {
+            return std::unexpected(lumalink::json::detail::make_error<InnerSpec>(
+                lumalink::json::error_code::validation_failed, state.context,
+                "stopped palette entries must include stops"));
+        }
+
+        return lumalink::json::encoder<InnerSpec, T>::encode(value, destination, state);
+    }
+};
+
+using StoppedPaletteCatalogEntrySpec =
+    lumalink::json::spec::with_codec<StoppedPaletteCatalogEntrySchemaSpec, StoppedPaletteCatalogEntryCodec>;
+
 using PaletteCatalogSpec = lumalink::json::spec::array_of<PaletteCatalogEntrySpec>;
 
-using PaletteIdListSpec = lumalink::json::spec::array_of<lumalink::json::spec::string<>>;
+using PaletteIdListSpec = lumalink::json::spec::array_of<PaletteIdSpec>;
 
 using HomepagePaletteCurationDocumentSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"schemaVersion", lumalink::json::spec::integer<>>,
                                  lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"paletteIds", PaletteIdListSpec>>;
-using PaletteIdSpec = lumalink::json::spec::string<>;
 using HomepagePaletteCurationSpec = PaletteIdListSpec;
 
 class PaletteCatalogStore : public ICreatePalettes
@@ -97,9 +175,6 @@ class PaletteCatalogStore : public ICreatePalettes
                 RuntimePaletteFactory factory;
         };
 
-    static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
-    static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
-    static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
     std::vector<PaletteCatalogEntry> loadStoppedPalettes() const;
     std::optional<PaletteCatalogEntry> loadStoppedPalette(std::string_view paletteId) const;
     std::vector<std::string> loadHomepageCuration() const;

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "EffectRegistration.h"
+#include "IdSpec.h"
 #include "module/OutputTypeDescriptor.h"
 #include "render/BaseEffect.h"
 #include "render/RenderStateTypes.h"
@@ -108,8 +109,7 @@ using OutputsConfigDocumentSpec = lumalink::json::spec::object<
 using SegmentRunConfigSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<
                                      "outputKey",
-                                     lumalink::json::spec::string<
-                                         lumalink::json::opts::not_empty<"segment run outputKey is required">>>,
+                                     IdSpec>,
                                  lumalink::json::spec::field<"physicalStart", lumalink::json::spec::integer<>>,
                                  lumalink::json::spec::field<
                                      "physicalLength",
@@ -124,9 +124,7 @@ using SegmentDefinitionConfigSchemaSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<
         "title",
         lumalink::json::spec::string<lumalink::json::opts::not_empty<"segment title is required">>>,
-    lumalink::json::spec::field<
-        "key",
-        lumalink::json::spec::string<lumalink::json::opts::not_empty<"segment key is required">>>,
+    lumalink::json::spec::field<"key", IdSpec>,
     lumalink::json::spec::field<"curated", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"runs", lumalink::json::spec::array_of<SegmentRunConfigSpec>>>;
 
@@ -228,7 +226,7 @@ struct SegmentRenderStateConfig
 };
 
 using SegmentRenderStateConfigSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"segmentKey", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"segmentKey", IdSpec>,
     lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"renderMode", SegmentRenderModeSpec>,
     lumalink::json::spec::field<"paletteSource", lumalink::json::spec::string<>>,

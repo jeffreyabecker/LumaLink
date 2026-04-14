@@ -65,45 +65,6 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
     return definitions;
 }
 
- bool isSceneIdSeparator(const char value)
-{
-    return value == '-' || value == '.' || value == '_';
-}
-
- bool isValidSceneId(const std::string_view id)
-{
-    if (id.empty())
-    {
-        return false;
-    }
-
-    bool previousSeparator = false;
-    for (std::size_t index = 0; index < id.size(); ++index)
-    {
-        const char current = id[index];
-        if (isSceneIdSeparator(current))
-        {
-            if (index == 0 || index + 1 == id.size() || previousSeparator)
-            {
-                return false;
-            }
-
-            previousSeparator = true;
-            continue;
-        }
-
-        const unsigned char currentCharacter = static_cast<unsigned char>(current);
-        if (std::islower(currentCharacter) == 0 && std::isdigit(currentCharacter) == 0)
-        {
-            return false;
-        }
-
-        previousSeparator = false;
-    }
-
-    return true;
-}
-
  bool sceneLess(const SceneDefinitionRecord& left, const SceneDefinitionRecord& right)
 {
     if (left.displayName != right.displayName)
@@ -248,11 +209,6 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
         return false;
     }
     return true;
-}
-
-bool SceneManager::validateSceneId(const std::string_view sceneId)
-{
-    return isValidSceneId(sceneId);
 }
 
 std::vector<std::string> SceneManager::loadSceneDocuments() const

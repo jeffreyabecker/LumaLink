@@ -231,7 +231,7 @@ Outcome:
 - `RenderingService::upsertSegmentDefinition(...)` keeps only live-state validation for referenced outputs and current output bounds.
 
 ### 3. Scene HTTP Contract Migration
-Status: `todo`
+Status: `done`
 
 Scope:
 - `modules/effects_core/firmware/api/SceneController.cpp`
@@ -244,8 +244,13 @@ Tasks:
 - remove controller-local request validation once spec-based checks cover the same rules
 - keep `sceneApplyMutationResponse(...)` focused on service outcomes only; it should not remain coupled to contract-shape validation
 
+Outcome:
+- `SceneApplyRequestSpec` now owns non-empty `sceneId`, non-empty `segmentKeys`, non-empty `segmentKeys` entries, and non-empty abstract parameter ids.
+- `HomepageSceneCurationRequestSpec` now owns non-empty `sceneIds` entries.
+- `SceneController` now relies on structured parser errors for request-shape failures and keeps only boundary-owned route/body reconciliation for saved-scene upserts.
+
 ### 4. Scene Identifier Validation Migration
-Status: `todo`
+Status: `done`
 
 Scope:
 - `modules/effects_core/firmware/scenes/SceneManager.*`
@@ -257,8 +262,13 @@ Tasks:
 - preserve the current identifier semantics while consolidating the rule in one contract-owned place
 - leave only business-level checks in `SceneManager` after contract validation is centralized
 
+Outcome:
+- Scene id grammar now lives in reusable `SceneIdSpec` and is shared by scene documents, scene apply requests, homepage curation payloads, and scene-id responses.
+- The spec projects both `minLength` and a schema `pattern`, so the identifier contract is visible in generated schema output.
+- The unused `SceneManager::validateSceneId(...)` helper was removed; `SceneManager` now relies on contract validation instead of owning a duplicate identifier parser.
+
 ### 5. Palette Catalog Validation Migration
-Status: `todo`
+Status: `done`
 
 Scope:
 - `modules/effects_core/firmware/PaletteCatalogStore.*`
@@ -270,8 +280,14 @@ Tasks:
 - remove duplicated validation from load and write paths after the spec owns those checks
 - verify schema generation remains useful for palette-management HTTP surfaces if those specs are projected externally
 
+Outcome:
+- Shared palette specs now own palette id grammar, reserved palette ids, non-empty display names, and stop-string shape validation.
+- `StoppedPaletteCatalogEntrySpec` now validates persisted and upserted stopped palettes, while `PaletteCatalogEntrySpec` keeps the shared palette field constraints for catalog payloads.
+- Homepage palette request and persistence specs now validate palette id entries directly, and controller/store loops for empty ids were removed.
+- `PaletteCatalogStore` now retains only live-catalog rules such as registered-palette collision checks and homepage normalization against current catalog contents.
+
 ### 6. Preset Key Validation Migration
-Status: `todo`
+Status: `done`
 
 Scope:
 - `modules/presets/firmware/PresetValueStore.*`
@@ -281,6 +297,11 @@ Tasks:
 - replace `PresetValueStore::validateKey(...)` with a contract-owned key spec or codec
 - keep the storage owner focused on persistence semantics rather than path-shape validation
 - preserve current path constraints and error behavior where it matters to callers
+
+Outcome:
+- `PresetKeySpec` now owns preset-key path grammar and is reused by both `PresetKeysSpec` and single-key responses.
+- `PresetValueStore` now validates keys through the spec instead of a handwritten `validateKey(...)` helper.
+- `PresetController` now reports invalid route keys via structured parser errors derived from the shared preset-key spec, while keeping value-size checks runtime-owned.
 
 ### 7. Shared Validation Primitives Review
 Status: `todo`
@@ -314,6 +335,24 @@ Tasks:
 - update repo docs that describe request validation or contract behavior once the migration lands
 - add local notes where needed to clarify which validation remains business-owned and intentionally not part of the JSON spec
 - if the repo adopts new reusable spec aliases or codecs, document where they live and when to use them
+
+### 11. Shared Id Spec Generalization
+Status: `done`
+
+Scope:
+- `src/IdSpec.h`
+- palette, scene, output, and segment specs that currently carry local id aliases or local id helper functions
+
+Tasks:
+- rename the palette-local id helpers and alias to shared id names with no palette-specific prefix
+- move the shared id grammar into `src/IdSpec.h`
+- update palette, scene, output, and segment specs to consume the shared `IdSpec`
+- keep reserved names such as `homepage` and `default` valid unless a domain-specific runtime rule explicitly forbids them elsewhere
+
+Outcome:
+- A shared `IdSpec` now lives in `src/IdSpec.h` and owns the common lowercase identifier grammar used across palettes, scenes, outputs, and segments.
+- Palette- and scene-local id helper functions were removed in favor of the shared core primitive.
+- Output and segment contracts now project the same shared id shape in schema output and validation behavior.
 
 ## Acceptance Criteria
 

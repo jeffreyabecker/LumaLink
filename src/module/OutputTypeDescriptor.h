@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "IdSpec.h"
 #include "colors/Color.h"
 #include "core/IPixelBus.h"
 
@@ -107,7 +108,7 @@ class IDescribeOutputTypes
 class OutputDefinitionCodec;
 
 using OutputDefinitionSchemaSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"key", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"key", IdSpec>,
     lumalink::json::spec::field<"info", OutputDefinitionInfoSpec>,
     lumalink::json::spec::field<"variant", lumalink::json::spec::any<>>>;
 
@@ -134,10 +135,11 @@ class OutputDefinitionCodec
         OutputDefinition output;
 
         output.key = std::string(object["key"] | "");
-        if (output.key.empty())
+        if (!isValidIdPattern(output.key))
         {
             return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
-                                                                       state.context, "output key is required"));
+                                                                       state.context,
+                                                                       "output key must use the shared id format"));
         }
 
         const auto decodedInfo = lumalink::json::deserialize<OutputDefinitionInfo, OutputDefinitionInfoSpec>(
@@ -187,6 +189,12 @@ class OutputDefinitionCodec
         }
 
         JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
+        if (!isValidIdPattern(value.key))
+        {
+            return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
+                                                                       state.context,
+                                                                       "output key must use the shared id format"));
+        }
         object["key"] = value.key;
 
         JsonObject infoObject = object["info"].to<JsonObject>();

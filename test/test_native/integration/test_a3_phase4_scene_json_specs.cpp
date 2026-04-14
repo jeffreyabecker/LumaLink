@@ -12,6 +12,7 @@
 
 #include <LumaLinkJson.h>
 
+#include "modules/effects_core/firmware/api/SceneController.h"
 #include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 
 namespace
@@ -35,6 +36,25 @@ template <typename Spec, typename Source> JsonDocument serializeOrFail(const Sou
 {
     JsonDocument document;
     const auto result = lumalink::json::serialize<Spec>(value, document);
+    TEST_ASSERT_TRUE(result.has_value());
+    return document;
+}
+
+template <typename Target, typename Spec> lumalink::json::expected<Target> deserializeExpectingResult(const JsonVariantConst source)
+{
+    return lumalink::json::deserialize<Target, Spec>(source);
+}
+
+template <typename Spec, typename Source> lumalink::json::expected_void serializeExpectingResult(const Source& value)
+{
+    JsonDocument document;
+    return lumalink::json::serialize<Spec>(value, document);
+}
+
+template <typename Spec> JsonDocument generateSchemaOrFail()
+{
+    JsonDocument document;
+    const auto result = lumalink::json::generate_schema<Spec>(document);
     TEST_ASSERT_TRUE(result.has_value());
     return document;
 }
@@ -95,6 +115,36 @@ void test_scene_definition_document_spec_round_trips_full_owner_record()
     TEST_ASSERT_TRUE(decoded == record);
 }
 
+void test_id_spec_rejects_invalid_identifier_shapes_and_projects_schema()
+{
+    JsonDocument uppercaseIdDocument;
+    deserializeJson(uppercaseIdDocument,
+                    R"({"kind":"scene-definition","id":"Bad Id","displayName":"Bad","description":"","tags":[],"abstractParameters":[],"stages":[]})");
+    const auto uppercaseId =
+        deserializeExpectingResult<lumalink::SceneDefinitionRecord, lumalink::SceneDefinitionDocumentSpec>(
+            uppercaseIdDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(uppercaseId.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::pattern_mismatch),
+                      static_cast<int>(uppercaseId.error().code));
+
+    lumalink::SceneDefinitionRecord invalidRecord;
+    invalidRecord.kind = "scene-definition";
+    invalidRecord.id = "Bad Id";
+    invalidRecord.displayName = "Bad";
+    invalidRecord.description = "";
+    invalidRecord.tags = {};
+    invalidRecord.abstractParameters = {};
+    invalidRecord.stages = {};
+    const auto invalidEncoded = serializeExpectingResult<lumalink::SceneDefinitionDocumentSpec>(invalidRecord);
+    TEST_ASSERT_FALSE(invalidEncoded.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::pattern_mismatch),
+                      static_cast<int>(invalidEncoded.error().code));
+
+    JsonDocument idSchema = generateSchemaOrFail<lumalink::IdSpec>();
+    TEST_ASSERT_EQUAL_INT(1, idSchema["minLength"] | 0);
+    TEST_ASSERT_EQUAL_STRING("^[a-z0-9]+(?:[-._][a-z0-9]+)*$", idSchema["pattern"] | "");
+}
+
 void test_scene_http_specs_round_trip_library_apply_and_lookup_shapes()
 {
     lumalink::SceneApplyRequest applyRequest;
@@ -129,11 +179,82 @@ void test_scene_http_specs_round_trip_library_apply_and_lookup_shapes()
     TEST_ASSERT_TRUE(decodedHomepage == homepageResponse);
 }
 
+void test_scene_http_request_specs_reject_invalid_payloads_on_decode_and_encode()
+{
+    JsonDocument emptySceneIdDocument;
+    deserializeJson(emptySceneIdDocument, R"({"sceneId":"","segmentKeys":["seg-a"],"abstractParameters":[]})");
+    const auto emptySceneId = deserializeExpectingResult<lumalink::SceneApplyRequest, lumalink::SceneApplyRequestSpec>(
+        emptySceneIdDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(emptySceneId.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(emptySceneId.error().code));
+
+    JsonDocument emptySegmentKeysDocument;
+    deserializeJson(emptySegmentKeysDocument, R"({"sceneId":"kinetic-wave","segmentKeys":[],"abstractParameters":[]})");
+    const auto emptySegmentKeys = deserializeExpectingResult<lumalink::SceneApplyRequest, lumalink::SceneApplyRequestSpec>(
+        emptySegmentKeysDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(emptySegmentKeys.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::value_out_of_range),
+                      static_cast<int>(emptySegmentKeys.error().code));
+
+    JsonDocument emptySegmentEntryDocument;
+    deserializeJson(emptySegmentEntryDocument,
+                    R"({"sceneId":"kinetic-wave","segmentKeys":["seg-a",""],"abstractParameters":[]})");
+    const auto emptySegmentEntry = deserializeExpectingResult<lumalink::SceneApplyRequest, lumalink::SceneApplyRequestSpec>(
+        emptySegmentEntryDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(emptySegmentEntry.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(emptySegmentEntry.error().code));
+
+    JsonDocument emptyParameterIdDocument;
+    deserializeJson(emptyParameterIdDocument,
+                    R"({"sceneId":"kinetic-wave","segmentKeys":["seg-a"],"abstractParameters":[{"id":"","value":1}]})");
+    const auto emptyParameterId = deserializeExpectingResult<lumalink::SceneApplyRequest, lumalink::SceneApplyRequestSpec>(
+        emptyParameterIdDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(emptyParameterId.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(emptyParameterId.error().code));
+
+    lumalink::SceneApplyRequest invalidApplyRequest;
+    invalidApplyRequest.sceneId = "kinetic-wave";
+    invalidApplyRequest.segmentKeys = {};
+    const auto invalidApplyEncoded = serializeExpectingResult<lumalink::SceneApplyRequestSpec>(invalidApplyRequest);
+    TEST_ASSERT_FALSE(invalidApplyEncoded.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::value_out_of_range),
+                      static_cast<int>(invalidApplyEncoded.error().code));
+
+    JsonDocument emptyHomepageSceneIdDocument;
+    deserializeJson(emptyHomepageSceneIdDocument, R"({"sceneIds":["kinetic-wave",""]})");
+    const auto emptyHomepageSceneId =
+        deserializeExpectingResult<lumalink::module::http::HomepageSceneCurationRequest,
+                                   lumalink::module::http::HomepageSceneCurationRequestSpec>(
+            emptyHomepageSceneIdDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(emptyHomepageSceneId.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(emptyHomepageSceneId.error().code));
+}
+
+void test_scene_http_request_specs_generate_constraint_schema_fragments()
+{
+    JsonDocument applySchema = generateSchemaOrFail<lumalink::SceneApplyRequestSpec>();
+    TEST_ASSERT_EQUAL_INT(1, applySchema["properties"]["sceneId"]["minLength"] | 0);
+    TEST_ASSERT_EQUAL_INT(1, applySchema["properties"]["segmentKeys"]["minItems"] | 0);
+    TEST_ASSERT_EQUAL_INT(1, applySchema["properties"]["segmentKeys"]["items"]["minLength"] | 0);
+    TEST_ASSERT_EQUAL_INT(1, applySchema["properties"]["abstractParameters"]["items"]["properties"]["id"]["minLength"] | 0);
+
+    JsonDocument homepageRequestSchema =
+        generateSchemaOrFail<lumalink::module::http::HomepageSceneCurationRequestSpec>();
+    TEST_ASSERT_EQUAL_INT(1, homepageRequestSchema["properties"]["sceneIds"]["items"]["minLength"] | 0);
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_scene_definition_document_spec_round_trips_full_owner_record);
+    RUN_TEST(test_id_spec_rejects_invalid_identifier_shapes_and_projects_schema);
     RUN_TEST(test_scene_http_specs_round_trip_library_apply_and_lookup_shapes);
+    RUN_TEST(test_scene_http_request_specs_reject_invalid_payloads_on_decode_and_encode);
+    RUN_TEST(test_scene_http_request_specs_generate_constraint_schema_fragments);
     return UNITY_END();
 }
 

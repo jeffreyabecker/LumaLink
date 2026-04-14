@@ -38,12 +38,21 @@ struct SceneApplyRequest
 };
 
 using SceneAbstractParameterInputSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::object<lumalink::json::spec::field<
+                                     "id",
+                                     lumalink::json::spec::string<
+                                         lumalink::json::opts::not_empty<"scene abstract parameter id is required">>>,
                                  lumalink::json::spec::field<"value", SceneAbstractParameterInputValueSpec>>;
 
 using SceneApplyRequestSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"sceneId", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"segmentKeys", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,
+    lumalink::json::spec::field<"sceneId", IdSpec>,
+    lumalink::json::spec::field<
+        "segmentKeys",
+        lumalink::json::spec::array_of<
+            lumalink::json::spec::string<lumalink::json::opts::not_empty<"segmentKeys must not contain empty keys">>,
+            lumalink::json::opts::min_max_elements<1,
+                                                   2147483647,
+                                                   "segmentKeys must contain at least one target segment">>>,
     lumalink::json::spec::field<"abstractParameters", lumalink::json::spec::array_of<SceneAbstractParameterInputSpec>>>;
 
 enum class SceneApplyMutationOutcome

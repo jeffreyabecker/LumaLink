@@ -13,6 +13,7 @@
 
 #include "EffectRegistration.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/presets/firmware/PresetValueStore.h"
 #include "modules/effects_core/firmware/scenes/SceneJsonSpecs.h"
 
 namespace
@@ -177,6 +178,57 @@ void test_palette_document_specs_round_trip_and_preserve_msgpack_shapes()
     TEST_ASSERT_TRUE(decodedHomepage == homepagePaletteCuration);
 }
 
+void test_palette_specs_reject_invalid_ids_and_stop_shapes()
+{
+    const auto underscoreId = lumalink::json::deserialize<lumalink::PaletteCatalogEntry, lumalink::PaletteCatalogEntrySpec>(
+        R"({"kind":"stopped","id":"homepage_palette","displayName":"Homepage","stops":"0,000000|255,FFFFFF","parameters":[]})");
+    TEST_ASSERT_TRUE(underscoreId.has_value());
+    TEST_ASSERT_EQUAL_STRING("homepage_palette", underscoreId->id.c_str());
+
+    const auto invalidStops =
+        lumalink::json::deserialize<lumalink::PaletteCatalogEntry, lumalink::StoppedPaletteCatalogEntrySpec>(
+            R"({"kind":"stopped","id":"custom-dawn","displayName":"Custom Dawn","stops":"not-stops","parameters":[]})");
+    TEST_ASSERT_FALSE(invalidStops.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::pattern_mismatch),
+                      static_cast<int>(invalidStops.error().code));
+
+    lumalink::PaletteCatalogEntry invalidStoppedPalette{
+        .kind = lumalink::PaletteKind::Generator,
+        .id = "custom-dawn",
+        .displayName = "Custom Dawn",
+        .stops = std::string("0,000000|255,FFFFFF"),
+        .parameters = {},
+    };
+    JsonDocument invalidStoppedPaletteDocument;
+    const auto invalidStoppedEncoded =
+        lumalink::json::serialize<lumalink::StoppedPaletteCatalogEntrySpec>(invalidStoppedPalette,
+                                                                            invalidStoppedPaletteDocument);
+    TEST_ASSERT_FALSE(invalidStoppedEncoded.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(invalidStoppedEncoded.error().code));
+
+    const auto homepageIds = lumalink::json::deserialize<lumalink::HomepagePaletteCurationDocument,
+                                                         lumalink::HomepagePaletteCurationDocumentSpec>(
+        R"({"schemaVersion":1,"kind":"palette-homepage-curation","paletteIds":["lw.rainbow",""]})");
+    TEST_ASSERT_FALSE(homepageIds.has_value());
+    TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
+                      static_cast<int>(homepageIds.error().code));
+}
+
+void test_preset_key_spec_rejects_invalid_path_shapes_and_projects_schema()
+{
+    const auto invalidSegment = lumalink::json::deserialize<std::string, lumalink::PresetKeySpec>("rooms//movie-night");
+    TEST_ASSERT_FALSE(invalidSegment.has_value());
+
+    std::string tooLong(lumalink::PresetValueStore::MaxKeyLength + 1, 'a');
+    const auto tooLongKey = lumalink::json::deserialize<std::string, lumalink::PresetKeySpec>(tooLong);
+    TEST_ASSERT_FALSE(tooLongKey.has_value());
+
+    JsonDocument presetKeySchema = generateSchemaOrFail<lumalink::PresetKeySpec>();
+    TEST_ASSERT_EQUAL_INT(1, presetKeySchema["minLength"] | 0);
+    TEST_ASSERT_EQUAL_STRING("^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$", presetKeySchema["pattern"] | "");
+}
+
 void test_scene_phase3_specs_round_trip_owner_and_document_models()
 {
     const auto choice = deserializeOrFail<lumalink::SceneLookupChoice, lumalink::SceneLookupChoiceSpec>(
@@ -237,11 +289,19 @@ void test_phase3_specs_generate_expected_schema_fragments()
 
     JsonDocument stoppedPaletteSchema = generateSchemaOrFail<lumalink::PaletteCatalogEntrySpec>();
     TEST_ASSERT_EQUAL_STRING("string", stoppedPaletteSchema["properties"]["kind"]["type"] | "");
+    TEST_ASSERT_EQUAL_INT(1, stoppedPaletteSchema["properties"]["id"]["minLength"] | 0);
+    TEST_ASSERT_EQUAL_STRING("^[a-z0-9]+(?:[-._][a-z0-9]+)*$",
+                             stoppedPaletteSchema["properties"]["id"]["pattern"] | "");
+    TEST_ASSERT_EQUAL_INT(1, stoppedPaletteSchema["properties"]["displayName"]["minLength"] | 0);
     TEST_ASSERT_TRUE(schemaIncludesType(stoppedPaletteSchema["properties"]["stops"].as<JsonVariantConst>(), "string"));
 
     JsonDocument sceneDescriptorSchema = generateSchemaOrFail<lumalink::SceneAbstractParameterDescriptorSpec>();
     TEST_ASSERT_EQUAL_STRING("object", sceneDescriptorSchema["type"] | "");
     TEST_ASSERT_EQUAL_STRING("array", sceneDescriptorSchema["properties"]["choices"]["type"] | "");
+
+    JsonDocument presetKeysSchema = generateSchemaOrFail<lumalink::PresetKeysSpec>();
+    TEST_ASSERT_EQUAL_STRING("array", presetKeysSchema["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$", presetKeysSchema["items"]["pattern"] | "");
 
     JsonDocument sceneHomepageSchema = generateSchemaOrFail<lumalink::HomepageSceneCurationDocumentSpec>();
     TEST_ASSERT_EQUAL_STRING("array", sceneHomepageSchema["properties"]["sceneIds"]["type"] | "");
@@ -252,6 +312,8 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_effect_parameter_option_and_descriptor_specs_round_trip_owner_models);
     RUN_TEST(test_palette_document_specs_round_trip_and_preserve_msgpack_shapes);
+    RUN_TEST(test_palette_specs_reject_invalid_ids_and_stop_shapes);
+    RUN_TEST(test_preset_key_spec_rejects_invalid_path_shapes_and_projects_schema);
     RUN_TEST(test_scene_phase3_specs_round_trip_owner_and_document_models);
     RUN_TEST(test_phase3_specs_generate_expected_schema_fragments);
     return UNITY_END();

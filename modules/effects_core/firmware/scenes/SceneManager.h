@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "ConfigurationManager.h"
+#include "IdSpec.h"
 
 namespace lumalink
 {
@@ -117,7 +118,7 @@ struct HomepageSceneCurationDocument
 using HomepageSceneCurationDocumentSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"sceneIds",
-                                                             lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+                                                             lumalink::json::spec::array_of<IdSpec>>>;
 
 class SceneManager
 {
@@ -136,7 +137,6 @@ class SceneManager
     bool setHomepageSceneIds(std::vector<std::string> sceneIds);
 
   private:
-        static bool validateSceneId(std::string_view sceneId);
         std::vector<std::string> loadSceneDocuments() const;
         std::optional<SceneDefinitionRecord> loadSceneDocument(std::string_view sceneId) const;
         std::vector<std::string> loadHomepageCuration() const;

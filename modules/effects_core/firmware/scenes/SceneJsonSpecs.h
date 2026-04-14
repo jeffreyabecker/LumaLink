@@ -65,7 +65,7 @@ using SceneStageRecordSpec =
                                  lumalink::json::spec::field<"parameters", SceneStageParametersSpec>>;
 using SceneDefinitionDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"id", IdSpec>,
     lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"tags", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,
@@ -73,8 +73,7 @@ using SceneDefinitionDocumentSpec = lumalink::json::spec::object<
                                 lumalink::json::spec::array_of<SceneAbstractParameterDescriptorSpec>>,
     lumalink::json::spec::field<"stages", lumalink::json::spec::array_of<SceneStageRecordSpec>>>;
 using SceneLibrarySpec = lumalink::json::spec::array_of<SceneDefinitionDocumentSpec>;
-using SceneIdSpec = lumalink::json::spec::string<>;
 using SceneBuiltInLookupListSpec = lumalink::json::spec::array_of<SceneBuiltInLookupDefinitionSpec>;
-using HomepageSceneCurationSpec = lumalink::json::spec::array_of<lumalink::json::spec::string<>>;
+using HomepageSceneCurationSpec = lumalink::json::spec::array_of<IdSpec>;
 
 } // namespace lumalink

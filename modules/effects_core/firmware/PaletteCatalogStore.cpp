@@ -42,49 +42,10 @@ homepageCurationManager(ConfigurationManager& configurationManager)
     return TypedConfigManager<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(configurationManager);
 }
 
-TypedConfigManager<PaletteCatalogEntry, PaletteCatalogEntrySpec>
+TypedConfigManager<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>
 paletteEntryManager(ConfigurationManager& configurationManager)
 {
-    return TypedConfigManager<PaletteCatalogEntry, PaletteCatalogEntrySpec>(configurationManager);
-}
-
- bool isPaletteIdSeparator(const char value)
-{
-    return value == '-' || value == '.';
-}
-
- bool isValidPaletteId(const std::string_view id)
-{
-    if (id.empty() || id == "homepage" || id == "default")
-    {
-        return false;
-    }
-
-    bool previousDash = false;
-    for (std::size_t index = 0; index < id.size(); ++index)
-    {
-        const char current = id[index];
-        if (isPaletteIdSeparator(current))
-        {
-            if (index == 0 || index + 1 == id.size() || previousDash)
-            {
-                return false;
-            }
-
-            previousDash = true;
-            continue;
-        }
-
-        const unsigned char currentCharacter = static_cast<unsigned char>(current);
-        if (std::islower(currentCharacter) == 0 && std::isdigit(currentCharacter) == 0)
-        {
-            return false;
-        }
-
-        previousDash = false;
-    }
-
-    return true;
+    return TypedConfigManager<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(configurationManager);
 }
 
  RuntimePaletteHandle buildStopPalette(const std::string_view stops)
@@ -209,12 +170,6 @@ bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName,
         return false;
     }
 
-    if (validateStoppedPaletteId(id).has_value() || validateStoppedPaletteDisplayName(displayName).has_value() ||
-        validateStoppedPaletteStops(stops).has_value())
-    {
-        return false;
-    }
-
     PaletteCatalogEntry record;
     record.kind = PaletteKind::Stopped;
     record.id = std::move(id);
@@ -288,46 +243,6 @@ bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> palette
     return true;
 }
 
-std::optional<std::string> PaletteCatalogStore::validateStoppedPaletteId(const std::string_view id)
-{
-    if (id.empty())
-    {
-        return std::string("Palette id must not be empty");
-    }
-
-    if (!isValidPaletteId(id))
-    {
-        return std::string("Palette id contains unsupported characters");
-    }
-
-    return std::nullopt;
-}
-
-std::optional<std::string> PaletteCatalogStore::validateStoppedPaletteDisplayName(const std::string_view displayName)
-{
-    if (displayName.empty())
-    {
-        return std::string("Palette display name must not be empty");
-    }
-
-    return std::nullopt;
-}
-
-std::optional<std::string> PaletteCatalogStore::validateStoppedPaletteStops(const std::string_view stops)
-{
-    if (stops.empty())
-    {
-        return std::string("Palette stops must not be empty");
-    }
-
-    if (!paletteSourceLooksLikeStops(stops))
-    {
-        return std::string("Palette stops must use the stop-string format");
-    }
-
-    return std::nullopt;
-}
-
 std::vector<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalettes() const
 {
     std::vector<PaletteCatalogEntry> entries;
@@ -360,7 +275,7 @@ std::vector<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalettes() cons
 
 std::optional<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalette(const std::string_view paletteId) const
 {
-    if (configManager_ == nullptr || validateStoppedPaletteId(paletteId).has_value())
+    if (configManager_ == nullptr || !isValidIdPattern(paletteId))
     {
         return std::nullopt;
     }
@@ -372,9 +287,7 @@ std::optional<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalette(const
 
     const std::optional<PaletteCatalogEntry> record =
         paletteEntryManager(*configManager_).read(paletteDocumentKey(paletteId));
-    if (!record.has_value() || record->kind != PaletteKind::Stopped || validateStoppedPaletteId(record->id).has_value() ||
-        validateStoppedPaletteDisplayName(record->displayName).has_value() || !record->stops.has_value() ||
-        validateStoppedPaletteStops(*record->stops).has_value() || record->id != paletteId)
+    if (!record.has_value() || record->id != paletteId)
     {
         return std::nullopt;
     }
@@ -464,7 +377,7 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
                                                   std::vector<render::EffectParameterDescriptor> parameters,
                                                   RuntimePaletteFactory factory)
 {
-    if (id.empty() || displayName.empty() || !isValidPaletteId(id) || !factory)
+    if (id.empty() || displayName.empty() || !isValidIdPattern(id) || !factory)
     {
         return false;
     }

@@ -77,18 +77,16 @@ HandlerResult CatalogController::upsertPalette(HttpRequestContext& context, Rout
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const auto request = lumalink::json::deserialize<PaletteCatalogEntry, PaletteCatalogEntrySpec>(
+    const auto request = lumalink::json::deserialize<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(
         body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return parserErrorResponse(request.error());
     }
 
-    if (request->kind != PaletteKind::Stopped || request->displayName.empty() || !request->stops.has_value() ||
-        request->stops->empty())
+    if (request->kind != PaletteKind::Stopped)
     {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request",
-                               "Fields 'kind', 'displayName', and 'stops' must describe a stopped palette");
+        return problemResponse(HttpStatus::BadRequest(), "invalid_request", "Field 'kind' must be 'stopped'");
     }
 
     if (!request->id.empty() && request->id != *paletteId)
@@ -170,17 +168,7 @@ HandlerResult CatalogController::setHomepagePaletteIds(HttpRequestContext& conte
         return parserErrorResponse(request.error());
     }
 
-    std::vector<std::string> paletteIds = request->paletteIds;
-    for (const std::string& paletteId : paletteIds)
-    {
-        if (paletteId.empty())
-        {
-            return problemResponse(HttpStatus::BadRequest(), "invalid_request",
-                                   "Field 'paletteIds' must not contain empty ids");
-        }
-    }
-
-    if (!paletteCatalogStore_.setHomepagePaletteIds(std::move(paletteIds)))
+    if (!paletteCatalogStore_.setHomepagePaletteIds(request->paletteIds))
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Homepage palette curation could not be persisted");
     }

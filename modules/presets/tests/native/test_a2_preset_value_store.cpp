@@ -66,6 +66,13 @@ void test_preset_value_store_rejects_invalid_keys()
 
     TEST_ASSERT_FALSE(store.setValue("rooms//movie-night", payload));
     TEST_ASSERT_FALSE(store.setValue("../movie-night", payload));
+    TEST_ASSERT_FALSE(store.setValue("/movie-night", payload));
+    TEST_ASSERT_FALSE(store.setValue("rooms/movie-night/", payload));
+    TEST_ASSERT_FALSE(store.setValue("rooms/movie*night", payload));
+    TEST_ASSERT_FALSE(store.setValue("rooms/./movie-night", payload));
+
+    std::string tooLong(PresetValueStore::MaxKeyLength + 1, 'a');
+    TEST_ASSERT_FALSE(store.setValue(tooLong, payload));
     TEST_ASSERT_TRUE(store.keys().empty());
 }
 

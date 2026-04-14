@@ -12,6 +12,12 @@ namespace
 constexpr const char* PresetKeysComponentName = "PresetKeys";
 constexpr const char* PresetKeyComponentName = "PresetKey";
 
+lumalink::json::expected_void validatePresetKeySpec(const std::string_view key)
+{
+    JsonDocument document;
+    return lumalink::json::serialize<PresetKeySpec>(std::string(key), document);
+}
+
 } // namespace
 
 PresetController::PresetController(PresetValueStore& presetValueStore) : presetValueStore_(presetValueStore)
@@ -34,9 +40,10 @@ HandlerResult PresetController::getValue(HttpRequestContext& context, RouteParam
     }
     const std::string keyString = *key;
 
-    if (const std::optional<std::string> error = PresetValueStore::validateKey(keyString); error.has_value())
+    const auto validation = validatePresetKeySpec(keyString);
+    if (!validation.has_value())
     {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request", *error);
+        return parserErrorResponse(validation.error(), "Preset key was invalid");
     }
 
     const std::optional<std::vector<uint8_t>> value = presetValueStore_.getValue(keyString);
@@ -62,9 +69,10 @@ HandlerResult PresetController::setValue(HttpRequestContext& context, RouteParam
     }
     const std::string keyString = *key;
 
-    if (const std::optional<std::string> error = PresetValueStore::validateKey(keyString); error.has_value())
+    const auto validation = validatePresetKeySpec(keyString);
+    if (!validation.has_value())
     {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request", *error);
+        return parserErrorResponse(validation.error(), "Preset key was invalid");
     }
 
     const std::size_t valueSize = measureMsgPack(body);
@@ -99,9 +107,10 @@ HandlerResult PresetController::removeValue(HttpRequestContext& context, RoutePa
     }
     const std::string keyString = *key;
 
-    if (const std::optional<std::string> error = PresetValueStore::validateKey(keyString); error.has_value())
+    const auto validation = validatePresetKeySpec(keyString);
+    if (!validation.has_value())
     {
-        return problemResponse(HttpStatus::BadRequest(), "invalid_request", *error);
+        return parserErrorResponse(validation.error(), "Preset key was invalid");
     }
 
     if (!presetValueStore_.getValue(keyString).has_value())

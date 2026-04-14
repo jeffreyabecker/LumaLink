@@ -23,7 +23,7 @@ struct HomepagePaletteCurationRequest
 };
 
 using HomepagePaletteCurationRequestSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"paletteIds", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
+    lumalink::json::spec::field<"paletteIds", lumalink::PaletteIdListSpec>>;
 
 class CatalogController
 {

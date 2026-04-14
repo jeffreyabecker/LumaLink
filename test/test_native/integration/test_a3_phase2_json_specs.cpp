@@ -82,6 +82,22 @@ void test_output_definition_spec_rejects_unknown_descriptor_types()
     TEST_ASSERT_FALSE(decoded.has_value());
 }
 
+void test_output_definition_spec_rejects_invalid_shared_id_keys()
+{
+    lumalink::OutputFactory factory;
+    lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
+    TEST_ASSERT_TRUE(factory.registerOutputType(debugDescriptor));
+
+    JsonDocument document;
+    deserializeJson(document,
+                    R"({"key":"Bad Key","info":{"title":"Debug","enabled":true,"length":16,"type":"debug-only"},"logPrefix":"dbg"})");
+
+    const auto decoded =
+        lumalink::json::deserialize<lumalink::OutputDefinition, lumalink::OutputDefinitionSpec>(
+            document.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(decoded.has_value());
+}
+
 void test_output_definition_spec_encodes_registered_descriptor_payload()
 {
     lumalink::OutputFactory factory;
@@ -113,6 +129,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_output_definition_spec_decodes_registered_descriptor_payload);
     RUN_TEST(test_output_definition_spec_rejects_unknown_descriptor_types);
+    RUN_TEST(test_output_definition_spec_rejects_invalid_shared_id_keys);
     RUN_TEST(test_output_definition_spec_encodes_registered_descriptor_payload);
     return UNITY_END();
 }

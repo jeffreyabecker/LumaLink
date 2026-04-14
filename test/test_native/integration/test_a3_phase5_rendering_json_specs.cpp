@@ -126,6 +126,14 @@ void test_segment_definition_spec_rejects_invalid_payload_shape_on_decode()
     TEST_ASSERT_FALSE(overlap.has_value());
     TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
                       static_cast<int>(overlap.error().code));
+
+    JsonDocument invalidOutputKeyDocument;
+    deserializeJson(invalidOutputKeyDocument,
+                    R"({"title":"Main","key":"seg-main","curated":true,"runs":[{"outputKey":"Bad Key","physicalStart":0,"physicalLength":10}]})");
+    const auto invalidOutputKey =
+        deserializeExpectingResult<lumalink::SegmentDefinitionConfig, lumalink::SegmentDefinitionConfigSpec>(
+            invalidOutputKeyDocument.as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(invalidOutputKey.has_value());
 }
 
 void test_segment_definition_spec_rejects_invalid_models_on_encode()
@@ -151,6 +159,15 @@ void test_segment_definition_spec_rejects_invalid_models_on_encode()
     TEST_ASSERT_FALSE(overlapEncoded.has_value());
     TEST_ASSERT_EQUAL(static_cast<int>(lumalink::json::error_code::validation_failed),
                       static_cast<int>(overlapEncoded.error().code));
+
+    lumalink::SegmentDefinitionConfig invalidKey;
+    invalidKey.title = "Main";
+    invalidKey.key = "Bad Key";
+    invalidKey.curated = true;
+    invalidKey.runs = {{"out_1", 0, 10}};
+
+    const auto invalidKeyEncoded = serializeExpectingResult<lumalink::SegmentDefinitionConfigSpec>(invalidKey);
+    TEST_ASSERT_FALSE(invalidKeyEncoded.has_value());
 }
 
 void test_output_config_family_specs_round_trip_real_owner_or_projection_models()
