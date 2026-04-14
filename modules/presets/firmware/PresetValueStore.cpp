@@ -25,34 +25,8 @@ PresetValueStore::PresetValueStore(ConfigurationManager& configManager) : config
 {
 }
 
-bool PresetValueStore::begin()
-{
-    if (initialized_)
-    {
-        return true;
-    }
-
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
-    initialized_ = true;
-    return true;
-}
-
-bool PresetValueStore::ready() const
-{
-    return initialized_;
-}
-
 std::vector<std::string> PresetValueStore::keys(const std::string_view startsWith) const
 {
-    if (!initialized_)
-    {
-        return {};
-    }
-
     std::vector<std::string> storedKeys;
     if (configManager_ == nullptr)
     {
@@ -78,7 +52,7 @@ std::vector<std::string> PresetValueStore::keys(const std::string_view startsWit
 
 std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view key) const
 {
-    if (!initialized_ || validateKey(key).has_value())
+    if (validateKey(key).has_value())
     {
         return std::nullopt;
     }
@@ -99,7 +73,7 @@ std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view 
 
 bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>& value)
 {
-    if (!initialized_ || validateKey(key).has_value() || value.size() > MaxValueBytes)
+    if (validateKey(key).has_value() || value.size() > MaxValueBytes)
     {
         return false;
     }
@@ -119,7 +93,7 @@ bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>
 
 bool PresetValueStore::removeValue(std::string_view key)
 {
-    if (!initialized_ || validateKey(key).has_value())
+    if (validateKey(key).has_value())
     {
         return false;
     }

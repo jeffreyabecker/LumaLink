@@ -123,22 +123,6 @@ PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configManager)
 
 PaletteCatalogStore::~PaletteCatalogStore() = default;
 
-bool PaletteCatalogStore::begin()
-{
-    if (initialized_)
-    {
-        return true;
-    }
-
-    initialized_ = true;
-    return true;
-}
-
-bool PaletteCatalogStore::ready() const
-{
-    return initialized_;
-}
-
 std::vector<PaletteCatalogEntry> PaletteCatalogStore::palettes() const
 {
     std::vector<PaletteCatalogEntry> entries;
@@ -220,7 +204,7 @@ bool PaletteCatalogStore::registerPalette(std::string id, std::string displayNam
 
 bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName, std::string stops)
 {
-    if (!initialized_ || configManager_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -258,7 +242,7 @@ bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName,
 
 bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
 {
-    if (!initialized_ || configManager_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -286,7 +270,7 @@ bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
 
 bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> paletteIds)
 {
-    if (!initialized_ || configManager_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }

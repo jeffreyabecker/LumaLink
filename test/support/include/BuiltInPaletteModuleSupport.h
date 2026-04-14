@@ -16,7 +16,7 @@ namespace lumalink::test
     services.set(ServiceRegistry::OutputFactoryServiceTag, outputFactory);
 
     OutputsModule outputsModule;
-    return outputsModule.initialize(services) && paletteCatalogStore.begin();
+    return outputsModule.initialize(services);
 }
 
  inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore)

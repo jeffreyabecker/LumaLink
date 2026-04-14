@@ -126,8 +126,6 @@ class SceneManager
     explicit SceneManager(ConfigurationManager& configManager);
     ~SceneManager();
 
-    bool begin();
-     bool ready() const;
      std::vector<SceneDefinitionRecord> scenes() const;
      std::optional<SceneDefinitionRecord> findScene(std::string_view sceneId) const;
      std::vector<std::string> homepageSceneIds() const;
@@ -148,7 +146,6 @@ class SceneManager
         bool sceneIdExists(std::string_view sceneId) const;
 
     ConfigurationManager* configManager_ = nullptr;
-    bool initialized_ = false;
 };
 
 } // namespace lumalink

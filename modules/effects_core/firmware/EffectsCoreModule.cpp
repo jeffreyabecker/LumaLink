@@ -618,14 +618,6 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
         return false;
     }
 
-    if (paletteCatalogStore_ != nullptr && !paletteCatalogStore_->ready())
-    {
-        if (!paletteCatalogStore_->begin())
-        {
-            return false;
-        }
-    }
-
     if (!registerBuiltInPalettes(*paletteCatalogStore_))
     {
         return false;

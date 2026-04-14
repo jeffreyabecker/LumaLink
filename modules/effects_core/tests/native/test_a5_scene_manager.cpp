@@ -365,7 +365,6 @@ void test_scene_manager_decodes_structurally_valid_scene_documents_without_domai
     JsonDocument document;
     SceneDefinitionRecord record;
 
-    TEST_ASSERT_TRUE(sceneManager.begin());
     TEST_ASSERT_NOT_EQUAL(DeserializationError::Ok, deserializeJson(document, "not-json"));
 
     TEST_ASSERT_TRUE(
@@ -412,12 +411,10 @@ void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
     ConfigurationManager configManager = makeConfigManager(fixture);
     SceneManager sceneManager(configManager);
 
-    TEST_ASSERT_TRUE(sceneManager.begin());
     TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("aurora_slow_rise", "Aurora Slow Rise")));
     TEST_ASSERT_TRUE(sceneManager.findScene("aurora_slow_rise").has_value());
 
     SceneManager reloadedManager(configManager);
-    TEST_ASSERT_TRUE(reloadedManager.begin());
     const auto record = reloadedManager.findScene("aurora_slow_rise");
     TEST_ASSERT_TRUE(record.has_value());
     TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", record->displayName.c_str());
@@ -431,7 +428,6 @@ void test_scene_manager_remove_prunes_homepage_curation_and_persists_result()
     ConfigurationManager configManager = makeConfigManager(fixture);
     SceneManager sceneManager(configManager);
 
-    TEST_ASSERT_TRUE(sceneManager.begin());
     TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("aurora_slow_rise", "Aurora Slow Rise")));
     TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("sunset_wave", "Sunset Wave")));
     TEST_ASSERT_TRUE(
@@ -446,7 +442,6 @@ void test_scene_manager_remove_prunes_homepage_curation_and_persists_result()
     TEST_ASSERT_EQUAL_STRING("sunset_wave", homepageSceneIds[0].c_str());
 
     SceneManager reloadedManager(configManager);
-    TEST_ASSERT_TRUE(reloadedManager.begin());
     TEST_ASSERT_FALSE(reloadedManager.findScene("aurora_slow_rise").has_value());
     homepageSceneIds = reloadedManager.homepageSceneIds();
     TEST_ASSERT_EQUAL_UINT32(1, homepageSceneIds.size());

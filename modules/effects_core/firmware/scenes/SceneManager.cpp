@@ -130,22 +130,6 @@ SceneManager::SceneManager(ConfigurationManager& configManager)
 
 SceneManager::~SceneManager() = default;
 
-bool SceneManager::begin()
-{
-    if (initialized_)
-    {
-        return true;
-    }
-
-    initialized_ = true;
-    return true;
-}
-
-bool SceneManager::ready() const
-{
-    return initialized_;
-}
-
 std::vector<SceneDefinitionRecord> SceneManager::scenes() const
 {
     const std::vector<std::string> sceneIds = loadSceneDocuments();
@@ -198,7 +182,7 @@ std::span<const SceneLookupChoice> SceneManager::builtInLookupChoices(const std:
 
 bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 {
-    if (!initialized_ || configManager_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -220,7 +204,7 @@ bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 
 bool SceneManager::removeScene(const std::string_view sceneId)
 {
-    if (!initialized_ || configManager_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -248,7 +232,7 @@ bool SceneManager::removeScene(const std::string_view sceneId)
 
 bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
 {
-    if (!initialized_ || configManager_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }

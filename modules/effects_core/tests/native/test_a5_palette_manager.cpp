@@ -93,7 +93,6 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore reloadedManager(reloadedConfigManager);
-    TEST_ASSERT_TRUE(reloadedManager.begin());
     const std::optional<lumalink::PaletteCatalogEntry> record = reloadedManager.findPalette("custom-dawn");
     TEST_ASSERT_TRUE(record.has_value());
     TEST_ASSERT_TRUE(record->kind == lumalink::PaletteKind::Stopped);

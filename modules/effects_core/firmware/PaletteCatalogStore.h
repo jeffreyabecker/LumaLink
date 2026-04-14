@@ -80,8 +80,6 @@ class PaletteCatalogStore : public ICreatePalettes
     explicit PaletteCatalogStore(ConfigurationManager& configManager);
     ~PaletteCatalogStore();
 
-    bool begin();
-    bool ready() const;
     std::vector<PaletteCatalogEntry> palettes() const;
     std::optional<PaletteCatalogEntry> findPalette(std::string_view paletteId) const;
     std::vector<std::string> homepagePaletteIds() const;
@@ -117,7 +115,6 @@ class PaletteCatalogStore : public ICreatePalettes
 
     ConfigurationManager* configManager_ = nullptr;
     std::vector<PaletteRecord> registeredPaletteEntries_{};
-    bool initialized_ = false;
 };
 
 } // namespace lumalink

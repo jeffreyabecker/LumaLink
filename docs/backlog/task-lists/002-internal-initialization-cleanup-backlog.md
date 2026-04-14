@@ -49,15 +49,11 @@ This means one blanket replacement is not the right answer. The repo needs a del
 
 - `src/HardwareManager.h`
 - `src/RenderingManager.h`
-- `modules/effects_core/firmware/scenes/SceneManager.h`
-- `modules/effects_core/firmware/PaletteCatalogStore.h`
-- `modules/presets/firmware/PresetValueStore.h`
 
 ### Known caller-side coordination that should disappear
 
-- `App::setUp()` explicitly calls `hardwareManager_.begin()`, `sceneManager_.begin()`, `presetValueStore_.begin()`, and `renderingManager_.begin()`
-- `EffectsCoreModule::configure()` probes `paletteCatalogStore_->ready()` and then calls `begin()` before registering built-in palettes
-- native tests for scenes, palettes, and presets explicitly call `begin()` before exercising normal query or mutation behavior
+- `App::setUp()` still explicitly calls `hardwareManager_.begin()` and `renderingManager_.begin()`
+- native tests for hardware and rendering still explicitly call `begin()` before exercising normal behavior
 
 ### Current classification of owners
 
@@ -167,10 +163,10 @@ The backlog should treat this as an explicit design step, not as an implementati
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| INIT-10 | todo | Remove `begin()/ready()` from `SceneManager` and inline dependency checks into real operations only | INIT-01 | `SceneManager` operations work without caller preflight and no private initialization shim exists |
-| INIT-11 | todo | Remove `begin()/ready()` from `PaletteCatalogStore` without changing palette registration or CRUD semantics | INIT-01 | Palette registration, lookup, creation, and curation APIs no longer depend on caller-managed readiness and `EffectsCoreModule` no longer probes readiness |
-| INIT-12 | todo | Remove `begin()/ready()` from `PresetValueStore` and keep validation local to the CRUD methods | INIT-01 | Preset reads, writes, and listings validate dependencies directly and no longer require a separate lifecycle step |
-| INIT-13 | todo | Eliminate leftover `initialized_` flags that only guarded no-op lifecycle methods | INIT-10, INIT-11, INIT-12 | Removed owners no longer retain dead readiness state or readiness-only branches |
+| INIT-10 | done | Remove `begin()/ready()` from `SceneManager` and inline dependency checks into real operations only | INIT-01 | `SceneManager` operations work without caller preflight and no private initialization shim exists |
+| INIT-11 | done | Remove `begin()/ready()` from `PaletteCatalogStore` without changing palette registration or CRUD semantics | INIT-01 | Palette registration, lookup, creation, and curation APIs no longer depend on caller-managed readiness and `EffectsCoreModule` no longer probes readiness |
+| INIT-12 | done | Remove `begin()/ready()` from `PresetValueStore` and keep validation local to the CRUD methods | INIT-01 | Preset reads, writes, and listings validate dependencies directly and no longer require a separate lifecycle step |
+| INIT-13 | done | Eliminate leftover `initialized_` flags that only guarded no-op lifecycle methods | INIT-10, INIT-11, INIT-12 | Removed owners no longer retain dead readiness state or readiness-only branches |
 
 ## Phase 2 - Convert Real Initialization Owners
 
@@ -188,14 +184,14 @@ The backlog should treat this as an explicit design step, not as an implementati
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | INIT-30 | todo | Remove explicit manager and store `begin()` calls from `App::setUp()` | INIT-10, INIT-12, INIT-25 | `App::setUp()` wires owners and modules without performing lifecycle ceremony for manager readiness |
-| INIT-31 | todo | Remove `ready()` probing and `begin()` fallback from `EffectsCoreModule::configure()` | INIT-11 | Built-in palette registration relies on the store's normal API semantics rather than module-managed readiness checks |
+| INIT-31 | done | Remove `ready()` probing and `begin()` fallback from `EffectsCoreModule::configure()` | INIT-11 | Built-in palette registration relies on the store's normal API semantics rather than module-managed readiness checks |
 | INIT-32 | todo | Audit remaining caller-side readiness checks or begin-style preflight in runtime code and remove them | INIT-30, INIT-31 | The remaining app-owned owner APIs no longer require caller-managed readiness coordination |
 
 ## Phase 4 - Test And Contract Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| INIT-40 | todo | Update scene, palette, preset, hardware, and rendering tests to stop calling removed `begin()` methods | INIT-13, INIT-25 | Tests exercise behavior directly and no longer assert lifecycle boilerplate |
+| INIT-40 | doing | Update scene, palette, preset, hardware, and rendering tests to stop calling removed `begin()` methods | INIT-13, INIT-25 | Tests exercise behavior directly and no longer assert lifecycle boilerplate |
 | INIT-41 | todo | Add idempotence and first-use initialization coverage for converted owners | INIT-25 | Targeted native tests prove repeated operations do not double-initialize or regress state |
 | INIT-42 | todo | Add failure-path coverage for initialization-dependent owners | INIT-25 | Tests cover missing dependency, persistence failure, or late-binding cases that should return stable errors without leaving broken partial state |
 | INIT-43 | todo | Add targeted `RenderingManager` tests for configured-state readers after the lifecycle API removal | INIT-24, INIT-25 | Tests prove configured-state reads remain valid without implicit external bootstrap ordering |

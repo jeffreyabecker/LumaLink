@@ -179,7 +179,7 @@ FetchContent_Declare(
 FetchContent_Declare(
     lumalink_dep_lumalink_json
     GIT_REPOSITORY https://github.com/jeffreyabecker/lumalink-json.git
-    GIT_TAG v0.9.0
+    GIT_TAG v0.9.3
     GIT_SHALLOW TRUE
 )
 

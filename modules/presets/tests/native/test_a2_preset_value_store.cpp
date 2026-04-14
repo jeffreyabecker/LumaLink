@@ -37,7 +37,6 @@ void test_preset_value_store_roundtrips_hierarchical_json_payloads()
         bytes({0x82, 0xA5, 's', 'c',  'e', 'n', 'e', 0xAB, 'm', 'o', 'v', 'i', 'e', '-', 'n', 'i',
                'g',  'h',  't', 0xAA, 'b', 'r', 'i', 'g',  'h', 't', 'n', 'e', 's', 's', 24});
 
-    TEST_ASSERT_TRUE(store.begin());
     TEST_ASSERT_TRUE(store.setValue("rooms/living/movie-night", payload));
 
     const std::optional<std::vector<uint8_t>> storedValue = store.getValue("rooms/living/movie-night");
@@ -65,7 +64,6 @@ void test_preset_value_store_rejects_invalid_keys()
     PresetValueStore store(configurationManager);
     const std::vector<uint8_t> payload = bytes({0x80});
 
-    TEST_ASSERT_TRUE(store.begin());
     TEST_ASSERT_FALSE(store.setValue("rooms//movie-night", payload));
     TEST_ASSERT_FALSE(store.setValue("../movie-night", payload));
     TEST_ASSERT_TRUE(store.keys().empty());
@@ -78,7 +76,6 @@ void test_preset_value_store_remove_keeps_missing_delete_idempotent()
     PresetValueStore store(configurationManager);
     const std::vector<uint8_t> payload = bytes({0x81, 0xA4, 'm', 'o', 'd', 'e', 0xA4, 't', 'e', 's', 't'});
 
-    TEST_ASSERT_TRUE(store.begin());
     TEST_ASSERT_TRUE(store.setValue("lab/workbench-test", payload));
     TEST_ASSERT_TRUE(store.removeValue("lab/workbench-test"));
     TEST_ASSERT_TRUE(store.removeValue("lab/workbench-test"));
