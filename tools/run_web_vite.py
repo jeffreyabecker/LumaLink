@@ -47,10 +47,12 @@ def _run_cmake_build_alias_target(repo_root: Path, preset: str, target_name: str
     _run(["cmake", "--build", "--preset", preset, "--target", alias_target], cwd=repo_root)
 
 
-def _run_vite(web_root: Path, vite_command: str, *, api_base: str | None = None) -> None:
+def _run_vite(web_root: Path, vite_command: str, *, api_base: str | None = None, web_out_dir: str | None = None) -> None:
     env = os.environ.copy()
     if api_base:
         env["LUMALINK_API_BASE"] = api_base
+    if web_out_dir:
+        env["LUMALINK_WEB_OUT_DIR"] = web_out_dir
     print(f"[run-web-vite] vite {vite_command}", flush=True)
     result = subprocess.run(["npx", "vite", vite_command], cwd=web_root, env=env)
     sys.exit(result.returncode)
@@ -79,6 +81,15 @@ def _parse_args() -> argparse.Namespace:
         help="Override LUMALINK_API_BASE for the vite dev server proxy (e.g. http://localhost:6402).",
     )
     parser.add_argument(
+        "--web-out-dir",
+        default=None,
+        help=(
+            "Override the Vite build output directory (sets LUMALINK_WEB_OUT_DIR). "
+            "Relative paths are resolved from the repository root. "
+            "If not set, vite.config.ts defaults to data/www."
+        ),
+    )
+    parser.add_argument(
         "--skip-cmake",
         action="store_true",
         default=False,
@@ -97,7 +108,12 @@ def main() -> None:
         _run_cmake_configure(repo_root, preset)
         _run_cmake_build_alias_target(repo_root, preset, args.target)
 
-    _run_vite(web_root, args.command, api_base=args.api_base)
+    web_out_dir: str | None = None
+    if args.web_out_dir:
+        p = Path(args.web_out_dir)
+        web_out_dir = str(p if p.is_absolute() else repo_root / p)
+
+    _run_vite(web_root, args.command, api_base=args.api_base, web_out_dir=web_out_dir)
 
 
 if __name__ == "__main__":

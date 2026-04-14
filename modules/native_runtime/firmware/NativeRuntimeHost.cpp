@@ -404,7 +404,7 @@ void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char
     doc["assetRoot"] = paths_.assetRoot.generic_string();
 
     std::scoped_lock lock(g_consoleMutex);
-    serializeJson(doc, std::cout);
+    serializeJsonPretty(doc, std::cout);
     std::cout << std::endl;
 }
 
