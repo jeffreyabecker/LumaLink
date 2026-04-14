@@ -1,0 +1,14 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : [],
+		"files" : [],
+		"nodes" : []
+	},
+	"installers" : [],
+	"paths" : 
+	{
+		"build" : "_deps/lumalink_dep_lumawave-build",
+		"source" : "out/build/windows-msvc-debug/_deps/lumalink_dep_lumawave-src"
+	}
+}

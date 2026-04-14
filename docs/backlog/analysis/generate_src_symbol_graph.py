@@ -9,7 +9,7 @@ from clang import cindex
 
 ROOT = Path(r"c:\ode\pled").resolve()
 SRC_ROOT = (ROOT / "src").resolve()
-COMPILE_COMMANDS = ROOT / "out" / "build" / "windows-msvc-debug" / "compile_commands.json"
+COMPILE_COMMANDS = ROOT / ".out" / "build" / "windows-msvc-debug" / "compile_commands.json"
 OUTPUT_PATH = ROOT / "docs" / "backlog" / "analysis" / "src-symbol-graph.json"
 LIBCLANG = Path(r"C:\Program Files\LLVM\bin\libclang.dll")
 

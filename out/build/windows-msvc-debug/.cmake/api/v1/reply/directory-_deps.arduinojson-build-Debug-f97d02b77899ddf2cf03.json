@@ -1,0 +1,14 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : [],
+		"files" : [],
+		"nodes" : []
+	},
+	"installers" : [],
+	"paths" : 
+	{
+		"build" : "_deps/arduinojson-build",
+		"source" : "out/build/windows-msvc-debug/_deps/arduinojson-src"
+	}
+}

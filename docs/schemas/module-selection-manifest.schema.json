@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "./module-selection-manifest.schema.json",
   "title": "LumaLink Selected-Module Manifest",
-  "description": "Per-target build artifact emitted by cmake/ModuleMetadata.cmake at configure time. Consumed by tools/gen_module_list.py, tools/gen_web_module_aliases.py, and associated tests. This file is an internal build artifact: it is written under out/build/<preset>/generated/<target>/module/ and is not checked into the repository.",
+  "description": "Per-target build artifact emitted by cmake/ModuleMetadata.cmake at configure time. Consumed by tools/gen_module_list.py, tools/gen_web_module_aliases.py, and associated tests. This file is an internal build artifact: it is written under .out/build/<preset>/generated/<target>/module/ and is not checked into the repository.",
   "type": "object",
   "additionalProperties": false,
   "required": ["contractVersion", "generatedBy", "target", "selectedModules", "selectedSources", "selectedIncludeDirs"],

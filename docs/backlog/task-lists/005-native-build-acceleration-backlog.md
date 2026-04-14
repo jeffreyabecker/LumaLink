@@ -205,4 +205,4 @@ Rationale:
 - `CMakePresets.json`
 - `docs/vision-plan/09-build-system.md`
 - `compile_commands.json`
-- `out/build/windows-msvc-debug/.ninja_log`
+- `.out/build/windows-msvc-debug/.ninja_log`

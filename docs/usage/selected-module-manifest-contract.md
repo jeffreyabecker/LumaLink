@@ -7,15 +7,15 @@ The **selected-module manifest** is a per-target JSON artifact that `cmake/Modul
 **Output path (relative to repository root):**
 
 ```
-out/build/<preset>/generated/<target>/module/module-selection.generated.json
+.out/build/<preset>/generated/<target>/module/module-selection.generated.json
 ```
 
 For example:
 
 ```
-out/build/windows-msvc-debug/generated/native_app/module/module-selection.generated.json
-out/build/windows-msvc-debug/generated/native_tests/module/module-selection.generated.json
-out/build/windows-msvc-debug/generated/pico2w/module/module-selection.generated.json
+.out/build/windows-msvc-debug/generated/native_app/module/module-selection.generated.json
+.out/build/windows-msvc-debug/generated/native_tests/module/module-selection.generated.json
+.out/build/windows-msvc-debug/generated/pico2w/module/module-selection.generated.json
 ```
 
 ## Schema
@@ -61,7 +61,7 @@ Each `selectedModules` entry:
 
 The selected-module manifest is an **internal build artifact**.
 
-- It is written under `out/build/` which is excluded from version control.
+- It is written under `.out/build/` which is excluded from version control.
 - It is regenerated every time CMake configures the project.
 - It should not be committed to the repository or treated as a public contract across repos.
 - External or downstream consumers that need module metadata should read `modules.json` (catalog) or module-level `module.json` files.
@@ -83,7 +83,7 @@ This file **is** checked into the source tree because Vite must be able to acces
 A separate manifest (not the selection manifest) captures all declared modules regardless of selection:
 
 ```
-out/build/<preset>/generated/module/module-declarations.generated.json
+.out/build/<preset>/generated/module/module-declarations.generated.json
 ```
 
 This is used only by `tools/validate_module_metadata.py` at configure time to check parity between `Module.cmake` declarations and `modules.json`.  It is not used by any generator or web tooling.

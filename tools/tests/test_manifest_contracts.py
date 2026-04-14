@@ -48,7 +48,7 @@ class ParseSelectedModuleManifestTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def write_manifest(self, payload: dict) -> Path:
-        path = self.root / "out" / "build" / "test" / "module-selection.generated.json"
+        path = self.root / ".out" / "build" / "test" / "module-selection.generated.json"
         write_json(path, payload)
         return path
 

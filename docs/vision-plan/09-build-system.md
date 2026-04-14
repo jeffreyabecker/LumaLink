@@ -8,14 +8,14 @@ LumaLink is a CMake-first project for native validation, local development, and 
 
 ```
 CMake Configure
-  CMakePresets.json ──cmake --preset──> out/build/<preset>/
+  CMakePresets.json ──cmake --preset──> .out/build/<preset>/
   ├── Declares all modules via modules/*/Module.cmake
   ├── Runs validate_module_metadata.py (parity check at configure time)
   ├── Writes declared-module manifest:
-  │     out/build/<preset>/generated/module/
+  │     .out/build/<preset>/generated/module/
   │     module-declarations.generated.json
   └── Writes per-target selected-module manifests:
-        out/build/<preset>/generated/<target>/module/
+        .out/build/<preset>/generated/<target>/module/
         module-selection.generated.json
 
 CMake Build (native targets)
@@ -64,8 +64,8 @@ See `docs/usage/selected-module-manifest-contract.md` for the manifest schema an
 
 | Generator | Input | Output |
 |---|---|---|
-| `tools/gen_module_list.py` | CMake selected-module manifest | `ModuleRegistry.h` in `out/build/<preset>/generated/<target>/module/` |
-| `tools/gen_native_test_registry.py` | Root-owned native test sources + selected module-owned native test sources | `NativeTestRegistry.h` in `out/build/<preset>/generated/native_tests/test/` |
+| `tools/gen_module_list.py` | CMake selected-module manifest | `ModuleRegistry.h` in `.out/build/<preset>/generated/<target>/module/` |
+| `tools/gen_native_test_registry.py` | Root-owned native test sources + selected module-owned native test sources | `NativeTestRegistry.h` in `.out/build/<preset>/generated/native_tests/test/` |
 | `tools/gen_web_module_aliases.py` | CMake selected-module manifest | `web/build-generated/module-aliases.generated.json` |
 | `tools/gen_web_http_api.py` | Live or on-disk OpenAPI JSON | `web/src/api/generated-client.ts` |
 | `tools/validate_module_metadata.py` | Declared-module manifest + `modules.json` | Configure-time fatal error on parity drift |

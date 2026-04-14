@@ -40,7 +40,7 @@ class WebBuildContractTests(unittest.TestCase):
         write_json(self.repo_root / "modules" / module_name / "module.json", payload)
 
     def write_selection_manifest(self, target: str, modules: list[dict]) -> Path:
-        manifest_path = self.repo_root / "out" / "build" / "test" / "module-selection.generated.json"
+        manifest_path = self.repo_root / ".out" / "build" / "test" / "module-selection.generated.json"
         write_json(
             manifest_path,
             {

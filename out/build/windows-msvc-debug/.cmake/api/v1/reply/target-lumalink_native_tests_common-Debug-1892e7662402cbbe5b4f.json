@@ -1,0 +1,702 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/App.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/ConfigurationManager.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/HardwareManager.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/Logger.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/RenderingManager.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/SystemControlService.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/Tasks.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/module/ModuleManager.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/render/ConfiguredRenderSegmentStateDiff.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/render/OutputFactory.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/render/RenderCommandQueueDrainer.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/render/RenderFrameRenderer.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/render/RenderPipeline.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./src/render/RenderSegmentState.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/native_runtime/firmware/NativeRuntimeHost.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/native_runtime/firmware/NativeTaskRuntime.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/outputs/firmware/OutputsModule.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/http/firmware/Common.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/http/firmware/Module.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/http/firmware/SystemController.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/EffectManager.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/EffectsCoreModule.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/PaletteCatalogStore.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/api/CatalogController.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/api/RenderingController.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/api/RenderingService.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/api/SceneController.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/scenes/SceneApplicationService.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/scenes/SceneExpressionParser.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/effects_core/firmware/scenes/SceneManager.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/fire/firmware/FireModule.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/presets/firmware/Module.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/presets/firmware/PresetController.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/presets/firmware/PresetValueStore.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/frontend_render_stream/firmware/RenderStreamModule.cpp.obj"
+		},
+		{
+			"path" : "CMakeFiles/lumalink_native_tests_common.dir/./modules/frontend_core/firmware/WebFrontendModule.cpp.obj"
+		}
+	],
+	"backtrace" : 2,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"add_lumalink_native_support_library",
+			"target_link_libraries",
+			"add_dependencies",
+			"target_compile_options",
+			"target_compile_definitions",
+			"target_include_directories",
+			"target_compile_features"
+		],
+		"files" : 
+		[
+			"CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 477,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 314,
+				"parent" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 382,
+				"parent" : 1
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 319,
+				"parent" : 1
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 379,
+				"parent" : 1
+			},
+			{
+				"command" : 5,
+				"file" : 0,
+				"line" : 360,
+				"parent" : 1
+			},
+			{
+				"command" : 6,
+				"file" : 0,
+				"line" : 321,
+				"parent" : 1
+			},
+			{
+				"command" : 7,
+				"file" : 0,
+				"line" : 374,
+				"parent" : 1
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -std=gnu++23"
+				},
+				{
+					"backtrace" : 5,
+					"fragment" : "-Wall"
+				},
+				{
+					"backtrace" : 5,
+					"fragment" : "-Wextra"
+				},
+				{
+					"backtrace" : 5,
+					"fragment" : "-Wno-unused-parameter"
+				},
+				{
+					"backtrace" : 5,
+					"fragment" : "-fno-exceptions"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 3,
+					"define" : "ARDUINOJSON_DEBUG=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LUMALINK_ENTRY_NATIVE_TESTS=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LUMALINK_EXCLUDE_NATIVE_SERIAL_STREAM_FRAMER_TEST=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LUMALINK_HTTP_ENABLE_ARDUINO_JSON=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS=5"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LUMALINK_PLATFORM_NATIVE=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LW_COLOR_MINIMUM_COMPONENT_COUNT=5"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LW_COLOR_MINIMUM_COMPONENT_SIZE=16"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LW_DISABLE_TEMPLATE_COMBINATORIAL_TYPES=1"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "LW_PALETTE_DOMAIN_MAX_INDEX=1023u"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "NATIVE_BUILD"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "NATIVE_TESTS"
+				},
+				{
+					"backtrace" : 6,
+					"define" : "UNIT_TEST"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/generated/native_tests"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/include"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/src"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/native_runtime/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/outputs/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/outputs/firmware/platform"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/outputs/firmware/platform/arduino"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/http/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/effects_core/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/effects_core/firmware/api"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/effects_core/firmware/effects"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/effects_core/firmware/scenes"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/fire/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/presets/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/frontend_render_stream/firmware"
+				},
+				{
+					"backtrace" : 7,
+					"path" : "C:/ode/pled/modules/frontend_core/firmware"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumawave-src/src"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_platform-src/src"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_json-src/src"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_json-src/src/libs/pfr"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/arduinojson-src/src"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_http_source-src/src"
+				},
+				{
+					"backtrace" : 3,
+					"path" : "C:/ode/pled/out/build/windows-msvc-debug/_deps/lumalink_dep_lumalink_http_source-src/src/llhttp/include"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					8
+				],
+				"standard" : "23"
+			},
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				18,
+				19,
+				20,
+				21,
+				22,
+				23,
+				24,
+				25,
+				26,
+				27,
+				28,
+				29,
+				30,
+				31,
+				32,
+				33,
+				34,
+				35
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 3,
+			"id" : "lumalink_http::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 4,
+			"id" : "lumalink_native_tests_common_module_registry::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 3,
+			"id" : "llhttp_static::@50cd26d2d535f3901310"
+		}
+	],
+	"id" : "lumalink_native_tests_common::@6890427a1f51a3e7e1df",
+	"name" : "lumalink_native_tests_common",
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16,
+				17,
+				18,
+				19,
+				20,
+				21,
+				22,
+				23,
+				24,
+				25,
+				26,
+				27,
+				28,
+				29,
+				30,
+				31,
+				32,
+				33,
+				34,
+				35
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/App.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/ConfigurationManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/HardwareManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/Logger.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/RenderingManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/SystemControlService.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/Tasks.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/module/ModuleManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/render/ConfiguredRenderSegmentStateDiff.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/render/OutputFactory.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/render/RenderCommandQueueDrainer.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/render/RenderFrameRenderer.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/render/RenderPipeline.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "src/render/RenderSegmentState.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/native_runtime/firmware/NativeRuntimeHost.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/native_runtime/firmware/NativeTaskRuntime.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/outputs/firmware/OutputsModule.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/http/firmware/Common.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/http/firmware/Module.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/http/firmware/SystemController.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/EffectManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/EffectsCoreModule.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/PaletteCatalogStore.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/api/CatalogController.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/api/RenderingController.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/api/RenderingService.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/api/SceneController.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/scenes/SceneApplicationService.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/scenes/SceneExpressionParser.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/effects_core/firmware/scenes/SceneManager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/fire/firmware/FireModule.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/presets/firmware/Module.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/presets/firmware/PresetController.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/presets/firmware/PresetValueStore.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/frontend_render_stream/firmware/RenderStreamModule.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 2,
+			"compileGroupIndex" : 0,
+			"path" : "modules/frontend_core/firmware/WebFrontendModule.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "OBJECT_LIBRARY"
+}
