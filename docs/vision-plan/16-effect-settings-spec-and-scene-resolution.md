@@ -1,8 +1,13 @@
-# Effect Settings Spec And Scene Resolution
+# Effect Settings Contract And Scene-Owned Resolution
 
-This document defines the target control-side contract for moving LumaLink from hand-coded effect setting serialization and per-effect parameter applicators toward one owner-local settings spec per effect family.
+This document defines the target architecture for effect settings, Scene resolution, and authored-value normalization.
 
-The goal is not to introduce a generic central registry or a new runtime-owned schema engine. The goal is to make one owner-local effect settings definition drive the catalog surface, control-side normalization, persisted authored values, scene binding rules, and render-time compilation into effect-local runtime settings.
+The key direction is explicit:
+
+- effect implementations are render engines,
+- effect implementations do not own UI-facing settings metadata,
+- effect implementations do not perform control-surface parameter normalization,
+- Scene-side application and control-side contracts own authored-value validation and compilation.
 
 ## Related Docs
 
@@ -16,9 +21,283 @@ The goal is not to introduce a generic central registry or a new runtime-owned s
 
 ## Design Summary
 
-- Each effect owns one settings definition table beside the effect implementation.
-- The effect catalog surface is generated from that owner-local table instead of being hand-authored separately from runtime parsing logic.
-- Persisted render-state values and Scene stage values use authored parameter domains rather than effect-internal runtime domains.
+- The device-owned effect settings contract is defined outside effect runtime classes.
+- The catalog API is produced from that contract and not from effect registration metadata.
+- Scene application owns binding resolution, coercion, validation, default fill, and authored-to-runtime compilation.
+- `RenderingManager` persists authored values but does not own full effect-specific normalization policy.
+- Effects consume compiled runtime settings and do not parse UI parameter descriptors.
+- Persisted configured render state and Scene stage bindings remain authored-domain data.
+
+## Problem Statement
+
+The current pipeline still leaves too much contract responsibility in effect-oriented seams:
+
+- effect registration carries UI metadata,
+- `RenderingManager` must normalize against effect descriptors,
+- effect `setParameters(...)` still performs authored-to-runtime conversion,
+- Scene authoring and Scene apply must reason across split sources of truth.
+
+This causes avoidable coupling:
+
+1. Effects indirectly own control and UI semantics.
+2. Scene resolution is not the single owner of parameter policy.
+3. Runtime classes still parse loosely typed key-value settings at render boundaries.
+4. Metadata, normalization, and runtime conversion are duplicated across seams.
+
+## Goals
+
+- Eliminate all UI-facing responsibility from the effect runtime system.
+- Make Scene application the primary owner of authored parameter normalization.
+- Keep authored parameter grammar simple and stable: `int32_t`, `float`, `bool`, `string`.
+- Keep runtime settings private, compiled, and effect-optimized.
+- Preserve existing state ownership boundaries for configured render state and Scene storage.
+
+## Non-Goals
+
+- No render-side Scene execution model.
+- No trait-based repo-wide serialization framework.
+- No permanent dual semantics for old and new Scene parameter domains.
+- No requirement that effects expose authored metadata in their runtime registration type.
+
+## Terms
+
+### Authored Value
+
+A value used by control clients and Scene bindings, such as:
+
+- `2.5` for a cycle duration in seconds,
+- `0.65` for normalized intensity,
+- `"sine"` for waveform,
+- `true` for a boolean toggle.
+
+Authored values are persisted in configured render state and referenced by Scene definitions.
+
+### Runtime Value
+
+A compiled value consumed by effect render logic, such as:
+
+- a derived rate,
+- an integer-fixed-point unit interval,
+- a concrete runtime enum.
+
+Runtime values are not persisted and are not part of public transport contracts.
+
+### Effect Settings Contract
+
+A device-owned metadata and compilation definition that describes:
+
+- authored field identifiers,
+- authored types and defaults,
+- authored constraints,
+- UI-facing descriptor metadata for catalog/control clients,
+- authored-to-runtime compilation behavior.
+
+Important: this contract is not owned by effect runtime classes.
+
+## Ownership Model
+
+| Concern | Owner | Notes |
+| --- | --- | --- |
+| Effect runtime behavior and pixel output | Effect implementation classes | Pure render behavior and runtime-state consumption |
+| Effect identity and factory registration | `EffectManager` and module boot code | No required UI parameter descriptor ownership |
+| UI-facing parameter contract metadata | Scene/control-side effect settings contract provider | Source for catalog and authoring tools |
+| Scene binding grammar (`literal`, `expr`, `ref`) | `SceneApplicationService` and Scene-facing contracts | Effect metadata does not model source forms |
+| Authored coercion, validation, defaulting | `SceneApplicationService` (or delegated resolver under it) | Single owner for parameter policy |
+| Authored-to-runtime compilation | Scene-owned resolver using owner-local compile functions | Effects receive compiled runtime values |
+| Configured render-state persistence | `RenderingManager` | Persists authored values |
+| Scene-definition persistence | `SceneManager` | Owns Scene record shape and storage |
+
+This keeps `SceneManager` as storage owner, `RenderingManager` as configured-state owner, and moves parameter policy ownership to the Scene application side.
+
+## Core Model
+
+### Thin Effect Registration
+
+`EffectRegistration` should remain a runtime registration envelope for:
+
+- `id`
+- `displayName`
+- `sourceModule`
+- `description`
+- `tags`
+- `stageKind`
+- `factory`
+
+It should not be the authoritative source for UI-facing parameter descriptors.
+
+### Externalized Settings Contract
+
+Each effect family has an owner-local settings contract definition near its module domain, but separate from runtime effect class responsibilities.
+
+That contract defines:
+
+- authored fields,
+- catalog metadata,
+- validation constraints,
+- compile strategy to runtime structures.
+
+The effect runtime class consumes only compiled runtime settings.
+
+### Runtime Boundary Contract
+
+Render-time effect parameter application should move from key-value authored parsing toward compiled runtime payload application.
+
+Target direction:
+
+- Scene-side resolver computes a complete, validated authored snapshot,
+- resolver compiles authored snapshot into runtime payload,
+- render pipeline passes compiled payload to the effect instance,
+- effect implementation does not parse or validate authored UI values.
+
+## Control And Scene Pipeline
+
+### 1. Catalog And Authoring Surface
+
+Catalog endpoints and generated clients are emitted from the externalized effect settings contract.
+
+Result:
+
+- browser/editor control affordances are derived from one device-owned contract,
+- frontend no longer infers compatibility from effect runtime types.
+
+### 2. Scene Binding Resolution
+
+`SceneApplicationService` resolves stage parameter sources:
+
+- literal
+- expression
+- abstract parameter reference
+- lookup-backed value
+
+into candidate authored values.
+
+### 3. Authored Normalization
+
+`SceneApplicationService` owns:
+
+- unknown id rejection,
+- missing-value default fill,
+- type coercion,
+- range clamping,
+- enum/color validation.
+
+This is the primary normalization owner.
+
+### 4. Authored-To-Runtime Compilation
+
+After normalization, Scene-side resolver compiles authored values into effect runtime payloads using effect-family compile logic exposed through the externalized settings contract.
+
+### 5. Commit And Apply
+
+- `RenderingManager` stores authored values in configured state.
+- runtime apply path uses compiled payloads for effect execution.
+
+## Scene Contract Rules
+
+### Stage Binding Shape
+
+Scene stage binding remains the existing authored form:
+
+```json
+{
+  "stageIndex": 1,
+  "effectId": "intensity_in_time",
+  "parameters": [
+    { "parameterId": "cycle_rate", "value": { "expr": "speed * 0.4 + 1.0" } },
+    { "parameterId": "waveform", "value": { "ref": "waveform" } },
+    { "parameterId": "background_mode", "value": "black" }
+  ]
+}
+```
+
+### Coercion Matrix Ownership
+
+The authored-type coercion matrix is Scene-side policy, not effect runtime policy.
+
+`SceneApplicationService` owns target-type coercion and source-form handling.
+
+### Expression Rule
+
+Expression evaluation must preserve numeric precision until assignment into the target authored type.
+
+- Float targets keep float values through clamp.
+- Integer targets round only at integer assignment.
+
+## HTTP And Frontend Implications
+
+### HTTP
+
+Required behavior:
+
+- emit settings contract metadata from the Scene/control-side contract provider,
+- keep configured render-state and Scene payloads on authored-value grammar,
+- avoid transport-specific alternate parameter semantics.
+
+### Frontend
+
+Required behavior:
+
+- render controls from emitted contract metadata,
+- use emitted Scene lookup inventories,
+- avoid local per-effect compatibility hard-coding,
+- treat Scene source-form support as Scene editor behavior, not effect metadata.
+
+## Migration Plan
+
+### Phase 0 - Freeze Invariants
+
+- Keep authored values as persisted configured state.
+- Keep runtime compiled values non-persisted.
+- Keep Scene storage palette-independent.
+
+### Phase 1 - Extract Contract Ownership
+
+- Define externalized settings contracts for pilot effects.
+- Stop treating `EffectRegistration::parameters` as authoritative UI contract.
+- Emit catalog metadata from the externalized contracts.
+
+### Phase 2 - Scene-Owned Normalization
+
+- Move full authored normalization into `SceneApplicationService` (or an owned resolver seam).
+- Reduce `RenderingManager` normalization responsibility to commit-time guardrails only.
+
+### Phase 3 - Scene-Owned Compilation
+
+- Move authored-to-runtime conversion out of effect `setParameters(...)` logic.
+- Pass compiled runtime payloads across the render boundary.
+- Keep effect classes focused on runtime rendering behavior.
+
+### Phase 4 - Effect Boundary Simplification
+
+- Remove effect runtime dependency on UI descriptor shapes.
+- Remove effect runtime authored parsing where compile-time payloads are available.
+- Keep only runtime-state application in effect classes.
+
+### Phase 5 - Rollout
+
+- Migrate effect families in batches.
+- Validate parity with native tests for Scene apply, render behavior, and catalog metadata.
+
+## Compatibility Notes
+
+### Persisted Configured Render State
+
+No format break is required if existing documents already store authored scalar values.
+
+### Saved Scenes
+
+If old scenes relied on legacy backend-domain assumptions, use a manager-owned one-time migration path rather than introducing long-lived multi-semantic contracts.
+
+## Outcome
+
+When this architecture is complete:
+
+- effects are runtime render engines with no UI-facing responsibility,
+- Scene application owns parameter policy end-to-end,
+- one device-owned contract drives catalog metadata and authored validation,
+- runtime compilation is centralized outside effect runtime classes,
+- authored contracts stay stable for HTTP and Scene documents,
+- render internals stay private and optimized.
 - Effect-internal runtime settings remain derived values and are never serialized.
 - Scene binding compatibility is derived from the same effect settings definition rather than reimplemented in browser code and Scene apply code.
 - `RenderingManager` remains the owner of committed configured render state.
