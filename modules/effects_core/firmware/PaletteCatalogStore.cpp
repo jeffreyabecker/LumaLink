@@ -1,10 +1,13 @@
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cctype>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_set>
+#include <vector>
 
 #include "ConfigurationManager.h"
 #include "render/PaletteDomainCompat.h"
@@ -18,6 +21,97 @@ namespace
  std::string defaultFallbackPaletteStops()
 {
     return makeFullRangeStopPaletteSource("000000", "FFFFFF");
+}
+
+ std::string_view trimAsciiWhitespace(const std::string_view value)
+{
+    size_t start = 0;
+    size_t end = value.size();
+
+    while (start < end && std::isspace(static_cast<unsigned char>(value[start])) != 0)
+    {
+        ++start;
+    }
+
+    while (end > start && std::isspace(static_cast<unsigned char>(value[end - 1])) != 0)
+    {
+        --end;
+    }
+
+    return value.substr(start, end - start);
+}
+
+ std::string normalizeExplicitStopDomain(const std::string_view stops)
+{
+    struct ParsedStop
+    {
+        size_t index = 0;
+        std::string_view colorToken{};
+    };
+
+    std::vector<ParsedStop> parsedStops;
+    size_t cursor = 0;
+    while (cursor < stops.size())
+    {
+        const size_t nextSeparator = stops.find('|', cursor);
+        const std::string_view token = trimAsciiWhitespace(
+            stops.substr(cursor, nextSeparator == std::string_view::npos ? std::string_view::npos : nextSeparator - cursor));
+        const size_t commaIndex = token.find(',');
+        if (commaIndex == std::string_view::npos)
+        {
+            return std::string(stops);
+        }
+
+        const std::string_view indexToken = trimAsciiWhitespace(token.substr(0, commaIndex));
+        const std::string_view colorToken = trimAsciiWhitespace(token.substr(commaIndex + 1));
+        if (indexToken.empty() || colorToken.empty())
+        {
+            return std::string(stops);
+        }
+
+        size_t parsedIndex = 0;
+        const auto [parseEnd, parseError] = std::from_chars(indexToken.data(), indexToken.data() + indexToken.size(), parsedIndex);
+        if (parseError != std::errc{} || parseEnd != indexToken.data() + indexToken.size())
+        {
+            return std::string(stops);
+        }
+
+        parsedStops.push_back(ParsedStop{.index = parsedIndex, .colorToken = colorToken});
+        if (nextSeparator == std::string_view::npos)
+        {
+            break;
+        }
+
+        cursor = nextSeparator + 1;
+    }
+
+    if (parsedStops.size() < 2)
+    {
+        return std::string(stops);
+    }
+
+    const size_t sourceMaxIndex = parsedStops.back().index;
+    if (sourceMaxIndex == 0 || sourceMaxIndex == PaletteDomainMaxIndex)
+    {
+        return std::string(stops);
+    }
+
+    std::string normalized;
+    for (size_t index = 0; index < parsedStops.size(); ++index)
+    {
+        if (!normalized.empty())
+        {
+            normalized += '|';
+        }
+
+        const size_t scaledIndex = static_cast<size_t>((static_cast<uint64_t>(parsedStops[index].index) * PaletteDomainMaxIndex) /
+                                                       sourceMaxIndex);
+        normalized += std::to_string(static_cast<unsigned long long>(scaledIndex));
+        normalized += ',';
+        normalized.append(parsedStops[index].colorToken.begin(), parsedStops[index].colorToken.end());
+    }
+
+    return normalized;
 }
 
 static constexpr std::string_view PaletteManagementRoot = "palettes";
@@ -50,7 +144,8 @@ paletteEntryManager(ConfigurationManager& configurationManager)
 
  RuntimePaletteHandle buildStopPalette(const std::string_view stops)
 {
-    return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(std::string(stops).c_str());
+    const std::string normalizedStops = normalizeExplicitStopDomain(stops);
+    return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(normalizedStops.c_str());
 }
 
  RuntimePaletteHandle buildDefaultPalette()
