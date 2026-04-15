@@ -18,12 +18,12 @@ namespace lumalink
 
 namespace
 {
- std::string defaultFallbackPaletteStops()
+std::string defaultFallbackPaletteStops()
 {
     return makeFullRangeStopPaletteSource("000000", "FFFFFF");
 }
 
- std::string_view trimAsciiWhitespace(const std::string_view value)
+std::string_view trimAsciiWhitespace(const std::string_view value)
 {
     size_t start = 0;
     size_t end = value.size();
@@ -41,7 +41,7 @@ namespace
     return value.substr(start, end - start);
 }
 
- std::string normalizeExplicitStopDomain(const std::string_view stops)
+std::string normalizeExplicitStopDomain(const std::string_view stops)
 {
     struct ParsedStop
     {
@@ -54,8 +54,8 @@ namespace
     while (cursor < stops.size())
     {
         const size_t nextSeparator = stops.find('|', cursor);
-        const std::string_view token = trimAsciiWhitespace(
-            stops.substr(cursor, nextSeparator == std::string_view::npos ? std::string_view::npos : nextSeparator - cursor));
+        const std::string_view token = trimAsciiWhitespace(stops.substr(
+            cursor, nextSeparator == std::string_view::npos ? std::string_view::npos : nextSeparator - cursor));
         const size_t commaIndex = token.find(',');
         if (commaIndex == std::string_view::npos)
         {
@@ -70,7 +70,8 @@ namespace
         }
 
         size_t parsedIndex = 0;
-        const auto [parseEnd, parseError] = std::from_chars(indexToken.data(), indexToken.data() + indexToken.size(), parsedIndex);
+        const auto [parseEnd, parseError] =
+            std::from_chars(indexToken.data(), indexToken.data() + indexToken.size(), parsedIndex);
         if (parseError != std::errc{} || parseEnd != indexToken.data() + indexToken.size())
         {
             return std::string(stops);
@@ -104,8 +105,8 @@ namespace
             normalized += '|';
         }
 
-        const size_t scaledIndex = static_cast<size_t>((static_cast<uint64_t>(parsedStops[index].index) * PaletteDomainMaxIndex) /
-                                                       sourceMaxIndex);
+        const size_t scaledIndex = static_cast<size_t>(
+            (static_cast<uint64_t>(parsedStops[index].index) * PaletteDomainMaxIndex) / sourceMaxIndex);
         normalized += std::to_string(static_cast<unsigned long long>(scaledIndex));
         normalized += ',';
         normalized.append(parsedStops[index].colorToken.begin(), parsedStops[index].colorToken.end());
@@ -117,7 +118,7 @@ namespace
 static constexpr std::string_view PaletteManagementRoot = "palettes";
 static constexpr std::string_view HomepageCurationKey = "homepage";
 
- std::string paletteDocumentKey(std::string_view paletteId)
+std::string paletteDocumentKey(std::string_view paletteId)
 {
     std::string key(PaletteManagementRoot);
     key += '/';
@@ -125,7 +126,7 @@ static constexpr std::string_view HomepageCurationKey = "homepage";
     return key;
 }
 
- std::string homepageCurationDocumentKey()
+std::string homepageCurationDocumentKey()
 {
     return paletteDocumentKey(HomepageCurationKey);
 }
@@ -133,7 +134,8 @@ static constexpr std::string_view HomepageCurationKey = "homepage";
 TypedConfigManager<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>
 homepageCurationManager(ConfigurationManager& configurationManager)
 {
-    return TypedConfigManager<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(configurationManager);
+    return TypedConfigManager<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(
+        configurationManager);
 }
 
 TypedConfigManager<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>
@@ -142,18 +144,18 @@ paletteEntryManager(ConfigurationManager& configurationManager)
     return TypedConfigManager<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(configurationManager);
 }
 
- RuntimePaletteHandle buildStopPalette(const std::string_view stops)
+RuntimePaletteHandle buildStopPalette(const std::string_view stops)
 {
     const std::string normalizedStops = normalizeExplicitStopDomain(stops);
     return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(normalizedStops.c_str());
 }
 
- RuntimePaletteHandle buildDefaultPalette()
+RuntimePaletteHandle buildDefaultPalette()
 {
     return buildStopPalette(defaultFallbackPaletteStops());
 }
 
- bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
+bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
 {
     if (left.displayName != right.displayName)
     {
@@ -172,8 +174,7 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
 
 PaletteCatalogStore::PaletteCatalogStore() = default;
 
-PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configManager)
-    : configManager_(&configManager)
+PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
 
@@ -455,7 +456,8 @@ bool PaletteCatalogStore::paletteIdExists(const std::string_view paletteId) cons
     return findRegisteredPalette(paletteId) != nullptr || loadStoppedPalette(paletteId).has_value();
 }
 
-const PaletteCatalogStore::PaletteRecord* PaletteCatalogStore::findRegisteredPalette(const std::string_view paletteId) const
+const PaletteCatalogStore::PaletteRecord*
+PaletteCatalogStore::findRegisteredPalette(const std::string_view paletteId) const
 {
     for (const PaletteRecord& entry : registeredPaletteEntries_)
     {
@@ -505,7 +507,8 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
 
     registeredPaletteEntries_.push_back(std::move(palette));
     std::sort(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right) { return paletteLess(left.entry, right.entry); });
+              [](const PaletteRecord& left, const PaletteRecord& right)
+              { return paletteLess(left.entry, right.entry); });
     return true;
 }
 
