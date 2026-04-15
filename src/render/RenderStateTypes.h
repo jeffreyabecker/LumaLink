@@ -11,6 +11,7 @@
 #include "core/PixelView.h"
 #include "EffectRegistration.h"
 #include <LumaLinkJson.h>
+#include "IdSpec.h"
 #include "render/BaseEffect.h"
 
 namespace lumalink
@@ -64,7 +65,7 @@ struct RenderEffectParameterDto
 };
 
 using RenderEffectParameterDtoSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::object<lumalink::json::spec::field<"id", IdSpec>,
                                  lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
 
 using RenderPaletteParameterDto = RenderEffectParameterDto;

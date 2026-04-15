@@ -11,7 +11,7 @@
 #include <vector>
 
 #include <LumaLinkJson.h>
-
+#include "IdSpec.h"
 #include "render/BaseEffect.h"
 
 namespace lumalink::render
@@ -137,10 +137,33 @@ struct EffectParameterDescriptor
     }
 };
 
-using EffectParameterValueTypeSpec = lumalink::json::spec::enum_string<EffectParameterValueType>;
-using EffectParameterControlTypeSpec = lumalink::json::spec::enum_string<EffectParameterControlType>;
+struct EffectParameterValueTypeCodec : json::enum_codec<EffectParameterValueTypeCodec, EffectParameterValueType>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<EffectParameterValueType>, 5> values{{
+        {"integer", EffectParameterValueType::Integer},
+        {"float",   EffectParameterValueType::Float},
+        {"boolean", EffectParameterValueType::Boolean},
+        {"enum",    EffectParameterValueType::Enum},
+        {"color",   EffectParameterValueType::Color},
+    }};
+};
+
+struct EffectParameterControlTypeCodec : json::enum_codec<EffectParameterControlTypeCodec, EffectParameterControlType>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<EffectParameterControlType>, 6> values{{
+        {"auto",         EffectParameterControlType::Auto},
+        {"slider",       EffectParameterControlType::Slider},
+        {"numeric",      EffectParameterControlType::Numeric},
+        {"color-picker", EffectParameterControlType::ColorPicker},
+        {"radio",        EffectParameterControlType::Radio},
+        {"select",       EffectParameterControlType::Select},
+    }};
+};
+
+using EffectParameterValueTypeSpec = json::spec::enum_string<EffectParameterValueTypeCodec>;
+using EffectParameterControlTypeSpec = json::spec::enum_string<EffectParameterControlTypeCodec>;
 using EffectParameterOptionSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::object<lumalink::json::spec::field<"id", IdSpec>,
                                  lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>>;
 using EffectParameterValueSpec =
     lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>,
@@ -148,7 +171,7 @@ using EffectParameterValueSpec =
 using EffectParameterNumericValueSpec =
     lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>>;
 using EffectParameterDescriptorSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"id", IdSpec>,
     lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"icon", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"valueType", EffectParameterValueTypeSpec>,
@@ -212,7 +235,7 @@ struct EffectCatalogEntry
 };
 
 using EffectCatalogEntrySpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"id", IdSpec>,
     lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"sourceModule", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
@@ -221,33 +244,6 @@ using EffectCatalogEntrySpec = lumalink::json::spec::object<
 using EffectCatalogSpec = lumalink::json::spec::array_of<EffectCatalogEntrySpec>;
 
 } // namespace lumalink::render
-
-template <> struct lumalink::json::traits::enum_strings<lumalink::render::EffectParameterValueType>
-{
-    static constexpr std::array<lumalink::json::traits::enum_mapping_entry<lumalink::render::EffectParameterValueType>,
-                                5>
-        values{{
-            {"integer", lumalink::render::EffectParameterValueType::Integer},
-            {"float", lumalink::render::EffectParameterValueType::Float},
-            {"boolean", lumalink::render::EffectParameterValueType::Boolean},
-            {"enum", lumalink::render::EffectParameterValueType::Enum},
-            {"color", lumalink::render::EffectParameterValueType::Color},
-        }};
-};
-
-template <> struct lumalink::json::traits::enum_strings<lumalink::render::EffectParameterControlType>
-{
-    static constexpr std::array<
-        lumalink::json::traits::enum_mapping_entry<lumalink::render::EffectParameterControlType>, 6>
-        values{{
-            {"auto", lumalink::render::EffectParameterControlType::Auto},
-            {"slider", lumalink::render::EffectParameterControlType::Slider},
-            {"numeric", lumalink::render::EffectParameterControlType::Numeric},
-            {"color-picker", lumalink::render::EffectParameterControlType::ColorPicker},
-            {"radio", lumalink::render::EffectParameterControlType::Radio},
-            {"select", lumalink::render::EffectParameterControlType::Select},
-        }};
-};
 
 template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectParameterOption>
 {

@@ -6,7 +6,7 @@
 #include "HardwareManager.h"
 #include "RenderingManager.h"
 #include "IRuntime.h"
-
+#include "IdSpec.h"
 namespace lumalink
 {
 
@@ -53,22 +53,17 @@ enum class SystemControlMutationOutcome
     Conflict,
 };
 
-namespace json::traits
+struct SystemControlMutationOutcomeCodec : json::enum_codec<SystemControlMutationOutcomeCodec, SystemControlMutationOutcome>
 {
-
-template <> struct enum_strings<SystemControlMutationOutcome>
-{
-    static constexpr std::array<enum_mapping_entry<SystemControlMutationOutcome>, 4> values{{
-        {"updated", SystemControlMutationOutcome::Updated},
-        {"accepted", SystemControlMutationOutcome::Accepted},
+    static constexpr std::array<json::traits::enum_mapping_entry<SystemControlMutationOutcome>, 4> values{{
+        {"updated",         SystemControlMutationOutcome::Updated},
+        {"accepted",        SystemControlMutationOutcome::Accepted},
         {"invalid_request", SystemControlMutationOutcome::InvalidRequest},
-        {"conflict", SystemControlMutationOutcome::Conflict},
+        {"conflict",        SystemControlMutationOutcome::Conflict},
     }};
 };
 
-} // namespace json::traits
-
-using SystemControlMutationOutcomeSpec = lumalink::json::spec::enum_string<SystemControlMutationOutcome>;
+using SystemControlMutationOutcomeSpec = json::spec::enum_string<SystemControlMutationOutcomeCodec>;
 
 struct SystemControlMutationResult
 {

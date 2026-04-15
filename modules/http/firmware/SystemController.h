@@ -26,7 +26,16 @@ struct SystemRequest
      bool operator==(const SystemRequest& other) const = default;
 };
 
-using SystemRequestActionSpec = lumalink::json::spec::enum_string<SystemRequestAction>;
+struct SystemRequestActionCodec : json::enum_codec<SystemRequestActionCodec, SystemRequestAction>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<SystemRequestAction>, 3> values{{
+        {"brightness", SystemRequestAction::SetGlobalLightBrightness},
+        {"shutdown",   SystemRequestAction::Shutdown},
+        {"reboot",     SystemRequestAction::Reboot},
+    }};
+};
+
+using SystemRequestActionSpec = json::spec::enum_string<SystemRequestActionCodec>;
 
 using SystemRequestSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"action", SystemRequestActionSpec>,
@@ -51,15 +60,4 @@ class SystemController
 
 } // namespace lumalink::module::http
 
-namespace lumalink::json::traits
-{
 
-template <> struct enum_strings<lumalink::module::http::SystemRequestAction>
-{
-    static constexpr std::array<enum_mapping_entry<lumalink::module::http::SystemRequestAction>, 3> values{
-        {{"brightness", lumalink::module::http::SystemRequestAction::SetGlobalLightBrightness},
-         {"shutdown", lumalink::module::http::SystemRequestAction::Shutdown},
-         {"reboot", lumalink::module::http::SystemRequestAction::Reboot}}};
-};
-
-} // namespace lumalink::json::traits

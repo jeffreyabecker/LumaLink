@@ -6,25 +6,24 @@
 #include <vector>
 
 #include <LumaLinkJson.h>
-
+#include "IdSpec.h"
 #include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
-
-template <> struct lumalink::json::traits::enum_strings<lumalink::SceneAbstractParameterType>
-{
-    static constexpr std::array<lumalink::json::traits::enum_mapping_entry<lumalink::SceneAbstractParameterType>, 4>
-        values{{
-            {"Slider", lumalink::SceneAbstractParameterType::Slider},
-            {"Toggle", lumalink::SceneAbstractParameterType::Toggle},
-            {"Select", lumalink::SceneAbstractParameterType::Select},
-            {"Lookup", lumalink::SceneAbstractParameterType::Lookup},
-        }};
-};
 
 namespace lumalink
 {
 
-using SceneAbstractParameterTypeSpec = lumalink::json::spec::enum_string<SceneAbstractParameterType>;
+struct SceneAbstractParameterTypeCodec : json::enum_codec<SceneAbstractParameterTypeCodec, SceneAbstractParameterType>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<SceneAbstractParameterType>, 4> values{{
+        {"Slider", SceneAbstractParameterType::Slider},
+        {"Toggle", SceneAbstractParameterType::Toggle},
+        {"Select", SceneAbstractParameterType::Select},
+        {"Lookup", SceneAbstractParameterType::Lookup},
+    }};
+};
+
+using SceneAbstractParameterTypeSpec = json::spec::enum_string<SceneAbstractParameterTypeCodec>;
 using SceneLookupChoiceValueSpec =
     lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>,
                                  lumalink::json::spec::string<>>;
@@ -35,7 +34,7 @@ using SceneBuiltInLookupDefinitionSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"builtInType", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"choices", lumalink::json::spec::array_of<SceneLookupChoiceSpec>>>;
 using SceneAbstractParameterDescriptorSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"id", IdSpec>,
     lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"type", SceneAbstractParameterTypeSpec>,
     lumalink::json::spec::field<"minValue", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
