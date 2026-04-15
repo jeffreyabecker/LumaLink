@@ -74,6 +74,7 @@ export default defineConfig({
         '/api': {
           target: apiBase,
           changeOrigin: true,
+          ws: true,
         },
         '/ws': {
           target: wsBase,

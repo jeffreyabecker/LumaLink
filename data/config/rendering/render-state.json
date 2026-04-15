@@ -4,19 +4,31 @@
       "segmentKey": "debug0",
       "enabled": true,
       "renderMode": "effect",
-      "paletteSource": "wled-35-fire",
+      "paletteSource": "wled-40-magenta",
       "paletteParameters": [],
       "effectStages": [
         {
-          "effectId": "effects.core.default",
+          "effectId": "effects.core.fill",
           "parameters": [
             {
               "id": "scroll_rate",
-              "value": 0
+              "value": 4
             },
             {
               "id": "wrap_mode",
-              "value": "mirror"
+              "value": "circular"
+            },
+            {
+              "id": "blend_mode",
+              "value": "smoothstep"
+            },
+            {
+              "id": "scale_palette",
+              "value": true
+            },
+            {
+              "id": "palette_step",
+              "value": 3
             }
           ],
           "enabled": true

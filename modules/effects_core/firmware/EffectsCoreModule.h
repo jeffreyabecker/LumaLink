@@ -20,7 +20,7 @@ class EffectsCoreModule : public Module
 {
   public:
     static constexpr std::string_view ModuleName = "effects.core";
-    static constexpr std::string_view DefaultEffectId = "effects.core.default";
+    static constexpr std::string_view DefaultEffectId = "effects.core.fill";
     static constexpr std::string_view DefaultEffectDisplayName = "Fill";
     static constexpr std::string_view DefaultEffectTags = "core,default,fallback,fill";
     static constexpr std::string_view IntensityInTimeOverlayEffectId = "effects.core.intensity-in-time-overlay";

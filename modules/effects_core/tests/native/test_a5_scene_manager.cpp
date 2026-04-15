@@ -134,7 +134,7 @@ SceneDefinitionRecord makeComprehensiveSceneRecord()
 
     SceneStageRecord baseStage;
     baseStage.stageIndex = 0;
-    baseStage.effectId = "effects.core.default";
+    baseStage.effectId = "effects.core.fill";
     baseStage.parameters = {
         SceneStageParameter{"speed", SceneScalarValue{5}},
         SceneStageParameter{"gain", SceneScalarValue{1.5}},
@@ -216,7 +216,7 @@ void assertComprehensiveSceneRecord(const SceneDefinitionRecord& record)
     TEST_ASSERT_EQUAL_UINT32(2, record.stages.size());
     const SceneStageRecord& baseStage = record.stages[0];
     TEST_ASSERT_EQUAL_UINT32(0, baseStage.stageIndex);
-    TEST_ASSERT_EQUAL_STRING("effects.core.default", baseStage.effectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core.fill", baseStage.effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(6, baseStage.parameters.size());
     TEST_ASSERT_EQUAL_STRING("speed", baseStage.parameters[0].parameterId.c_str());
     TEST_ASSERT_TRUE(std::holds_alternative<SceneScalarValue>(baseStage.parameters[0].value));
@@ -307,7 +307,7 @@ void assertComprehensiveSceneDocument(const JsonDocument& document)
     TEST_ASSERT_EQUAL_UINT32(2, stages.size());
     JsonObjectConst baseStage = stages[0].as<JsonObjectConst>();
     TEST_ASSERT_EQUAL_UINT32(0, baseStage["stageIndex"] | 0U);
-    TEST_ASSERT_EQUAL_STRING("effects.core.default", baseStage["effectId"] | "");
+    TEST_ASSERT_EQUAL_STRING("effects.core.fill", baseStage["effectId"] | "");
     JsonArrayConst baseParameters = baseStage["parameters"].as<JsonArrayConst>();
     TEST_ASSERT_EQUAL_UINT32(6, baseParameters.size());
     TEST_ASSERT_EQUAL_STRING("speed", baseParameters[0]["parameterId"] | "");
@@ -455,7 +455,7 @@ void test_scene_manager_parses_stage_parameters_without_abstract_parameters()
         "kind":"scene-definition","id":"test-stage-params",
         "displayName":"Test","description":"","tags":[],
         "abstractParameters":[],
-        "stages":[{"stageIndex":0,"effectId":"effects.core.default","parameters":[
+        "stages":[{"stageIndex":0,"effectId":"effects.core.fill","parameters":[
             {"parameterId":"scroll_rate","value":5},
             {"parameterId":"wrap_mode","value":"mirror"},
             {"parameterId":"scale_palette","value":true},

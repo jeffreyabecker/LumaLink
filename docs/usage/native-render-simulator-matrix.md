@@ -32,8 +32,8 @@ Use these runs with the simulator contract in `docs/usage/native-render-simulato
 
 | Alias | Config | Purpose |
 | --- | --- | --- |
-| **Static Fill** | `effects.core.default`, `scroll_rate=0`, `scale_palette=true`, `palette_step=1` | Motionless base for overlay isolation. |
-| **Scrolling Fill** | `effects.core.default`, `scroll_rate=4`, `scale_palette=true`, `palette_step=1` | Standard animated base for effect-parameter sweeps. |
+| **Static Fill** | `effects.core.fill`, `scroll_rate=0`, `scale_palette=true`, `palette_step=1` | Motionless base for overlay isolation. |
+| **Scrolling Fill** | `effects.core.fill`, `scroll_rate=4`, `scale_palette=true`, `palette_step=1` | Standard animated base for effect-parameter sweeps. |
 
 ### WLED Fixed Stop-String Palettes
 
@@ -99,7 +99,7 @@ One run per palette type using Static Fill to show the palette's native color di
 
 ---
 
-## Section 2 — Fill Effect (`effects.core.default`)
+## Section 2 — Fill Effect (`effects.core.fill`)
 
 Palette: **Neutral RGB** unless noted. Base config: `scroll_rate=4`, `scale_palette=true`, `palette_step=1`. Each subsection varies one parameter.
 
