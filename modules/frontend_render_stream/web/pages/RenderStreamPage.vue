@@ -7,14 +7,93 @@ import { useRenderStream } from '../composables/useRenderStream';
 
 const {
     connected,
-    sequence,
     segments,
     disconnect,
 } = useRenderStream();
 
+const PackedPixelBytes = 8;
+
 const connectionLabel = computed(() => connected.value ? 'Connected' : 'Disconnected');
 const connectionTone = computed(() => connected.value ? 'success' : 'warning');
-const segmentCountLabel = computed(() => `${segments.value.length} segment${segments.value.length === 1 ? '' : 's'}`);
+
+function packedPixelCount(pixels: Uint8Array)
+{
+  return Math.floor(pixels.length / PackedPixelBytes);
+}
+
+function readPackedPixel(pixels: Uint8Array, pixelIndex: number)
+{
+  const byteOffset = pixelIndex * PackedPixelBytes;
+  if (byteOffset + PackedPixelBytes > pixels.length)
+  {
+    return null;
+  }
+
+  const view = new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+  const blue16 = view.getUint16(byteOffset + 0, true);
+  const green16 = view.getUint16(byteOffset + 2, true);
+  const red16 = view.getUint16(byteOffset + 4, true);
+
+  const toChannel8 = (value16: number) => Math.round((value16 * 255) / 65535);
+  return {
+    red: toChannel8(red16),
+    green: toChannel8(green16),
+    blue: toChannel8(blue16),
+    hasLight: red16 > 0 || green16 > 0 || blue16 > 0,
+  };
+}
+
+function countNonBlackPixels(pixels: Uint8Array)
+{
+  const pixelCount = packedPixelCount(pixels);
+  let lit = 0;
+  for (let index = 0; index < pixelCount; index += 1)
+  {
+    const pixel = readPackedPixel(pixels, index);
+    if (pixel?.hasLight)
+    {
+      lit += 1;
+    }
+  }
+
+  return lit;
+}
+
+function previewColors(pixels: Uint8Array, maxStops = 48)
+{
+  const pixelCount = packedPixelCount(pixels);
+  if (pixelCount === 0)
+  {
+    return [] as string[];
+  }
+
+  const stopCount = Math.min(maxStops, pixelCount);
+  const colors: string[] = [];
+  for (let stopIndex = 0; stopIndex < stopCount; stopIndex += 1)
+  {
+    const sampleIndex = Math.floor((stopIndex * pixelCount) / stopCount);
+    const pixel = readPackedPixel(pixels, sampleIndex);
+    if (!pixel)
+    {
+      continue;
+    }
+
+    colors.push(`rgb(${pixel.red} ${pixel.green} ${pixel.blue})`);
+  }
+
+  return colors;
+}
+
+function segmentPreviewBackground(pixels: Uint8Array)
+{
+  const colors = previewColors(pixels);
+  if (colors.length === 0)
+  {
+    return 'rgb(0 0 0)';
+  }
+
+  return `linear-gradient(90deg, ${colors.join(', ')})`;
+}
 
 function handleBeforeUnload()
 {
@@ -43,18 +122,6 @@ onUnmounted(() => {
       <div class="connection-pill" :data-tone="connectionTone">{{ connectionLabel }}</div>
     </header>
 
-    <section class="summary-grid" aria-label="Render stream summary">
-      <article class="summary-card">
-        <span class="summary-label">Sequence</span>
-        <strong class="summary-value">{{ sequence ?? 'Waiting' }}</strong>
-      </article>
-
-      <article class="summary-card">
-        <span class="summary-label">Segments</span>
-        <strong class="summary-value">{{ segmentCountLabel }}</strong>
-      </article>
-    </section>
-
     <section class="segments-panel" aria-labelledby="render-stream-segments-title">
       <div class="panel-header">
         <div>
@@ -73,31 +140,20 @@ onUnmounted(() => {
         <li v-for="segment in segments" :key="segment.segmentKey" class="segment-card">
           <div class="segment-heading">
             <h3>{{ segment.segmentKey }}</h3>
-            <span>{{ segment.pixels.length }} bytes</span>
+            <div class="segment-heading-meta">
+              <span class="status-pill" :data-tone="segment.enabled ? 'enabled' : 'disabled'">
+                {{ segment.enabled ? 'enabled' : 'disabled' }}
+              </span>
+              <span>{{ packedPixelCount(segment.pixels) }} px</span>
+            </div>
           </div>
 
-          <dl class="segment-metadata">
-            <div>
-              <dt>Status</dt>
-              <dd>{{ segment.enabled ? 'enabled' : 'disabled' }}</dd>
-            </div>
-            <div>
-              <dt>Render mode</dt>
-              <dd>{{ segment.renderMode }}</dd>
-            </div>
-            <div>
-              <dt>Next frame index</dt>
-              <dd>{{ segment.nextEligibleFrameIndex }}</dd>
-            </div>
-            <div>
-              <dt>Pixel payload</dt>
-              <dd>{{ segment.pixels.length }} bytes</dd>
-            </div>
-            <div>
-              <dt>Output{{ segment.outputKeys.length === 1 ? '' : 's' }}</dt>
-              <dd>{{ segment.outputKeys.length > 0 ? segment.outputKeys.join(', ') : '—' }}</dd>
-            </div>
-          </dl>
+          <div class="segment-visualization" aria-label="Segment render visualization">
+            <div
+              class="pixel-strip"
+              :style="{ background: segmentPreviewBackground(segment.pixels) }"
+            />
+          </div>
         </li>
       </ol>
     </section>
@@ -163,33 +219,11 @@ onUnmounted(() => {
   color: #ffd38a;
 }
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-}
-
-.summary-card,
 .segments-panel,
 .segment-card {
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--paper);
-}
-
-.summary-card {
-  padding: 18px;
-}
-
-.summary-label {
-  display: block;
-  margin-bottom: 10px;
-  color: var(--muted);
-  font-size: 0.84rem;
-}
-
-.summary-value {
-  font-size: 1.35rem;
 }
 
 .segments-panel {
@@ -223,21 +257,47 @@ onUnmounted(() => {
   align-items: baseline;
 }
 
-.segment-heading span,
-.segment-metadata dt {
-  color: var(--muted);
+.segment-heading-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.segment-metadata {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin: 14px 0 0;
-}
-
-.segment-metadata dd {
-  margin: 6px 0 0;
+.status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.78rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.status-pill[data-tone='enabled'] {
+  background: rgba(70 186 120 / 0.14);
+  border-color: rgba(70 186 120 / 0.35);
+  color: #8ee5b0;
+}
+
+.status-pill[data-tone='disabled'] {
+  background: rgba(245 166 35 / 0.16);
+  border-color: rgba(245 166 35 / 0.35);
+  color: #ffd38a;
+}
+
+.segment-visualization {
+  margin-top: 12px;
+}
+
+.pixel-strip {
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 1px rgba(255 255 255 / 0.04);
+}
+
+.segment-heading span {
+  color: var(--muted);
 }
 
 @media (max-width: 720px) {

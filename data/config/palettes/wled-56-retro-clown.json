@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
-  "kind": "stopped-palette",
+  "kind": "stopped",
   "id": "wled-56-retro-clown",
   "displayName": "Retro Clown",
-  "stops": "0,E36503|117,C21213|255,5C08C0"
+  "stops": "0,E36503|117,C21213|255,5C08C0",
+  "parameters": []
 }

@@ -12,7 +12,7 @@
           "parameters": [
             {
               "id": "scroll_rate",
-              "value": 4
+              "value": 0
             },
             {
               "id": "wrap_mode",

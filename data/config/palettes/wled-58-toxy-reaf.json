@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
-  "kind": "stopped-palette",
+  "kind": "stopped",
   "id": "wled-58-toxy-reaf",
   "displayName": "Toxy Reaf",
-  "stops": "0,01DD35|255,4903B2"
+  "stops": "0,01DD35|255,4903B2",
+  "parameters": []
 }

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
-  "kind": "stopped-palette",
+  "kind": "stopped",
   "id": "wled-29-hult64",
   "displayName": "Hult64",
-  "stops": "0,017C6D|66,015D4F|104,344101|130,737F01|150,344101|201,015648|239,00372D|255,00372D"
+  "stops": "0,017C6D|66,015D4F|104,344101|130,737F01|150,344101|201,015648|239,00372D|255,00372D",
+  "parameters": []
 }

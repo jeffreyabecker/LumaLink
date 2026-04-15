@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
-  "kind": "stopped-palette",
+  "kind": "stopped",
   "id": "wled-37-cyane",
   "displayName": "Cyane",
-  "stops": "0,0A5505|25,1D6D12|60,3B8A2A|93,536334|106,6E4240|109,7B3141|113,8B2342|116,C07562|124,FFFF89|168,64B49B|255,1679AE"
+  "stops": "0,0A5505|25,1D6D12|60,3B8A2A|93,536334|106,6E4240|109,7B3141|113,8B2342|116,C07562|124,FFFF89|168,64B49B|255,1679AE",
+  "parameters": []
 }

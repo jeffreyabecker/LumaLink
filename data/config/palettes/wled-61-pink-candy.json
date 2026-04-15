@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
-  "kind": "stopped-palette",
+  "kind": "stopped",
   "id": "wled-61-pink-candy",
   "displayName": "Pink Candy",
-  "stops": "0,FFFFFF|45,070CFF|112,E3017F|112,E3017F|140,FFFFFF|155,E3017F|196,2D0163|255,FFFFFF"
+  "stops": "0,FFFFFF|45,070CFF|112,E3017F|112,E3017F|140,FFFFFF|155,E3017F|196,2D0163|255,FFFFFF",
+  "parameters": []
 }
