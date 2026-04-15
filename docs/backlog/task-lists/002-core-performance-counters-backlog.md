@@ -150,8 +150,9 @@ We need a design that allows:
 |---|---|---|---|---|
 | PERF-30 | todo | Add runtime query endpoint or service method for performance-counter snapshots | PERF-12, PERF-14, PERF-04 | A read-only counter snapshot path is available from the control-plane boundary |
 | PERF-31 | todo | Add HTTP route projection for performance counters | PERF-30 | Frontend can fetch live counter snapshots through a stable route contract |
-| PERF-32 | todo | Add API schema or contract documentation for counter snapshot response | PERF-31 | Counter payload shape is documented and aligned with existing API export flow, including instantaneous and running-average fields |
-| PERF-33 | todo | Validate payload size and update cadence assumptions for browser polling | PERF-31 | A documented polling guidance exists that avoids overload and keeps UX responsive |
+| PERF-34 | todo | Add rendering-stream WebSocket projection for performance counters | PERF-30 | Rendering stream payloads include a bounded counter snapshot shape that can be consumed without creating a second ownership source |
+| PERF-32 | todo | Add API schema or contract documentation for counter snapshot response | PERF-31, PERF-34 | Counter payload shape is documented for HTTP and rendering-stream WebSocket consumers, including instantaneous and running-average fields |
+| PERF-33 | todo | Validate payload size and update cadence assumptions for polling and stream updates | PERF-31, PERF-34 | Documented polling and stream cadence guidance avoids overload while keeping frontend UX responsive |
 
 ## Phase E - Test and Validation Coverage
 
