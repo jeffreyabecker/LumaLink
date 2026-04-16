@@ -34,11 +34,13 @@ using endpoint_mode_spec = lumalink::json::spec::enum_string<
 
 Migration rules for this repo:
 
-- replace `json::enum_codec<...>` structs with `using ...Spec = json::spec::enum_string<Enum, ...>;`
-- replace `json::traits::enum_strings<T>` specializations with a direct `...Spec` alias
-- add `json::schema_meta::title<...>` for each emitted enum choice
-- do not add vendor metadata unless the enum already has a concrete consumer for that metadata
-- where an old codec type name was used as the inner argument to `json::spec::enum_string<OldCodec>`, keep the public `...Spec` alias name stable and update use sites to reference the alias directly
+- replace `lumalink::json::enum_codec<...>` structs with `using ...Spec = lumalink::json::spec::enum_string<Enum, ...>;`
+- replace `lumalink::json::traits::enum_strings<T>` specializations with a direct `...Spec` alias
+- use fully qualified `lumalink::json::spec::enum_string`, `lumalink::json::spec::enum_value`, and `lumalink::json::schema_meta::*` forms in the migration snippets
+- add `lumalink::json::schema_meta::title<...>` for every emitted enum choice
+- when vendor metadata is needed, append it after `title<...>` in the same `enum_value<...>` entry
+- do not add `lumalink::json::schema_meta::vendor<...>` unless the enum already has a concrete consumer for that metadata
+- where an old codec type name was used as the inner argument to `lumalink::json::spec::enum_string<OldCodec>`, keep the public `...Spec` alias name stable and update use sites to reference the alias directly
 
 ## Inventory
 
@@ -76,20 +78,45 @@ Replace the codec struct with a direct enum spec alias. Because the old `LogLeve
 Replacement snippet:
 
 ```cpp
-using LogLevelSpec = json::spec::enum_string<
+using LogLevelSpec = lumalink::json::spec::enum_string<
     LogLevel,
-    json::spec::enum_value<LogLevel::Trace, "trace", json::schema_meta::title<"Trace">>,
-    json::spec::enum_value<LogLevel::Debug, "debug", json::schema_meta::title<"Debug">>,
-    json::spec::enum_value<LogLevel::Info, "info", json::schema_meta::title<"Info">>,
-    json::spec::enum_value<LogLevel::Warn, "warn", json::schema_meta::title<"Warn">>,
-    json::spec::enum_value<LogLevel::Error, "error", json::schema_meta::title<"Error">>,
-    json::spec::enum_value<LogLevel::Critical, "critical", json::schema_meta::title<"Critical">>
+    lumalink::json::spec::enum_value<
+        LogLevel::Trace,
+        "trace",
+        lumalink::json::schema_meta::title<"Trace">
+    >,
+    lumalink::json::spec::enum_value<
+        LogLevel::Debug,
+        "debug",
+        lumalink::json::schema_meta::title<"Debug">
+    >,
+    lumalink::json::spec::enum_value<
+        LogLevel::Info,
+        "info",
+        lumalink::json::schema_meta::title<"Info">
+    >,
+    lumalink::json::spec::enum_value<
+        LogLevel::Warn,
+        "warn",
+        lumalink::json::schema_meta::title<"Warn">
+    >,
+    lumalink::json::spec::enum_value<
+        LogLevel::Error,
+        "error",
+        lumalink::json::schema_meta::title<"Error">
+    >,
+    lumalink::json::spec::enum_value<
+        LogLevel::Critical,
+        "critical",
+        lumalink::json::schema_meta::title<"Critical">
+    >
 >;
 
-using LogEventSpec = json::spec::object<json::spec::field<"level", LogLevelSpec>,
-                                        json::spec::field<"message", json::spec::string<>>,
-                                        json::spec::field<"scope", json::spec::array_of<json::spec::string<>>>,
-                                        json::spec::field<"tsMs", MonotonicMillisSpec>>;
+using LogEventSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"level", LogLevelSpec>,
+    lumalink::json::spec::field<"message", lumalink::json::spec::string<>>,
+    lumalink::json::spec::field<"scope", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,
+    lumalink::json::spec::field<"tsMs", MonotonicMillisSpec>>;
 ```
 
 Follow-up note:
@@ -132,27 +159,27 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using SystemControlMutationOutcomeSpec = json::spec::enum_string<
+using SystemControlMutationOutcomeSpec = lumalink::json::spec::enum_string<
     SystemControlMutationOutcome,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemControlMutationOutcome::Updated,
         "updated",
-        json::schema_meta::title<"Updated">
+        lumalink::json::schema_meta::title<"Updated">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemControlMutationOutcome::Accepted,
         "accepted",
-        json::schema_meta::title<"Accepted">
+        lumalink::json::schema_meta::title<"Accepted">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemControlMutationOutcome::InvalidRequest,
         "invalid_request",
-        json::schema_meta::title<"Invalid Request">
+        lumalink::json::schema_meta::title<"Invalid Request">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemControlMutationOutcome::Conflict,
         "conflict",
-        json::schema_meta::title<"Conflict">
+        lumalink::json::schema_meta::title<"Conflict">
     >
 >;
 ```
@@ -164,66 +191,66 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using EffectParameterValueTypeSpec = json::spec::enum_string<
+using EffectParameterValueTypeSpec = lumalink::json::spec::enum_string<
     EffectParameterValueType,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterValueType::Integer,
         "integer",
-        json::schema_meta::title<"Integer">
+        lumalink::json::schema_meta::title<"Integer">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterValueType::Float,
         "float",
-        json::schema_meta::title<"Float">
+        lumalink::json::schema_meta::title<"Float">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterValueType::Boolean,
         "boolean",
-        json::schema_meta::title<"Boolean">
+        lumalink::json::schema_meta::title<"Boolean">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterValueType::Enum,
         "enum",
-        json::schema_meta::title<"Enum">
+        lumalink::json::schema_meta::title<"Enum">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterValueType::Color,
         "color",
-        json::schema_meta::title<"Color">
+        lumalink::json::schema_meta::title<"Color">
     >
 >;
 
-using EffectParameterControlTypeSpec = json::spec::enum_string<
+using EffectParameterControlTypeSpec = lumalink::json::spec::enum_string<
     EffectParameterControlType,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterControlType::Auto,
         "auto",
-        json::schema_meta::title<"Auto">
+        lumalink::json::schema_meta::title<"Auto">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterControlType::Slider,
         "slider",
-        json::schema_meta::title<"Slider">
+        lumalink::json::schema_meta::title<"Slider">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterControlType::Numeric,
         "numeric",
-        json::schema_meta::title<"Numeric">
+        lumalink::json::schema_meta::title<"Numeric">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterControlType::ColorPicker,
         "color-picker",
-        json::schema_meta::title<"Color Picker">
+        lumalink::json::schema_meta::title<"Color Picker">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterControlType::Radio,
         "radio",
-        json::schema_meta::title<"Radio">
+        lumalink::json::schema_meta::title<"Radio">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         EffectParameterControlType::Select,
         "select",
-        json::schema_meta::title<"Select">
+        lumalink::json::schema_meta::title<"Select">
     >
 >;
 ```
@@ -235,22 +262,22 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using SystemRequestActionSpec = json::spec::enum_string<
+using SystemRequestActionSpec = lumalink::json::spec::enum_string<
     SystemRequestAction,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemRequestAction::SetGlobalLightBrightness,
         "brightness",
-        json::schema_meta::title<"Brightness">
+        lumalink::json::schema_meta::title<"Brightness">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemRequestAction::Shutdown,
         "shutdown",
-        json::schema_meta::title<"Shutdown">
+        lumalink::json::schema_meta::title<"Shutdown">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SystemRequestAction::Reboot,
         "reboot",
-        json::schema_meta::title<"Reboot">
+        lumalink::json::schema_meta::title<"Reboot">
     >
 >;
 ```
@@ -262,17 +289,17 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using PaletteKindSpec = json::spec::enum_string<
+using PaletteKindSpec = lumalink::json::spec::enum_string<
     PaletteKind,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         PaletteKind::Generator,
         "generator",
-        json::schema_meta::title<"Generator">
+        lumalink::json::schema_meta::title<"Generator">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         PaletteKind::Stopped,
         "stopped",
-        json::schema_meta::title<"Stopped">
+        lumalink::json::schema_meta::title<"Stopped">
     >
 >;
 ```
@@ -284,27 +311,27 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using SceneAbstractParameterTypeSpec = json::spec::enum_string<
+using SceneAbstractParameterTypeSpec = lumalink::json::spec::enum_string<
     SceneAbstractParameterType,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SceneAbstractParameterType::Slider,
         "Slider",
-        json::schema_meta::title<"Slider">
+        lumalink::json::schema_meta::title<"Slider">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SceneAbstractParameterType::Toggle,
         "Toggle",
-        json::schema_meta::title<"Toggle">
+        lumalink::json::schema_meta::title<"Toggle">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SceneAbstractParameterType::Select,
         "Select",
-        json::schema_meta::title<"Select">
+        lumalink::json::schema_meta::title<"Select">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         SceneAbstractParameterType::Lookup,
         "Lookup",
-        json::schema_meta::title<"Lookup">
+        lumalink::json::schema_meta::title<"Lookup">
     >
 >;
 ```
@@ -316,37 +343,57 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using BackgroundModeSpec = json::spec::enum_string<
+using BackgroundModeSpec = lumalink::json::spec::enum_string<
     BackgroundMode,
-    json::spec::enum_value<BackgroundMode::Black, "black", json::schema_meta::title<"Black">>,
-    json::spec::enum_value<BackgroundMode::White, "white", json::schema_meta::title<"White">>,
-    json::spec::enum_value<BackgroundMode::Fill, "fill", json::schema_meta::title<"Fill">>,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
+        BackgroundMode::Black,
+        "black",
+        lumalink::json::schema_meta::title<"Black">
+    >,
+    lumalink::json::spec::enum_value<
+        BackgroundMode::White,
+        "white",
+        lumalink::json::schema_meta::title<"White">
+    >,
+    lumalink::json::spec::enum_value<
+        BackgroundMode::Fill,
+        "fill",
+        lumalink::json::schema_meta::title<"Fill">
+    >,
+    lumalink::json::spec::enum_value<
         BackgroundMode::FillComplimentary,
         "fill_complimentary",
-        json::schema_meta::title<"Fill Complimentary">
+        lumalink::json::schema_meta::title<"Fill Complimentary">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         BackgroundMode::Brightest,
         "brightest",
-        json::schema_meta::title<"Brightest">
+        lumalink::json::schema_meta::title<"Brightest">
     >,
-    json::spec::enum_value<BackgroundMode::Darkest, "darkest", json::schema_meta::title<"Darkest">>,
-    json::spec::enum_value<BackgroundMode::Average, "average", json::schema_meta::title<"Average">>,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
+        BackgroundMode::Darkest,
+        "darkest",
+        lumalink::json::schema_meta::title<"Darkest">
+    >,
+    lumalink::json::spec::enum_value<
+        BackgroundMode::Average,
+        "average",
+        lumalink::json::schema_meta::title<"Average">
+    >,
+    lumalink::json::spec::enum_value<
         BackgroundMode::BrightestComplimentary,
         "brightest_complimentary",
-        json::schema_meta::title<"Brightest Complimentary">
+        lumalink::json::schema_meta::title<"Brightest Complimentary">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         BackgroundMode::DarkestComplimentary,
         "darkest_complimentary",
-        json::schema_meta::title<"Darkest Complimentary">
+        lumalink::json::schema_meta::title<"Darkest Complimentary">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         BackgroundMode::AverageComplimentary,
         "average_complimentary",
-        json::schema_meta::title<"Average Complimentary">
+        lumalink::json::schema_meta::title<"Average Complimentary">
     >
 >;
 ```
@@ -358,17 +405,17 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using TravelModeSpec = json::spec::enum_string<
+using TravelModeSpec = lumalink::json::spec::enum_string<
     TravelMode,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         TravelMode::OneWayReset,
         "one_way_reset",
-        json::schema_meta::title<"One Way Reset">
+        lumalink::json::schema_meta::title<"One Way Reset">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         TravelMode::BounceRefill,
         "bounce_refill",
-        json::schema_meta::title<"Bounce Refill">
+        lumalink::json::schema_meta::title<"Bounce Refill">
     >
 >;
 ```
@@ -380,105 +427,105 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using TieBreakPolicySpec = json::spec::enum_string<
+using TieBreakPolicySpec = lumalink::json::spec::enum_string<
     lw::colors::palettes::TieBreakPolicy,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::TieBreakPolicy::Stable,
         "stable",
-        json::schema_meta::title<"Stable">
+        lumalink::json::schema_meta::title<"Stable">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::TieBreakPolicy::Left,
         "left",
-        json::schema_meta::title<"Left">
+        lumalink::json::schema_meta::title<"Left">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::TieBreakPolicy::Right,
         "right",
-        json::schema_meta::title<"Right">
+        lumalink::json::schema_meta::title<"Right">
     >
 >;
 
-using PaletteSampleWrapModeSpec = json::spec::enum_string<
+using PaletteSampleWrapModeSpec = lumalink::json::spec::enum_string<
     lw::colors::palettes::WrapMode,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::WrapMode::Clamp,
         "clamp",
-        json::schema_meta::title<"Clamp">
+        lumalink::json::schema_meta::title<"Clamp">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::WrapMode::Circular,
         "circular",
-        json::schema_meta::title<"Circular">
+        lumalink::json::schema_meta::title<"Circular">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::WrapMode::Mirror,
         "mirror",
-        json::schema_meta::title<"Mirror">
+        lumalink::json::schema_meta::title<"Mirror">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::WrapMode::HoldFirst,
         "hold_first",
-        json::schema_meta::title<"Hold First">
+        lumalink::json::schema_meta::title<"Hold First">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::WrapMode::HoldLast,
         "hold_last",
-        json::schema_meta::title<"Hold Last">
+        lumalink::json::schema_meta::title<"Hold Last">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::WrapMode::Blackout,
         "blackout",
-        json::schema_meta::title<"Blackout">
+        lumalink::json::schema_meta::title<"Blackout">
     >
 >;
 
-using PaletteSampleBlendModeSpec = json::spec::enum_string<
+using PaletteSampleBlendModeSpec = lumalink::json::spec::enum_string<
     lw::colors::palettes::BlendMode,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::Linear,
         "linear",
-        json::schema_meta::title<"Linear">
+        lumalink::json::schema_meta::title<"Linear">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::Nearest,
         "nearest",
-        json::schema_meta::title<"Nearest">
+        lumalink::json::schema_meta::title<"Nearest">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::Step,
         "step",
-        json::schema_meta::title<"Step">
+        lumalink::json::schema_meta::title<"Step">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::HoldMidpoint,
         "hold_midpoint",
-        json::schema_meta::title<"Hold Midpoint">
+        lumalink::json::schema_meta::title<"Hold Midpoint">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::Smoothstep,
         "smoothstep",
-        json::schema_meta::title<"Smoothstep">
+        lumalink::json::schema_meta::title<"Smoothstep">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::Cubic,
         "cubic",
-        json::schema_meta::title<"Cubic">
+        lumalink::json::schema_meta::title<"Cubic">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::Cosine,
         "cosine",
-        json::schema_meta::title<"Cosine">
+        lumalink::json::schema_meta::title<"Cosine">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::GammaLinear,
         "gamma_linear",
-        json::schema_meta::title<"Gamma Linear">
+        lumalink::json::schema_meta::title<"Gamma Linear">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         lw::colors::palettes::BlendMode::DitheredLinear,
         "dithered_linear",
-        json::schema_meta::title<"Dithered Linear">
+        lumalink::json::schema_meta::title<"Dithered Linear">
     >
 >;
 ```
@@ -490,16 +537,32 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using WaveformSpec = json::spec::enum_string<
+using WaveformSpec = lumalink::json::spec::enum_string<
     Waveform,
-    json::spec::enum_value<Waveform::Sine, "sine", json::schema_meta::title<"Sine">>,
-    json::spec::enum_value<Waveform::Triangle, "triangle", json::schema_meta::title<"Triangle">>,
-    json::spec::enum_value<Waveform::Saw, "saw", json::schema_meta::title<"Saw">>,
-    json::spec::enum_value<Waveform::Pulse, "pulse", json::schema_meta::title<"Pulse">>,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
+        Waveform::Sine,
+        "sine",
+        lumalink::json::schema_meta::title<"Sine">
+    >,
+    lumalink::json::spec::enum_value<
+        Waveform::Triangle,
+        "triangle",
+        lumalink::json::schema_meta::title<"Triangle">
+    >,
+    lumalink::json::spec::enum_value<
+        Waveform::Saw,
+        "saw",
+        lumalink::json::schema_meta::title<"Saw">
+    >,
+    lumalink::json::spec::enum_value<
+        Waveform::Pulse,
+        "pulse",
+        lumalink::json::schema_meta::title<"Pulse">
+    >,
+    lumalink::json::spec::enum_value<
         Waveform::EasedBreathe,
         "eased_breathe",
-        json::schema_meta::title<"Eased Breathe">
+        lumalink::json::schema_meta::title<"Eased Breathe">
     >
 >;
 ```
@@ -543,128 +606,128 @@ Status: `todo`
 Replacement snippet:
 
 ```cpp
-using NativeLifecycleStateSpec = json::spec::enum_string<
+using NativeLifecycleStateSpec = lumalink::json::spec::enum_string<
     NativeLifecycleState,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Constructed,
         "Constructed",
-        json::schema_meta::title<"Constructed">
+        lumalink::json::schema_meta::title<"Constructed">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Configuring,
         "Configuring",
-        json::schema_meta::title<"Configuring">
+        lumalink::json::schema_meta::title<"Configuring">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::SettingUp,
         "SettingUp",
-        json::schema_meta::title<"Setting Up">
+        lumalink::json::schema_meta::title<"Setting Up">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Starting,
         "Starting",
-        json::schema_meta::title<"Starting">
+        lumalink::json::schema_meta::title<"Starting">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Running,
         "Running",
-        json::schema_meta::title<"Running">
+        lumalink::json::schema_meta::title<"Running">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Degraded,
         "Degraded",
-        json::schema_meta::title<"Degraded">
+        lumalink::json::schema_meta::title<"Degraded">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Stopping,
         "Stopping",
-        json::schema_meta::title<"Stopping">
+        lumalink::json::schema_meta::title<"Stopping">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Stopped,
         "Stopped",
-        json::schema_meta::title<"Stopped">
+        lumalink::json::schema_meta::title<"Stopped">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeLifecycleState::Faulted,
         "Faulted",
-        json::schema_meta::title<"Faulted">
+        lumalink::json::schema_meta::title<"Faulted">
     >
 >;
 
-using NativeRuntimeOutcomeSpec = json::spec::enum_string<
+using NativeRuntimeOutcomeSpec = lumalink::json::spec::enum_string<
     NativeRuntimeOutcome,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::InvalidCli,
         "invalid-cli",
-        json::schema_meta::title<"Invalid CLI">
+        lumalink::json::schema_meta::title<"Invalid CLI">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::BootstrapPathFailure,
         "bootstrap-path-failure",
-        json::schema_meta::title<"Bootstrap Path Failure">
+        lumalink::json::schema_meta::title<"Bootstrap Path Failure">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::StartupDependencyFailure,
         "startup-dependency-failure",
-        json::schema_meta::title<"Startup Dependency Failure">
+        lumalink::json::schema_meta::title<"Startup Dependency Failure">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::DegradedButRunning,
         "degraded-but-running",
-        json::schema_meta::title<"Degraded But Running">
+        lumalink::json::schema_meta::title<"Degraded But Running">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::Running,
         "running",
-        json::schema_meta::title<"Running">
+        lumalink::json::schema_meta::title<"Running">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::RuntimeFatalFault,
         "runtime-fatal-fault",
-        json::schema_meta::title<"Runtime Fatal Fault">
+        lumalink::json::schema_meta::title<"Runtime Fatal Fault">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeRuntimeOutcome::CleanStop,
         "clean-stop",
-        json::schema_meta::title<"Clean Stop">
+        lumalink::json::schema_meta::title<"Clean Stop">
     >
 >;
 
-using NativeExitCodeSpec = json::spec::enum_string<
+using NativeExitCodeSpec = lumalink::json::spec::enum_string<
     NativeExitCode,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeExitCode::Success,
         "success",
-        json::schema_meta::title<"Success">
+        lumalink::json::schema_meta::title<"Success">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeExitCode::InvalidCli,
         "invalid-cli",
-        json::schema_meta::title<"Invalid CLI">
+        lumalink::json::schema_meta::title<"Invalid CLI">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeExitCode::BootstrapPathFailure,
         "bootstrap-path-failure",
-        json::schema_meta::title<"Bootstrap Path Failure">
+        lumalink::json::schema_meta::title<"Bootstrap Path Failure">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeExitCode::StartupDependencyFailure,
         "startup-dependency-failure",
-        json::schema_meta::title<"Startup Dependency Failure">
+        lumalink::json::schema_meta::title<"Startup Dependency Failure">
     >,
-    json::spec::enum_value<
+    lumalink::json::spec::enum_value<
         NativeExitCode::RuntimeFatalFault,
         "runtime-fatal-fault",
-        json::schema_meta::title<"Runtime Fatal Fault">
+        lumalink::json::schema_meta::title<"Runtime Fatal Fault">
     >
 >;
 
-using NativeRuntimeReportSpec = json::spec::object<
-    json::spec::field<"outcome", NativeRuntimeOutcomeSpec>,
-    json::spec::field<"state", NativeLifecycleStateSpec>,
-    json::spec::field<"exitCode", NativeExitCodeSpec>,
-    json::spec::field<"diagnostics", json::spec::array_of<json::spec::string<>>>>;
+using NativeRuntimeReportSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"outcome", NativeRuntimeOutcomeSpec>,
+    lumalink::json::spec::field<"state", NativeLifecycleStateSpec>,
+    lumalink::json::spec::field<"exitCode", NativeExitCodeSpec>,
+    lumalink::json::spec::field<"diagnostics", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
 ```
 
 Follow-up note:
@@ -682,9 +745,9 @@ Recommended sequence:
 
 ## Definition Of Done
 
-- no live enum spec uses `json::enum_codec<...>`
-- no live enum spec uses `json::traits::enum_strings<T>`
+- no live enum spec uses `lumalink::json::enum_codec<...>`
+- no live enum spec uses `lumalink::json::traits::enum_strings<T>`
 - every migrated enum spec uses inline `enum_value<...>` entries with explicit titles
-- wrapper sites use the final alias directly instead of `json::spec::enum_string<OldCodec>`
+- wrapper sites use the final alias directly instead of `lumalink::json::spec::enum_string<OldCodec>`
 - helper-method callers that previously depended on codec structs have a replacement path
 - schema tests pass with the new enum emission shape
