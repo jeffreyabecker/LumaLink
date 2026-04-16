@@ -130,21 +130,6 @@ makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
     return definition;
 }
 
- bool isHexColorString(const std::string& value)
-{
-    if (value.size() != 7 || value[0] != '#')
-    {
-        return false;
-    }
-
-    return std::all_of(value.begin() + 1, value.end(),
-                       [](const char character)
-                       {
-                           return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f') ||
-                                  (character >= 'A' && character <= 'F');
-                       });
-}
-
 lumalink::RenderStateChange determineConfiguredSegmentChange(const lumalink::ConfiguredRenderSegmentState& current,
                                                              const lumalink::ConfiguredRenderSegmentState& updated)
 {
@@ -890,44 +875,7 @@ bool RenderingManager::normalizeEffectStage(std::string effectId,
         return true;
     }
 
-    const render::EffectRegistration* registration = effectManager_->find(normalizedStage.requestedEffectId);
-    if (registration == nullptr)
-    {
-        normalizedStage.parameterValues = std::move(effectParameters);
-        return true;
-    }
-
-    normalizedStage.parameterValues.reserve(registration->parameters.size());
-
-    for (const render::EffectParameterDescriptor& descriptor : registration->parameters)
-    {
-        const auto suppliedIterator = std::find_if(effectParameters.begin(), effectParameters.end(),
-                                                   [&descriptor](const RenderEffectParameterDto& parameter)
-                                                   { return parameter.id == descriptor.id; });
-
-        render::EffectParameterValue normalizedValue = descriptor.initialValue;
-        if (suppliedIterator != effectParameters.end())
-        {
-            if (!canonicalizeParameterValue(descriptor, suppliedIterator->value, normalizedValue))
-            {
-                return false;
-            }
-        }
-
-        normalizedStage.parameterValues.push_back(RenderEffectParameterDto{descriptor.id, std::move(normalizedValue)});
-    }
-
-    for (const RenderEffectParameterDto& parameter : effectParameters)
-    {
-        const auto descriptorIterator = std::find_if(registration->parameters.begin(), registration->parameters.end(),
-                                                     [&parameter](const render::EffectParameterDescriptor& descriptor)
-                                                     { return descriptor.id == parameter.id; });
-        if (descriptorIterator == registration->parameters.end())
-        {
-            return false;
-        }
-    }
-
+    normalizedStage.parameterValues = std::move(effectParameters);
     return true;
 }
 
@@ -960,116 +908,6 @@ bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectS
     }
 
     return true;
-}
-
-bool RenderingManager::canonicalizeParameterValue(const render::EffectParameterDescriptor& descriptor,
-                                                  const render::EffectParameterValue& value,
-                                                  render::EffectParameterValue& normalizedValue) const
-{
-    switch (descriptor.valueType)
-    {
-        case render::EffectParameterValueType::Integer:
-        {
-            if (!std::holds_alternative<int32_t>(value))
-            {
-                return false;
-            }
-
-            const int32_t concreteValue = std::get<int32_t>(value);
-            const int32_t minValue = std::holds_alternative<int32_t>(descriptor.minValue)
-                                         ? std::get<int32_t>(descriptor.minValue)
-                                         : static_cast<int32_t>(std::get<float>(descriptor.minValue));
-            const int32_t maxValue = std::holds_alternative<int32_t>(descriptor.maxValue)
-                                         ? std::get<int32_t>(descriptor.maxValue)
-                                         : static_cast<int32_t>(std::get<float>(descriptor.maxValue));
-            if (concreteValue < minValue || concreteValue > maxValue)
-            {
-                return false;
-            }
-
-            normalizedValue = concreteValue;
-            return true;
-        }
-
-        case render::EffectParameterValueType::Float:
-        {
-            float concreteValue = 0.0f;
-            if (std::holds_alternative<float>(value))
-            {
-                concreteValue = std::get<float>(value);
-            }
-            else if (std::holds_alternative<int32_t>(value))
-            {
-                concreteValue = static_cast<float>(std::get<int32_t>(value));
-            }
-            else
-            {
-                return false;
-            }
-
-            const float minValue = std::holds_alternative<float>(descriptor.minValue)
-                                       ? std::get<float>(descriptor.minValue)
-                                       : static_cast<float>(std::get<int32_t>(descriptor.minValue));
-            const float maxValue = std::holds_alternative<float>(descriptor.maxValue)
-                                       ? std::get<float>(descriptor.maxValue)
-                                       : static_cast<float>(std::get<int32_t>(descriptor.maxValue));
-            if (concreteValue < minValue || concreteValue > maxValue)
-            {
-                return false;
-            }
-
-            normalizedValue = concreteValue;
-            return true;
-        }
-
-        case render::EffectParameterValueType::Boolean:
-            if (!std::holds_alternative<bool>(value))
-            {
-                return false;
-            }
-
-            normalizedValue = std::get<bool>(value);
-            return true;
-
-        case render::EffectParameterValueType::Enum:
-        {
-            if (!std::holds_alternative<std::string>(value))
-            {
-                return false;
-            }
-
-            const std::string& concreteValue = std::get<std::string>(value);
-            const auto optionIterator = std::find_if(descriptor.options.begin(), descriptor.options.end(),
-                                                     [&concreteValue](const render::EffectParameterOption& option)
-                                                     { return option.id == concreteValue; });
-            if (optionIterator == descriptor.options.end())
-            {
-                return false;
-            }
-
-            normalizedValue = concreteValue;
-            return true;
-        }
-
-        case render::EffectParameterValueType::Color:
-        {
-            if (!std::holds_alternative<std::string>(value))
-            {
-                return false;
-            }
-
-            const std::string& concreteValue = std::get<std::string>(value);
-            if (!isHexColorString(concreteValue))
-            {
-                return false;
-            }
-
-            normalizedValue = concreteValue;
-            return true;
-        }
-    }
-
-    return false;
 }
 
 ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const

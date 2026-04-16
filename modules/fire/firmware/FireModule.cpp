@@ -6,6 +6,7 @@
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
+#include "render/EffectParameterDescriptor.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::fire
@@ -30,35 +31,19 @@ render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view i
     return descriptor;
 }
 
-render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, std::string_view displayName,
-                                                           float initialValue, float minValue, float maxValue)
+struct FireHotspotSourceCodec : lumalink::json::enum_codec<FireHotspotSourceCodec, fire::HotspotSourceMode>
 {
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(id);
-    descriptor.displayName = std::string(displayName);
-    descriptor.valueType = render::EffectParameterValueType::Float;
-    descriptor.controlType = render::EffectParameterControlType::Slider;
-    descriptor.initialValue = initialValue;
-    descriptor.minValue = minValue;
-    descriptor.maxValue = maxValue;
-    return descriptor;
-}
+    static constexpr std::array<json::traits::enum_mapping_entry<fire::HotspotSourceMode>, 3> values{{
+        {fire::HotspotSourceAuto.data(), fire::HotspotSourceMode::Auto},
+        {fire::HotspotSourceEncodedOnly.data(), fire::HotspotSourceMode::EncodedOnly},
+        {fire::HotspotSourceDerivedOnly.data(), fire::HotspotSourceMode::DerivedOnly},
+    }};
+};
 
-render::EffectParameterDescriptor makeHotspotSourceParameter()
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(HotspotSourceParameterId);
-    descriptor.displayName = "Hotspot Source";
-    descriptor.valueType = render::EffectParameterValueType::Enum;
-    descriptor.controlType = render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(HotspotSourceAuto);
-    descriptor.options = {
-        render::EffectParameterOption{std::string(HotspotSourceAuto), "Auto"},
-        render::EffectParameterOption{std::string(HotspotSourceEncodedOnly), "Encoded Only"},
-        render::EffectParameterOption{std::string(HotspotSourceDerivedOnly), "Derived Only"},
-    };
-    return descriptor;
-}
+using FireBrightnessOverlaySettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"hotspotSource", lumalink::json::spec::enum_string<FireHotspotSourceCodec>>>;
 
 render::EffectRegistration makeFireBrightnessOverlayRegistration()
 {
@@ -69,11 +54,8 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
                                "to derived warm-brightness estimates when requested";
     registration.tags = std::string(FireModule::FireBrightnessOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
-    registration.parameters = {
-        makeFloatSliderParameter(render::effects_helper::MinimumLevelParameterId, "Minimum Level", 0.125f, 0.0f, 1.0f),
-        makeFloatSliderParameter(render::effects_helper::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f),
-        makeHotspotSourceParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<FireBrightnessOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FireBrightnessOverlay>(); };
     return registration;
 }

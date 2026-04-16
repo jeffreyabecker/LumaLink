@@ -13,6 +13,7 @@
 #include "ICreatePalettes.h"
 #include "IdSpec.h"
 #include "EffectRegistration.h"
+#include "render/EffectParameterDescriptor.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink

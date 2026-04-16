@@ -15,6 +15,7 @@
 #include "IdSpec.h"
 #include "module/OutputTypeDescriptor.h"
 #include "render/BaseEffect.h"
+#include "render/EffectParameterDescriptor.h"
 #include "render/RenderStateTypes.h"
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::SegmentRenderMode>

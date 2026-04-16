@@ -585,6 +585,7 @@ lumalink::render::EffectRegistration makeEffectRegistration(const char* effectId
     registration.sourceModule = "test.render-pipeline";
     registration.description = effectId;
     registration.stageKind = lumalink::render::EffectStageKind::Source;
+    registration.getJsonSchema = []() -> JsonDocument { return lumalink::render::makeEmptyEffectParameterSchema(); };
     registration.factory = std::move(factory);
     return registration;
 }
@@ -1275,13 +1276,6 @@ void test_rendering_manager_begin_preserves_effect_parameters_when_normalization
         RenderingManager renderingManager(configurationManager);
 
         auto registration = makeEffectRegistration("effects.test.bool", []() { return std::make_unique<CountingEffect>(); });
-        registration.parameters.push_back(lumalink::render::EffectParameterDescriptor{
-                .id = "flag",
-                .displayName = "Flag",
-            .valueType = lumalink::render::EffectParameterValueType::Boolean,
-                .controlType = lumalink::render::EffectParameterControlType::Auto,
-                .initialValue = false,
-        });
         TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(registration)));
 
         renderingManager.bindEffectManager(effectManager);

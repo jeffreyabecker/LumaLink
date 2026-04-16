@@ -61,9 +61,6 @@ class RenderingManager
                               ConfiguredRenderEffectStage& normalizedStage) const;
     bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
                                std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
-    bool canonicalizeParameterValue(const render::EffectParameterDescriptor& descriptor,
-                                    const render::EffectParameterValue& value,
-                                    render::EffectParameterValue& normalizedValue) const;
     ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
     SegmentRenderStateConfig toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
 

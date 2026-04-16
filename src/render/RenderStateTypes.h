@@ -13,6 +13,7 @@
 #include <LumaLinkJson.h>
 #include "IdSpec.h"
 #include "render/BaseEffect.h"
+#include "render/EffectParameterDescriptor.h"
 
 namespace lumalink
 {

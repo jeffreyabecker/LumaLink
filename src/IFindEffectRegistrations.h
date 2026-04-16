@@ -21,7 +21,7 @@ class DefaultEffectRegistrationProvider : public IFindEffectRegistrations
         .sourceModule = "Built-in",
         .description = "A fallback effect that produces no output.",
         .stageKind = render::EffectStageKind::Source,
-        .parameters = {},
+      .getJsonSchema = []() -> JsonDocument { return render::makeEmptyEffectParameterSchema(); },
         .factory = []() -> render::BaseEffectPtr { return std::make_unique<render::NilEffect>(); },
     };
 

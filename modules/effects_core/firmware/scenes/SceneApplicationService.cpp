@@ -391,25 +391,11 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectReg
         std::vector<RenderEffectParameterDto> parameterValues;
         parameterValues.reserve(stage.parameters.size());
 
-        const render::EffectRegistration* registration = effectManager.find(stage.effectId);
         for (const SceneStageParameter& parameter : stage.parameters)
         {
-            const render::EffectParameterDescriptor* descriptor = nullptr;
-            if (registration != nullptr)
-            {
-                const auto descriptorIterator =
-                    std::find_if(registration->parameters.begin(), registration->parameters.end(),
-                                 [&parameter](const render::EffectParameterDescriptor& candidate)
-                                 { return candidate.id == parameter.parameterId; });
-                if (descriptorIterator != registration->parameters.end())
-                {
-                    descriptor = &(*descriptorIterator);
-                }
-            }
-
             bool ok = false;
             render::EffectParameterValue resolvedValue =
-                clampResolvedValue(descriptor, parameter.value, resolvedParameters, constants, ok);
+                clampResolvedValue(nullptr, parameter.value, resolvedParameters, constants, ok);
             if (!ok)
             {
                 return false;

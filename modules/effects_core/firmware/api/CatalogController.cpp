@@ -38,7 +38,7 @@ HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
             .sourceModule = registration.sourceModule,
             .description = registration.description,
             .tags = registration.tags,
-            .parameters = registration.parameters,
+            .parameters = registration.getJsonSchema(),
         });
     }
 

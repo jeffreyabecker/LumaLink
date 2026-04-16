@@ -23,6 +23,7 @@
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
+#include "render/EffectParameterDescriptor.h"
 #include "render/OutputFactory.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -153,258 +154,6 @@ makeIntegerPaletteParameter(const std::string_view id, const std::string_view di
                                                makeTemporalRainbowPaletteFactory());
 }
 
-render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view id, std::string_view displayName,
-                                                              int32_t initialValue, int32_t minValue, int32_t maxValue,
-                                                              std::string_view unit = {})
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(id);
-    descriptor.displayName = std::string(displayName);
-    descriptor.valueType = render::EffectParameterValueType::Integer;
-    descriptor.controlType = render::EffectParameterControlType::Numeric;
-    descriptor.initialValue = initialValue;
-    descriptor.minValue = minValue;
-    descriptor.maxValue = maxValue;
-    descriptor.unit = std::string(unit);
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeFloatNumericParameter(std::string_view id, std::string_view displayName,
-                                                            float initialValue, float minValue, float maxValue,
-                                                            std::string_view unit = {})
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(id);
-    descriptor.displayName = std::string(displayName);
-    descriptor.valueType = render::EffectParameterValueType::Float;
-    descriptor.controlType = render::EffectParameterControlType::Numeric;
-    descriptor.initialValue = initialValue;
-    descriptor.minValue = minValue;
-    descriptor.maxValue = maxValue;
-    descriptor.unit = std::string(unit);
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, std::string_view displayName,
-                                                           float initialValue, float minValue, float maxValue)
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(id);
-    descriptor.displayName = std::string(displayName);
-    descriptor.valueType = render::EffectParameterValueType::Float;
-    descriptor.controlType = render::EffectParameterControlType::Slider;
-    descriptor.initialValue = initialValue;
-    descriptor.minValue = minValue;
-    descriptor.maxValue = maxValue;
-    return descriptor;
-}
-
-render::EffectParameterDescriptor
-makeBackgroundModeParameter(std::string_view initialValue = EffectParameters::BackgroundModeFill)
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
-    descriptor.displayName = "Background Mode";
-    descriptor.valueType = render::EffectParameterValueType::Enum;
-    descriptor.controlType = render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(initialValue);
-    descriptor.options = {
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeWhite), "White"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeFill), "Fill"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeFillComplimentary),
-                                      "Fill Complimentary"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBrightest), "Brightest"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeDarkest), "Darkest"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeAverage), "Average"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBrightestComplimentary),
-                                      "Brightest Complimentary"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeDarkestComplimentary),
-                                      "Darkest Complimentary"},
-        render::EffectParameterOption{std::string(EffectParameters::BackgroundModeAverageComplimentary),
-                                      "Average Complimentary"},
-    };
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeTravelModeParameter(std::string_view initialValue)
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::TravelModeParameterId);
-    descriptor.displayName = "Travel Mode";
-    descriptor.valueType = render::EffectParameterValueType::Enum;
-    descriptor.controlType = render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(initialValue);
-    descriptor.options = {
-        render::EffectParameterOption{std::string(EffectParameters::TravelModeOneWayReset), "One-Way Reset"},
-        render::EffectParameterOption{std::string(EffectParameters::TravelModeBounceRefill), "Bounce Refill"},
-    };
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeWrapModeParameter()
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::WrapModeParameterId);
-    descriptor.displayName = "Wrap Mode";
-    descriptor.valueType = render::EffectParameterValueType::Enum;
-    descriptor.controlType = render::EffectParameterControlType::Select;
-    descriptor.initialValue = std::string(EffectParameters::WrapModeCircular);
-    descriptor.options = {
-        render::EffectParameterOption{std::string(EffectParameters::WrapModeClamp), "Clamp"},
-        render::EffectParameterOption{std::string(EffectParameters::WrapModeCircular), "Circular"},
-        render::EffectParameterOption{std::string(EffectParameters::WrapModeMirror), "Mirror"},
-        render::EffectParameterOption{std::string(EffectParameters::WrapModeHoldFirst), "Hold First"},
-        render::EffectParameterOption{std::string(EffectParameters::WrapModeHoldLast), "Hold Last"},
-        render::EffectParameterOption{std::string(EffectParameters::WrapModeBlackout), "Blackout"},
-    };
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeBlendModeParameter()
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::BlendModeParameterId);
-    descriptor.displayName = "Blend Mode";
-    descriptor.valueType = render::EffectParameterValueType::Enum;
-    descriptor.controlType = render::EffectParameterControlType::Select;
-    descriptor.initialValue = std::string(EffectParameters::BlendModeLinear);
-    descriptor.options = {
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeLinear), "Linear"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeNearest), "Nearest"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeStep), "Step"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeHoldMidpoint), "Hold Midpoint"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeSmoothstep), "Smoothstep"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeCubic), "Cubic"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeCosine), "Cosine"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeGammaLinear), "Gamma Linear"},
-        render::EffectParameterOption{std::string(EffectParameters::BlendModeDitheredLinear), "Dithered Linear"},
-    };
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeScalePaletteParameter()
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::ScalePaletteParameterId);
-    descriptor.displayName = "Scale Palette";
-    descriptor.valueType = render::EffectParameterValueType::Boolean;
-    descriptor.controlType = render::EffectParameterControlType::Auto;
-    descriptor.initialValue = false;
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeWaveformParameter(std::string_view initialValue)
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::WaveformParameterId);
-    descriptor.displayName = "Waveform";
-    descriptor.valueType = render::EffectParameterValueType::Enum;
-    descriptor.controlType = render::EffectParameterControlType::Select;
-    descriptor.initialValue = std::string(initialValue);
-    descriptor.options = {
-        render::EffectParameterOption{std::string(EffectParameters::WaveformSine), "Sine"},
-        render::EffectParameterOption{std::string(EffectParameters::WaveformTriangle), "Triangle"},
-        render::EffectParameterOption{std::string(EffectParameters::WaveformSaw), "Saw"},
-        render::EffectParameterOption{std::string(EffectParameters::WaveformPulse), "Pulse"},
-        render::EffectParameterOption{std::string(EffectParameters::WaveformEasedBreathe), "Eased Breathe"},
-    };
-    return descriptor;
-}
-
-render::EffectParameterDescriptor
-makePhaseSkewParameter(float initialValue = render::waveform_engine::SymmetricPhaseSkew)
-{
-    return makeFloatSliderParameter(render::effects_helper::PhaseSkewParameterId, "Phase Skew", initialValue, 0.0f,
-                                    1.0f);
-}
-
-render::EffectParameterDescriptor makeMinimumLevelParameter()
-{
-    return makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.20f, 0.0f, 1.0f);
-}
-
-render::EffectParameterDescriptor makeDensityParameter(float initialValue)
-{
-    return makeFloatSliderParameter(EffectParameters::DensityParameterId, "Density", initialValue, 0.0f, 1.0f);
-}
-
-render::EffectParameterDescriptor makeFlickerDepthParameter(float initialValue)
-{
-    return makeFloatSliderParameter(EffectParameters::FlickerDepthParameterId, "Flicker Depth", initialValue, 0.0f,
-                                    1.0f);
-}
-
-render::EffectParameterDescriptor makeBackgroundLevelParameter(float initialValue)
-{
-    return makeFloatSliderParameter(EffectParameters::BackgroundLevelParameterId, "Background Level", initialValue,
-                                    0.0f, 1.0f);
-}
-
-render::EffectParameterDescriptor makeBlendAmountParameter(float initialValue)
-{
-    return makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", initialValue, 0.0f, 1.0f);
-}
-
-render::EffectParameterDescriptor makeRgbOnlyParameter(bool initialValue)
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::RgbOnlyParameterId);
-    descriptor.displayName = "RGB Only";
-    descriptor.valueType = render::EffectParameterValueType::Boolean;
-    descriptor.controlType = render::EffectParameterControlType::Auto;
-    descriptor.initialValue = initialValue;
-    return descriptor;
-}
-
-render::EffectParameterDescriptor makeMaximumLevelParameter()
-{
-    return makeFloatSliderParameter(EffectParameters::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f);
-}
-
-render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
-{
-    return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
-}
-
- float unitIntervalDefault(const render::waveform_engine::waveform_value_t value)
-{
-    return render::waveform_engine::unitIntervalToFloat(value);
-}
-
-render::EffectParameterDescriptor makeScrollRateParameter(float initialValue, float minValue, float maxValue)
-{
-    return makeFloatNumericParameter(EffectParameters::ScrollRateParameterId, "Scroll Duration (sec)", initialValue,
-                                     minValue, maxValue, "sec");
-}
-
-render::EffectParameterDescriptor
-makeDriftRateParameter(float initialValue = render::IntensityInSpaceOverlay::DefaultDriftDurationSeconds)
-{
-    return makeFloatNumericParameter(EffectParameters::DriftRateParameterId, "Drift Duration (sec)", initialValue, 0.5f,
-                                     120.0f, "sec");
-}
-
-render::EffectParameterDescriptor
-makeTravelRateParameter(float initialValue = render::WipeTravelEffect::DefaultTravelDurationSeconds)
-{
-    return makeFloatNumericParameter(EffectParameters::TravelRateParameterId, "Travel Duration (sec)", initialValue,
-                                     0.25f, 30.0f, "sec");
-}
-
-render::EffectParameterDescriptor
-makeChurnRateParameter(float initialValue = render::SparkleOverlay::DefaultChurnDurationSeconds)
-{
-    return makeFloatNumericParameter(EffectParameters::ChurnRateParameterId, "Churn Duration (sec)", initialValue,
-                                     0.02f, 5.0f, "sec");
-}
-
-render::EffectParameterDescriptor makePaletteStepParameter(int32_t initialValue = 1)
-{
-    return makeIntegerNumericParameter(EffectParameters::PaletteStepParameterId, "Palette Step", initialValue, 0,
-                                       static_cast<int32_t>(lumalink::PaletteDomainMaxIndex));
-}
-
 render::EffectRegistration makeFillRegistration()
 {
     render::EffectRegistration registration;
@@ -414,13 +163,8 @@ render::EffectRegistration makeFillRegistration()
         "Parameterized palette-fill fallback/default effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
-    registration.parameters = {
-        makeScrollRateParameter(render::FillEffect::DefaultScrollDurationSeconds, 0.0f, 120.0f),
-        makeWrapModeParameter(),
-        makeBlendModeParameter(),
-        makeScalePaletteParameter(),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::FillEffectSettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FillEffect>(); };
     return registration;
 }
@@ -434,17 +178,8 @@ render::EffectRegistration makeIntensityInTimeOverlayRegistration()
         "Waveform-driven time-domain intensity filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
-    registration.parameters = {
-        makeFloatNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Duration (sec)",
-                                  render::IntensityInTimeOverlay::DefaultCycleDurationSeconds, 0.25f, 60.0f, "sec"),
-        makePhaseOffsetFractionParameter(),
-        makePhaseSkewParameter(),
-        makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.0f, 0.0f, 1.0f),
-        makeMaximumLevelParameter(),
-        makeWaveformParameter(EffectParameters::WaveformSine),
-        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::IntensityInTimeOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::IntensityInTimeOverlay>(); };
     return registration;
 }
@@ -458,14 +193,8 @@ render::EffectRegistration makeWipeTravelRegistration()
         "Parameterized travelling transition effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::WipeTravelEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
-    registration.parameters = {
-        makeTravelRateParameter(),
-        makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
-        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makeTravelModeParameter(EffectParameters::TravelModeOneWayReset),
-        makeScalePaletteParameter(),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::WipeTravelEffectSettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::WipeTravelEffect>(); };
     return registration;
 }
@@ -479,12 +208,8 @@ render::EffectRegistration makeColorLoopRegistration()
         "Parameterized palette-space color cycling effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::ColorLoopEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
-    registration.parameters = {
-        makeScrollRateParameter(render::ColorLoopEffect::DefaultScrollDurationSeconds, 0.5f, 60.0f),
-        makePhaseOffsetFractionParameter(),
-        makeScalePaletteParameter(),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::ColorLoopSettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::ColorLoopEffect>(); };
     return registration;
 }
@@ -498,16 +223,8 @@ render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
         "Waveform-driven space-domain intensity filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
-    registration.parameters = {
-        makeDriftRateParameter(render::IntensityInSpaceOverlay::DefaultDriftDurationSeconds),
-        makePhaseOffsetFractionParameter(),
-        makePhaseSkewParameter(),
-        makeMinimumLevelParameter(),
-        makeMaximumLevelParameter(),
-        makeWaveformParameter(EffectParameters::WaveformSine),
-        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::IntensityInSpaceOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr
     { return std::make_unique<render::IntensityInSpaceOverlay>(); };
     return registration;
@@ -522,13 +239,8 @@ render::EffectRegistration makeSparkleOverlayRegistration()
         "Deterministic sparkle/glitter filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::SparkleOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
-    registration.parameters = {
-        makeChurnRateParameter(render::SparkleOverlay::DefaultChurnDurationSeconds),
-        makeDensityParameter(unitIntervalDefault(render::SparkleOverlay::DefaultDensity)),
-        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makeBackgroundLevelParameter(unitIntervalDefault(render::SparkleOverlay::DefaultBackgroundLevel)),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::SparkleOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::SparkleOverlay>(); };
     return registration;
 }
@@ -542,14 +254,8 @@ render::EffectRegistration makeFlickerOverlayRegistration()
         "Deterministic multi-envelope intensity flicker filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::FlickerOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
-    registration.parameters = {
-        makeFloatNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Duration (sec)",
-                                  render::FlickerOverlay::DefaultCycleDurationSeconds, 0.1f, 10.0f, "sec"),
-        makeFlickerDepthParameter(unitIntervalDefault(render::FlickerOverlay::DefaultFlickerDepth)),
-        makeDensityParameter(unitIntervalDefault(render::FlickerOverlay::DefaultDensity)),
-        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makePaletteStepParameter(),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::FlickerOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FlickerOverlay>(); };
     return registration;
 }
@@ -563,10 +269,8 @@ render::EffectRegistration makeComplementOverlayRegistration()
                                "the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::ComplementOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
-    registration.parameters = {
-        makeBlendAmountParameter(render::ComplementOverlay::DefaultBlendAmount),
-        makeRgbOnlyParameter(render::ComplementOverlay::DefaultRgbOnly),
-    };
+    registration.getJsonSchema = []() -> JsonDocument
+    { return render::generateEffectParameterSchemaDocument<render::ComplementOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::ComplementOverlay>(); };
     return registration;
 }
