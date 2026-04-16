@@ -76,6 +76,11 @@ Those services must already be present in the service registry before render-pip
 - Do not perform a broad runtime-storage redesign unrelated to command ownership.
 - Do not split command files into individual headers in the first behavioral pass if doing so would obscure the refactor.
 
+The intended end-state command layout is explicit even if it does not land in the first behavioral pass:
+
+- one file per concrete command
+- under `src/render/commands/`
+
 ## Target Model
 
 ### Ownership boundary
@@ -379,7 +384,7 @@ The behavioral change should land before the header-splitting cleanup so failure
 | RPCO-DEC-0 | todo | Confirm that render-pipeline dependencies are mandatory startup prerequisites rather than nullable runtime options | Favor early termination on missing service-registry bindings |
 | RPCO-DEC-1 | todo | Confirm that `RenderPipelineState` is primarily a field-owning runtime aggregate and that dependency-backed helpers live outside it | Favor direct field mutation from commands |
 | RPCO-DEC-2 | todo | Decide whether `RenderCommandType` remains long-term after virtual dispatch is live | Keep it initially for logging, tracing, and migration safety |
-| RPCO-DEC-3 | todo | Decide whether command headers split into `src/render/commands/` or remain flat under `src/render/` | Prefer a dedicated folder if the file count stays moderate and naming stays explicit |
+| RPCO-DEC-3 | done | Use one file per concrete command under `src/render/commands/` | The behavioral pass may land before the split, but the final layout is fixed |
 | RPCO-DEC-4 | todo | Decide whether `RenderPipelineTestAccess` should pivot to exposing `RenderPipelineState` directly or whether dedicated state-test fixtures should replace it | Prefer direct state-targeted fixtures for command tests |
 | RPCO-DEC-5 | todo | Decide whether command helpers should be expressed as command-local free functions plus `RenderPipelineDependencies` rather than a `RenderPipelineApplySupport` class | Favor the smallest form that keeps dependency-backed logic out of state |
 
@@ -427,9 +432,9 @@ The behavioral change should land before the header-splitting cleanup so failure
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-40 | todo | Choose and create the long-term command header layout | RPCO-12, RPCO-35 | The repo has one explicit, stable home for render commands |
-| RPCO-41 | todo | Split concrete commands into individual headers once behavioral migration is stable | RPCO-40 | Each command owns its own header and include surface without changing behavior |
-| RPCO-42 | todo | Trim includes and forward declarations across render command and state headers after the split | RPCO-41 | Include surfaces are minimal and public dependencies remain narrow |
+| RPCO-40 | todo | Create `src/render/commands/` as the canonical home for render commands | RPCO-12, RPCO-35 | The repo has one explicit, stable home for render commands |
+| RPCO-41 | todo | Split concrete commands into one file per command under `src/render/commands/` once behavioral migration is stable | RPCO-40 | Each concrete command owns its own header or translation unit surface without changing behavior |
+| RPCO-42 | todo | Trim includes and forward declarations across render command, dependency, and state headers after the split | RPCO-41 | Include surfaces are minimal and public dependencies remain narrow |
 
 ## Phase E - Tests And Cleanup
 
@@ -503,7 +508,7 @@ The command-level test surface should move toward one focused test group per com
 - `src/render/RenderCommandQueueDrainer.h`
 - `src/render/RenderFrameRenderer.h`
 - any new `src/render/RenderPipelineState.h` and `src/render/RenderPipelineState.cpp`
-- any new concrete command headers under `src/render/` or `src/render/commands/`
+- `src/render/commands/`
 - `test/support/include/RenderPipelineTestAccess.h`
 - `test/test_native/integration/test_a4_render_pipeline.cpp`
 - `src/App.cpp`

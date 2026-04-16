@@ -1,6 +1,8 @@
-# Effect Parameter Schema Migration Backlog
+# Zero-Descriptor Parameter Schema Cutover Backlog
 
-Purpose: define and sequence the work needed to replace typed effect parameter descriptors with OpenAPI or JSON-schema-backed parameter documents, so effect registrations publish schema objects and effect parameter payloads move through the system as JSON documents instead of `std::vector<EffectParameterDescriptor>` metadata.
+Purpose: define and sequence the work needed to completely remove the legacy `EffectParameterDescriptor` system and replace it with schema-backed settings contracts, schema-first editor inference, and object-shaped authored parameter payloads for both effects and parameterized palettes.
+
+This backlog supersedes the narrower effect-only migration framing. The end state is not "effects use schema while palettes still use descriptors." The end state is that no live runtime, catalog, scene, frontend, or persistence surface depends on `EffectParameterDescriptor` or its JSON codec shape.
 
 Status legend:
 - `todo`: not started
@@ -12,167 +14,327 @@ Status legend:
 ## Source Documents
 
 - `docs/usage/app-state-ownership.md`
+- `docs/usage/web-ui-authoring-guidance.md`
 - `docs/vision-plan/06-rendering-and-effects.md`
 - `docs/vision-plan/07-web-and-http.md`
 - `docs/vision-plan/08-control-interfaces.md`
-- `docs/vision-plan/09-build-system.md`
+- `docs/vision-plan/14-palette-catalog-and-storage.md`
+- `docs/vision-plan/15-scene-library-and-storage.md`
+- `docs/vision-plan/16-effect-settings-spec-and-scene-resolution.md`
 
 ## Problem Statement
 
-The current effect registration and normalization flow uses `EffectParameterDescriptor` as the canonical metadata model for effect settings.
+The repo is already in a mixed state:
 
-Today that shape is embedded in multiple places:
+- effect registrations publish schema documents through `getJsonSchema`
+- effect catalog entries already serialize a schema document instead of a descriptor array
+- `BaseEffect::setParameters` already accepts `JsonVariantConst`
 
-- `src/EffectRegistration.h` stores `std::vector<EffectParameterDescriptor>` on `EffectRegistration` and `EffectCatalogEntry`
-- `src/RenderingManager.cpp` uses those descriptors to fill defaults, reject unknown parameters, and enforce basic type and range validation
-- effect catalog publication and generated frontend API clients expose the descriptor list as part of the catalog contract
-- runtime parameter application still converts authored parameter lists into id-value pairs after descriptor-driven normalization
+But the descriptor system still exists as live contract infrastructure:
 
-This creates two problems:
+- `src/render/EffectParameterDescriptor.h` still defines the legacy metadata model
+- palette registration and palette catalog publication still use `std::vector<EffectParameterDescriptor>`
+- scene application still reasons about effect parameter metadata in descriptor-era terms
+- frontend scene editing still expects effect parameter descriptor arrays and derives editor behavior from them
+- some configured-state and test surfaces still preserve descriptor-era or DTO-era assumptions
 
-- the runtime carries a custom metadata type that overlaps with schema concepts we already publish elsewhere through JSON and OpenAPI surfaces
-- effect parameter payloads and effect parameter metadata are modeled differently, which makes schema reuse, contract publication, and future generic tooling harder than necessary
+That mixed state has three costs:
 
-The target direction is to make the parameter object schema itself the canonical contract.
+- the runtime still carries two metadata models for the same conceptual problem
+- UI/editor behavior still depends on descriptor-only hints instead of deriving from the settings schema wherever the schema is already sufficient
+- the descriptor type cannot actually be deleted until both effect and palette callers have moved to one schema-backed contract
 
-Each effect registration should publish a schema factory:
+## Target Outcome
 
-- `std::function<JsonDocument()> getJsonSchema;`
+The target architecture has one parameter contract model:
 
-Instead of handing around `std::vector<EffectParameterDescriptor>` metadata, the system should hand around the JSON document that describes the effect parameter object and validate or normalize authored parameter documents against that schema-driven contract.
+- published settings metadata is one JSON Schema document per setting-bearing item
+- authored parameter values are one JSON object document per effect stage or palette instance
+- runtime normalization uses the existing `lumalink::json` spec-backed decode path
+- frontend editors infer control behavior from JSON Schema wherever possible, using only narrow schema extensions for metadata that does not otherwise appear in the schema
+- Scene abstract parameters remain the editor-facing input model for Scene binding behavior rather than being replaced by effect-owned UI hints
+- no effect, palette, scene, catalog, persistence, or frontend code depends on `EffectParameterDescriptor`
 
-## Target Model
+## Scope
 
-### Registration surface
+This backlog is explicitly in scope for:
 
-- `EffectRegistration` no longer owns a `parameters` vector.
-- `EffectRegistration` gains `getJsonSchema` and treats the returned JSON document as immutable caller-consumed metadata.
-- `EffectCatalogEntry` publishes the schema document for the effect parameter object instead of a descriptor array.
+- effect settings-schema publication
+- palette settings-schema publication
+- minimal schema-extension publication for metadata that cannot be inferred from JSON Schema alone
+- configured render-state migration to object-shaped parameter documents
+- scene-stage parameter contract updates where needed to align with schema-backed effect metadata
+- frontend/editor migration from descriptor arrays to schema-first inference
+- deletion of the descriptor type and its codecs once the cutover is complete
 
-### Authored parameter payload surface
+This backlog is explicitly out of scope for:
 
-- Configured effect-stage parameter values are carried as one JSON object document per effect stage rather than as a vector of id-value DTOs.
-- Default filling, unknown-key rejection, and type validation are derived from the published schema rather than from a parallel descriptor model.
-- Render-side parameter application converts the authored JSON object into the effect-facing parameter set at the last responsible boundary.
+- redesigning unrelated scene abstract-parameter contracts
+- introducing a generic global schema registry disconnected from the owning catalog or runtime seam
+- changing effect runtime semantics beyond what is needed to preserve current behavior under schema-backed validation
+- broad visual redesign of frontend pages
 
-### Contract surface
+## Canonical Contract Rules
 
-- The HTTP effect catalog and generated OpenAPI artifacts expose a schema object for each effect's parameters.
-- Frontend and other clients use that schema object as the source of truth for editors, defaults, and validation behavior.
+### 1. Canonical schema dialect
 
-## Non-Goals
+Use JSON Schema as the published contract dialect. Author schemas through the existing `lumalink::json` system and generated schema documents.
 
-- Do not redesign palette parameter transport in the first pass unless a concrete shared migration plan is intentionally approved.
-- Do not require palette catalog or palette parameter metadata to migrate off descriptor-era types as part of this effect-focused refactor.
-- Do not introduce a generic global schema registry unrelated to the owning effect or catalog boundary.
-- Do not keep `EffectParameterDescriptor` alive as a shadow compatibility model after the schema-backed path becomes authoritative.
-- Do not broaden this backlog into a full frontend editor rewrite.
-- Do not change effect runtime semantics unless required to preserve the existing parameter-validation behavior under the new schema contract.
+### 2. Canonical authored payload shape
+
+Authored effect and palette parameters are JSON objects keyed by stable parameter id.
+
+Do not preserve ordered arrays of `{ parameterId, value }` or `{ id, value }` as the long-term authored contract for effect or palette settings.
+
+### 3. Canonical schema-first editor model
+
+The JSON Schema document is the primary contract for setting identity, shape, defaults, validation, and most editor inference.
+
+Editor behavior should be inferred from schema whenever the schema is already sufficient.
+
+Use schema extensions only for metadata that does not otherwise belong to standard JSON Schema, such as icons or rare presentation overrides.
+
+### 4. No shadow compatibility model
+
+Do not keep `EffectParameterDescriptor` alive as a compatibility bridge once the schema-backed path becomes authoritative.
+
+### 5. Ownership stays explicit
+
+- catalog or control-boundary controllers own published settings schema metadata
+- Scene-owned contracts remain the owner of Scene abstract-parameter behavior and binding semantics
+- `RenderingManager` owns persisted configured parameter documents
+- scene application owns authored-to-committed translation policy
+- effect and palette runtime seams consume already-authored object-shaped parameters at the last responsible boundary
+
+## Proposed Schema-First Editor Shape
+
+Standard JSON Schema should carry everything it already can:
+
+- `type`
+- `title`
+- `description`
+- `default`
+- `minimum` and `maximum`
+- `enum`
+- `required`
+- `additionalProperties`
+
+The descriptor system currently carries several UI-facing concepts. Most of those should not survive as a separate descriptor family if they can be inferred directly from the schema.
+
+The goal is to make the schema itself sufficient for most editors:
+
+- `boolean` implies toggle-style control inference
+- `integer` or `number` implies numeric control inference
+- numeric bounds inform range-aware controls
+- string enums should be emitted in a labeled form that allows option labels without a parallel descriptor list
+- object property names and `title` fields provide stable field identity and labels
+
+### Settings schema example
+
+```jsonc
+{
+  "type": "object",
+  "title": "Fill Effect Settings",
+  "additionalProperties": false,
+  "properties": {
+    "scrollDurationSeconds": {
+      "type": "number",
+      "title": "Scroll Duration",
+      "description": "Cycle duration in seconds.",
+      "default": 10.0,
+      "minimum": 0.0
+    },
+    "scalePalette": {
+      "type": "boolean",
+      "title": "Scale Palette",
+      "default": false
+    }
+  }
+}
+```
+
+### Labeled enum schema shape
+
+Assume `lumalink::json` emits enum choices using labeled `oneOf` plus `const` so editors do not need a separate enum-label descriptor:
+
+```jsonc
+{
+	"type": "string",
+	"title": "Waveform",
+	"default": "sine",
+	"oneOf": [
+		{
+			"const": "sine",
+			"title": "Sine"
+		},
+		{
+			"const": "triangle",
+			"title": "Triangle"
+		},
+		{
+			"const": "square",
+			"title": "Square"
+		}
+	]
+}
+```
+
+### Minimal extension shape
+
+Only add extensions for metadata that JSON Schema does not already express cleanly:
+
+```jsonc
+{
+	"type": "number",
+	"title": "Scroll Duration",
+	"default": 10.0,
+	"minimum": 0.0,
+	"x-ui-icon": "timer"
+}
+```
+
+If a concrete case appears where schema inference is still insufficient, add a narrowly named extension for that one concern instead of reintroducing a broad descriptor model.
+
+For Scene editing specifically, keep using the existing Scene abstract-parameter model and `SceneAbstractParameterType` from `SceneManager` for Scene binding behavior rather than adding effect-owned binding metadata back into the effect contract.
+
+### Inference rules
+
+- settings schema remains authoritative for value semantics, defaults, and validation
+- infer control kind from schema shape whenever possible instead of registering it explicitly
+- use labeled `oneOf` plus `const` enum emission to eliminate parallel enum-label metadata
+- schema extensions must be narrow and additive, and must not restate information that is already present in the schema
+- `x-ui-icon` is a good example of acceptable extension metadata because iconography is not standard schema semantics
+- do not add effect-owned schema extensions for Scene binding behavior that already belongs to the Scene model
 
 ## Open Decisions
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| EPSCHEMA-DEC-1 | done | Use JSON Schema as the canonical published effect-parameter schema dialect | Treat the schema document as JSON Schema rather than carrying an OpenAPI-specific schema variant in runtime-owned registration metadata |
-| EPSCHEMA-DEC-2 | done | `getJsonSchema` returns a fresh `JsonDocument` on each call | Call frequency is expected to be low, and returning a new document avoids shared-mutation concerns |
-| EPSCHEMA-DEC-3 | done | `BaseEffect::setParameters` accepts `JsonObjectConst`, then uses the spec and normalization framework to deserialize and normalize the object | Schema interpretation stays in the spec-backed path instead of effect-local helpers or descriptor-era validation code |
-| EPSCHEMA-DEC-4 | done | Persist the authored parameter object | Configured state preserves authored intent rather than a default-filled normalized object |
-| EPSCHEMA-DEC-5 | done | Unknown-key policy is not a separate migration decision for this backlog | Existing framework behavior already drops unknown keys, so the backlog does not need a second policy layer here |
-| EPSCHEMA-DEC-6 | done | Use the existing spec-based normalization framework instead of introducing a new schema-to-runtime helper layer | Avoid rebuilding descriptor-like extraction helpers when spec-backed normalization already owns this responsibility |
-| EPSCHEMA-DEC-7 | done | Land the effect schema migration as one big cutover rather than a staged compatibility rollout | Do not preserve a temporary dual-path registration, normalization, or runtime-parameter bridge for effect metadata |
-| EPSCHEMA-DEC-8 | done | Author effect parameter schemas using the `lumalink::json` system | Schema authoring should stay inside the existing project JSON spec system rather than introducing a second schema-authoring DSL |
-| EPSCHEMA-DEC-9 | done | Effect schema metadata will ultimately be owned by the catalog controller | Registration-time publication feeds catalog-owned metadata rather than making `RenderingManager` the long-term schema owner |
-| EPSCHEMA-DEC-10 | done | Split ownership and boundary responsibilities across catalog metadata, rendering configured state, and `BaseEffect::setParameters` render-time application | Registration metadata belongs to the catalog, configured render state belongs to `RenderingManager`, and render-time application lands on the updated `BaseEffect::setParameters(JsonVariantConst)` seam |
+| ZD-DEC-1 | done | JSON Schema is the canonical published metadata dialect | Runtime-owned parameter metadata should not use a parallel OpenAPI-specific model |
+| ZD-DEC-2 | done | `getJsonSchema` returns a fresh `JsonDocument` on each call | Avoids shared-mutation concerns for published metadata |
+| ZD-DEC-3 | done | Effect runtime application lands on `BaseEffect::setParameters(JsonVariantConst)` | The legacy span-based parameter bridge should not remain the canonical effect seam |
+| ZD-DEC-4 | done | Authored configured effect parameter state is persisted as object-shaped JSON | Persistence should preserve authored intent rather than descriptor-expanded DTO lists |
+| ZD-DEC-5 | todo | Lock the minimal schema-extension vocabulary needed beyond standard JSON Schema | Prevent ad hoc drift and avoid rebuilding descriptor metadata under a new name |
+| ZD-DEC-6 | todo | Decide whether palette runtime application also moves to object-shaped JSON in the same cutover | Prefer yes unless a narrowly scoped adapter is required temporarily |
+| ZD-DEC-7 | todo | Decide whether scene-stage persisted payloads move from ordered arrays to objects in the same cutover | Prefer yes if OpenAPI churn is manageable in the same sequence |
+| ZD-DEC-8 | done | Prefer schema-first editor inference over a separate UI-descriptor publication path | Control inference should come from schema unless a concrete non-schema concern remains |
+| ZD-DEC-9 | todo | Decide the small extension set to keep initially, with `x-ui-icon` as the motivating baseline example | Keep extensions intentionally narrow and additive |
 
-## Phase A - Architecture Lock
+## Current State Snapshot
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| EPSCHEMA-01 | done | Document `lumalink::json` as the authoring system for effect parameter schemas | none | The backlog fixes `lumalink::json` as the authoring system for effect parameter schemas and does not introduce a second schema-authoring path |
-| EPSCHEMA-02 | done | Define catalog-controller ownership for published effect schema metadata and `RenderingManager` ownership for authored configured parameter documents | EPSCHEMA-01 | Ownership is explicit: schema metadata is destined for the catalog controller, while configured effect parameter documents remain part of manager-owned render state |
-| EPSCHEMA-03 | done | Define the migration boundary between catalog-owned registration metadata, `RenderingManager`-owned configured state, and render-time `BaseEffect::setParameters` application | EPSCHEMA-01, EPSCHEMA-02 | The design fixes the boundary: registration metadata is catalog-owned, configured render state is owned by `RenderingManager`, and render-time application occurs through the updated `BaseEffect::setParameters(JsonVariantConst)` seam |
-| EPSCHEMA-04 | done | Commit to a one-big-cutover removal strategy for effect-owned descriptor-era registration and normalization paths | EPSCHEMA-01 | The backlog explicitly commits to one cutover and does not allow a temporary dual-path bridge for effect registration, effect catalog publication, or effect normalization |
+Already landed:
 
-## Phase B - Registration And Catalog Model Refactor
+- effect registration schema publication through `getJsonSchema`
+- effect catalog publication of schema documents
+- effect runtime seam accepting JSON parameters
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| EPSCHEMA-10 | todo | Replace `EffectRegistration.parameters` with `std::function<JsonDocument()> getJsonSchema` | EPSCHEMA-03, EPSCHEMA-04 | Registrations no longer store descriptor arrays and every effect can publish its parameter schema through the new callback |
-| EPSCHEMA-11 | todo | Replace `EffectCatalogEntry.parameters` with a schema document field | EPSCHEMA-10 | Catalog entries publish one parameter-object schema instead of descriptor lists |
-| EPSCHEMA-12 | todo | Remove effect-owned descriptor usage, move any still-shared descriptor types out of `EffectRegistration.h`, and delete effect-only descriptor codecs or helpers while leaving palette-owned descriptor dependencies out of scope | EPSCHEMA-10, EPSCHEMA-11 | No effect registration, effect catalog, or effect normalization path depends on descriptor-era types, and any remaining shared descriptor types have been relocated out of `EffectRegistration.h` for palette-owned callers outside this refactor |
-| EPSCHEMA-13 | todo | Update default effect or fallback registration code to publish a valid empty-object schema | EPSCHEMA-10 | The built-in fallback effect participates in the new schema contract without special-case metadata handling |
+Still blocking deletion of `EffectParameterDescriptor`:
 
-## Phase C - Configured Render State And Normalization Refactor
+- palette catalog registration and persistence
+- scene application descriptor-aware clamping and binding assumptions
+- frontend scene editor descriptor-driven rendering
+- tests and docs that still describe descriptors as the live contract
+
+## Phase A - Contract Lock And Schema Metadata Design
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| EPSCHEMA-20 | todo | Replace effect-stage parameter DTO vectors in configured state with JSON object documents | EPSCHEMA-03, EPSCHEMA-10 | Configured effect stages carry one parameter document per stage instead of id-value arrays |
-| EPSCHEMA-21 | todo | Replace descriptor-driven normalization in `RenderingManager` with schema-driven normalization | EPSCHEMA-20 | Validation and normalization flow are derived from the schema contract and the existing spec-backed normalization path rather than from descriptor metadata |
-| EPSCHEMA-22 | todo | Persist authored effect parameter documents while validating them against the schema-backed normalization path | EPSCHEMA-20, EPSCHEMA-21, EPSCHEMA-DEC-4 | Render-state persistence stores the authored JSON object form and round-trips deterministically without rewriting it into a default-filled canonical object |
-| EPSCHEMA-23 | todo | Update render-command and configured-state diff logic to compare parameter documents correctly | EPSCHEMA-20, EPSCHEMA-22 | Runtime change detection no longer depends on ordered parameter arrays and treats object-based settings consistently |
+| ZD-01 | todo | Lock schema-first editor inference rules and document the minimal extension vocabulary | ZD-DEC-5, ZD-DEC-9 | One documented model exists for what is inferred from schema and what still requires narrow extensions such as `x-ui-icon` |
+| ZD-02 | todo | Define how `lumalink::json` schema generation supports editor inference, especially labeled enums via `oneOf` plus `const` | ZD-01 | Effects and palettes have a clear authoring pattern that does not require descriptor translation for enum labels or basic control inference |
+| ZD-03 | todo | Update ownership docs to state that editor behavior is schema-first and that Scene binding semantics remain Scene-owned | ZD-01 | Ownership docs stop implying a second broad UI contract for effect settings |
 
-## Phase D - Render-Time Parameter Application
-
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| EPSCHEMA-30 | todo | Update `BaseEffect::setParameters` to accept `JsonObjectConst` as the effect-runtime parameter view | EPSCHEMA-03, EPSCHEMA-DEC-3 | The runtime has one clear parameter boundary: authored object documents arrive as `JsonObjectConst` at effect application time |
-| EPSCHEMA-31 | todo | Refactor render-pipeline effect parameter application to pass object-shaped parameter documents into `BaseEffect::setParameters` | EPSCHEMA-20, EPSCHEMA-30 | Render-time effect application no longer reconstructs parameter lists from descriptor-backed DTOs and instead forwards the object view expected by the effect seam |
-| EPSCHEMA-32 | todo | Wire effect implementations through the existing spec-based deserialization and normalization framework | EPSCHEMA-30 | Effect implementations consume spec-backed normalized values without introducing a new helper layer that restates schema behavior |
-
-## Phase E - HTTP, OpenAPI, And Catalog Publication
+## Phase B - Registration And Catalog Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| EPSCHEMA-40 | todo | Update effect catalog HTTP projection to publish parameter schema documents | EPSCHEMA-11 | The effect catalog API returns schema objects instead of parameter descriptor arrays |
-| EPSCHEMA-41 | todo | Update generated OpenAPI artifacts and client types to reflect schema-backed effect parameters | EPSCHEMA-40 | Generated clients no longer assume `parameters: Array<...descriptor...>` for effect catalog entries |
-| EPSCHEMA-42 | todo | Define whether authored effect-stage payload contracts also move to object-shaped JSON bodies in the same cutover | EPSCHEMA-20, EPSCHEMA-40 | The backlog explicitly states whether write-side HTTP contracts change in this migration or in a follow-on task |
-| EPSCHEMA-43 | todo | Document the catalog and control-plane schema semantics for external consumers | EPSCHEMA-40, EPSCHEMA-41 | API docs explain defaults, required keys, enum handling, numeric bounds, and the fact that unknown authored keys are dropped by the framework path |
+| ZD-10 | done | Effects publish one parameter schema document per registration | none | `EffectRegistration` uses `getJsonSchema` and effect catalog entries serialize schema documents |
+| ZD-11 | todo | Introduce palette registration schema publication that mirrors the effect model | ZD-01, ZD-02 | Parameterized palettes publish schema documents instead of descriptor arrays |
+| ZD-12 | todo | Update palette catalog entry contracts to publish schema documents | ZD-11 | Palette catalog responses no longer serialize `EffectParameterDescriptorSpec` arrays |
+| ZD-13 | todo | Remove effect and palette registration ownership of descriptor-era metadata | ZD-10, ZD-12 | No registration or catalog surface carries descriptor arrays |
+| ZD-14 | todo | Ensure fallback and empty-schema registrations publish valid empty-object schema documents | ZD-10 | Built-in fallback behavior participates in the schema contract without special cases |
 
-## Phase F - Validation, Tests, And Cleanup
+## Phase C - Configured State And Persistence Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| EPSCHEMA-50 | todo | Add schema-generation and schema-publication tests for effect registrations and catalog entries | EPSCHEMA-10, EPSCHEMA-11 | Tests prove that each registration exposes valid schema documents and catalog projection preserves them |
-| EPSCHEMA-51 | todo | Add normalization tests covering defaults, numeric bounds, enum validation, required fields, and unknown-key rejection | EPSCHEMA-21 | Native tests cover the descriptor-to-schema behavior parity expected from `RenderingManager` |
-| EPSCHEMA-52 | todo | Add configured-state persistence and diff tests for object-shaped parameter documents | EPSCHEMA-22, EPSCHEMA-23 | Persistence and change detection are stable for normalized parameter objects |
-| EPSCHEMA-53 | todo | Add render-pipeline tests proving effect application still receives the expected parameter values | EPSCHEMA-31, EPSCHEMA-32 | Existing effects continue to observe correct values after the JSON-object cutover |
-| EPSCHEMA-54 | todo | Update ownership and control-interface docs to replace descriptor terminology with schema terminology | EPSCHEMA-02, EPSCHEMA-43 | Docs no longer describe `EffectParameterDescriptor` as a live contract surface |
-| EPSCHEMA-55 | todo | Delete descriptor-era settings applicators, parser helpers, dead constants, and compatibility seams that no longer serve the schema-backed flow | EPSCHEMA-12, EPSCHEMA-31, EPSCHEMA-32 | No unused applicator code, parser helper code, descriptor-era constants, or compatibility shims remain once the schema-backed path is authoritative |
-| EPSCHEMA-56 | todo | Remove obsolete or superseded tests that only validate descriptor-era plumbing | EPSCHEMA-50, EPSCHEMA-51, EPSCHEMA-53, EPSCHEMA-55 | Test coverage reflects the live schema-backed architecture without retaining dead tests for deleted descriptor-only behavior |
-| EPSCHEMA-57 | todo | Define exit criteria for deleting all remaining descriptor-era code paths and scaffolding | EPSCHEMA-55, EPSCHEMA-56, EPSCHEMA-54 | The backlog states the code, test, contract, and documentation conditions required to declare the migration complete |
+| ZD-20 | done | Configured effect stages persist parameter documents as JSON objects | ZD-10 | `RenderEffectStageConfig` and configured render state carry JSON objects for effect parameters |
+| ZD-21 | todo | Replace palette parameter DTO vectors in configured render state with JSON object documents | ZD-11 | Palette settings are persisted as object-shaped parameter documents |
+| ZD-22 | todo | Remove remaining DTO-era conversion helpers that only exist to build object docs from id-value arrays | ZD-20, ZD-21 | Runtime state no longer relies on ordered parameter DTO transport for effects or palettes |
+| ZD-23 | todo | Update configured-state diff logic to compare object-shaped parameter documents correctly | ZD-21 | Change detection treats object-key order as non-semantic |
+
+## Phase D - Scene Application And Control-Plane Cutover
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ZD-30 | todo | Replace descriptor-driven effect parameter validation in scene application with schema-driven validation | ZD-01, ZD-20 | Scene application no longer needs `EffectParameterDescriptor` to validate or default effect parameters |
+| ZD-31 | todo | Replace descriptor-driven palette parameter validation in scene or apply flows with schema-driven validation | ZD-21, ZD-30 | Palette parameter validation is also schema-backed |
+| ZD-32 | todo | Decide and implement object-shaped scene-stage parameter payloads where effect-stage authored values are persisted or transported | ZD-DEC-7, ZD-30 | Scene payloads no longer depend on ordered per-parameter arrays for effect-stage authored values if the cutover includes that surface |
+| ZD-33 | todo | Keep Scene binding-mode legality owned by Scene control contracts and out of effect schema extensions | ZD-01, ZD-30 | Scene binding rules do not regress back into effect-owned metadata |
+
+## Phase E - Frontend And OpenAPI Cutover
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ZD-40 | todo | Update OpenAPI artifacts and generated clients to represent schema-backed settings metadata and any retained minimal schema extensions | ZD-12 | Generated types no longer imply descriptor arrays for effect or palette catalog entries |
+| ZD-41 | todo | Replace descriptor-driven editor rendering with schema-first inference plus Scene-owned control metadata where Scene behavior is involved | ZD-01, ZD-40 | Frontend editing no longer assumes effect-owned descriptor arrays |
+| ZD-42 | todo | Update stale-binding detection in frontend scene tooling to use schema property keys and Scene-owned control legality rules | ZD-41 | The editor no longer depends on `effect.parameters[number].id` descriptor arrays |
+| ZD-43 | todo | Document schema-first editor semantics for external consumers, including any retained minimal extensions | ZD-40, ZD-41 | API docs explain what editors infer from schema and which narrow extensions remain |
+
+## Phase F - Runtime Cleanup And Descriptor Deletion
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ZD-50 | todo | Remove all includes and references to `src/render/EffectParameterDescriptor.h` from live runtime code | ZD-13, ZD-31 | No effect, palette, rendering, or scene code includes the descriptor header |
+| ZD-51 | todo | Delete descriptor codecs, enum mappings, validation helpers, and dead compatibility code | ZD-50 | No descriptor-owned codec or validation code remains |
+| ZD-52 | todo | Delete `src/render/EffectParameterDescriptor.h` | ZD-51 | The file is gone and the build no longer references it |
+
+## Phase G - Tests And Documentation
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ZD-60 | todo | Add tests for settings-schema publication, labeled enum emission, and any retained minimal extensions on effect and palette control surfaces | ZD-12 | Tests prove editors can infer behavior from schema without descriptor-era metadata |
+| ZD-61 | todo | Add tests for object-shaped configured-state persistence and diff behavior | ZD-21, ZD-23 | Persistence and change detection are stable for effect and palette parameter objects |
+| ZD-62 | todo | Add scene-application tests covering schema-driven defaults, numeric bounds, enum validation, and binding legality | ZD-30, ZD-33 | Scene application parity is proven without descriptor-era validation |
+| ZD-63 | todo | Add frontend tests for schema-driven control rendering and stale-binding detection | ZD-41, ZD-42 | Frontend tests no longer use descriptor-shaped fixtures |
+| ZD-64 | todo | Update docs to remove descriptor terminology from live architecture descriptions | ZD-52 | Docs describe schema-backed parameter contracts as the only live model |
+| ZD-65 | todo | Delete obsolete tests that only preserve descriptor-era plumbing | ZD-60, ZD-61, ZD-62, ZD-63 | Test coverage reflects live behavior only |
 
 ## Sequencing Notes
 
-- Lock the JSON Schema dialect and ownership rules before refactoring runtime code.
-- Prefer one canonical effect-parameter object schema per effect rather than field-by-field descriptor translation layers.
-- Author effect parameter schemas through the existing `lumalink::json` system rather than inventing a second schema-authoring surface.
-- Keep schema interpretation localized to the existing spec-backed normalization seams instead of spreading ad hoc JSON validation across modules.
-- Treat object-key order as non-semantic once parameter payloads become JSON objects.
-- Persist the authored parameter object and avoid rewriting stored state into a default-filled canonical object unless a later, separate persistence design requires that change.
-- The effect-runtime seam should move directly to `JsonObjectConst`; do not preserve `EffectParameterSet` as a parallel compatibility boundary longer than necessary.
-- Treat this migration as one big cutover for effect-owned paths; do not add temporary dual registration, dual catalog, or dual normalization bridges for effect metadata.
-- Keep ownership explicit across the three seams: catalog-owned registration metadata, `RenderingManager`-owned configured state, and render-time application through `BaseEffect::setParameters(JsonVariantConst)`.
-- Phase B cleanup is effect-scoped: remove effect-owned descriptor usage immediately, and if shared descriptor types still remain for palette catalog, move them out of `EffectRegistration.h` into a palette-appropriate or shared non-effect seam rather than keeping them attached to the old effect header.
-- Treat deletion of obsolete scaffolding as part of the migration, not follow-up cleanup: remove superseded settings applicators, parser helpers, dead constants, and one-off compatibility code as soon as the schema-backed path replaces them.
-- When replacing descriptor-era tests, keep only tests that still validate live behavior; delete tests that exist solely to preserve removed internal seams.
-- If the HTTP write-side contract is not migrated in the first cut, isolate any temporary translation layer and delete it as soon as the object-shaped payload path is live.
-- Update the generated API artifacts only after the runtime and HTTP projection shapes are stable enough to avoid churn.
+- Do not try to delete the descriptor header before palette registration and scene/editor flows are migrated.
+- Standard JSON Schema should be preferred for value semantics and most editor inference.
+- Do not create a runtime descriptor-to-schema translator or a schema-extension-based replacement for every old descriptor field.
+- Treat labeled enum emission through `oneOf` plus `const` as part of the schema contract, not as a separate UI side channel.
+- Treat frontend editor migration as contract work, not just UI work. The editor is one of the remaining descriptor-era consumers, but Scene-owned control metadata remains the preferred source for Scene binding behavior.
+- If scene-stage payloads cannot move to object form in the same cutover, isolate the temporary translation seam and mark it for deletion in this same backlog.
+- Object key order is non-semantic for authored parameter payloads and must not participate in equality or diff behavior.
 
 ## Known Impacted Areas
 
-- `src/EffectRegistration.h`
-- any new shared or palette-owned header introduced to relocate descriptor-era types that remain outside the effect migration
-- `src/IFindEffectRegistrations.h`
-- `src/RenderingManager.h`
-- `src/RenderingManager.cpp`
+- `src/render/EffectParameterDescriptor.h`
 - `src/RenderingConfigs.h`
-- `src/render/RenderPipeline.h`
-- `src/render/RenderPipeline.cpp`
-- `src/render/RenderCommand.h`
-- `modules/http/firmware/RenderingService.h`
+- `src/render/RenderStateTypes.h`
+- `src/RenderingManager.cpp`
+- `src/render/BaseEffect.h`
+- `modules/effects_core/firmware/PaletteCatalogStore.h`
+- `modules/effects_core/firmware/PaletteCatalogStore.cpp`
+- `modules/effects_core/firmware/api/CatalogController.cpp`
+- `modules/effects_core/firmware/api/EffectCatalogEntry.h`
+- `modules/effects_core/firmware/scenes/SceneApplicationService.cpp`
+- `modules/effects_core/firmware/EffectsCoreModule.cpp`
+- `modules/fire/firmware/FireModule.cpp`
 - `modules/frontend_core/web/src/api/openapi.json`
 - `modules/frontend_core/web/src/api/generated-client.ts`
+- `modules/frontend_scenes_manager/web/composables/useScenes.ts`
+- `modules/frontend_scenes_manager/web/pages/ScenesPage/SceneStageEditor.vue`
 
-## Exit Intent
+## Exit Criteria
 
-This backlog is complete when effect registrations publish schema documents, configured effect settings move through the system as JSON objects, effect-owned descriptor-era dependencies are removed, any still-shared descriptor types are moved out of `EffectRegistration.h`, descriptor-era settings applicators and parser helpers are removed, dead constants and unused tests are deleted, and the catalog plus control surfaces describe effect settings exclusively through schema-backed contracts.
+This backlog is complete when all of the following are true:
+
+- effects and parameterized palettes both publish schema documents as their only parameter metadata contract
+- effect and palette authored settings move through runtime and persistence as object-shaped JSON documents
+- scene tooling and scene application derive parameter behavior from schema and Scene-owned contracts, not from descriptor structs
+- generated clients and frontend editors no longer model effect or palette parameters as descriptor arrays
+- `EffectParameterDescriptor` and its codecs are deleted
+- tests and docs no longer preserve descriptor-era behavior as a live contract
