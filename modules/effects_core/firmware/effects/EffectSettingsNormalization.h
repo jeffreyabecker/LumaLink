@@ -71,7 +71,7 @@ inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds,
 
 template <typename TSettings>
 lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptionsForRender(const TSettings& settings,
-                                                                                const size_t pixelCount)
+                                                                               const size_t pixelCount)
 {
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options{};
 
@@ -100,8 +100,7 @@ inline uint16_t computeTickCyclePhaseU16(const render::EffectRenderingContext& t
 }
 
 inline size_t computeTickPalettePhaseIndex(const render::EffectRenderingContext& timingContext,
-                                           const rendering_rate_t rate,
-                                           const uint16_t phaseOffsetFraction = 0U)
+                                           const rendering_rate_t rate, const uint16_t phaseOffsetFraction = 0U)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(lumalink::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
@@ -292,8 +291,8 @@ template <typename TNormalized, typename TSpec, typename TPublic>
 TNormalized normalize(const TPublic& settings, const lumalink::render::EffectRenderingContext& context = {})
 {
     validateLayout<TPublic, TNormalized, TSpec>();
-    return normalizeImpl<TPublic, TNormalized, TSpec>(
-        settings, context, std::make_index_sequence<boost::pfr::tuple_size_v<TPublic>>{});
+    return normalizeImpl<TPublic, TNormalized, TSpec>(settings, context,
+                                                      std::make_index_sequence<boost::pfr::tuple_size_v<TPublic>>{});
 }
 
 } // namespace lumalink::effects::normalization

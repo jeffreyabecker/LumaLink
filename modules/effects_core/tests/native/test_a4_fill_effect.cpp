@@ -14,8 +14,7 @@
 #include "render/BaseEffect.h"
 #include "render/EffectParameters.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
-#include "modules/effects_core/firmware/effects/BlendMode.h"
-#include "modules/effects_core/firmware/effects/WrapMode.h"
+
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 
 namespace
@@ -300,10 +299,19 @@ void test_fill_effect_palette_step_controls_palette_advancement()
     TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
     TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);
 }
+inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> WrapModeMapping[] = {
+    {"clamp", lw::colors::palettes::WrapMode::Clamp},
+    {"circular", lw::colors::palettes::WrapMode::Circular},
+    {"mirror", lw::colors::palettes::WrapMode::Mirror},
+    {"hold_first", lw::colors::palettes::WrapMode::HoldFirst},
+    {"hold_last", lw::colors::palettes::WrapMode::HoldLast},
+    {"blackout", lw::colors::palettes::WrapMode::Blackout},
+};
+
 
 void test_fill_effect_applies_all_wrap_mode_options()
 {
-    for (const auto& option : lumalink::effects::WrapModeMapping)
+    for (const auto& option : WrapModeMapping)
     {
         lumalink::effects::FillEffect effect{};
         std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
@@ -335,10 +343,21 @@ void test_fill_effect_applies_all_wrap_mode_options()
         assertPixelsEqual(surface.pixels(), expected);
     }
 }
+inline constexpr std::pair<std::string_view, lw::colors::palettes::BlendMode> BlendModeMapping[] = {
+    {"linear", lw::colors::palettes::BlendMode::Linear},
+    {"nearest", lw::colors::palettes::BlendMode::Nearest},
+    {"step", lw::colors::palettes::BlendMode::Step},
+    {"hold_midpoint", lw::colors::palettes::BlendMode::HoldMidpoint},
+    {"smoothstep", lw::colors::palettes::BlendMode::Smoothstep},
+    {"cubic", lw::colors::palettes::BlendMode::Cubic},
+    {"cosine", lw::colors::palettes::BlendMode::Cosine},
+    {"gamma_linear", lw::colors::palettes::BlendMode::GammaLinear},
+    {"dithered_linear", lw::colors::palettes::BlendMode::DitheredLinear},
+};
 
 void test_fill_effect_applies_all_blend_mode_options()
 {
-    for (const auto& option : lumalink::effects::BlendModeMapping)
+    for (const auto& option : BlendModeMapping)
     {
         lumalink::effects::FillEffect effect{};
         std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
