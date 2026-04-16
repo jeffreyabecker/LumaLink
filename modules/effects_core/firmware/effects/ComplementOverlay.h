@@ -1,32 +1,28 @@
 #pragma once
 
 #include <LumaLinkJson.h>
-#pragma once
-
-#include <LumaLinkJson.h>
 
 #include <cstdint>
 #include <tuple>
 
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/TypedEffect.h"
 
-namespace lumalink::render
+namespace lumalink::effects
 {
 
 struct ComplementOverlaySettingsPublic
 {
     float blendAmount = 1.0f;
     bool rgbOnly = true;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct ComplementOverlaySettings
 {
-    uint16_t blendAmount = effects_helper::sanitizeUnitIntervalU16(1.0f);
+    uint16_t blendAmount = sanitizeUnitIntervalU16(1.0f);
     bool rgbOnly = true;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using ComplementOverlaySettingsPublicSpec = lumalink::json::spec::object<
@@ -34,10 +30,10 @@ using ComplementOverlaySettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
-using ComplementOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::passthrough<bool>,
-    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+using ComplementOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::passthrough<bool>,
+    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using ComplementOverlayBase = TypedEffect<ComplementOverlaySettingsPublic, ComplementOverlaySettingsPublicSpec,
                                           ComplementOverlaySettings, ComplementOverlaySettingsNormalizationSpec>;
@@ -57,7 +53,7 @@ class ComplementOverlay : public ComplementOverlayBase
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
-                      const EffectRenderingContext& timingContext) override
+                      const render::EffectRenderingContext& timingContext) override
     {
         (void)timingContext;
         palette.update(settings_.paletteStep);
@@ -91,13 +87,13 @@ class ComplementOverlay : public ComplementOverlayBase
     {
         const lw::Color complement = complementColor(foreground, rgbOnly);
         lw::Color result{};
-        result['R'] = effects_helper::interpolateUnitU16(foreground['R'], complement['R'], blendAmount);
-        result['G'] = effects_helper::interpolateUnitU16(foreground['G'], complement['G'], blendAmount);
-        result['B'] = effects_helper::interpolateUnitU16(foreground['B'], complement['B'], blendAmount);
-        result['C'] = effects_helper::interpolateUnitU16(foreground['C'], complement['C'], blendAmount);
-        result['W'] = effects_helper::interpolateUnitU16(foreground['W'], complement['W'], blendAmount);
+        result['R'] = interpolateUnitU16(foreground['R'], complement['R'], blendAmount);
+        result['G'] = interpolateUnitU16(foreground['G'], complement['G'], blendAmount);
+        result['B'] = interpolateUnitU16(foreground['B'], complement['B'], blendAmount);
+        result['C'] = interpolateUnitU16(foreground['C'], complement['C'], blendAmount);
+        result['W'] = interpolateUnitU16(foreground['W'], complement['W'], blendAmount);
         return result;
     }
 };
 
-} // namespace lumalink::render
+    } // namespace lumalink::effects

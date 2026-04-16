@@ -45,11 +45,11 @@ homepageCurationManager(ConfigurationManager& configurationManager)
 const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
 {
     static const std::array<SceneLookupChoice, 5> choices = {
-        SceneLookupChoice{"Sine", std::string(render::effects_helper::WaveformSine)},
-        SceneLookupChoice{"Triangle", std::string(render::effects_helper::WaveformTriangle)},
-        SceneLookupChoice{"Saw", std::string(render::effects_helper::WaveformSaw)},
-        SceneLookupChoice{"Pulse", std::string(render::effects_helper::WaveformPulse)},
-        SceneLookupChoice{"Eased Breathe", std::string(render::effects_helper::WaveformEasedBreathe)},
+        SceneLookupChoice{"Sine", std::string(effects::WaveformSine)},
+        SceneLookupChoice{"Triangle", std::string(effects::WaveformTriangle)},
+        SceneLookupChoice{"Saw", std::string(effects::WaveformSaw)},
+        SceneLookupChoice{"Pulse", std::string(effects::WaveformPulse)},
+        SceneLookupChoice{"Eased Breathe", std::string(effects::WaveformEasedBreathe)},
     };
 
     return choices;

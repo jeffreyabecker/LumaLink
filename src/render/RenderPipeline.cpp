@@ -281,7 +281,7 @@ render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
 {
     if (effectId.empty() || effectId == FallbackEffectId)
     {
-        return std::make_unique<render::FillEffect>();
+        return std::make_unique<effects::FillEffect>();
     }
 
     if (effectManager_ != nullptr && !effectId.empty())
@@ -362,20 +362,8 @@ void RenderPipeline::applyEffectParameters(render::BaseEffect* effect, const Jso
         return;
     }
 
-    JsonDocument emptyParameters;
-    JsonObjectConst parameters = JsonObjectConst();
-    if (effectParameters.as<JsonVariantConst>().is<JsonObjectConst>())
-    {
-        parameters = effectParameters.as<JsonObjectConst>();
-    }
-    else
-    {
-        emptyParameters.to<JsonObject>();
-        parameters = emptyParameters.as<JsonObjectConst>();
-    }
-
     render::EffectRenderingContext context{};
-    effect->setParameters(parameters, context);
+    effect->setParameters(effectParameters.as<JsonVariantConst>(), context);
 }
 
 void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,

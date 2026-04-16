@@ -7,7 +7,6 @@
 #include <cstdint>
 
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/TypedEffect.h"
 #include "modules/fire/firmware/FireHotspotCodec.h"
 
@@ -42,15 +41,15 @@ using FireBrightnessOverlaySettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
     lumalink::json::spec::field<"hotspotSource", lumalink::json::spec::enum_string<FireHotspotSourceCodec>>>;
 
-using FireBrightnessOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::passthrough<fire::HotspotSourceMode>>;
+using FireBrightnessOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::passthrough<fire::HotspotSourceMode>>;
 
-using FireBrightnessOverlayBase = TypedEffect<FireBrightnessOverlaySettingsPublic,
-                                              FireBrightnessOverlaySettingsPublicSpec,
-                                              FireBrightnessOverlaySettingsNormalized,
-                                              FireBrightnessOverlaySettingsNormalizationSpec>;
+using FireBrightnessOverlayBase = effects::TypedEffect<FireBrightnessOverlaySettingsPublic,
+                                                       FireBrightnessOverlaySettingsPublicSpec,
+                                                       FireBrightnessOverlaySettingsNormalized,
+                                                       FireBrightnessOverlaySettingsNormalizationSpec>;
 
 class FireBrightnessOverlay : public FireBrightnessOverlayBase
 {
@@ -82,7 +81,7 @@ class FireBrightnessOverlay : public FireBrightnessOverlayBase
             }
 
             const uint16_t level =
-                effects_helper::interpolateUnitU16(settings_.minimumLevel, settings_.maximumLevel, hotspot.level);
+                effects::interpolateUnitU16(settings_.minimumLevel, settings_.maximumLevel, hotspot.level);
             pixels[index] = scaleColor(pixel, level);
         }
     }
@@ -91,9 +90,9 @@ class FireBrightnessOverlay : public FireBrightnessOverlayBase
     static lw::Color scaleColor(const lw::Color& color, uint16_t level)
     {
         return lw::Color{
-            effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),
-            effects_helper::scaleUnitU16(color['B'], level), 0U,
-            effects_helper::scaleUnitU16(color['W'], level),
+            effects::scaleUnitU16(color['R'], level), effects::scaleUnitU16(color['G'], level),
+            effects::scaleUnitU16(color['B'], level), 0U,
+            effects::scaleUnitU16(color['W'], level),
         };
     }
 };

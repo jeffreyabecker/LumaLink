@@ -7,6 +7,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
@@ -131,8 +132,8 @@ void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata
 {
     lumalink::render::FireBrightnessOverlay effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+        {"minimum_level", makeFloatValue(0.0f)},
+        {"maximum_level", makeFloatValue(1.0f)},
         {lumalink::fire::HotspotSourceParameterId, makeEnumValue(lumalink::fire::HotspotSourceAuto.data())},
     };
     lumalink::render::EffectRenderingContext parameterContext{};

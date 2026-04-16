@@ -6,7 +6,7 @@
 
 namespace
 {
-using namespace lumalink::render::effects_helper;
+using namespace lumalink::effects;
 
 void test_fixedq_from_integer_and_parts()
 {

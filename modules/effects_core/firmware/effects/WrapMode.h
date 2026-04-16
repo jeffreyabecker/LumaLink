@@ -5,7 +5,7 @@
 
 #include "colors/palette/Sampling.h"
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> WrapModeMapping[] = {
     {"clamp", lw::colors::palettes::WrapMode::Clamp},
@@ -19,4 +19,4 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> Wra
 
 
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

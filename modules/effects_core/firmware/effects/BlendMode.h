@@ -5,7 +5,7 @@
 
 #include "colors/palette/Sampling.h"
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 inline constexpr std::pair<std::string_view, lw::colors::palettes::BlendMode> BlendModeMapping[] = {
     {"linear", lw::colors::palettes::BlendMode::Linear},
@@ -20,4 +20,4 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::BlendMode> Bl
 };
 
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

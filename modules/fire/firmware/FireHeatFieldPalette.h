@@ -9,8 +9,8 @@
 
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/fire/firmware/FireHotspotCodec.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::fire
@@ -129,8 +129,8 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
      uint32_t computePhaseAdvance(const uint32_t updateStep) const
     {
         const uint32_t updateTicks = updateStep == 0U ? 1U : updateStep;
-        return 1U + lumalink::render::effects_helper::computeRateIncrement(
-                        updateTicks, lumalink::render::effects_helper::rateFromWholeUnits(
+        return 1U + lumalink::effects::computeRateIncrement(
+                updateTicks, lumalink::effects::rateFromWholeUnits(
                                          static_cast<int32_t>(settings_.phaseRate))) /
                         255U;
     }

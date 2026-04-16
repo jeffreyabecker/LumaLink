@@ -7,6 +7,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
@@ -54,10 +55,10 @@ lumalink::render::EffectParameterValue makeBoolValue(const bool value)
 
 void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
-    lumalink::render::ColorLoopEffect effect{};
+    lumalink::effects::ColorLoopEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
-        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
+        {"scroll_rate", makeIntValue(0)},
+        {"phase_offset_fraction", makeFloatValue(0.5f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -75,20 +76,21 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     const lw::Color expected = lw::colors::palettes::samplePaletteAt<lw::Color>(
         palette.stops(),
-        lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        lumalink::effects::computeTickPalettePhaseIndex(
             lumalink::render::EffectRenderingContext{.renderSequence = 0},
-            lumalink::render::effects_helper::rendering_rate_t::zero(), 0.5f),
+            lumalink::effects::rendering_rate_t::zero(),
+            lumalink::effects::sanitizeUnitIntervalU16(0.5f)),
         options);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 
 void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain()
 {
-    lumalink::render::ColorLoopEffect effect{};
+    lumalink::effects::ColorLoopEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
-        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
-        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
+        {"scroll_rate", makeIntValue(0)},
+        {"phase_offset_fraction", makeFloatValue(1.0f)},
+        {"scale_palette", makeBoolValue(true)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -106,9 +108,10 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     options.scaledSampleCount = surface.pixels().size();
 
-    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+    const size_t phaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
         lumalink::render::EffectRenderingContext{.renderSequence = 0},
-        lumalink::render::effects_helper::rendering_rate_t::zero(), 1.0f);
+        lumalink::effects::rendering_rate_t::zero(),
+        lumalink::effects::sanitizeUnitIntervalU16(1.0f));
 
     const lw::Color expected = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
 
@@ -120,11 +123,11 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
 
 void test_colorloop_effect_renders_uniform_color_across_entire_surface()
 {
-    lumalink::render::ColorLoopEffect effect{};
+    lumalink::effects::ColorLoopEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(2.0f)},
-        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.25f)},
-        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(false)},
+        {"scroll_rate", makeFloatValue(2.0f)},
+        {"phase_offset_fraction", makeFloatValue(0.25f)},
+        {"scale_palette", makeBoolValue(false)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

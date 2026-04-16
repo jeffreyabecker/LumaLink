@@ -7,14 +7,15 @@
 #include <tuple>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundColorSampler.h"
 #include "modules/effects_core/firmware/effects/BackgroundMode.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/PixelViewSampler.h"
 #include "modules/effects_core/firmware/effects/TypedEffect.h"
 #include "modules/effects_core/firmware/effects/Waveform.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 
-namespace lumalink::render
+namespace lumalink::effects
 {
 
 struct IntensityInSpaceOverlaySettingsPublic
@@ -24,21 +25,21 @@ struct IntensityInSpaceOverlaySettingsPublic
     float phaseSkew = waveform_engine::unitIntervalToFloat(waveform_engine::SymmetricPhaseSkewValue);
     float minimumLevel = 13107.0f / 65535.0f;
     float maximumLevel = 1.0f;
-    effects_helper::Waveform waveform = effects_helper::Waveform::Sine;
-    effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    Waveform waveform = Waveform::Sine;
+    BackgroundMode backgroundMode = BackgroundMode::Black;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct IntensityInSpaceOverlaySettingsNormalized
 {
-    effects_helper::rendering_rate_t driftRate = effects_helper::rateFromCycleDurationSeconds(8.0f);
+    rendering_rate_t driftRate = rateFromCycleDurationSeconds(8.0f);
     uint16_t phaseOffsetFraction = 0U;
     uint16_t phaseSkew = waveform_engine::SymmetricPhaseSkewValue;
     uint16_t minimumLevel = 13107U;
     uint16_t maximumLevel = waveform_engine::UnitIntervalMax;
-    effects_helper::Waveform waveform = effects_helper::Waveform::Sine;
-    effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    Waveform waveform = Waveform::Sine;
+    BackgroundMode backgroundMode = BackgroundMode::Black;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using IntensityInSpaceOverlaySettingsPublicSpec = lumalink::json::spec::object<
@@ -47,19 +48,19 @@ using IntensityInSpaceOverlaySettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
     lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
     lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"waveform", effects_helper::WaveformSpec>,
-    lumalink::json::spec::field<"backgroundMode", effects_helper::BackgroundModeSpec>,
+    lumalink::json::spec::field<"waveform", WaveformSpec>,
+    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
     lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
-using IntensityInSpaceOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
-    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::passthrough<effects_helper::Waveform>,
-    lumalink::effect::normalization::passthrough<effects_helper::BackgroundMode>,
-    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+using IntensityInSpaceOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
+    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::passthrough<Waveform>,
+    lumalink::effects::normalization::passthrough<BackgroundMode>,
+    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using IntensityInSpaceOverlayBase = TypedEffect<IntensityInSpaceOverlaySettingsPublic,
                                                 IntensityInSpaceOverlaySettingsPublicSpec,
@@ -78,14 +79,14 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
 
     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+    uint32_t computeScheduleHint(const render::EffectRenderingContext&) const override
     {
-        return effects_helper::computeRateBasedScheduleHint(settings_.driftRate);
+        return computeRateBasedScheduleHint(settings_.driftRate);
     }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
-                      const EffectRenderingContext& timingContext) override
+                      const render::EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -96,10 +97,10 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
 
         const auto options = makeSamplingOptions();
         const auto sampler =
-            lw::colors::palettes::TransitionSampler<lw::Color, effects_helper::PixelViewSampler,
-                                                    effects_helper::BackgroundColorSampler, ProgressSampler, uint16_t>(
-                effects_helper::PixelViewSampler(pixels),
-                effects_helper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
+            lw::colors::palettes::TransitionSampler<lw::Color, PixelViewSampler,
+                                                    BackgroundColorSampler, ProgressSampler, uint16_t>(
+                PixelViewSampler(pixels),
+                BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 ProgressSampler(makeWaveformSettings(), settings_.driftRate, pixels.size(), timingContext));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
@@ -109,8 +110,8 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
     class ProgressSampler
     {
       public:
-        ProgressSampler(const waveform_engine::Settings& settings, effects_helper::rendering_rate_t driftRate,
-                        std::size_t pixelCount, const EffectRenderingContext& timingContext)
+        ProgressSampler(const waveform_engine::Settings& settings, rendering_rate_t driftRate,
+                std::size_t pixelCount, const render::EffectRenderingContext& timingContext)
             : sampler_(settings), pixelCount_(pixelCount), animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
         {
         }
@@ -122,10 +123,10 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
         }
 
       private:
-        static waveform_engine::waveform_value_t computeAnimatedPhase(const EffectRenderingContext& timingContext,
-                                                                      effects_helper::rendering_rate_t driftRate)
+        static waveform_engine::waveform_value_t computeAnimatedPhase(
+            const render::EffectRenderingContext& timingContext, rendering_rate_t driftRate)
         {
-            return driftRate == 0 ? 0U : effects_helper::computeTickCyclePhaseU16(timingContext, driftRate);
+            return driftRate == 0 ? 0U : computeTickCyclePhaseU16(timingContext, driftRate);
         }
 
         waveform_engine::WaveFormSampler sampler_;
@@ -135,7 +136,7 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
 
     static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
-        return effects_helper::makeDefaultSampleOptions();
+        return makeDefaultSampleOptions();
     }
 
     waveform_engine::Settings makeWaveformSettings() const
@@ -156,8 +157,8 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
             return 0U;
         }
 
-        return effects_helper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
+        return scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
     }
 };
 
-} // namespace lumalink::render
+    } // namespace lumalink::effects

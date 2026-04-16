@@ -82,7 +82,7 @@ Instead of handing around `std::vector<EffectParameterDescriptor>` metadata, the
 | EPSCHEMA-DEC-7 | done | Land the effect schema migration as one big cutover rather than a staged compatibility rollout | Do not preserve a temporary dual-path registration, normalization, or runtime-parameter bridge for effect metadata |
 | EPSCHEMA-DEC-8 | done | Author effect parameter schemas using the `lumalink::json` system | Schema authoring should stay inside the existing project JSON spec system rather than introducing a second schema-authoring DSL |
 | EPSCHEMA-DEC-9 | done | Effect schema metadata will ultimately be owned by the catalog controller | Registration-time publication feeds catalog-owned metadata rather than making `RenderingManager` the long-term schema owner |
-| EPSCHEMA-DEC-10 | done | Split ownership and boundary responsibilities across catalog metadata, rendering configured state, and `BaseEffect::setParameters` render-time application | Registration metadata belongs to the catalog, configured render state belongs to `RenderingManager`, and render-time application lands on the updated `BaseEffect::setParameters(JsonObjectConst)` seam |
+| EPSCHEMA-DEC-10 | done | Split ownership and boundary responsibilities across catalog metadata, rendering configured state, and `BaseEffect::setParameters` render-time application | Registration metadata belongs to the catalog, configured render state belongs to `RenderingManager`, and render-time application lands on the updated `BaseEffect::setParameters(JsonVariantConst)` seam |
 
 ## Phase A - Architecture Lock
 
@@ -90,7 +90,7 @@ Instead of handing around `std::vector<EffectParameterDescriptor>` metadata, the
 |---|---|---|---|---|
 | EPSCHEMA-01 | done | Document `lumalink::json` as the authoring system for effect parameter schemas | none | The backlog fixes `lumalink::json` as the authoring system for effect parameter schemas and does not introduce a second schema-authoring path |
 | EPSCHEMA-02 | done | Define catalog-controller ownership for published effect schema metadata and `RenderingManager` ownership for authored configured parameter documents | EPSCHEMA-01 | Ownership is explicit: schema metadata is destined for the catalog controller, while configured effect parameter documents remain part of manager-owned render state |
-| EPSCHEMA-03 | done | Define the migration boundary between catalog-owned registration metadata, `RenderingManager`-owned configured state, and render-time `BaseEffect::setParameters` application | EPSCHEMA-01, EPSCHEMA-02 | The design fixes the boundary: registration metadata is catalog-owned, configured render state is owned by `RenderingManager`, and render-time application occurs through the updated `BaseEffect::setParameters(JsonObjectConst)` seam |
+| EPSCHEMA-03 | done | Define the migration boundary between catalog-owned registration metadata, `RenderingManager`-owned configured state, and render-time `BaseEffect::setParameters` application | EPSCHEMA-01, EPSCHEMA-02 | The design fixes the boundary: registration metadata is catalog-owned, configured render state is owned by `RenderingManager`, and render-time application occurs through the updated `BaseEffect::setParameters(JsonVariantConst)` seam |
 | EPSCHEMA-04 | done | Commit to a one-big-cutover removal strategy for effect-owned descriptor-era registration and normalization paths | EPSCHEMA-01 | The backlog explicitly commits to one cutover and does not allow a temporary dual-path bridge for effect registration, effect catalog publication, or effect normalization |
 
 ## Phase B - Registration And Catalog Model Refactor
@@ -151,7 +151,7 @@ Instead of handing around `std::vector<EffectParameterDescriptor>` metadata, the
 - Persist the authored parameter object and avoid rewriting stored state into a default-filled canonical object unless a later, separate persistence design requires that change.
 - The effect-runtime seam should move directly to `JsonObjectConst`; do not preserve `EffectParameterSet` as a parallel compatibility boundary longer than necessary.
 - Treat this migration as one big cutover for effect-owned paths; do not add temporary dual registration, dual catalog, or dual normalization bridges for effect metadata.
-- Keep ownership explicit across the three seams: catalog-owned registration metadata, `RenderingManager`-owned configured state, and render-time application through `BaseEffect::setParameters(JsonObjectConst)`.
+- Keep ownership explicit across the three seams: catalog-owned registration metadata, `RenderingManager`-owned configured state, and render-time application through `BaseEffect::setParameters(JsonVariantConst)`.
 - Phase B cleanup is effect-scoped: remove effect-owned descriptor usage immediately, and if shared descriptor types still remain for palette catalog, move them out of `EffectRegistration.h` into a palette-appropriate or shared non-effect seam rather than keeping them attached to the old effect header.
 - Treat deletion of obsolete scaffolding as part of the migration, not follow-up cleanup: remove superseded settings applicators, parser helpers, dead constants, and one-off compatibility code as soon as the schema-backed path replaces them.
 - When replacing descriptor-era tests, keep only tests that still validate live behavior; delete tests that exist solely to preserve removed internal seams.

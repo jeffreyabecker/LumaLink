@@ -14,7 +14,7 @@
 #include "colors/Color.h"
 #include "colors/palette/Sampling.h"
 
-namespace lumalink::effect
+namespace lumalink::effects
 {
 
 namespace detail
@@ -202,16 +202,16 @@ using PaletteSampleOptionsSpec = detail::PaletteSampleOptionsObjectSpec;
 
 using SampleOptionsSpec = PaletteSampleOptionsSpec;
 
-} // namespace lumalink::effect
+} // namespace lumalink::effects
 
-template <> struct lumalink::json::traits::object_fields<lumalink::effect::detail::PaletteSampleOptionsColor>
+template <> struct lumalink::json::traits::object_fields<lumalink::effects::detail::PaletteSampleOptionsColor>
 {
 	static constexpr auto members = std::make_tuple(
-		&lumalink::effect::detail::PaletteSampleOptionsColor::brightnessScale,
-		&lumalink::effect::detail::PaletteSampleOptionsColor::outOfRangeColor,
-		&lumalink::effect::detail::PaletteSampleOptionsColor::wrapMode,
-		&lumalink::effect::detail::PaletteSampleOptionsColor::blendMode,
-		&lumalink::effect::detail::PaletteSampleOptionsColor::tieBreakPolicy,
-		&lumalink::effect::detail::PaletteSampleOptionsColor::quantizedLevels,
-		&lumalink::effect::detail::PaletteSampleOptionsColor::scaledSampleCount);
+		&lumalink::effects::detail::PaletteSampleOptionsColor::brightnessScale,
+		&lumalink::effects::detail::PaletteSampleOptionsColor::outOfRangeColor,
+		&lumalink::effects::detail::PaletteSampleOptionsColor::wrapMode,
+		&lumalink::effects::detail::PaletteSampleOptionsColor::blendMode,
+		&lumalink::effects::detail::PaletteSampleOptionsColor::tieBreakPolicy,
+		&lumalink::effects::detail::PaletteSampleOptionsColor::quantizedLevels,
+		&lumalink::effects::detail::PaletteSampleOptionsColor::scaledSampleCount);
 };

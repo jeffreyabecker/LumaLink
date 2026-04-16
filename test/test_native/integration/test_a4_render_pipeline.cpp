@@ -159,32 +159,32 @@ lumalink::render::EffectRenderingContext makeTimingContext(const uint32_t positi
 
 uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
                                   const uint32_t positionUnits, const uint32_t phaseRate,
-                                  const lumalink::render::waveform_engine::Waveform waveform,
+                                  const lumalink::effects::waveform_engine::Waveform waveform,
                                   const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
                                   const float maximumLevel = 1.0f)
 {
     const uint16_t spatialPhase =
         pixelCount <= 1U ? 0U
-                         : lumalink::render::effects_helper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
+                         : lumalink::effects::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
         phaseRate == 0U ? 0U
-                        : lumalink::render::effects_helper::computeTickCyclePhaseU16(
+                        : lumalink::effects::computeTickCyclePhaseU16(
                               makeTimingContext(positionUnits),
-                              lumalink::render::effects_helper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
+                            lumalink::effects::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
-    const lumalink::render::waveform_engine::Settings settings{
-        .cycleRate = lumalink::render::effects_helper::rendering_rate_t::fromRaw(65536),
+    const lumalink::effects::waveform_engine::Settings settings{
+        .cycleRate = lumalink::effects::rendering_rate_t::fromRaw(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
-            0U - lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
-        .phaseSkew = lumalink::render::waveform_engine::SymmetricPhaseSkewValue,
-        .minimumLevel = lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
-        .maximumLevel = lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
+            0U - lumalink::effects::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
+        .phaseSkew = lumalink::effects::waveform_engine::SymmetricPhaseSkewValue,
+        .minimumLevel = lumalink::effects::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
+        .maximumLevel = lumalink::effects::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
     };
 
-    return lumalink::render::waveform_engine::computeLevelForPhase(
-        static_cast<lumalink::render::waveform_engine::waveform_value_t>(spatialPhase + animatedPhase), settings);
+    return lumalink::effects::waveform_engine::computeLevelForPhase(
+        static_cast<lumalink::effects::waveform_engine::waveform_value_t>(spatialPhase + animatedPhase), settings);
 }
 
 class CountingEffect : public BaseEffect
@@ -891,9 +891,9 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     std::array<lw::Color, 3> expected{};
     lumalink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const size_t initialPhaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
-                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t initialPhaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::effects::rateFromCycleDurationSeconds(
+                                       lumalink::effects::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, initialPhaseIndex, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
@@ -935,9 +935,9 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     std::vector<lw::Color> expected(3);
     lumalink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-        makeTimingContext(3U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
-                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
+        makeTimingContext(3U, 0U), lumalink::effects::rateFromCycleDurationSeconds(
+                                       lumalink::effects::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -960,7 +960,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     auto overlayHalf = makeEffectRegistration("overlay-half", []()
-                                              { return std::make_unique<lumalink::render::IntensityInTimeOverlay>(); });
+                                              { return std::make_unique<lumalink::effects::IntensityInTimeOverlay>(); });
     overlayHalf.stageKind = lumalink::render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
@@ -1126,7 +1126,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayHalf = makeEffectRegistration("overlay-half", []()
-                                              { return std::make_unique<lumalink::render::IntensityInTimeOverlay>(); });
+                                              { return std::make_unique<lumalink::effects::IntensityInTimeOverlay>(); });
     overlayHalf.stageKind = lumalink::render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
@@ -1168,7 +1168,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(lw::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayShifted = makeEffectRegistration(
-        "overlay-shifted", []() { return std::make_unique<lumalink::render::IntensityInSpaceOverlay>(); });
+        "overlay-shifted", []() { return std::make_unique<lumalink::effects::IntensityInSpaceOverlay>(); });
     overlayShifted.stageKind = lumalink::render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayShifted)));
 
@@ -1194,10 +1194,10 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     const lw::Color background{};
     const lw::Color expected0 =
         blendColor(foreground, background,
-                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
+                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, lumalink::effects::waveform_engine::Waveform::Triangle, 0.5f));
     const lw::Color expected1 =
         blendColor(foreground, background,
-                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
+                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, lumalink::effects::waveform_engine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected0);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected1);
 }
@@ -1588,9 +1588,9 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     std::array<lw::Color, 3> expected{};
     lumalink::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const size_t activatedPhaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
-                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t activatedPhaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::effects::rateFromCycleDurationSeconds(
+                                       lumalink::effects::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, activatedPhaseIndex, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
@@ -1911,38 +1911,40 @@ void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
 {
     const lumalink::render::EffectRenderingContext fineTickContext = makeTimingContext(250U, 250U, 1U);
     const lumalink::render::EffectRenderingContext coarseTickContext = makeTimingContext(1250U, 50U, 5U);
-    const auto cycleRate = lumalink::render::effects_helper::rateFromWholeUnits(1000);
-    const auto scrollRate = lumalink::render::effects_helper::rateFromWholeUnits(256);
+    const auto cycleRate = lumalink::effects::rateFromWholeUnits(1000);
+    const auto scrollRate = lumalink::effects::rateFromWholeUnits(256);
 
-    TEST_ASSERT_EQUAL_UINT16(lumalink::render::effects_helper::computeTickCyclePhaseU16(fineTickContext, cycleRate),
-                             lumalink::render::effects_helper::computeTickCyclePhaseU16(coarseTickContext, cycleRate));
-    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-                                 fineTickContext, scrollRate, 0.25f)),
-                             static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-                                 coarseTickContext, scrollRate, 0.25f)));
+    TEST_ASSERT_EQUAL_UINT16(lumalink::effects::computeTickCyclePhaseU16(fineTickContext, cycleRate),
+                             lumalink::effects::computeTickCyclePhaseU16(coarseTickContext, cycleRate));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(lumalink::effects::computeTickPalettePhaseIndex(
+                                 fineTickContext, scrollRate,
+                                 lumalink::effects::sanitizeUnitIntervalU16(0.25f))),
+                             static_cast<uint32_t>(lumalink::effects::computeTickPalettePhaseIndex(
+                                 coarseTickContext, scrollRate,
+                                 lumalink::effects::sanitizeUnitIntervalU16(0.25f))));
     TEST_ASSERT_EQUAL_UINT16(
-        lumalink::render::effects_helper::computeTickTravelBlendState(fineTickContext, cycleRate, false).seamPosition,
-        lumalink::render::effects_helper::computeTickTravelBlendState(coarseTickContext, cycleRate, false).seamPosition);
+        lumalink::effects::computeTickTravelBlendState(fineTickContext, cycleRate, false).seamPosition,
+        lumalink::effects::computeTickTravelBlendState(coarseTickContext, cycleRate, false).seamPosition);
     TEST_ASSERT_EQUAL_UINT16(
-        lumalink::render::effects_helper::computeTickTravelBlendState(fineTickContext, cycleRate, true).seamPosition,
-        lumalink::render::effects_helper::computeTickTravelBlendState(coarseTickContext, cycleRate, true).seamPosition);
+        lumalink::effects::computeTickTravelBlendState(fineTickContext, cycleRate, true).seamPosition,
+        lumalink::effects::computeTickTravelBlendState(coarseTickContext, cycleRate, true).seamPosition);
 }
 
 void test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs()
 {
     const lumalink::render::EffectRenderingContext fastRateTiming = makeTimingContext(64U, 64U);
     const lumalink::render::EffectRenderingContext slowRateTiming = makeTimingContext(128U, 128U);
-    const auto fastRate = lumalink::render::effects_helper::rateFromWholeUnits(256);
-    const auto slowRate = lumalink::render::effects_helper::rateFromWholeUnits(128);
+    const auto fastRate = lumalink::effects::rateFromWholeUnits(256);
+    const auto slowRate = lumalink::effects::rateFromWholeUnits(128);
 
-    TEST_ASSERT_EQUAL_UINT16(lumalink::render::effects_helper::computeTickCyclePhaseU16(fastRateTiming, fastRate),
-                             lumalink::render::effects_helper::computeTickCyclePhaseU16(slowRateTiming, slowRate));
+    TEST_ASSERT_EQUAL_UINT16(lumalink::effects::computeTickCyclePhaseU16(fastRateTiming, fastRate),
+                             lumalink::effects::computeTickCyclePhaseU16(slowRateTiming, slowRate));
     TEST_ASSERT_EQUAL_UINT32(
-        static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(fastRateTiming, fastRate)),
-        static_cast<uint32_t>(lumalink::render::effects_helper::computeTickPalettePhaseIndex(slowRateTiming, slowRate)));
+        static_cast<uint32_t>(lumalink::effects::computeTickPalettePhaseIndex(fastRateTiming, fastRate)),
+        static_cast<uint32_t>(lumalink::effects::computeTickPalettePhaseIndex(slowRateTiming, slowRate)));
     TEST_ASSERT_EQUAL_UINT16(
-        lumalink::render::effects_helper::computeTickTravelBlendState(fastRateTiming, fastRate, false).seamPosition,
-        lumalink::render::effects_helper::computeTickTravelBlendState(slowRateTiming, slowRate, false).seamPosition);
+        lumalink::effects::computeTickTravelBlendState(fastRateTiming, fastRate, false).seamPosition,
+        lumalink::effects::computeTickTravelBlendState(slowRateTiming, slowRate, false).seamPosition);
 }
 
 void test_render_pipeline_pipeline_tick_index_increments_per_call()

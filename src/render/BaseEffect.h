@@ -34,7 +34,7 @@ class BaseEffect
 
         syncRuntimeStateTo(target);
     }
-    virtual void setParameters(JsonObjectConst parameters, EffectRenderingContext& context) {}
+    virtual void setParameters(JsonVariantConst parameters, EffectRenderingContext& context) {}
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context)
     {
@@ -46,7 +46,7 @@ class BaseEffect
             std::visit([&object, &key](const auto& concreteValue) { object[key] = concreteValue; }, value);
         }
 
-        setParameters(document.as<JsonObjectConst>(), context);
+        setParameters(document.as<JsonVariantConst>(), context);
     }
 
     void render(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,

@@ -8,6 +8,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
@@ -66,11 +67,11 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
 lw::Color scaledColor(const lw::Color& color, const uint16_t intensity)
 {
     return lw::Color{
-        lumalink::render::effects_helper::scaleUnitU16(color['R'], intensity),
-        lumalink::render::effects_helper::scaleUnitU16(color['G'], intensity),
-        lumalink::render::effects_helper::scaleUnitU16(color['B'], intensity),
-        lumalink::render::effects_helper::scaleUnitU16(color['C'], intensity),
-        lumalink::render::effects_helper::scaleUnitU16(color['W'], intensity),
+        lumalink::effects::scaleUnitU16(color['R'], intensity),
+        lumalink::effects::scaleUnitU16(color['G'], intensity),
+        lumalink::effects::scaleUnitU16(color['B'], intensity),
+        lumalink::effects::scaleUnitU16(color['C'], intensity),
+        lumalink::effects::scaleUnitU16(color['W'], intensity),
     };
 }
 
@@ -104,43 +105,43 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 
 uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
                                   const lumalink::render::EffectRenderingContext& timingContext,
-                                  const uint32_t phaseRate, const lumalink::render::waveform_engine::Waveform waveform,
+                                  const uint32_t phaseRate, const lumalink::effects::waveform_engine::Waveform waveform,
                                   const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
                                   const float maximumLevel = 1.0f)
 {
     const uint16_t spatialPhase =
         pixelCount <= 1U ? 0U
-                         : lumalink::render::effects_helper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
+                         : lumalink::effects::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
         phaseRate == 0U
             ? 0U
-            : lumalink::render::effects_helper::computeTickCyclePhaseU16(
-                  timingContext, lumalink::render::effects_helper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
+            : lumalink::effects::computeTickCyclePhaseU16(
+                timingContext, lumalink::effects::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
-    const lumalink::render::waveform_engine::Settings settings{
-        .cycleRate = lumalink::render::effects_helper::rendering_rate_t::fromRaw(65536),
+    const lumalink::effects::waveform_engine::Settings settings{
+        .cycleRate = lumalink::effects::rendering_rate_t::fromRaw(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
-            0U - lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
-        .phaseSkew = lumalink::render::waveform_engine::SymmetricPhaseSkewValue,
-        .minimumLevel = lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
-        .maximumLevel = lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
+            0U - lumalink::effects::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
+        .phaseSkew = lumalink::effects::waveform_engine::SymmetricPhaseSkewValue,
+        .minimumLevel = lumalink::effects::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
+        .maximumLevel = lumalink::effects::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
     };
 
-    return lumalink::render::waveform_engine::computeLevelForPhase(
-        static_cast<lumalink::render::waveform_engine::waveform_value_t>(spatialPhase + animatedPhase), settings);
+    return lumalink::effects::waveform_engine::computeLevelForPhase(
+        static_cast<lumalink::effects::waveform_engine::waveform_value_t>(spatialPhase + animatedPhase), settings);
 }
 
 } // namespace
 
 void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 {
-    lumalink::render::IntensityInSpaceOverlay effect{};
+    lumalink::effects::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::DriftRateParameterId, makeIntValue(0)},
-        {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.5f)},
-        {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(0.5f)},
+        {"drift_rate", makeIntValue(0)},
+        {"minimum_level", makeFloatValue(0.5f)},
+        {"maximum_level", makeFloatValue(0.5f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -155,7 +156,7 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
     TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
 
     const lw::Color expected =
-        scaledColor(lw::Color{4000, 1000, 0, 0, 0}, lumalink::render::effects_helper::sanitizeUnitIntervalU16(0.5f));
+        scaledColor(lw::Color{4000, 1000, 0, 0, 0}, lumalink::effects::sanitizeUnitIntervalU16(0.5f));
     for (const lw::Color& pixel : surface.pixels())
     {
         TEST_ASSERT_TRUE(pixel == expected);
@@ -164,13 +165,13 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 
 void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 {
-    lumalink::render::IntensityInSpaceOverlay effect{};
+    lumalink::effects::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::DriftRateParameterId, makeIntValue(0)},
-        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
-        {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
-        {lumalink::render::effects_helper::WaveformParameterId,
+        {"drift_rate", makeIntValue(0)},
+        {"phase_offset_fraction", makeFloatValue(0.5f)},
+        {"minimum_level", makeFloatValue(0.0f)},
+        {"maximum_level", makeFloatValue(1.0f)},
+        {"waveform",
          makeEnumValue("triangle")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -187,24 +188,24 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
     const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
+                                            lumalink::effects::waveform_engine::Waveform::Triangle, 0.5f));
     const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
+                                            lumalink::effects::waveform_engine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected0);
     TEST_ASSERT_TRUE(surface.pixels()[1] == expected1);
 }
 
 void test_space_overlay_phase_rate_animates_spatial_pattern()
 {
-    lumalink::render::IntensityInSpaceOverlay effect{};
+    lumalink::effects::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::DriftRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {lumalink::render::effects_helper::WaveformParameterId,
+        {"drift_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {"waveform",
          makeEnumValue("pulse")},
-        {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+        {"minimum_level", makeFloatValue(0.0f)},
+        {"maximum_level", makeFloatValue(1.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -223,26 +224,26 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
     const lw::Color expectedEarly =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 4U, makeTimingContext(0U, 0U), 1000U,
-                                            lumalink::render::waveform_engine::Waveform::Pulse));
+                                            lumalink::effects::waveform_engine::Waveform::Pulse));
     const lw::Color expectedLate =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 4U, makeTimingContext(500U, 500U), 1000U,
-                                            lumalink::render::waveform_engine::Waveform::Pulse));
+                                            lumalink::effects::waveform_engine::Waveform::Pulse));
     TEST_ASSERT_TRUE(earlySurface.pixels()[1] == expectedEarly);
     TEST_ASSERT_TRUE(lateSurface.pixels()[1] == expectedLate);
 }
 
 void test_space_overlay_uses_background_mode_for_high_points()
 {
-    lumalink::render::IntensityInSpaceOverlay effect{};
+    lumalink::effects::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::DriftRateParameterId, makeIntValue(0)},
-        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
-        {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"drift_rate", makeIntValue(0)},
+        {"phase_offset_fraction", makeFloatValue(0.5f)},
+        {"minimum_level", makeFloatValue(0.0f)},
+        {"maximum_level", makeFloatValue(1.0f)},
+        {"background_mode",
          makeEnumValue("white")},
-        {lumalink::render::effects_helper::WaveformParameterId,
+        {"waveform",
          makeEnumValue("triangle")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -259,23 +260,23 @@ void test_space_overlay_uses_background_mode_for_high_points()
     const lw::Color expected0 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(0U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
+                                            lumalink::effects::waveform_engine::Waveform::Triangle, 0.5f));
     const lw::Color expected1 =
         blendColor(foreground, background,
                    computeSpaceOverlayLevel(1U, 2U, makeTimingContext(0U, 0U), 0U,
-                                            lumalink::render::waveform_engine::Waveform::Triangle, 0.5f));
+                                            lumalink::effects::waveform_engine::Waveform::Triangle, 0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected0);
     TEST_ASSERT_TRUE(surface.pixels()[1] == expected1);
 }
 
 void test_space_overlay_interpolates_against_fill_background()
 {
-    lumalink::render::IntensityInSpaceOverlay effect{};
+    lumalink::effects::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::DriftRateParameterId, makeIntValue(0)},
-        {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.5f)},
-        {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(0.5f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"drift_rate", makeIntValue(0)},
+        {"minimum_level", makeFloatValue(0.5f)},
+        {"maximum_level", makeFloatValue(0.5f)},
+        {"background_mode",
          makeEnumValue("fill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -290,7 +291,7 @@ void test_space_overlay_interpolates_against_fill_background()
 
     const lw::Color background = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), 0U, {});
     const lw::Color expected = blendColor(lw::Color{4000, 0, 0, 0, 0}, background,
-                                          lumalink::render::effects_helper::sanitizeUnitIntervalU16(0.5f));
+                                          lumalink::effects::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

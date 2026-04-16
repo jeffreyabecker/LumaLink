@@ -6,45 +6,45 @@
 #include <cstdint>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundColorSampler.h"
 #include "modules/effects_core/firmware/effects/BackgroundMode.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/TypedEffect.h"
 
-namespace lumalink::render
+namespace lumalink::effects
 {
 
 struct SparkleOverlaySettingsPublic
 {
     float churnDurationSeconds = 0.15f;
     float density = 7864.0f / 65535.0f;
-    effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
+    BackgroundMode backgroundMode = BackgroundMode::Black;
     float backgroundLevel = 0.0f;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct SparkleOverlaySettingsNormalized
 {
-    effects_helper::rendering_rate_t churnRate = effects_helper::rateFromCycleDurationSeconds(0.15f);
+    rendering_rate_t churnRate = rateFromCycleDurationSeconds(0.15f);
     uint16_t density = 7864U;
-    effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
+    BackgroundMode backgroundMode = BackgroundMode::Black;
     uint16_t backgroundLevel = 0U;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using SparkleOverlaySettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"churnDurationSeconds", lumalink::json::spec::number<>>,
     lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"backgroundMode", effects_helper::BackgroundModeSpec>,
+    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
     lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>,
     lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
-using SparkleOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
-    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::passthrough<effects_helper::BackgroundMode>,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+using SparkleOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
+    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::passthrough<BackgroundMode>,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using SparkleOverlayBase = TypedEffect<SparkleOverlaySettingsPublic, SparkleOverlaySettingsPublicSpec,
                                        SparkleOverlaySettingsNormalized, SparkleOverlaySettingsNormalizationSpec>;
@@ -65,7 +65,7 @@ class SparkleOverlay : public SparkleOverlayBase
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
-                      const EffectRenderingContext& timingContext) override
+                      const render::EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -75,7 +75,7 @@ class SparkleOverlay : public SparkleOverlayBase
         palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
-        const effects_helper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
+        const BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
         const uint16_t densityThreshold = settings_.density;
         const uint16_t backgroundLevel = settings_.backgroundLevel;
 
@@ -90,7 +90,7 @@ class SparkleOverlay : public SparkleOverlayBase
         }
 
         const uint32_t sparkleBucket =
-            static_cast<uint32_t>(effects_helper::computeRateIncrement(timingContext.tickIndex, settings_.churnRate));
+            static_cast<uint32_t>(computeRateIncrement(timingContext.tickIndex, settings_.churnRate));
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {
@@ -106,7 +106,7 @@ class SparkleOverlay : public SparkleOverlayBase
   private:
     static lw::colors::palettes::PaletteSampleOptions<lw::Color> makeSamplingOptions()
     {
-        return effects_helper::makeDefaultSampleOptions();
+        return makeDefaultSampleOptions();
     }
 
     static uint32_t hash32(uint32_t value)
@@ -136,11 +136,10 @@ class SparkleOverlay : public SparkleOverlayBase
     static lw::Color scaleColor(const lw::Color& color, uint16_t level)
     {
         return lw::Color{
-            effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),
-            effects_helper::scaleUnitU16(color['B'], level), effects_helper::scaleUnitU16(color['C'], level),
-            effects_helper::scaleUnitU16(color['W'], level),
+            scaleUnitU16(color['R'], level), scaleUnitU16(color['G'], level), scaleUnitU16(color['B'], level),
+            scaleUnitU16(color['C'], level), scaleUnitU16(color['W'], level),
         };
     }
 };
 
-} // namespace lumalink::render
+} // namespace lumalink::effects

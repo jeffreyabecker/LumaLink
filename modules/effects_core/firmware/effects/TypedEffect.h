@@ -11,7 +11,7 @@
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 
-namespace lumalink::render
+namespace lumalink::effects
 {
 
 template <typename T>
@@ -19,7 +19,7 @@ concept TypedEffectSettingsType = std::default_initializable<T> && std::copyable
 
 template <TypedEffectSettingsType TEffectSettingsPublic, typename TEffectSettingsPublicSpec,
           TypedEffectSettingsType TEffectSettingsNormalized, typename TNormalizationSpec>
-class TypedEffect : public BaseEffect
+class TypedEffect : public render::BaseEffect
 {
   protected:
     TEffectSettingsNormalized settings_{};
@@ -33,18 +33,27 @@ class TypedEffect : public BaseEffect
     }
 
   public:
-    using BaseEffect::setParameters;
+    using render::BaseEffect::setParameters;
 
-        void setParameters(const std::vector<std::pair<std::string_view, EffectParameterValue>>& parameters,
-                                             EffectRenderingContext& context)
+        void setParameters(const std::vector<std::pair<std::string_view, render::EffectParameterValue>>& parameters,
+                                             render::EffectRenderingContext& context)
         {
                 auto mutableParameters = parameters;
-                BaseEffect::setParameters(EffectParameterSet(mutableParameters.data(), mutableParameters.size()), context);
+                render::BaseEffect::setParameters(
+                    render::EffectParameterSet(mutableParameters.data(), mutableParameters.size()), context);
         }
 
-    void setParameters(JsonObjectConst parameters, EffectRenderingContext& context) override
+    void setParameters(JsonVariantConst parameters, render::EffectRenderingContext& context) override
     {
-        const auto publicSettings = lumalink::json::deserialize<TEffectSettingsPublic, TEffectSettingsPublicSpec>(parameters);
+        if (!parameters.is<JsonObjectConst>())
+        {
+            setParameters(TEffectSettingsPublic{}, context);
+            return;
+        }
+
+        const auto publicSettings =
+            lumalink::json::decoder<TEffectSettingsPublicSpec, TEffectSettingsPublic>::decode(parameters,
+                                                                                              json::decode_state{});
         if (!publicSettings.has_value())
         {
             setParameters(TEffectSettingsPublic{}, context);
@@ -54,11 +63,11 @@ class TypedEffect : public BaseEffect
         setParameters(*publicSettings, context);
     }
 
-    void setParameters(const TEffectSettingsPublic& newSettings, EffectRenderingContext& context)
+    void setParameters(const TEffectSettingsPublic& newSettings, render::EffectRenderingContext& context)
     {
         const TEffectSettingsNormalized previousSettings = settings_;
         settingsPublic_ = newSettings;
-        settings_ = lumalink::effect::normalization::normalize<TEffectSettingsNormalized, TNormalizationSpec>(
+        settings_ = lumalink::effects::normalization::normalize<TEffectSettingsNormalized, TNormalizationSpec>(
             settingsPublic_, context);
         onSettingsChanged(previousSettings, settings_);
     }
@@ -66,4 +75,4 @@ class TypedEffect : public BaseEffect
     const TEffectSettingsPublic& settings() const { return settingsPublic_; }
 };
 
-} // namespace lumalink::render
+} // namespace lumalink::effects

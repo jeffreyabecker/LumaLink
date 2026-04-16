@@ -7,40 +7,39 @@
 
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/SampleOptionsSpec.h"
 #include "modules/effects_core/firmware/effects/TypedEffect.h"
 
-namespace lumalink::render
+namespace lumalink::effects
 {
 
 struct FillEffectSettingsPublic
 {
     float scrollDurationSeconds = 10.0f;
-    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = effects_helper::makeDefaultSampleOptions();
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct FillEffectSettings
 {
-    effects_helper::rendering_rate_t scrollRate = effects_helper::rateFromCycleDurationSeconds(10.0f);
-    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = effects_helper::makeDefaultSampleOptions();
+    rendering_rate_t scrollRate = rateFromCycleDurationSeconds(10.0f);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using FillEffectSettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"samplingOptions", lumalink::effect::SampleOptionsSpec>,
+    lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
     lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
-using FillEffectSettingsNormalizationSpec = lumalink::effect::normalization::spec<
-    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effect::normalization::passthrough<lw::colors::palettes::PaletteSampleOptions<lw::Color>>,
-    lumalink::effect::normalization::passthrough<bool>,
-    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+using FillEffectSettingsNormalizationSpec = lumalink::effects::normalization::spec<
+    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effects::normalization::passthrough<lw::colors::palettes::PaletteSampleOptions<lw::Color>>,
+    lumalink::effects::normalization::passthrough<bool>,
+    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using FillEffectBase = TypedEffect<FillEffectSettingsPublic, FillEffectSettingsPublicSpec, FillEffectSettings,
                                    FillEffectSettingsNormalizationSpec>;
@@ -57,14 +56,14 @@ class FillEffect : public FillEffectBase
 
     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+    uint32_t computeScheduleHint(const render::EffectRenderingContext&) const override
     {
-        return effects_helper::computeRateBasedScheduleHint(settings_.scrollRate);
+        return computeRateBasedScheduleHint(settings_.scrollRate);
     }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
-                      const EffectRenderingContext& timingContext) override
+                      const render::EffectRenderingContext& timingContext) override
     {
         const uint32_t paletteStep = settings_.scrollRate.isZero() ? 0U : settings_.paletteStep;
         palette.update(paletteStep);
@@ -75,10 +74,10 @@ class FillEffect : public FillEffectBase
         }
 
         const size_t phaseOffset =
-            effects_helper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, uint16_t{0U});
+            computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, uint16_t{0U});
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
-                                                  effects_helper::samplingOptionsForRender(settings_, pixels.size()));
+                                                  samplingOptionsForRender(settings_, pixels.size()));
     }
 };
 
-} // namespace lumalink::render
+} // namespace lumalink::effects

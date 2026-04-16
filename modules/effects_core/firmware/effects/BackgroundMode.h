@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <LumaLinkJson.h>
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 enum class BackgroundMode : uint8_t
 {
@@ -37,4 +37,4 @@ struct BackgroundModeCodec: lumalink::json::enum_codec<BackgroundModeCodec, Back
 };
 using BackgroundModeSpec = json::spec::enum_string<BackgroundModeCodec>;
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

@@ -6,7 +6,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 
 namespace lumalink::fire
 {
@@ -69,7 +69,7 @@ struct HotspotDecodeResult
         return 0U;
     }
 
-    return render::effects_helper::scaleClosedRatioToU16(static_cast<uint32_t>(heat - threshold),
+    return effects::scaleClosedRatioToU16(static_cast<uint32_t>(heat - threshold),
                                                         static_cast<uint32_t>(255U - threshold));
 }
 
@@ -108,9 +108,9 @@ struct HotspotDecodeResult
     }
 
     const uint32_t maxWarmComposite = static_cast<uint32_t>(lw::Color::MaxComponent) * 2U;
-    const uint16_t warmBias = render::effects_helper::scaleClosedRatioToU16(
+    const uint16_t warmBias = effects::scaleClosedRatioToU16(
         std::min<uint32_t>(warmComposite - coolPenalty, maxWarmComposite), maxWarmComposite);
-    return render::effects_helper::scaleUnitU16(brightness, warmBias);
+    return effects::scaleUnitU16(brightness, warmBias);
 }
 
  inline HotspotDecodeResult resolveHotspot(const lw::Color& color, const HotspotSourceMode mode)

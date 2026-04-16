@@ -6,7 +6,7 @@
 
 #include <LumaLinkJson.h>
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 inline constexpr std::string_view WaveformSine = "sine";
 inline constexpr std::string_view WaveformTriangle = "triangle";
@@ -35,4 +35,4 @@ struct WaveformCodec: lumalink::json::enum_codec<WaveformCodec, Waveform>
 };
 using WaveformSpec = json::spec::enum_string<WaveformCodec>;
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

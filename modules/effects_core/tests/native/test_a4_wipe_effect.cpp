@@ -7,6 +7,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
@@ -75,13 +76,13 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 {
-    lumalink::render::WipeTravelEffect effect{};
+    lumalink::effects::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("black")},
-        {lumalink::render::effects_helper::TravelModeParameterId,
+        {"travel_mode",
          makeEnumValue("one_way_reset")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -101,13 +102,13 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 
 void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
-    lumalink::render::WipeTravelEffect effect{};
+    lumalink::effects::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("fill")},
-        {lumalink::render::effects_helper::TravelModeParameterId,
+        {"travel_mode",
          makeEnumValue("one_way_reset")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -134,12 +135,12 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 
 void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
-    lumalink::render::WipeTravelEffect fineTickEffect{};
-    lumalink::render::WipeTravelEffect coarseTickEffect{};
+    lumalink::effects::WipeTravelEffect fineTickEffect{};
+    lumalink::effects::WipeTravelEffect coarseTickEffect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("black")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};

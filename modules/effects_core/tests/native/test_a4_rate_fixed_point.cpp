@@ -2,14 +2,14 @@
 
 #include <unity.h>
 
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/EffectParameters.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 
 namespace
 {
 
-using namespace lumalink::render::effects_helper;
+using namespace lumalink::effects;
 
 lumalink::render::EffectRenderingContext makeCtx(const uint32_t tickIndex)
 {
@@ -122,9 +122,9 @@ void test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_def
 
 void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 {
-    lumalink::render::FillEffect effect;
+    lumalink::effects::FillEffect effect;
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> params = {
-        {ScrollRateParameterId, makeIntValue(10)},
+        {"scroll_rate", makeIntValue(10)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
@@ -135,13 +135,13 @@ void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 
 void test_fill_effect_integer_and_float_duration_parameters_match()
 {
-    lumalink::render::FillEffect integerEffect;
-    lumalink::render::FillEffect floatEffect;
+    lumalink::effects::FillEffect integerEffect;
+    lumalink::effects::FillEffect floatEffect;
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> integerParams = {
-        {ScrollRateParameterId, makeIntValue(10)},
+        {"scroll_rate", makeIntValue(10)},
     };
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> floatParams = {
-        {ScrollRateParameterId, makeFloatValue(10.0f)},
+        {"scroll_rate", makeFloatValue(10.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     integerEffect.setParameters(integerParams, parameterContext);
@@ -155,9 +155,9 @@ void test_fill_effect_integer_and_float_duration_parameters_match()
 
 void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_rendering()
 {
-    lumalink::render::FillEffect effect;
+    lumalink::effects::FillEffect effect;
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> params = {
-        {ScrollRateParameterId, makeFloatValue(1.0f)},
+        {"scroll_rate", makeFloatValue(1.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
@@ -167,9 +167,9 @@ void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_renderi
 
 void test_fill_effect_non_positive_duration_freezes_but_keeps_schedule_hint_safe()
 {
-    lumalink::render::FillEffect effect;
+    lumalink::effects::FillEffect effect;
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> params = {
-        {ScrollRateParameterId, makeFloatValue(0.0f)},
+        {"scroll_rate", makeFloatValue(0.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);

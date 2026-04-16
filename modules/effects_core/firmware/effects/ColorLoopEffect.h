@@ -7,10 +7,9 @@
 
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
 #include "modules/effects_core/firmware/effects/TypedEffect.h"
 
-namespace lumalink::render
+namespace lumalink::effects
 {
 
 struct ColorLoopSettingsPublic
@@ -18,15 +17,15 @@ struct ColorLoopSettingsPublic
     float scrollDurationSeconds = 6.0f;
     float phaseOffsetFraction = 0.0f;
     bool scalePalette = false;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct ColorLoopSettingsNormalized
 {
-    effects_helper::rendering_rate_t scrollRate = effects_helper::rateFromCycleDurationSeconds(6.0f);
+    rendering_rate_t scrollRate = rateFromCycleDurationSeconds(6.0f);
     uint16_t phaseOffsetFraction = 0U;
     bool scalePalette = false;
-    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using ColorLoopSettingsPublicSpec = lumalink::json::spec::object<
@@ -35,11 +34,11 @@ using ColorLoopSettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
-using ColorLoopSettingsNormalizationSpec = lumalink::effect::normalization::spec<
-    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effect::normalization::unit_interval<float>,
-    lumalink::effect::normalization::passthrough<bool>,
-    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+using ColorLoopSettingsNormalizationSpec = lumalink::effects::normalization::spec<
+    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::passthrough<bool>,
+    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using ColorLoopEffectBase = TypedEffect<ColorLoopSettingsPublic, ColorLoopSettingsPublicSpec,
                                         ColorLoopSettingsNormalized, ColorLoopSettingsNormalizationSpec>;
@@ -56,14 +55,14 @@ class ColorLoopEffect : public ColorLoopEffectBase
 
     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+    uint32_t computeScheduleHint(const render::EffectRenderingContext&) const override
     {
-        return effects_helper::computeRateBasedScheduleHint(settings_.scrollRate);
+        return computeRateBasedScheduleHint(settings_.scrollRate);
     }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
-                      const EffectRenderingContext& timingContext) override
+                      const render::EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -78,16 +77,17 @@ class ColorLoopEffect : public ColorLoopEffectBase
     }
 
   private:
-    lw::Color sampleSolidColor(RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext,
+    lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
+                               const render::EffectRenderingContext& timingContext,
                                size_t pixelCount) const
     {
-        auto options = effects_helper::makeDefaultSampleOptions();
+        auto options = makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
 
-        const size_t phaseIndex = effects_helper::computeTickPalettePhaseIndex(
+        const size_t phaseIndex = computeTickPalettePhaseIndex(
             timingContext, settings_.scrollRate, settings_.phaseOffsetFraction);
         return lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
     }
 };
 
-} // namespace lumalink::render
+} // namespace lumalink::effects

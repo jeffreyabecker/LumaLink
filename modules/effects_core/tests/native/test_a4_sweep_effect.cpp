@@ -7,6 +7,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
@@ -73,13 +74,13 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 
 void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 {
-    lumalink::render::WipeTravelEffect effect{};
+    lumalink::effects::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("black")},
-        {lumalink::render::effects_helper::TravelModeParameterId,
+        {"travel_mode",
          makeEnumValue("bounce_refill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -99,13 +100,13 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 
 void test_sweep_effect_refills_back_toward_background_on_return_leg()
 {
-    lumalink::render::WipeTravelEffect effect{};
+    lumalink::effects::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("black")},
-        {lumalink::render::effects_helper::TravelModeParameterId,
+        {"travel_mode",
          makeEnumValue("bounce_refill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -125,18 +126,18 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
 
 void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_travel_spans()
 {
-    lumalink::render::WipeTravelEffect fastEffect{};
-    lumalink::render::WipeTravelEffect slowEffect{};
+    lumalink::effects::WipeTravelEffect fastEffect{};
+    lumalink::effects::WipeTravelEffect slowEffect{};
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> fastParameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("black")},
     };
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> slowParameters = {
-        {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
-        {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {lumalink::render::effects_helper::BackgroundModeParameterId,
+        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
+        {"edge_softness", makeFloatValue(0.0f)},
+        {"background_mode",
          makeEnumValue("black")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};

@@ -5,7 +5,7 @@
 #include <limits>
 #include <type_traits>
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 template <size_t IntegerBits, size_t FractionalBits, typename TUnderlying = int32_t>
 struct FixedQ
@@ -226,4 +226,4 @@ struct FixedQ
     TUnderlying raw_{};
 };
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

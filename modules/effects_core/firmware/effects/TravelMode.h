@@ -5,7 +5,7 @@
 
 #include <LumaLinkJson.h>
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 enum class TravelMode : uint8_t
 {
@@ -22,4 +22,4 @@ struct TravelModeCodec: lumalink::json::enum_codec<TravelModeCodec, TravelMode>
 };
 using TravelModeSpec = json::spec::enum_string<TravelModeCodec>;
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

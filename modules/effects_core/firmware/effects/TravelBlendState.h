@@ -2,19 +2,18 @@
 
 #include <cstdint>
 
-#include "modules/effects_core/firmware/effects/FixedPoint.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 struct TravelBlendState
 {
     uint16_t seamPosition = 65535U;
 };
 
- inline TravelBlendState computeTickTravelBlendState(const EffectRenderingContext& timingContext,
-                                                                  const rendering_rate_t rate,
-                                                                  const bool bounceRefill)
+inline TravelBlendState computeTickTravelBlendState(const render::EffectRenderingContext& timingContext,
+                                                    const rendering_rate_t rate, const bool bounceRefill)
 {
     if (rate.isZero())
     {
@@ -31,4 +30,4 @@ struct TravelBlendState
     return TravelBlendState{scaleClosedRatioToU16(halfPhase, 32767U)};
 }
 
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

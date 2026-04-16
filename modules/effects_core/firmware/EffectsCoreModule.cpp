@@ -30,7 +30,7 @@
 namespace lumalink
 {
 
-namespace EffectParameters = render::effects_helper;
+namespace EffectParameters = effects;
 
 namespace
 {
@@ -164,8 +164,8 @@ render::EffectRegistration makeFillRegistration()
     registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::FillEffectSettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FillEffect>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::FillEffectSettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::FillEffect>(); };
     return registration;
 }
 
@@ -179,8 +179,8 @@ render::EffectRegistration makeIntensityInTimeOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::IntensityInTimeOverlaySettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::IntensityInTimeOverlay>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::IntensityInTimeOverlaySettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::IntensityInTimeOverlay>(); };
     return registration;
 }
 
@@ -194,8 +194,8 @@ render::EffectRegistration makeWipeTravelRegistration()
     registration.tags = std::string(EffectsCoreModule::WipeTravelEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::WipeTravelEffectSettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::WipeTravelEffect>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::WipeTravelEffectSettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::WipeTravelEffect>(); };
     return registration;
 }
 
@@ -209,8 +209,8 @@ render::EffectRegistration makeColorLoopRegistration()
     registration.tags = std::string(EffectsCoreModule::ColorLoopEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::ColorLoopSettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::ColorLoopEffect>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::ColorLoopSettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::ColorLoopEffect>(); };
     return registration;
 }
 
@@ -224,9 +224,9 @@ render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::IntensityInSpaceOverlaySettingsPublicSpec>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::IntensityInSpaceOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr
-    { return std::make_unique<render::IntensityInSpaceOverlay>(); };
+    { return std::make_unique<effects::IntensityInSpaceOverlay>(); };
     return registration;
 }
 
@@ -240,8 +240,8 @@ render::EffectRegistration makeSparkleOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::SparkleOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::SparkleOverlaySettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::SparkleOverlay>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::SparkleOverlaySettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::SparkleOverlay>(); };
     return registration;
 }
 
@@ -255,8 +255,8 @@ render::EffectRegistration makeFlickerOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::FlickerOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::FlickerOverlaySettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FlickerOverlay>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::FlickerOverlaySettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::FlickerOverlay>(); };
     return registration;
 }
 
@@ -270,8 +270,8 @@ render::EffectRegistration makeComplementOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::ComplementOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::ComplementOverlaySettingsPublicSpec>(); };
-    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::ComplementOverlay>(); };
+    { return render::generateEffectParameterSchemaDocument<effects::ComplementOverlaySettingsPublicSpec>(); };
+    registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::ComplementOverlay>(); };
     return registration;
 }
 

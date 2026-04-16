@@ -1,4 +1,5 @@
 #include "modules/effects_core/firmware/api/CatalogController.h"
+#include "modules/effects_core/firmware/api/EffectCatalogEntry.h"
 
 #include "modules/http/firmware/HttpBuild.h"
 #include "modules/http/firmware/Common.h"

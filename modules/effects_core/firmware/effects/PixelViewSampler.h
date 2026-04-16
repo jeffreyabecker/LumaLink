@@ -5,7 +5,7 @@
 #include "render/PaletteDomainCompat.h"
 #include "render/RuntimePaletteTypes.h"
 
-namespace lumalink::render::effects_helper
+namespace lumalink::effects
 {
 class PixelViewSampler
 {
@@ -17,4 +17,4 @@ class PixelViewSampler
   private:
     lw::PixelView<lw::Color>& pixels_;
 };
-} // namespace lumalink::render::effects_helper
+} // namespace lumalink::effects

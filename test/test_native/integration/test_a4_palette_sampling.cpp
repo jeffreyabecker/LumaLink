@@ -8,8 +8,7 @@
 #include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "RenderingManager.h"
-#include "render/EffectParameters.h"
-#include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "render/OutputFactory.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
@@ -196,9 +195,9 @@ void test_palette_sampling_samples_static_palette_by_id()
     lumalink::RuntimePaletteHandle aurora = buildPaletteFromSource(makePaletteSourceForSelection("aurora"));
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     std::vector<lw::Color> expected(3);
-    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
-                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::effects::rateFromCycleDurationSeconds(
+                                       lumalink::effects::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     const std::vector<lw::Color> actual = renderedPixels(fixture.pipeline);
@@ -216,9 +215,9 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
     lumalink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<lw::Color> expected(2);
-    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
-                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
+        makeTimingContext(1U, 0U), lumalink::effects::rateFromCycleDurationSeconds(
+                                       lumalink::effects::FillEffect::DefaultScrollDurationSeconds));
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
@@ -261,9 +260,9 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     lumalink::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<lw::Color> expected(2);
-    const size_t phaseIndex = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
-        makeTimingContext(3U, 0U), lumalink::render::effects_helper::rateFromCycleDurationSeconds(
-                                       lumalink::render::FillEffect::DefaultScrollDurationSeconds));
+    const size_t phaseIndex = lumalink::effects::computeTickPalettePhaseIndex(
+        makeTimingContext(3U, 0U), lumalink::effects::rateFromCycleDurationSeconds(
+                                       lumalink::effects::FillEffect::DefaultScrollDurationSeconds));
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
