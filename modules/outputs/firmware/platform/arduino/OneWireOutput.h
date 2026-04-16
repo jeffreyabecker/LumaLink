@@ -7,6 +7,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include "buses/ReferenceBus.h"
@@ -116,6 +117,19 @@ using OneWireOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"pioUnit", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
     lumalink::json::spec::field<"frequencyKHz", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
 
+struct OneWireOutputVariantBinding
+{
+    using model_type = OneWireOutputVariant;
+
+    static constexpr auto members = std::make_tuple(&OneWireOutputVariant::invertedOutput,
+                                                    &OneWireOutputVariant::colorOrder,
+                                                    &OneWireOutputVariant::timing,
+                                                    &OneWireOutputVariant::idleHigh,
+                                                    &OneWireOutputVariant::pin,
+                                                    &OneWireOutputVariant::pioUnit,
+                                                    &OneWireOutputVariant::frequencyKHz);
+};
+
 class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
 {
   protected:
@@ -132,7 +146,8 @@ class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
-        auto result = json::deserialize<OneWireOutputVariant, OneWireOutputVariantSpec>(JsonVariantConst(config));
+        auto result = json::deserialize<OneWireOutputVariant, OneWireOutputVariantSpec, OneWireOutputVariantBinding>(
+            JsonVariantConst(config));
         if (!result.has_value())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
@@ -154,7 +169,9 @@ class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
-        return lumalink::json::serialize<OneWireOutputVariantSpec>(*parsed, destination);
+        return lumalink::json::serialize<OneWireOutputVariantSpec,
+                         OneWireOutputVariant,
+                         OneWireOutputVariantBinding>(*parsed, destination);
     }
 
      json::expected_void emitSchema(JsonVariant destination) const override

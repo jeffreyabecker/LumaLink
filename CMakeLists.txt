@@ -165,7 +165,7 @@ set(LUMALINK_JSON_INSTALL OFF CACHE BOOL "Disable lumalink-json install rules in
 FetchContent_Declare(
     lumalink_dep_lumawave
     GIT_REPOSITORY https://github.com/jeffreyabecker/LumaWave.git
-    GIT_TAG v0.9.0
+    GIT_TAG 2.8.5
     GIT_SHALLOW TRUE
 )
 
@@ -179,14 +179,7 @@ FetchContent_Declare(
 FetchContent_Declare(
     lumalink_dep_lumalink_json
     GIT_REPOSITORY https://github.com/jeffreyabecker/lumalink-json.git
-    GIT_TAG v0.10.0
-    GIT_SHALLOW TRUE
-)
-
-FetchContent_Declare(
-    lumalink_dep_boost_pfr
-    GIT_REPOSITORY https://github.com/boostorg/pfr.git
-    GIT_TAG 2.2.0
+    GIT_TAG v0.11.0
     GIT_SHALLOW TRUE
 )
 
@@ -210,7 +203,6 @@ FetchContent_MakeAvailable(
     lumalink_dep_lumawave
     lumalink_dep_lumalink_platform
     lumalink_dep_lumalink_json
-    lumalink_dep_boost_pfr
     lumalink_dep_lumalink_http_source
     lumalink_dep_unity_source
 )
@@ -220,7 +212,7 @@ set(LUMALINK_PLATFORM_SOURCE_DIR "${lumalink_dep_lumalink_platform_SOURCE_DIR}")
 set(LUMALINK_HTTP_SOURCE_DIR "${lumalink_dep_lumalink_http_source_SOURCE_DIR}")
 set(LUMALINK_JSON_SOURCE_DIR "${lumalink_dep_lumalink_json_SOURCE_DIR}")
 set(LUMALINK_UNITY_SOURCE_DIR "${lumalink_dep_unity_source_SOURCE_DIR}")
-set(LUMALINK_BOOST_PFR_SOURCE_DIR "${lumalink_dep_boost_pfr_SOURCE_DIR}")
+set(LUMALINK_BOOST_PFR_SOURCE_DIR "${boost_pfr_SOURCE_DIR}")
 
 if(EXISTS "${LUMALINK_HTTP_SOURCE_DIR}/src/llhttp/CMakeLists.txt")
     set(LLHTTP_BUILD_SHARED_LIBS OFF CACHE BOOL "Build llhttp shared libraries" FORCE)

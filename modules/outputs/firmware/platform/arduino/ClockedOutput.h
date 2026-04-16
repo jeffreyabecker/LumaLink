@@ -6,6 +6,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include "render/OutputFactory.h"
@@ -54,6 +55,19 @@ using ClockedOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"colorOrder", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
     lumalink::json::spec::field<"protocolColorModel", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
 
+struct ClockedOutputVariantBinding
+{
+    using model_type = ClockedOutputVariant;
+
+    static constexpr auto members = std::make_tuple(&ClockedOutputVariant::clockPin,
+                                                    &ClockedOutputVariant::dataPin,
+                                                    &ClockedOutputVariant::pioUnit,
+                                                    &ClockedOutputVariant::frequencyKHz,
+                                                    &ClockedOutputVariant::invertedOutput,
+                                                    &ClockedOutputVariant::colorOrder,
+                                                    &ClockedOutputVariant::protocolColorModel);
+};
+
 class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
 {
   public:
@@ -70,7 +84,9 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
 
-        auto result = json::deserialize<ClockedOutputVariant, ClockedOutputVariantSpec>(JsonVariantConst(config));
+        auto result =
+            json::deserialize<ClockedOutputVariant, ClockedOutputVariantSpec, ClockedOutputVariantBinding>(
+                JsonVariantConst(config));
         if (!result.has_value())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
@@ -87,7 +103,9 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
 
-        return lumalink::json::serialize<ClockedOutputVariantSpec>(*parsed, destination);
+        return lumalink::json::serialize<ClockedOutputVariantSpec,
+                         ClockedOutputVariant,
+                         ClockedOutputVariantBinding>(*parsed, destination);
     }
 
      json::expected_void emitSchema(JsonVariant destination) const override

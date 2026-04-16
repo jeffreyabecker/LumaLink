@@ -18,7 +18,8 @@ template <typename T>
 concept TypedEffectSettingsType = std::default_initializable<T> && std::copyable<T>;
 
 template <TypedEffectSettingsType TEffectSettingsPublic, typename TEffectSettingsPublicSpec,
-          TypedEffectSettingsType TEffectSettingsNormalized, typename TNormalizationSpec>
+          TypedEffectSettingsType TEffectSettingsNormalized, typename TNormalizationSpec,
+          typename TEffectSettingsPublicBinding = void>
 class TypedEffect : public render::BaseEffect
 {
   protected:
@@ -51,9 +52,9 @@ class TypedEffect : public render::BaseEffect
             return;
         }
 
-        const auto publicSettings =
-            lumalink::json::decoder<TEffectSettingsPublicSpec, TEffectSettingsPublic>::decode(parameters,
-                                                                                              json::decode_state{});
+        const auto publicSettings = lumalink::json::deserialize<TEffectSettingsPublic,
+                                                                TEffectSettingsPublicSpec,
+                                                                TEffectSettingsPublicBinding>(parameters);
         if (!publicSettings.has_value())
         {
             setParameters(TEffectSettingsPublic{}, context);

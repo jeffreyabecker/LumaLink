@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 
 #include "buses/ReferenceBus.h"
 #include "module/OutputTypeDescriptor.h"
@@ -25,6 +26,13 @@ class DebugOnlyOutputVariant : public OutputDefinitionVariant
 using DebugOnlyOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"logPrefix", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
 
+struct DebugOnlyOutputVariantBinding
+{
+    using model_type = DebugOnlyOutputVariant;
+
+    static constexpr auto members = std::make_tuple(&DebugOnlyOutputVariant::log_prefix);
+};
+
 class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
 {
   public:
@@ -40,7 +48,9 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
 
-        auto result = json::deserialize<DebugOnlyOutputVariant, DebugOnlyOutputVariantSpec>(JsonVariantConst(config));
+        auto result =
+            json::deserialize<DebugOnlyOutputVariant, DebugOnlyOutputVariantSpec, DebugOnlyOutputVariantBinding>(
+                JsonVariantConst(config));
         if (!result.has_value())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
@@ -57,7 +67,9 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
 
-        lumalink::json::serialize<DebugOnlyOutputVariantSpec>(*parsed, destination);
+        lumalink::json::serialize<DebugOnlyOutputVariantSpec, DebugOnlyOutputVariant, DebugOnlyOutputVariantBinding>(
+            *parsed,
+            destination);
         return {};
     }
 
@@ -90,13 +102,3 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
 };
 
 } // namespace lumalink
-
-namespace lumalink::json
-{
-
-template <> struct traits::object_fields<lumalink::DebugOnlyOutputVariant>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::DebugOnlyOutputVariant::log_prefix);
-};
-
-} // namespace lumalink::json

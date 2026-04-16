@@ -38,7 +38,7 @@ void test_sample_options_spec_round_trips_palette_sample_options_for_lw_color()
 {
     using Options = lw::colors::palettes::PaletteSampleOptions<lw::Color>;
 
-    const Options decoded = deserializeOrFail<Options, lumalink::effect::SampleOptionsSpec>(
+    const Options decoded = deserializeOrFail<Options, lumalink::effects::SampleOptionsSpec>(
         R"({"brightnessScale":12345,"outOfRangeColor":"010203","wrapMode":"mirror","blendMode":"dithered_linear","tieBreakPolicy":"right","quantizedLevels":7,"scaledSampleCount":42})");
 
     TEST_ASSERT_EQUAL_UINT16(12345U, decoded.brightnessScale);
@@ -63,7 +63,7 @@ void test_sample_options_spec_round_trips_palette_sample_options_for_lw_color()
         .scaledSampleCount = 12U,
     };
 
-    JsonDocument encoded = serializeOrFail<lumalink::effect::SampleOptionsSpec>(options);
+    JsonDocument encoded = serializeOrFail<lumalink::effects::SampleOptionsSpec>(options);
     TEST_ASSERT_EQUAL_INT(23456, encoded["brightnessScale"] | -1);
     TEST_ASSERT_EQUAL_STRING("hold_last", encoded["wrapMode"] | "");
     TEST_ASSERT_EQUAL_STRING("smoothstep", encoded["blendMode"] | "");
@@ -75,7 +75,7 @@ void test_sample_options_spec_round_trips_palette_sample_options_for_lw_color()
 
 void test_sample_options_spec_generates_object_schema_with_enum_fields()
 {
-    JsonDocument schema = generateSchemaOrFail<lumalink::effect::SampleOptionsSpec>();
+    JsonDocument schema = generateSchemaOrFail<lumalink::effects::SampleOptionsSpec>();
 
     TEST_ASSERT_EQUAL_STRING("object", schema["type"] | "");
     TEST_ASSERT_EQUAL_STRING("string", schema["properties"]["outOfRangeColor"]["type"] | "");

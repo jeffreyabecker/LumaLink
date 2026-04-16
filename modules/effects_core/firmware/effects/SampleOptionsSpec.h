@@ -238,22 +238,56 @@ using PaletteSampleOptionsObjectSpec = json::spec::object<
 	json::spec::field<"quantizedLevels", QuantizedLevelsSpec>,
 	json::spec::field<"scaledSampleCount", json::spec::integer<>>>;
 
+struct PaletteSampleOptionsBinding
+{
+	using model_type = PaletteSampleOptionsColor;
+
+	static constexpr auto members = std::make_tuple(
+		&PaletteSampleOptionsColor::brightnessScale,
+		&PaletteSampleOptionsColor::outOfRangeColor,
+		&PaletteSampleOptionsColor::wrapMode,
+		&PaletteSampleOptionsColor::blendMode,
+		&PaletteSampleOptionsColor::tieBreakPolicy,
+		&PaletteSampleOptionsColor::quantizedLevels,
+		&PaletteSampleOptionsColor::scaledSampleCount);
+};
+
+class PaletteSampleOptionsBindingCodec
+{
+  public:
+	template <typename InnerSpec, typename T>
+	static json::expected<T> decode(const JsonVariantConst source, const json::decode_state& state)
+	{
+		static_assert(std::is_same_v<T, PaletteSampleOptionsColor>,
+			"PaletteSampleOptionsBindingCodec only supports PaletteSampleOptionsColor");
+
+		return json::decoder<InnerSpec, T>::decode(source, state);
+	}
+
+	template <typename InnerSpec, typename T>
+	static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state& state)
+	{
+		static_assert(std::is_same_v<T, PaletteSampleOptionsColor>,
+			"PaletteSampleOptionsBindingCodec only supports PaletteSampleOptionsColor");
+
+		return json::encoder<InnerSpec, T>::encode(value, destination, state);
+	}
+
+	template <typename InnerSpec>
+	static json::expected_void emit_schema(JsonVariant destination)
+	{
+		return json::generate_schema<typename InnerSpec::inner_spec>(destination);
+	}
+};
+
 } // namespace detail
 
-using PaletteSampleOptionsSpec = detail::PaletteSampleOptionsObjectSpec;
+using PaletteSampleOptionsBoundObjectSpec =
+	json::spec::with_object_binding<detail::PaletteSampleOptionsObjectSpec, detail::PaletteSampleOptionsBinding>;
+
+using PaletteSampleOptionsSpec =
+	json::spec::with_codec<PaletteSampleOptionsBoundObjectSpec, detail::PaletteSampleOptionsBindingCodec>;
 
 using SampleOptionsSpec = PaletteSampleOptionsSpec;
 
 } // namespace lumalink::effects
-
-template <> struct lumalink::json::traits::object_fields<lumalink::effects::detail::PaletteSampleOptionsColor>
-{
-	static constexpr auto members = std::make_tuple(
-		&lumalink::effects::detail::PaletteSampleOptionsColor::brightnessScale,
-		&lumalink::effects::detail::PaletteSampleOptionsColor::outOfRangeColor,
-		&lumalink::effects::detail::PaletteSampleOptionsColor::wrapMode,
-		&lumalink::effects::detail::PaletteSampleOptionsColor::blendMode,
-		&lumalink::effects::detail::PaletteSampleOptionsColor::tieBreakPolicy,
-		&lumalink::effects::detail::PaletteSampleOptionsColor::quantizedLevels,
-		&lumalink::effects::detail::PaletteSampleOptionsColor::scaledSampleCount);
-};

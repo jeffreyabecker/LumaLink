@@ -6,6 +6,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include "render/OutputFactory.h"
@@ -44,6 +45,17 @@ using PwmLightOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"w", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
     lumalink::json::spec::field<"c", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>>;
 
+struct PwmLightOutputVariantBinding
+{
+    using model_type = PwmLightOutputVariant;
+
+    static constexpr auto members = std::make_tuple(&PwmLightOutputVariant::r,
+                                                    &PwmLightOutputVariant::g,
+                                                    &PwmLightOutputVariant::b,
+                                                    &PwmLightOutputVariant::w,
+                                                    &PwmLightOutputVariant::c);
+};
+
 class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 {
   public:
@@ -57,7 +69,8 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
 
-        auto result = json::deserialize<PwmLightOutputVariant, PwmLightOutputVariantSpec>(JsonVariantConst(config));
+        auto result = json::deserialize<PwmLightOutputVariant, PwmLightOutputVariantSpec, PwmLightOutputVariantBinding>(
+            JsonVariantConst(config));
         if (!result.has_value())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
@@ -74,7 +87,9 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
 
-        return lumalink::json::serialize<PwmLightOutputVariantSpec>(*parsed, destination);
+        return lumalink::json::serialize<PwmLightOutputVariantSpec,
+                         PwmLightOutputVariant,
+                         PwmLightOutputVariantBinding>(*parsed, destination);
     }
 
      json::expected_void emitSchema(JsonVariant destination) const override

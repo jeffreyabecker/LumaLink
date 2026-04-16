@@ -24,6 +24,7 @@
 #include "render/ConfiguredRenderSegmentStateDiff.h"
 #include "NativeThreadSafeQueue.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
+#include "modules/effects_core/firmware/effects/TravelBlendState.h"
 #include "render/OutputFactory.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
