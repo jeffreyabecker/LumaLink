@@ -22,47 +22,89 @@ namespace detail
 
 using PaletteSampleOptionsColor = lw::colors::palettes::PaletteSampleOptions<lw::Color>;
 
-struct TieBreakPolicyCodec : json::enum_codec<TieBreakPolicyCodec, lw::colors::palettes::TieBreakPolicy>
-{
-	static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::TieBreakPolicy>, 3> values{{
-		{"stable", lw::colors::palettes::TieBreakPolicy::Stable},
-		{"left", lw::colors::palettes::TieBreakPolicy::Left},
-		{"right", lw::colors::palettes::TieBreakPolicy::Right},
-	}};
-};
+using TieBreakPolicySpec = lumalink::json::spec::enum_string<
+	lw::colors::palettes::TieBreakPolicy,
+	lumalink::json::spec::enum_values<
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::TieBreakPolicy::Stable,
+			"stable",
+			lumalink::json::schema_meta::title<"Stable">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::TieBreakPolicy::Left,
+			"left",
+			lumalink::json::schema_meta::title<"Left">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::TieBreakPolicy::Right,
+			"right",
+			lumalink::json::schema_meta::title<"Right">>>>;
 
-using TieBreakPolicySpec = json::spec::enum_string<TieBreakPolicyCodec>;
+using PaletteSampleWrapModeSpec = lumalink::json::spec::enum_string<
+	lw::colors::palettes::WrapMode,
+	lumalink::json::spec::enum_values<
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::WrapMode::Clamp,
+			"clamp",
+			lumalink::json::schema_meta::title<"Clamp">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::WrapMode::Circular,
+			"circular",
+			lumalink::json::schema_meta::title<"Circular">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::WrapMode::Mirror,
+			"mirror",
+			lumalink::json::schema_meta::title<"Mirror">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::WrapMode::HoldFirst,
+			"hold_first",
+			lumalink::json::schema_meta::title<"Hold First">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::WrapMode::HoldLast,
+			"hold_last",
+			lumalink::json::schema_meta::title<"Hold Last">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::WrapMode::Blackout,
+			"blackout",
+			lumalink::json::schema_meta::title<"Blackout">>>>;
 
-struct WrapModeCodec : json::enum_codec<WrapModeCodec, lw::colors::palettes::WrapMode>
-{
-	static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::WrapMode>, 6> values{{
-		{"clamp", lw::colors::palettes::WrapMode::Clamp},
-		{"circular", lw::colors::palettes::WrapMode::Circular},
-		{"mirror", lw::colors::palettes::WrapMode::Mirror},
-		{"hold_first", lw::colors::palettes::WrapMode::HoldFirst},
-		{"hold_last", lw::colors::palettes::WrapMode::HoldLast},
-		{"blackout", lw::colors::palettes::WrapMode::Blackout},
-	}};
-};
-
-using PaletteSampleWrapModeSpec = json::spec::enum_string<WrapModeCodec>;
-
-struct BlendModeCodec : json::enum_codec<BlendModeCodec, lw::colors::palettes::BlendMode>
-{
-	static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::BlendMode>, 9> values{{
-		{"linear", lw::colors::palettes::BlendMode::Linear},
-		{"nearest", lw::colors::palettes::BlendMode::Nearest},
-		{"step", lw::colors::palettes::BlendMode::Step},
-		{"hold_midpoint", lw::colors::palettes::BlendMode::HoldMidpoint},
-		{"smoothstep", lw::colors::palettes::BlendMode::Smoothstep},
-		{"cubic", lw::colors::palettes::BlendMode::Cubic},
-		{"cosine", lw::colors::palettes::BlendMode::Cosine},
-		{"gamma_linear", lw::colors::palettes::BlendMode::GammaLinear},
-		{"dithered_linear", lw::colors::palettes::BlendMode::DitheredLinear},
-	}};
-};
-
-using PaletteSampleBlendModeSpec = json::spec::enum_string<BlendModeCodec>;
+using PaletteSampleBlendModeSpec = lumalink::json::spec::enum_string<
+	lw::colors::palettes::BlendMode,
+	lumalink::json::spec::enum_values<
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::Linear,
+			"linear",
+			lumalink::json::schema_meta::title<"Linear">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::Nearest,
+			"nearest",
+			lumalink::json::schema_meta::title<"Nearest">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::Step,
+			"step",
+			lumalink::json::schema_meta::title<"Step">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::HoldMidpoint,
+			"hold_midpoint",
+			lumalink::json::schema_meta::title<"Hold Midpoint">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::Smoothstep,
+			"smoothstep",
+			lumalink::json::schema_meta::title<"Smoothstep">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::Cubic,
+			"cubic",
+			lumalink::json::schema_meta::title<"Cubic">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::Cosine,
+			"cosine",
+			lumalink::json::schema_meta::title<"Cosine">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::GammaLinear,
+			"gamma_linear",
+			lumalink::json::schema_meta::title<"Gamma Linear">>,
+		lumalink::json::spec::enum_value<
+			lw::colors::palettes::BlendMode::DitheredLinear,
+			"dithered_linear",
+			lumalink::json::schema_meta::title<"Dithered Linear">>>>;
 
 
 

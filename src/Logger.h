@@ -36,40 +36,44 @@ struct LogEvent
     platform::time::MonotonicMillis timestamp{};
 };
 
-struct LogLevelSpec : json::enum_codec<LogLevelSpec, LogLevel>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<LogLevel>, 6> values{{
-        {"trace", LogLevel::Trace},
-        {"debug", LogLevel::Debug},
-        {"info", LogLevel::Info},
-        {"warn", LogLevel::Warn},
-        {"error", LogLevel::Error},
-        {"critical", LogLevel::Critical},
-    }};
+using LogLevelSpec = lumalink::json::spec::enum_string<
+    LogLevel,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<LogLevel::Trace, "trace", lumalink::json::schema_meta::title<"Trace">>,
+        lumalink::json::spec::enum_value<LogLevel::Debug, "debug", lumalink::json::schema_meta::title<"Debug">>,
+        lumalink::json::spec::enum_value<LogLevel::Info, "info", lumalink::json::schema_meta::title<"Info">>,
+        lumalink::json::spec::enum_value<LogLevel::Warn, "warn", lumalink::json::schema_meta::title<"Warn">>,
+        lumalink::json::spec::enum_value<LogLevel::Error, "error", lumalink::json::schema_meta::title<"Error">>,
+        lumalink::json::spec::enum_value<
+            LogLevel::Critical,
+            "critical",
+            lumalink::json::schema_meta::title<"Critical">>>>;
 
-    static LogLevel get_enum_value(const std::string_view name)
+inline constexpr std::string_view logLevelToken(const LogLevel value)
+{
+    switch (value)
     {
-        for (const auto& entry : values)
-        {
-            if (entry.token == name)
-            {
-                return entry.value;
-            }
-        }
-        return LogLevel::Info; // default
+        case LogLevel::Trace:
+            return "trace";
+
+        case LogLevel::Debug:
+            return "debug";
+
+        case LogLevel::Info:
+            return "info";
+
+        case LogLevel::Warn:
+            return "warn";
+
+        case LogLevel::Error:
+            return "error";
+
+        case LogLevel::Critical:
+            return "critical";
     }
-    static constexpr std::string_view get_token(LogLevel value)
-    {
-        for (const auto& entry : values)
-        {
-            if (entry.value == value)
-            {
-                return entry.token;
-            }
-        }
-        return "info"; // default
-    }
-};
+
+    return "info";
+}
 
 struct MonotonicMillisCodec
 {
@@ -98,7 +102,7 @@ struct MonotonicMillisCodec
 
 using MonotonicMillisSpec = json::spec::with_codec<json::spec::integer<>, MonotonicMillisCodec>;
 
-using LogEventSpec = json::spec::object<json::spec::field<"level", json::spec::enum_string<LogLevelSpec>>,
+using LogEventSpec = json::spec::object<json::spec::field<"level", LogLevelSpec>,
                                         json::spec::field<"message", json::spec::string<>>,
                                         json::spec::field<"scope", json::spec::array_of<json::spec::string<>>>,
                                         json::spec::field<"tsMs", MonotonicMillisSpec>>;

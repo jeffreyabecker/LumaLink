@@ -292,7 +292,7 @@ void NativeRuntimeHost::join()
 RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
 {
     RuntimeControlSnapshot snapshot;
-    snapshot.lifecycleState = std::string(NativeLifecycleStateSpec::get_token(state_.load()));
+    snapshot.lifecycleState = std::string(nativeLifecycleStateToken(state_.load()));
     snapshot.ready =
         (state_.load() == NativeLifecycleState::Running || state_.load() == NativeLifecycleState::Degraded);
     snapshot.degraded =
@@ -386,7 +386,7 @@ void NativeRuntimeHost::installLogSink()
         [this](const LogEvent& event)
         {
             std::scoped_lock lock(g_consoleMutex);
-            std::string level(LogLevelSpec::get_token(event.level));
+            std::string level(logLevelToken(event.level));
             std::cerr << level << ": " << event.message;
             std::cerr << std::endl;
         });

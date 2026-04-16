@@ -26,16 +26,21 @@ struct SystemRequest
      bool operator==(const SystemRequest& other) const = default;
 };
 
-struct SystemRequestActionCodec : json::enum_codec<SystemRequestActionCodec, SystemRequestAction>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<SystemRequestAction>, 3> values{{
-        {"brightness", SystemRequestAction::SetGlobalLightBrightness},
-        {"shutdown",   SystemRequestAction::Shutdown},
-        {"reboot",     SystemRequestAction::Reboot},
-    }};
-};
-
-using SystemRequestActionSpec = json::spec::enum_string<SystemRequestActionCodec>;
+using SystemRequestActionSpec = lumalink::json::spec::enum_string<
+    SystemRequestAction,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<
+            SystemRequestAction::SetGlobalLightBrightness,
+            "brightness",
+            lumalink::json::schema_meta::title<"Brightness">>,
+        lumalink::json::spec::enum_value<
+            SystemRequestAction::Shutdown,
+            "shutdown",
+            lumalink::json::schema_meta::title<"Shutdown">>,
+        lumalink::json::spec::enum_value<
+            SystemRequestAction::Reboot,
+            "reboot",
+            lumalink::json::schema_meta::title<"Reboot">>>>;
 
 using SystemRequestSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"action", SystemRequestActionSpec>,

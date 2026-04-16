@@ -25,15 +25,17 @@ enum class PaletteKind : uint8_t
     Stopped,
 };
 
-struct PaletteKindCodec : json::enum_codec<PaletteKindCodec, PaletteKind>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<PaletteKind>, 2> values{{
-        {"generator", PaletteKind::Generator},
-        {"stopped",   PaletteKind::Stopped},
-    }};
-};
-
-using PaletteKindSpec = json::spec::enum_string<PaletteKindCodec>;
+using PaletteKindSpec = lumalink::json::spec::enum_string<
+    PaletteKind,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<
+            PaletteKind::Generator,
+            "generator",
+            lumalink::json::schema_meta::title<"Generator">>,
+        lumalink::json::spec::enum_value<
+            PaletteKind::Stopped,
+            "stopped",
+            lumalink::json::schema_meta::title<"Stopped">>>>;
 
 struct HomepagePaletteCurationDocument
 {

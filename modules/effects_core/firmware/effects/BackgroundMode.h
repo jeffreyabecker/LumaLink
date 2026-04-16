@@ -20,21 +20,33 @@ enum class BackgroundMode : uint8_t
     AverageComplimentary,
 };
 
-struct BackgroundModeCodec: lumalink::json::enum_codec<BackgroundModeCodec, BackgroundMode>
-{
-       static constexpr std::array<json::traits::enum_mapping_entry<BackgroundMode>, 10> values{{
-        {"black",    BackgroundMode::Black},
-        {"white",   BackgroundMode::White},
-        {"fill", BackgroundMode::Fill},
-        {"fill_complimentary", BackgroundMode::FillComplimentary},
-        {"brightest", BackgroundMode::Brightest},
-        {"darkest", BackgroundMode::Darkest},
-        {"average", BackgroundMode::Average},
-        {"brightest_complimentary", BackgroundMode::BrightestComplimentary},
-        {"darkest_complimentary", BackgroundMode::DarkestComplimentary},
-        {"average_complimentary", BackgroundMode::AverageComplimentary},
-    }};
-};
-using BackgroundModeSpec = json::spec::enum_string<BackgroundModeCodec>;
+using BackgroundModeSpec = lumalink::json::spec::enum_string<
+    BackgroundMode,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<BackgroundMode::Black, "black", lumalink::json::schema_meta::title<"Black">>,
+        lumalink::json::spec::enum_value<BackgroundMode::White, "white", lumalink::json::schema_meta::title<"White">>,
+        lumalink::json::spec::enum_value<BackgroundMode::Fill, "fill", lumalink::json::schema_meta::title<"Fill">>,
+        lumalink::json::spec::enum_value<
+            BackgroundMode::FillComplimentary,
+            "fill_complimentary",
+            lumalink::json::schema_meta::title<"Fill Complimentary">>,
+        lumalink::json::spec::enum_value<
+            BackgroundMode::Brightest,
+            "brightest",
+            lumalink::json::schema_meta::title<"Brightest">>,
+        lumalink::json::spec::enum_value<BackgroundMode::Darkest, "darkest", lumalink::json::schema_meta::title<"Darkest">>,
+        lumalink::json::spec::enum_value<BackgroundMode::Average, "average", lumalink::json::schema_meta::title<"Average">>,
+        lumalink::json::spec::enum_value<
+            BackgroundMode::BrightestComplimentary,
+            "brightest_complimentary",
+            lumalink::json::schema_meta::title<"Brightest Complimentary">>,
+        lumalink::json::spec::enum_value<
+            BackgroundMode::DarkestComplimentary,
+            "darkest_complimentary",
+            lumalink::json::schema_meta::title<"Darkest Complimentary">>,
+        lumalink::json::spec::enum_value<
+            BackgroundMode::AverageComplimentary,
+            "average_complimentary",
+            lumalink::json::schema_meta::title<"Average Complimentary">>>>;
 
 } // namespace lumalink::effects

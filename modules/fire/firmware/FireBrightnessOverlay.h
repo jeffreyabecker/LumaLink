@@ -27,19 +27,26 @@ struct FireBrightnessOverlaySettingsNormalized
     fire::HotspotSourceMode hotspotSource = fire::HotspotSourceMode::Auto;
 };
 
-struct FireHotspotSourceCodec : lumalink::json::enum_codec<FireHotspotSourceCodec, fire::HotspotSourceMode>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<fire::HotspotSourceMode>, 3> values{{
-        {fire::HotspotSourceAuto.data(), fire::HotspotSourceMode::Auto},
-        {fire::HotspotSourceEncodedOnly.data(), fire::HotspotSourceMode::EncodedOnly},
-        {fire::HotspotSourceDerivedOnly.data(), fire::HotspotSourceMode::DerivedOnly},
-    }};
-};
+using FireHotspotSourceSpec = lumalink::json::spec::enum_string<
+    fire::HotspotSourceMode,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<
+            fire::HotspotSourceMode::Auto,
+            "auto",
+            lumalink::json::schema_meta::title<"Auto">>,
+        lumalink::json::spec::enum_value<
+            fire::HotspotSourceMode::EncodedOnly,
+            "encoded_only",
+            lumalink::json::schema_meta::title<"Encoded Only">>,
+        lumalink::json::spec::enum_value<
+            fire::HotspotSourceMode::DerivedOnly,
+            "derived_only",
+            lumalink::json::schema_meta::title<"Derived Only">>>>;
 
 using FireBrightnessOverlaySettingsPublicSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
     lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"hotspotSource", lumalink::json::spec::enum_string<FireHotspotSourceCodec>>>;
+    lumalink::json::spec::field<"hotspotSource", FireHotspotSourceSpec>>;
 
 using FireBrightnessOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::unit_interval<float>,

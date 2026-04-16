@@ -32,6 +32,11 @@ using endpoint_mode_spec = lumalink::json::spec::enum_string<
 >;
 ```
 
+Implementation note:
+
+- the current vendored `lumalink-json` version in this repo requires `lumalink::json::spec::enum_string<Enum, lumalink::json::spec::enum_values<...>>`
+- the implementation work completed in this backlog uses that concrete `enum_values<...>` wrapper while preserving the same `enum_value<...>` metadata model
+
 Migration rules for this repo:
 
 - replace `lumalink::json::enum_codec<...>` structs with `using ...Spec = lumalink::json::spec::enum_string<Enum, ...>;`
@@ -48,30 +53,30 @@ Indexed migration targets: 18 enum specs across 12 files.
 
 | ID | Status | File | Enum | Current Shape |
 |---|---|---|---|---|
-| EN-01 | todo | `src/Logger.h` | `LogLevel` | `json::enum_codec` struct used through `json::spec::enum_string<LogLevelSpec>` |
-| EN-02 | todo | `src/RenderingConfigs.h` | `SegmentRenderMode` | `json::traits::enum_strings` specialization plus `json::spec::enum_string<SegmentRenderMode>` |
-| EN-03 | todo | `src/SystemControlService.h` | `SystemControlMutationOutcome` | `json::enum_codec` struct |
-| EN-04 | todo | `src/render/EffectParameterDescriptor.h` | `EffectParameterValueType` | `json::enum_codec` struct |
-| EN-05 | todo | `src/render/EffectParameterDescriptor.h` | `EffectParameterControlType` | `json::enum_codec` struct |
-| EN-06 | todo | `modules/http/firmware/SystemController.h` | `SystemRequestAction` | `json::enum_codec` struct |
-| EN-07 | todo | `modules/effects_core/firmware/PaletteCatalogStore.h` | `PaletteKind` | `json::enum_codec` struct |
-| EN-08 | todo | `modules/effects_core/firmware/scenes/SceneJsonSpecs.h` | `SceneAbstractParameterType` | `json::enum_codec` struct |
-| EN-09 | todo | `modules/effects_core/firmware/effects/BackgroundMode.h` | `BackgroundMode` | `json::enum_codec` struct |
-| EN-10 | todo | `modules/effects_core/firmware/effects/TravelMode.h` | `TravelMode` | `json::enum_codec` struct |
-| EN-11 | todo | `modules/effects_core/firmware/effects/SampleOptionsSpec.h` | `lw::colors::palettes::TieBreakPolicy` | `json::enum_codec` struct |
-| EN-12 | todo | `modules/effects_core/firmware/effects/SampleOptionsSpec.h` | `lw::colors::palettes::WrapMode` | `json::enum_codec` struct |
-| EN-13 | todo | `modules/effects_core/firmware/effects/SampleOptionsSpec.h` | `lw::colors::palettes::BlendMode` | `json::enum_codec` struct |
-| EN-14 | todo | `modules/effects_core/firmware/effects/Waveform.h` | `Waveform` | `json::enum_codec` struct |
-| EN-15 | todo | `modules/fire/firmware/FireBrightnessOverlay.h` | `fire::HotspotSourceMode` | `json::enum_codec` struct used inline |
-| EN-16 | todo | `modules/native_runtime/firmware/NativeRuntimeHost.h` | `NativeLifecycleState` | `json::enum_codec` struct with helper |
-| EN-17 | todo | `modules/native_runtime/firmware/NativeRuntimeHost.h` | `NativeRuntimeOutcome` | `json::enum_codec` struct |
-| EN-18 | todo | `modules/native_runtime/firmware/NativeRuntimeHost.h` | `NativeExitCode` | `json::enum_codec` struct |
+| EN-01 | done | `src/Logger.h` | `LogLevel` | migrated to direct `enum_string` alias; token helper replaced locally |
+| EN-02 | done | `src/RenderingConfigs.h` | `SegmentRenderMode` | migrated; removed `json::traits::enum_strings` specialization |
+| EN-03 | done | `src/SystemControlService.h` | `SystemControlMutationOutcome` | migrated to direct `enum_string` alias |
+| EN-04 | done | `src/render/EffectParameterDescriptor.h` | `EffectParameterValueType` | migrated to direct `enum_string` alias |
+| EN-05 | done | `src/render/EffectParameterDescriptor.h` | `EffectParameterControlType` | migrated to direct `enum_string` alias |
+| EN-06 | done | `modules/http/firmware/SystemController.h` | `SystemRequestAction` | migrated to direct `enum_string` alias |
+| EN-07 | done | `modules/effects_core/firmware/PaletteCatalogStore.h` | `PaletteKind` | migrated to direct `enum_string` alias |
+| EN-08 | done | `modules/effects_core/firmware/scenes/SceneJsonSpecs.h` | `SceneAbstractParameterType` | migrated to direct `enum_string` alias |
+| EN-09 | done | `modules/effects_core/firmware/effects/BackgroundMode.h` | `BackgroundMode` | migrated to direct `enum_string` alias |
+| EN-10 | done | `modules/effects_core/firmware/effects/TravelMode.h` | `TravelMode` | migrated to direct `enum_string` alias |
+| EN-11 | done | `modules/effects_core/firmware/effects/SampleOptionsSpec.h` | `lw::colors::palettes::TieBreakPolicy` | migrated to direct `enum_string` alias |
+| EN-12 | done | `modules/effects_core/firmware/effects/SampleOptionsSpec.h` | `lw::colors::palettes::WrapMode` | migrated to direct `enum_string` alias |
+| EN-13 | done | `modules/effects_core/firmware/effects/SampleOptionsSpec.h` | `lw::colors::palettes::BlendMode` | migrated to direct `enum_string` alias |
+| EN-14 | done | `modules/effects_core/firmware/effects/Waveform.h` | `Waveform` | migrated to direct `enum_string` alias |
+| EN-15 | done | `modules/fire/firmware/FireBrightnessOverlay.h` | `fire::HotspotSourceMode` | migrated to dedicated `FireHotspotSourceSpec` alias |
+| EN-16 | done | `modules/native_runtime/firmware/NativeRuntimeHost.h` | `NativeLifecycleState` | migrated; token helper replaced locally |
+| EN-17 | done | `modules/native_runtime/firmware/NativeRuntimeHost.h` | `NativeRuntimeOutcome` | migrated to direct `enum_string` alias |
+| EN-18 | done | `modules/native_runtime/firmware/NativeRuntimeHost.h` | `NativeExitCode` | migrated to direct `enum_string` alias |
 
 ## Tasks
 
 ## EN-01 `src/Logger.h`
 
-Status: `todo`
+Status: `done`
 
 Replace the codec struct with a direct enum spec alias. Because the old `LogLevelSpec` type also carried `get_token` and `get_enum_value`, this file has a follow-up caller sweep in `modules/arduino_runtime/main_arduino.cpp` and `modules/native_runtime/firmware/NativeRuntimeHost.cpp`.
 
@@ -125,7 +130,7 @@ Follow-up note:
 
 ## EN-02 `src/RenderingConfigs.h`
 
-Status: `todo`
+Status: `done`
 
 Delete the `template <> struct lumalink::json::traits::enum_strings<lumalink::SegmentRenderMode>` specialization and keep the public spec name as a direct alias.
 
@@ -154,7 +159,7 @@ using SegmentRenderModeSpec = lumalink::json::spec::enum_string<
 
 ## EN-03 `src/SystemControlService.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -186,7 +191,7 @@ using SystemControlMutationOutcomeSpec = lumalink::json::spec::enum_string<
 
 ## EN-04 and EN-05 `src/render/EffectParameterDescriptor.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -257,7 +262,7 @@ using EffectParameterControlTypeSpec = lumalink::json::spec::enum_string<
 
 ## EN-06 `modules/http/firmware/SystemController.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -284,7 +289,7 @@ using SystemRequestActionSpec = lumalink::json::spec::enum_string<
 
 ## EN-07 `modules/effects_core/firmware/PaletteCatalogStore.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -306,7 +311,7 @@ using PaletteKindSpec = lumalink::json::spec::enum_string<
 
 ## EN-08 `modules/effects_core/firmware/scenes/SceneJsonSpecs.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -338,7 +343,7 @@ using SceneAbstractParameterTypeSpec = lumalink::json::spec::enum_string<
 
 ## EN-09 `modules/effects_core/firmware/effects/BackgroundMode.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -400,7 +405,7 @@ using BackgroundModeSpec = lumalink::json::spec::enum_string<
 
 ## EN-10 `modules/effects_core/firmware/effects/TravelMode.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -422,7 +427,7 @@ using TravelModeSpec = lumalink::json::spec::enum_string<
 
 ## EN-11 through EN-13 `modules/effects_core/firmware/effects/SampleOptionsSpec.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -532,7 +537,7 @@ using PaletteSampleBlendModeSpec = lumalink::json::spec::enum_string<
 
 ## EN-14 `modules/effects_core/firmware/effects/Waveform.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -569,7 +574,7 @@ using WaveformSpec = lumalink::json::spec::enum_string<
 
 ## EN-15 `modules/fire/firmware/FireBrightnessOverlay.h`
 
-Status: `todo`
+Status: `done`
 
 Replacement snippet:
 
@@ -601,7 +606,12 @@ using FireBrightnessOverlaySettingsPublicSpec = lumalink::json::spec::object<
 
 ## EN-16 through EN-18 `modules/native_runtime/firmware/NativeRuntimeHost.h`
 
-Status: `todo`
+Status: `done`
+
+Validation note:
+
+- source migration is complete
+- build and test validation are currently blocked by an unrelated CMake configure failure: duplicate `boost_pfr` target registration in the existing dependency graph during `windows-msvc-debug` configure
 
 Replacement snippet:
 

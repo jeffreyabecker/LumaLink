@@ -53,17 +53,25 @@ enum class SystemControlMutationOutcome
     Conflict,
 };
 
-struct SystemControlMutationOutcomeCodec : json::enum_codec<SystemControlMutationOutcomeCodec, SystemControlMutationOutcome>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<SystemControlMutationOutcome>, 4> values{{
-        {"updated",         SystemControlMutationOutcome::Updated},
-        {"accepted",        SystemControlMutationOutcome::Accepted},
-        {"invalid_request", SystemControlMutationOutcome::InvalidRequest},
-        {"conflict",        SystemControlMutationOutcome::Conflict},
-    }};
-};
-
-using SystemControlMutationOutcomeSpec = json::spec::enum_string<SystemControlMutationOutcomeCodec>;
+using SystemControlMutationOutcomeSpec = lumalink::json::spec::enum_string<
+    SystemControlMutationOutcome,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<
+            SystemControlMutationOutcome::Updated,
+            "updated",
+            lumalink::json::schema_meta::title<"Updated">>,
+        lumalink::json::spec::enum_value<
+            SystemControlMutationOutcome::Accepted,
+            "accepted",
+            lumalink::json::schema_meta::title<"Accepted">>,
+        lumalink::json::spec::enum_value<
+            SystemControlMutationOutcome::InvalidRequest,
+            "invalid_request",
+            lumalink::json::schema_meta::title<"Invalid Request">>,
+        lumalink::json::spec::enum_value<
+            SystemControlMutationOutcome::Conflict,
+            "conflict",
+            lumalink::json::schema_meta::title<"Conflict">>>>;
 
 struct SystemControlMutationResult
 {

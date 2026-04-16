@@ -13,17 +13,25 @@
 namespace lumalink
 {
 
-struct SceneAbstractParameterTypeCodec : json::enum_codec<SceneAbstractParameterTypeCodec, SceneAbstractParameterType>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<SceneAbstractParameterType>, 4> values{{
-        {"Slider", SceneAbstractParameterType::Slider},
-        {"Toggle", SceneAbstractParameterType::Toggle},
-        {"Select", SceneAbstractParameterType::Select},
-        {"Lookup", SceneAbstractParameterType::Lookup},
-    }};
-};
-
-using SceneAbstractParameterTypeSpec = json::spec::enum_string<SceneAbstractParameterTypeCodec>;
+using SceneAbstractParameterTypeSpec = lumalink::json::spec::enum_string<
+    SceneAbstractParameterType,
+    lumalink::json::spec::enum_values<
+        lumalink::json::spec::enum_value<
+            SceneAbstractParameterType::Slider,
+            "Slider",
+            lumalink::json::schema_meta::title<"Slider">>,
+        lumalink::json::spec::enum_value<
+            SceneAbstractParameterType::Toggle,
+            "Toggle",
+            lumalink::json::schema_meta::title<"Toggle">>,
+        lumalink::json::spec::enum_value<
+            SceneAbstractParameterType::Select,
+            "Select",
+            lumalink::json::schema_meta::title<"Select">>,
+        lumalink::json::spec::enum_value<
+            SceneAbstractParameterType::Lookup,
+            "Lookup",
+            lumalink::json::schema_meta::title<"Lookup">>>>;
 using SceneLookupChoiceValueSpec =
     lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>,
                                  lumalink::json::spec::string<>>;
