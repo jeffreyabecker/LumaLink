@@ -214,11 +214,61 @@ For Scene editing specifically, keep using the existing Scene abstract-parameter
 | ZD-DEC-2 | done | `getJsonSchema` returns a fresh `JsonDocument` on each call | Avoids shared-mutation concerns for published metadata |
 | ZD-DEC-3 | done | Effect runtime application lands on `BaseEffect::setParameters(JsonVariantConst)` | The legacy span-based parameter bridge should not remain the canonical effect seam |
 | ZD-DEC-4 | done | Authored configured effect parameter state is persisted as object-shaped JSON | Persistence should preserve authored intent rather than descriptor-expanded DTO lists |
-| ZD-DEC-5 | todo | Lock the minimal schema-extension vocabulary needed beyond standard JSON Schema | Prevent ad hoc drift and avoid rebuilding descriptor metadata under a new name |
-| ZD-DEC-6 | todo | Decide whether palette runtime application also moves to object-shaped JSON in the same cutover | Prefer yes unless a narrowly scoped adapter is required temporarily |
-| ZD-DEC-7 | todo | Decide whether scene-stage persisted payloads move from ordered arrays to objects in the same cutover | Prefer yes if OpenAPI churn is manageable in the same sequence |
+| ZD-DEC-5 | done | Use narrowly named `lumalink::json::schema_meta` vendor helpers for individually approved schema extension keys | This locks the mechanism and policy: vendor metadata is emitted through explicit helpers rather than arbitrary `x-*` hooks or post-generation patching |
+| ZD-DEC-6 | done | Palette runtime application also moves to object-shaped JSON in the same cutover | Yes. Temporary adapters are only acceptable if isolated to one deletion-marked transition seam in this same backlog |
+| ZD-DEC-7 | done | Scene-stage persisted payloads also move from ordered arrays to object-shaped payloads in the same cutover | Yes. Treat any OpenAPI or client churn as part of the contract cutover rather than a reason to keep the old array shape |
 | ZD-DEC-8 | done | Prefer schema-first editor inference over a separate UI-descriptor publication path | Control inference should come from schema unless a concrete non-schema concern remains |
-| ZD-DEC-9 | todo | Decide the small extension set to keep initially, with `x-ui-icon` as the motivating baseline example | Keep extensions intentionally narrow and additive |
+| ZD-DEC-9 | done | Keep the initial extension vocabulary to `x-ui-icon` only | This locks the first-pass contents to one narrow UI hint and explicitly avoids descriptor-era metadata creep |
+
+### ZD-DEC-5: vendor-extension authoring pattern
+
+`ZD-DEC-5` is different from `ZD-DEC-9`.
+
+- `ZD-DEC-5` asks how extended schema metadata is represented in code, emitted into generated schema, and carried through the OpenAPI and frontend pipeline.
+- `ZD-DEC-9` asks which specific extension keys are allowed once that mechanism exists.
+
+Considered options for `ZD-DEC-5`:
+
+1. Add narrowly named `lumalink::json::schema_meta` vendor helpers for individual approved keys.
+2. Add one generic extended-schema vendor hook and let call sites write arbitrary `x-*` keys.
+3. Keep generated schema standard-only and patch `JsonDocument` instances after `generate_schema(...)` returns.
+
+Chosen direction:
+
+- Model approved extensions as explicit schema metadata helpers so effect and palette specs stay declarative next to the owning field or enum value.
+- Preserve the existing schema generation path as the authoritative source of truth instead of layering a second mutation pass over published `JsonDocument` instances.
+- Do not allow arbitrary `x-*` emission from feature code. If a new vendor key is needed, add one deliberate helper and document the reason.
+
+Guardrails for the recommended approach:
+
+- vendor extensions are additive only and must not restate standard schema semantics such as `type`, `default`, numeric bounds, enum values, or `title`
+- vendor extensions must survive the current schema-to-OpenAPI export path unchanged
+- the extension authoring surface should be small enough that reviewers can audit all approved keys centrally
+- field-level metadata is preferred for UI hints such as `x-ui-icon`; do not attach effect-wide UI bundles when the hint belongs to one property
+
+### ZD-DEC-9: initial extension vocabulary
+
+The initial approved schema-extension vocabulary is one key only:
+
+- `x-ui-icon`
+
+Rationale:
+
+- iconography is a real UI concern that standard JSON Schema does not model
+- it is narrow, additive, and local to one field or enum choice
+- it does not duplicate validation or defaulting semantics that already belong to standard schema keywords
+
+Not approved in the initial vocabulary:
+
+- explicit control kind hints such as slider, toggle, select, radio, or numeric mode
+- enum label side channels when labeled `oneOf` plus `const` already covers the need
+- numeric presentation hints that merely restate bounds or step semantics already inferable from the schema
+- Scene binding or abstract-parameter metadata, which remains Scene-owned rather than effect-owned
+- effect-wide or palette-wide UI metadata bundles when the concern belongs to a specific property
+
+Rule for expanding beyond `x-ui-icon` later:
+
+- add another key only when there is a concrete editor requirement that cannot be represented by standard JSON Schema, cannot stay browser-owned, and cannot remain Scene-owned under the existing ownership model
 
 ## Current State Snapshot
 
@@ -239,8 +289,8 @@ Still blocking deletion of `EffectParameterDescriptor`:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-01 | todo | Lock schema-first editor inference rules and document the minimal extension vocabulary | ZD-DEC-5, ZD-DEC-9 | One documented model exists for what is inferred from schema and what still requires narrow extensions such as `x-ui-icon` |
-| ZD-02 | todo | Define how `lumalink::json` schema generation supports editor inference, especially labeled enums via `oneOf` plus `const` | ZD-01 | Effects and palettes have a clear authoring pattern that does not require descriptor translation for enum labels or basic control inference |
+| ZD-01 | todo | Update the schema-first editor rules to reflect the locked extension policy and the `x-ui-icon`-only first-pass vocabulary | ZD-DEC-5, ZD-DEC-9 | One documented model exists for schema inference, the explicit `schema_meta` helper path, and the rule that `x-ui-icon` is the only initial retained extension |
+| ZD-02 | todo | Define the concrete `lumalink::json` authoring pattern for labeled enums and explicit `schema_meta` vendor helpers | ZD-01 | Effects and palettes have one clear spec authoring pattern for `oneOf` plus `const` enums and approved vendor metadata without descriptor translation |
 | ZD-03 | todo | Update ownership docs to state that editor behavior is schema-first and that Scene binding semantics remain Scene-owned | ZD-01 | Ownership docs stop implying a second broad UI contract for effect settings |
 
 ## Phase B - Registration And Catalog Cutover
@@ -248,7 +298,7 @@ Still blocking deletion of `EffectParameterDescriptor`:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ZD-10 | done | Effects publish one parameter schema document per registration | none | `EffectRegistration` uses `getJsonSchema` and effect catalog entries serialize schema documents |
-| ZD-11 | todo | Introduce palette registration schema publication that mirrors the effect model | ZD-01, ZD-02 | Parameterized palettes publish schema documents instead of descriptor arrays |
+| ZD-11 | todo | Introduce palette registration schema publication that mirrors the effect model, including the approved `schema_meta` helper path for retained UI hints | ZD-01, ZD-02 | Parameterized palettes publish schema documents instead of descriptor arrays and can emit approved field-local extensions such as `x-ui-icon` through the same schema path |
 | ZD-12 | todo | Update palette catalog entry contracts to publish schema documents | ZD-11 | Palette catalog responses no longer serialize `EffectParameterDescriptorSpec` arrays |
 | ZD-13 | todo | Remove effect and palette registration ownership of descriptor-era metadata | ZD-10, ZD-12 | No registration or catalog surface carries descriptor arrays |
 | ZD-14 | todo | Ensure fallback and empty-schema registrations publish valid empty-object schema documents | ZD-10 | Built-in fallback behavior participates in the schema contract without special cases |
@@ -268,17 +318,17 @@ Still blocking deletion of `EffectParameterDescriptor`:
 |---|---|---|---|---|
 | ZD-30 | todo | Replace descriptor-driven effect parameter validation in scene application with schema-driven validation | ZD-01, ZD-20 | Scene application no longer needs `EffectParameterDescriptor` to validate or default effect parameters |
 | ZD-31 | todo | Replace descriptor-driven palette parameter validation in scene or apply flows with schema-driven validation | ZD-21, ZD-30 | Palette parameter validation is also schema-backed |
-| ZD-32 | todo | Decide and implement object-shaped scene-stage parameter payloads where effect-stage authored values are persisted or transported | ZD-DEC-7, ZD-30 | Scene payloads no longer depend on ordered per-parameter arrays for effect-stage authored values if the cutover includes that surface |
+| ZD-32 | todo | Implement object-shaped scene-stage parameter payloads where effect-stage authored values are persisted or transported | ZD-DEC-7, ZD-30 | Scene payloads no longer depend on ordered per-parameter arrays for effect-stage authored values |
 | ZD-33 | todo | Keep Scene binding-mode legality owned by Scene control contracts and out of effect schema extensions | ZD-01, ZD-30 | Scene binding rules do not regress back into effect-owned metadata |
 
 ## Phase E - Frontend And OpenAPI Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-40 | todo | Update OpenAPI artifacts and generated clients to represent schema-backed settings metadata and any retained minimal schema extensions | ZD-12 | Generated types no longer imply descriptor arrays for effect or palette catalog entries |
+| ZD-40 | todo | Update OpenAPI artifacts and generated clients to preserve schema-backed settings metadata and the retained `x-ui-icon` vendor extension | ZD-12 | Generated types no longer imply descriptor arrays for effect or palette catalog entries, and the OpenAPI export path preserves approved `x-*` keys unchanged |
 | ZD-41 | todo | Replace descriptor-driven editor rendering with schema-first inference plus Scene-owned control metadata where Scene behavior is involved | ZD-01, ZD-40 | Frontend editing no longer assumes effect-owned descriptor arrays |
 | ZD-42 | todo | Update stale-binding detection in frontend scene tooling to use schema property keys and Scene-owned control legality rules | ZD-41 | The editor no longer depends on `effect.parameters[number].id` descriptor arrays |
-| ZD-43 | todo | Document schema-first editor semantics for external consumers, including any retained minimal extensions | ZD-40, ZD-41 | API docs explain what editors infer from schema and which narrow extensions remain |
+| ZD-43 | todo | Document schema-first editor semantics for external consumers, including the `x-ui-icon`-only first-pass extension vocabulary | ZD-40, ZD-41 | API docs explain what editors infer from schema, that `x-ui-icon` is the only approved initial extension, and that Scene binding metadata remains Scene-owned |
 
 ## Phase F - Runtime Cleanup And Descriptor Deletion
 
@@ -292,7 +342,7 @@ Still blocking deletion of `EffectParameterDescriptor`:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-60 | todo | Add tests for settings-schema publication, labeled enum emission, and any retained minimal extensions on effect and palette control surfaces | ZD-12 | Tests prove editors can infer behavior from schema without descriptor-era metadata |
+| ZD-60 | todo | Add tests for settings-schema publication, labeled enum emission, and `x-ui-icon` pass-through on effect and palette control surfaces | ZD-12 | Tests prove editors can infer behavior from schema without descriptor-era metadata and that approved vendor extensions survive schema and OpenAPI publication unchanged |
 | ZD-61 | todo | Add tests for object-shaped configured-state persistence and diff behavior | ZD-21, ZD-23 | Persistence and change detection are stable for effect and palette parameter objects |
 | ZD-62 | todo | Add scene-application tests covering schema-driven defaults, numeric bounds, enum validation, and binding legality | ZD-30, ZD-33 | Scene application parity is proven without descriptor-era validation |
 | ZD-63 | todo | Add frontend tests for schema-driven control rendering and stale-binding detection | ZD-41, ZD-42 | Frontend tests no longer use descriptor-shaped fixtures |
