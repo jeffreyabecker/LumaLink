@@ -20,9 +20,9 @@ class FillEffect : public BaseEffect
 
     FillEffect() = default;
 
-     uint32_t typeCode() const override { return SyncTypeCode; }
+    uint32_t typeCode() const override { return SyncTypeCode; }
 
-     uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+    uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return effects_helper::computeRateBasedScheduleHint(settings_.scrollRate);
     }
@@ -36,7 +36,8 @@ class FillEffect : public BaseEffect
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
-        palette.update(settings_.paletteStep);
+        const uint32_t paletteStep = settings_.scrollRate.isZero() ? 0U : settings_.paletteStep;
+        palette.update(paletteStep);
 
         if (pixels.size() == 0)
         {
@@ -69,7 +70,7 @@ class FillEffect : public BaseEffect
         }
 
       private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addCycleDurationValue(effects_helper::ScrollRateParameterId,

@@ -26,7 +26,7 @@
     "terminal.integrated.env.linux": {
         // -- Diagnostics (actively set for dev sessions) --
         "LUMALINK_LOG_MIN_LEVEL": "0",
-        "LUMALINK_TRACE_RENDER_FRAME": "1"
+        "LUMALINK_TRACE_RENDER_FRAME": "0"
 
         // -- Render tuning (default: 33ms tick, 32 command queue depth) --
         // "LUMALINK_RENDER_TICK_PERIOD_MS": "33",

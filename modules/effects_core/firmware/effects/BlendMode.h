@@ -5,7 +5,7 @@
 
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/BackgroundMode.h"
-#include "modules/effects_core/firmware/effects/EnumParserHelper.h"
+#include <LumaLinkJson.h>
 #include "render/BaseEffect.h"
 #include "render/PaletteDomainCompat.h"
 #include "render/RuntimePaletteTypes.h"
@@ -33,5 +33,22 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::BlendMode> Bl
     {BlendModeGammaLinear, lw::colors::palettes::BlendMode::GammaLinear},
     {BlendModeDitheredLinear, lw::colors::palettes::BlendMode::DitheredLinear},
 };
+
+struct BlendModeCodec: lumalink::json::enum_codec<BlendModeCodec, lw::colors::palettes::BlendMode>
+{
+       static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::BlendMode>, 9> values{{
+        {"linear", lw::colors::palettes::BlendMode::Linear},
+        {"nearest", lw::colors::palettes::BlendMode::Nearest},
+        {"step", lw::colors::palettes::BlendMode::Step},
+        {"hold_midpoint", lw::colors::palettes::BlendMode::HoldMidpoint},
+        {"smoothstep", lw::colors::palettes::BlendMode::Smoothstep},
+        {"cubic", lw::colors::palettes::BlendMode::Cubic},
+        {"cosine", lw::colors::palettes::BlendMode::Cosine},
+        {"gamma_linear", lw::colors::palettes::BlendMode::GammaLinear},
+        {"dithered_linear", lw::colors::palettes::BlendMode::DitheredLinear},
+    }};
+};
+using BlendModeSpec = json::spec::enum_string<BlendModeCodec>;
+
 
 } // namespace lumalink::render::effects_helper

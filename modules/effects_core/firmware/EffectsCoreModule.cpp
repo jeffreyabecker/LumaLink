@@ -415,7 +415,7 @@ render::EffectRegistration makeFillRegistration()
     registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
     registration.stageKind = render::EffectStageKind::Source;
     registration.parameters = {
-        makeScrollRateParameter(render::FillEffect::DefaultScrollDurationSeconds, 0.5f, 120.0f),
+        makeScrollRateParameter(render::FillEffect::DefaultScrollDurationSeconds, 0.0f, 120.0f),
         makeWrapModeParameter(),
         makeBlendModeParameter(),
         makeScalePaletteParameter(),

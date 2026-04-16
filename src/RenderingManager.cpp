@@ -993,12 +993,20 @@ bool RenderingManager::canonicalizeParameterValue(const render::EffectParameterD
 
         case render::EffectParameterValueType::Float:
         {
-            if (!std::holds_alternative<float>(value))
+            float concreteValue = 0.0f;
+            if (std::holds_alternative<float>(value))
+            {
+                concreteValue = std::get<float>(value);
+            }
+            else if (std::holds_alternative<int32_t>(value))
+            {
+                concreteValue = static_cast<float>(std::get<int32_t>(value));
+            }
+            else
             {
                 return false;
             }
 
-            const float concreteValue = std::get<float>(value);
             const float minValue = std::holds_alternative<float>(descriptor.minValue)
                                        ? std::get<float>(descriptor.minValue)
                                        : static_cast<float>(std::get<int32_t>(descriptor.minValue));
@@ -1092,7 +1100,11 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
         if (!normalizeEffectStage(effectStageConfig.effectId, std::move(effectParameters), normalizedStage))
         {
             normalizedStage.requestedEffectId = effectStageConfig.effectId;
-            normalizedStage.parameterValues.clear();
+            normalizedStage.parameterValues.reserve(effectStageConfig.parameters.size());
+            for (const RenderEffectParameterConfig& parameter : effectStageConfig.parameters)
+            {
+                normalizedStage.parameterValues.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
+            }
             normalizedStage.enabled = effectStageConfig.enabled;
         }
 

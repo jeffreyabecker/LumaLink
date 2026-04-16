@@ -6,6 +6,7 @@
 #include "core/PixelView.h"
 #include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
+#include <LumaLinkJson.h>
 
 namespace lumalink::render
 {
@@ -33,6 +34,7 @@ class BaseEffect
         syncRuntimeStateTo(target);
     }
     virtual void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) {}
+    virtual void setParametersJson(JsonDocument& json, EffectRenderingContext& context) { (void)json; (void)context; }
 
     void render(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                 const EffectRenderingContext& timingContext)
@@ -79,6 +81,31 @@ class NilEffect : public BaseEffect
   protected:
     void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}
 };
+
+template <typename TEffectSettings, typename TEffectSettingsSpec>
+class TypedSettingsEffect : public BaseEffect
+{
+  public:
+    using EffectSettings = TEffectSettings;
+
+    void setParametersJson(JsonDocument& json, EffectRenderingContext& context) override
+    {
+      auto settings = lumalink::json::deserialize<EffectSettings, TEffectSettingsSpec>(json);
+      if(settings.has_value())
+      {
+          settings_ = settings.value();
+      }
+      else
+      {
+          // Handle deserialization error (e.g., log it)
+      }
+    }
+    EffectSettings settings() const { return settings_; }   
+  protected:
+    EffectSettings settings_;
+
+};
+
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;
 
 } // namespace lumalink::render

@@ -4,7 +4,7 @@
 #include <string_view>
 #include <utility>
 
-#include "modules/effects_core/firmware/effects/EnumParserHelper.h"
+#include <LumaLinkJson.h>
 
 namespace lumalink::render::effects_helper
 {
@@ -21,5 +21,14 @@ inline constexpr std::pair<std::string_view, TravelMode> TravelModeMapping[] = {
     {TravelModeOneWayReset, TravelMode::OneWayReset},
     {TravelModeBounceRefill, TravelMode::BounceRefill},
 };
+
+struct TravelModeCodec: lumalink::json::enum_codec<TravelModeCodec, TravelMode>
+{
+       static constexpr std::array<json::traits::enum_mapping_entry<TravelMode>, 2> values{{
+        {"one_way_reset", TravelMode::OneWayReset},
+        {"bounce_refill", TravelMode::BounceRefill},
+    }};
+};
+using TravelModeSpec = json::spec::enum_string<TravelModeCodec>;
 
 } // namespace lumalink::render::effects_helper

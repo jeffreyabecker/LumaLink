@@ -106,7 +106,7 @@
 			"args": [
 				"-NoProfile",
 				"-Command",
-				"New-Item -ItemType Directory -Force .out/app_runtime_data/config | Out-Null; Copy-Item -Recurse -Force data/config/* .out/app_runtime_data/config/"
+				"New-Item -ItemType Directory -Force .out/app_runtime_data/config,.out/app_runtime_data/www,.out/app_runtime_data/logs,.out/app_runtime_data/cache,.out/app_runtime_data/runtime | Out-Null; Copy-Item -Recurse -Force data/config/* .out/app_runtime_data/config/; Copy-Item -Recurse -Force data/www/* .out/app_runtime_data/www/"
 			],
 			"group": "build",
 			"problemMatcher": []
@@ -119,6 +119,8 @@
 				"cwd": "${workspaceFolder}"
 			},
 			"args": [
+				"--http-port",
+				"6402",
 				"--data-root",
 				"${workspaceFolder}\\.out\\app_runtime_data"
 			],
@@ -128,11 +130,13 @@
 					"cwd": "${workspaceFolder}"
 				},
 				"args": [
+					"--http-port",
+					"6402",
 					"--data-root",
 					"${workspaceFolder}/.out/app_runtime_data"
 				]
 			},
-			"dependsOn": ["CMake: Build Native App", "Stage: Native App Data"],
+			"dependsOn": ["Stage: Native App Data"],
 			"group": "build",
 			"isBackground": true,
 			"problemMatcher": []

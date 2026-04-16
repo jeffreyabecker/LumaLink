@@ -13,6 +13,8 @@
 #include "render/BaseEffect.h"
 #include "render/EffectParameters.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
+#include "modules/effects_core/firmware/effects/BlendMode.h"
+#include "modules/effects_core/firmware/effects/WrapMode.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 
 namespace
@@ -298,6 +300,208 @@ void test_fill_effect_palette_step_controls_palette_advancement()
     TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);
 }
 
+void test_fill_effect_applies_all_wrap_mode_options()
+{
+    for (const auto& option : lumalink::render::effects_helper::WrapModeMapping)
+    {
+        lumalink::render::FillEffect effect{};
+        std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+            {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
+            {lumalink::render::effects_helper::WrapModeParameterId, makeEnumValue(option.first.data())},
+            {lumalink::render::effects_helper::BlendModeParameterId,
+             makeEnumValue(lumalink::render::effects_helper::BlendModeLinear.data())},
+            {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(false)},
+            {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(0)},
+        };
+        lumalink::render::EffectRenderingContext parameterContext{};
+        effect.setParameters(parameters, parameterContext);
+
+        lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+            (std::string("0,000000|127,FF0000|") +
+             std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+                .c_str());
+        PixelSurface surface(7);
+
+        const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
+        (void)effect.render(surface.view(), palette, timingContext);
+
+        std::vector<lw::Color> expected(7);
+        lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
+        sampleOptions.wrapMode = option.second;
+        sampleOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
+        const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected, sampleOptions);
+        TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(written));
+        assertPixelsEqual(surface.pixels(), expected);
+    }
+}
+
+void test_fill_effect_applies_all_blend_mode_options()
+{
+    for (const auto& option : lumalink::render::effects_helper::BlendModeMapping)
+    {
+        lumalink::render::FillEffect effect{};
+        std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+            {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+            {lumalink::render::effects_helper::WrapModeParameterId,
+             makeEnumValue(lumalink::render::effects_helper::WrapModeCircular.data())},
+            {lumalink::render::effects_helper::BlendModeParameterId, makeEnumValue(option.first.data())},
+            {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
+            {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(0)},
+        };
+        lumalink::render::EffectRenderingContext parameterContext{};
+        effect.setParameters(parameters, parameterContext);
+
+        lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+            (std::string("0,000000|256,00FF00|512,0000FF|") +
+             std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+                .c_str());
+        PixelSurface surface(9);
+
+        const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(37U, 37U);
+        (void)effect.render(surface.view(), palette, timingContext);
+        const size_t expectedPhaseOffset = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+            timingContext, lumalink::render::effects_helper::rateFromWholeUnits(256));
+
+        std::vector<lw::Color> expected(9);
+        lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
+        sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
+        sampleOptions.blendMode = option.second;
+        sampleOptions.scaledSampleCount = expected.size();
+        const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
+        TEST_ASSERT_EQUAL_UINT32(9, static_cast<uint32_t>(written));
+        assertPixelsEqual(surface.pixels(), expected);
+    }
+}
+
+void test_fill_effect_scale_palette_false_leaves_scaled_sample_count_disabled()
+{
+    lumalink::render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(false)},
+    };
+    lumalink::render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
+
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface surface(4);
+
+    const uint32_t positionUnits = static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex);
+    const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    (void)effect.render(surface.view(), palette, timingContext);
+    const size_t expectedPhaseOffset = lumalink::render::effects_helper::computeTickPalettePhaseIndex(
+        timingContext, lumalink::render::effects_helper::rateFromWholeUnits(256));
+
+    std::vector<lw::Color> expected(4);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
+    sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    sampleOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
+    const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
+    assertPixelsEqual(surface.pixels(), expected);
+}
+
+void test_fill_effect_palette_step_accepts_boundary_values_when_scrolling()
+{
+    for (const uint32_t step : {0U, static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex)})
+    {
+        lumalink::render::FillEffect effect{};
+        std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+            {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+            {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(static_cast<int32_t>(step))},
+        };
+        lumalink::render::EffectRenderingContext parameterContext{};
+        effect.setParameters(parameters, parameterContext);
+
+        TrackingPalette palette;
+        PixelSurface surface(2);
+
+        (void)effect.render(surface.view(), palette, makeTimingContext(1U, 1U));
+
+        TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
+        TEST_ASSERT_EQUAL_UINT32(step, palette.lastStep);
+    }
+}
+
+void test_fill_effect_zero_scroll_rate_freezes_palette_step_advancement()
+{
+    lumalink::render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
+        {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(7)},
+    };
+    lumalink::render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
+
+    TrackingPalette palette;
+    PixelSurface surface(2);
+
+    (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
+
+    TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
+    TEST_ASSERT_EQUAL_UINT32(0, palette.lastStep);
+}
+
+void test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless()
+{
+    lumalink::render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
+        {lumalink::render::effects_helper::WrapModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::WrapModeCircular.data())},
+        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
+        {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(3)},
+    };
+    lumalink::render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
+
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface firstSurface(8);
+    PixelSurface laterSurface(8);
+
+    (void)effect.render(firstSurface.view(), palette, makeTimingContext(0U, 0U));
+    (void)effect.render(laterSurface.view(), palette, makeTimingContext(1024U, 1024U));
+
+    assertPixelsEqual(laterSurface.pixels(), firstSurface.pixels());
+}
+
+void test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks()
+{
+    lumalink::render::FillEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(0.0f)},
+        {lumalink::render::effects_helper::WrapModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::WrapModeCircular.data())},
+        {lumalink::render::effects_helper::BlendModeParameterId,
+         makeEnumValue(lumalink::render::effects_helper::BlendModeSmoothstep.data())},
+        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
+        {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(3)},
+    };
+    lumalink::render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
+
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface firstSurface(8);
+    PixelSurface laterSurfaceA(8);
+    PixelSurface laterSurfaceB(8);
+
+    (void)effect.render(firstSurface.view(), palette, makeTimingContext(0U, 0U));
+    (void)effect.render(laterSurfaceA.view(), palette, makeTimingContext(37U, 37U));
+    (void)effect.render(laterSurfaceB.view(), palette, makeTimingContext(4096U, 4096U));
+
+    assertPixelsEqual(laterSurfaceA.pixels(), firstSurface.pixels());
+    assertPixelsEqual(laterSurfaceB.pixels(), firstSurface.pixels());
+}
+
 void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
 {
     lumalink::render::FillEffect continuousEffect{};
@@ -408,7 +612,14 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_matches_equal_tick_position_across_different_tick_quanta);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
+    RUN_TEST(test_fill_effect_scale_palette_false_leaves_scaled_sample_count_disabled);
+    RUN_TEST(test_fill_effect_applies_all_wrap_mode_options);
+    RUN_TEST(test_fill_effect_applies_all_blend_mode_options);
     RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);
+    RUN_TEST(test_fill_effect_palette_step_accepts_boundary_values_when_scrolling);
+    RUN_TEST(test_fill_effect_zero_scroll_rate_freezes_palette_step_advancement);
+    RUN_TEST(test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless);
+    RUN_TEST(test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks);
     RUN_TEST(test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride);
     RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);
     return UNITY_END();

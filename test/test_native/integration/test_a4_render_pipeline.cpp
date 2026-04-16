@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <memory>
 #include <sstream>
+#include <variant>
 #include <vector>
 
 #include "RenderingConfigs.h"
@@ -390,6 +391,12 @@ void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const st
     TEST_ASSERT_NOT_NULL(file.get());
     TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(content.size()), static_cast<uint32_t>(file->write(content)));
     file->close();
+}
+
+void writeRenderStateDocument(HostFsFixture& fixture, const std::string_view content)
+{
+    TEST_ASSERT_TRUE(fixture.filesystem().mkdir("/config/rendering"));
+    writeFile(fixture.filesystem(), "/config/rendering/render-state.json", content);
 }
 
 void writeDefaultCatalog(HostFsFixture& fixture)
@@ -1233,6 +1240,60 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectStageCommand->effectStage.parameterValues.size()));
     TEST_ASSERT_EQUAL_STRING("speed", effectStageCommand->effectStage.parameterValues[0].id.c_str());
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
+}
+
+void test_rendering_manager_begin_preserves_effect_parameters_when_normalization_fails()
+{
+        HostFsFixture fixture;
+        writeDefaultCatalog(fixture);
+        writeRenderStateDocument(fixture, R"({
+    "segments": [
+        {
+            "segmentKey": "main",
+            "enabled": true,
+            "renderMode": "effect",
+            "paletteSource": "aurora",
+            "paletteParameters": [],
+            "effectStages": [
+                {
+                    "effectId": "effects.test.bool",
+                    "parameters": [
+                        {
+                            "id": "flag",
+                            "value": "true"
+                        }
+                    ],
+                    "enabled": true
+                }
+            ]
+        }
+    ]
+})");
+
+        ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+        EffectManager effectManager;
+        RenderingManager renderingManager(configurationManager);
+
+        auto registration = makeEffectRegistration("effects.test.bool", []() { return std::make_unique<CountingEffect>(); });
+        registration.parameters.push_back(lumalink::render::EffectParameterDescriptor{
+                .id = "flag",
+                .displayName = "Flag",
+            .valueType = lumalink::render::EffectParameterValueType::Boolean,
+                .controlType = lumalink::render::EffectParameterControlType::Auto,
+                .initialValue = false,
+        });
+        TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(registration)));
+
+        renderingManager.bindEffectManager(effectManager);
+        TEST_ASSERT_TRUE(renderingManager.begin());
+
+        const ConfiguredRenderSegmentState segment = requireConfiguredSegment(renderingManager, "main");
+        TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segment.effectStages.size()));
+        TEST_ASSERT_EQUAL_STRING("effects.test.bool", segment.effectStages[0].requestedEffectId.c_str());
+        TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segment.effectStages[0].parameterValues.size()));
+        TEST_ASSERT_EQUAL_STRING("flag", segment.effectStages[0].parameterValues[0].id.c_str());
+        TEST_ASSERT_TRUE(std::holds_alternative<std::string>(segment.effectStages[0].parameterValues[0].value));
+        TEST_ASSERT_EQUAL_STRING("true", std::get<std::string>(segment.effectStages[0].parameterValues[0].value).c_str());
 }
 
 void test_rendering_manager_publishes_segment_enabled_mutation_as_render_command()
@@ -2125,6 +2186,7 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_applies_overlay_after_base_effect);
     RUN_TEST(test_render_pipeline_applies_overlay_phase_offset_fraction);
     RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
+    RUN_TEST(test_rendering_manager_begin_preserves_effect_parameters_when_normalization_fails);
     RUN_TEST(test_rendering_manager_publishes_segment_enabled_mutation_as_render_command);
     RUN_TEST(test_rendering_manager_set_segment_effect_stages_preserves_stage_order);
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);

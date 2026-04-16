@@ -259,31 +259,21 @@ RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view ke
 
 RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view paletteSource) const
 {
+    if(logger_ != nullptr)
+    {
+        logger_->trace("Resolving palette for source '{}'", std::string(paletteSource));
+    }
     RuntimePaletteHandle palette =
         paletteCatalogStore_ != nullptr ? paletteCatalogStore_->createPalette(paletteSource) : RuntimePaletteHandle{};
     if (palette)
     {
-        if (logger_ != nullptr)
-        {
-            logger_->trace("Resolved palette source: {}", std::string(paletteSource));
-        }
         return palette;
     }
-
-    const std::string fallbackPaletteSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
-    if (paletteCatalogStore_ != nullptr)
-    {
-        if (logger_ != nullptr)
-        {
-            logger_->trace("Palette source fell back to default stops: requested={}", std::string(paletteSource));
-        }
-        return paletteCatalogStore_->createPalette(fallbackPaletteSource);
-    }
-
     if (logger_ != nullptr)
     {
         logger_->trace("Palette catalog unavailable; parsing fallback stops palette for {}", std::string(paletteSource));
     }
+    const std::string fallbackPaletteSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
     return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(fallbackPaletteSource.c_str());
 }
 
@@ -300,30 +290,13 @@ render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
                 return instance;
             }
         }
-        if (logger_ != nullptr)
-        {
-            logger_->warn("Effect not found, using fallback: {}", effectId);
-        }
-    }
-
-    if (effectManager_ != nullptr)
-    {
-        const render::EffectRegistration* fallbackRegistration = effectManager_->find(FallbackEffectId);
-        if (fallbackRegistration != nullptr)
-        {
-            render::BaseEffectPtr instance = fallbackRegistration->createInstance();
-            if (instance != nullptr)
-            {
-                return instance;
-            }
-        }
     }
 
     if (logger_ != nullptr)
     {
-        logger_->warn("No effect manager or fallback effect available, using FillEffect");
+        logger_->warn("No effect available for {}  using NilEffect", effectId);
     }
-    return std::make_unique<render::FillEffect>();
+    return std::make_unique<render::NilEffect>();
 }
 
 render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const
@@ -794,6 +767,7 @@ bool RenderPipeline::setSegmentEffectStage(const SetSegmentEffectStageRenderComm
     {
         logger_->debug("Segment {} effect stage[{}]: effectId={} enabled={}", command.segmentKey, command.stageIndex,
                        command.effectStage.requestedEffectId, command.effectStage.enabled);
+   
     }
     while (runtimeSegment->effectStages.size() <= command.stageIndex)
     {
@@ -977,19 +951,19 @@ bool RenderPipeline::loop()
 {
     const uint32_t tick = pipelineTickIndex_++;
 
-    if (logger_ != nullptr)
-    {
-        logger_->trace("Render loop tick {}: outputs={} runtimeSegments={} pendingShow={}", tick, outputs_.size(),
-                       runtimeSegments_.size(), pendingOutputShow_);
-    }
+    // if (logger_ != nullptr)
+    // {
+    //     logger_->trace("Render loop tick {}: outputs={} runtimeSegments={} pendingShow={}", tick, outputs_.size(),
+    //                    runtimeSegments_.size(), pendingOutputShow_);
+    // }
 
     if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
     {
-        if (logger_ != nullptr)
-        {
-            logger_->trace("Render loop idle at tick {}: outputsEmpty={} runtimeSegmentsEmpty={} pendingShow={}", tick,
-                           outputs_.empty(), runtimeSegments_.empty(), pendingOutputShow_);
-        }
+        // if (logger_ != nullptr)
+        // {
+        //     logger_->trace("Render loop idle at tick {}: outputsEmpty={} runtimeSegmentsEmpty={} pendingShow={}", tick,
+        //                    outputs_.empty(), runtimeSegments_.empty(), pendingOutputShow_);
+        // }
 
         if (!idleStatePublished_)
         {
@@ -1004,11 +978,11 @@ bool RenderPipeline::loop()
     idleStatePublished_ = false;
 
     const bool rendered = frameRenderer_.renderDueFrame(tick);
-    if (logger_ != nullptr)
-    {
-        logger_->trace("Render loop tick {} frameRenderer result: rendered={} pendingShowNow={}", tick, rendered,
-                       pendingOutputShow_);
-    }
+    // if (logger_ != nullptr)
+    // {
+    //     logger_->trace("Render loop tick {} frameRenderer result: rendered={} pendingShowNow={}", tick, rendered,
+    //                    pendingOutputShow_);
+    // }
     notifyPostRenderCallbacks();
 
     if (!commandQueueDrainer_.drain())

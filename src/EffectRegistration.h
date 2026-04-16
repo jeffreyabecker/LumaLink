@@ -58,7 +58,7 @@ struct EffectParameterOption
     {
     }
 
-     bool operator==(const EffectParameterOption& other) const = default;
+    bool operator==(const EffectParameterOption& other) const = default;
 };
 
 struct EffectParameterDescriptor
@@ -74,9 +74,9 @@ struct EffectParameterDescriptor
     std::vector<EffectParameterOption> options{};
     std::optional<std::string> unit{};
 
-     bool operator==(const EffectParameterDescriptor& other) const = default;
+    bool operator==(const EffectParameterDescriptor& other) const = default;
 
-     bool isValid() const
+    bool isValid() const
     {
         if (id.empty() || displayName.empty())
         {
@@ -141,22 +141,22 @@ struct EffectParameterValueTypeCodec : json::enum_codec<EffectParameterValueType
 {
     static constexpr std::array<json::traits::enum_mapping_entry<EffectParameterValueType>, 5> values{{
         {"integer", EffectParameterValueType::Integer},
-        {"float",   EffectParameterValueType::Float},
+        {"float", EffectParameterValueType::Float},
         {"boolean", EffectParameterValueType::Boolean},
-        {"enum",    EffectParameterValueType::Enum},
-        {"color",   EffectParameterValueType::Color},
+        {"enum", EffectParameterValueType::Enum},
+        {"color", EffectParameterValueType::Color},
     }};
 };
 
 struct EffectParameterControlTypeCodec : json::enum_codec<EffectParameterControlTypeCodec, EffectParameterControlType>
 {
     static constexpr std::array<json::traits::enum_mapping_entry<EffectParameterControlType>, 6> values{{
-        {"auto",         EffectParameterControlType::Auto},
-        {"slider",       EffectParameterControlType::Slider},
-        {"numeric",      EffectParameterControlType::Numeric},
+        {"auto", EffectParameterControlType::Auto},
+        {"slider", EffectParameterControlType::Slider},
+        {"numeric", EffectParameterControlType::Numeric},
         {"color-picker", EffectParameterControlType::ColorPicker},
-        {"radio",        EffectParameterControlType::Radio},
-        {"select",       EffectParameterControlType::Select},
+        {"radio", EffectParameterControlType::Radio},
+        {"select", EffectParameterControlType::Select},
     }};
 };
 
@@ -193,7 +193,7 @@ struct EffectRegistration
     std::vector<EffectParameterDescriptor> parameters{};
     EffectInstanceFactory factory{};
 
-     bool isValid() const
+    bool isValid() const
     {
         if (id.empty() || displayName.empty() || sourceModule.empty() || !static_cast<bool>(factory))
         {
@@ -211,7 +211,7 @@ struct EffectRegistration
         return true;
     }
 
-     BaseEffectPtr createInstance() const
+    BaseEffectPtr createInstance() const
     {
         if (!factory)
         {
@@ -231,7 +231,7 @@ struct EffectCatalogEntry
     std::string tags{};
     std::vector<EffectParameterDescriptor> parameters{};
 
-     bool operator==(const EffectCatalogEntry& other) const = default;
+    bool operator==(const EffectCatalogEntry& other) const = default;
 };
 
 using EffectCatalogEntrySpec = lumalink::json::spec::object<

@@ -4,7 +4,7 @@
 #include <string_view>
 #include <utility>
 
-#include "modules/effects_core/firmware/effects/EnumParserHelper.h"
+#include <LumaLinkJson.h>
 
 namespace lumalink::render::effects_helper
 {
@@ -30,5 +30,17 @@ inline constexpr std::pair<std::string_view, Waveform> WaveformMapping[] = {
     {WaveformPulse, Waveform::Pulse},
     {WaveformEasedBreathe, Waveform::EasedBreathe},
 };
+
+struct WaveformCodec: lumalink::json::enum_codec<WaveformCodec, Waveform>
+{
+       static constexpr std::array<json::traits::enum_mapping_entry<Waveform>, 5> values{{
+        {"sine",    Waveform::Sine},
+        {"triangle",   Waveform::Triangle},
+        {"saw", Waveform::Saw},
+        {"pulse", Waveform::Pulse},
+        {"eased_breathe", Waveform::EasedBreathe}
+    }};
+};
+using WaveformSpec = json::spec::enum_string<WaveformCodec>;
 
 } // namespace lumalink::render::effects_helper

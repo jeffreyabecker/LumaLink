@@ -5,10 +5,11 @@
 #include <utility>
 
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/firmware/effects/EnumParserHelper.h"
+
 #include "render/BaseEffect.h"
 #include "render/PaletteDomainCompat.h"
 #include "render/RuntimePaletteTypes.h"
+#include <LumaLinkJson.h>
 
 namespace lumalink::render::effects_helper
 {
@@ -36,6 +37,23 @@ inline constexpr std::string_view BackgroundModeAverage = "average";
 inline constexpr std::string_view BackgroundModeBrightestComplimentary = "brightest_complimentary";
 inline constexpr std::string_view BackgroundModeDarkestComplimentary = "darkest_complimentary";
 inline constexpr std::string_view BackgroundModeAverageComplimentary = "average_complimentary";
+
+struct BackgroundModeCodec: lumalink::json::enum_codec<BackgroundModeCodec, BackgroundMode>
+{
+       static constexpr std::array<json::traits::enum_mapping_entry<BackgroundMode>, 10> values{{
+        {"black",    BackgroundMode::Black},
+        {"white",   BackgroundMode::White},
+        {"fill", BackgroundMode::Fill},
+        {"fill_complimentary", BackgroundMode::FillComplimentary},
+        {"brightest", BackgroundMode::Brightest},
+        {"darkest", BackgroundMode::Darkest},
+        {"average", BackgroundMode::Average},
+        {"brightest_complimentary", BackgroundMode::BrightestComplimentary},
+        {"darkest_complimentary", BackgroundMode::DarkestComplimentary},
+        {"average_complimentary", BackgroundMode::AverageComplimentary},
+    }};
+};
+using BackgroundModeSpec = json::spec::enum_string<BackgroundModeCodec>;
 
 static constexpr std::pair<std::string_view, BackgroundMode> BackgroundModeMapping[] = {
     {BackgroundModeBlack, BackgroundMode::Black},

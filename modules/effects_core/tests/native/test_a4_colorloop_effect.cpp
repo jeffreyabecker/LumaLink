@@ -118,11 +118,39 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
     }
 }
 
+void test_colorloop_effect_renders_uniform_color_across_entire_surface()
+{
+    lumalink::render::ColorLoopEffect effect{};
+    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
+        {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(2.0f)},
+        {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.25f)},
+        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(false)},
+    };
+    lumalink::render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
+
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+        (std::string("0,000000|127,00FF00|") +
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface surface(16);
+
+    (void)effect.render(surface.view(), palette,
+                        lumalink::render::EffectRenderingContext{.renderSequence = 42, .tickIndex = 42});
+
+    const lw::Color expected = surface.pixels()[0];
+    for (size_t index = 1; index < surface.pixels().size(); ++index)
+    {
+        TEST_ASSERT_TRUE(surface.pixels()[index] == expected);
+    }
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll);
     RUN_TEST(test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain);
+    RUN_TEST(test_colorloop_effect_renders_uniform_color_across_entire_surface);
     return UNITY_END();
 }
 
