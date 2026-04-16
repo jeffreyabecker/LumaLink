@@ -1,19 +1,56 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundMode.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 
 namespace lumalink::render
 {
+
+struct FlickerOverlaySettingsPublic
+{
+    float cycleDurationSeconds;
+    float flickerDepth;
+    float density;
+    effects_helper::BackgroundMode backgroundMode;
+    uint32_t paletteStep;
+};
+
+struct FlickerOverlaySettingsNormalized
+{
+    effects_helper::rendering_rate_t cycleRate;
+    uint16_t flickerDepth;
+    uint16_t density;
+    effects_helper::BackgroundMode backgroundMode;
+    uint32_t paletteStep;
+};
+
+using FlickerOverlaySettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"cycleDurationSeconds", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"flickerDepth", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"backgroundMode", effects_helper::BackgroundModeSpec>,
+    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using FlickerOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::passthrough<effects_helper::BackgroundMode>,
+    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 class FlickerOverlay : public BaseEffect
 {
@@ -408,3 +445,13 @@ class FlickerOverlay : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::FlickerOverlaySettingsPublic>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::FlickerOverlaySettingsPublic::cycleDurationSeconds,
+        &lumalink::render::FlickerOverlaySettingsPublic::flickerDepth,
+        &lumalink::render::FlickerOverlaySettingsPublic::density,
+        &lumalink::render::FlickerOverlaySettingsPublic::backgroundMode,
+        &lumalink::render::FlickerOverlaySettingsPublic::paletteStep);
+};

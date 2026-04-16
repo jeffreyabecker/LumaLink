@@ -1,17 +1,64 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <algorithm>
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundMode.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/SampleOptionsSpec.h"
+#include "modules/effects_core/firmware/effects/TravelMode.h"
 
 namespace lumalink::render
 {
+
+struct WipeTravelEffectSettingsPublic
+{
+    float travelDurationSeconds;
+    float edgeSoftness;
+    effects_helper::BackgroundMode backgroundMode;
+    effects_helper::TravelMode travelMode;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions;
+    bool scalePalette;
+    uint32_t paletteStep;
+};
+
+struct WipeTravelEffectSettingsNormalized
+{
+    effects_helper::rendering_rate_t travelRate;
+    uint16_t edgeSoftness;
+    effects_helper::BackgroundMode backgroundMode;
+    effects_helper::TravelMode travelMode;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions;
+    bool scalePalette;
+    uint32_t paletteStep;
+};
+
+using WipeTravelEffectSettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"travelDurationSeconds", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"edgeSoftness", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"backgroundMode", effects_helper::BackgroundModeSpec>,
+    lumalink::json::spec::field<"travelMode", effects_helper::TravelModeSpec>,
+    lumalink::json::spec::field<"samplingOptions", lumalink::effect::SampleOptionsSpec>,
+    lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using WipeTravelEffectSettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::passthrough<effects_helper::BackgroundMode>,
+    lumalink::effect::normalization::passthrough<effects_helper::TravelMode>,
+    lumalink::effect::normalization::passthrough<lw::colors::palettes::PaletteSampleOptions<lw::Color>>,
+    lumalink::effect::normalization::passthrough<bool>,
+    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 // Shared travelling seam effect used by wipe-like motion families.
 //
@@ -217,3 +264,15 @@ class WipeTravelEffect : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::WipeTravelEffectSettingsPublic>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::WipeTravelEffectSettingsPublic::travelDurationSeconds,
+        &lumalink::render::WipeTravelEffectSettingsPublic::edgeSoftness,
+        &lumalink::render::WipeTravelEffectSettingsPublic::backgroundMode,
+        &lumalink::render::WipeTravelEffectSettingsPublic::travelMode,
+        &lumalink::render::WipeTravelEffectSettingsPublic::samplingOptions,
+        &lumalink::render::WipeTravelEffectSettingsPublic::scalePalette,
+        &lumalink::render::WipeTravelEffectSettingsPublic::paletteStep);
+};

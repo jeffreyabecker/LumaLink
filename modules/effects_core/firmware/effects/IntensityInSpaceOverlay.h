@@ -1,18 +1,68 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundMode.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/Waveform.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 
 namespace lumalink::render
 {
+
+struct IntensityInSpaceOverlaySettingsPublic
+{
+    float driftDurationSeconds;
+    float phaseOffsetFraction;
+    float phaseSkew;
+    float minimumLevel;
+    float maximumLevel;
+    effects_helper::Waveform waveform;
+    effects_helper::BackgroundMode backgroundMode;
+    uint32_t paletteStep;
+};
+
+struct IntensityInSpaceOverlaySettingsNormalized
+{
+    effects_helper::rendering_rate_t driftRate;
+    uint16_t phaseOffsetFraction;
+    uint16_t phaseSkew;
+    uint16_t minimumLevel;
+    uint16_t maximumLevel;
+    effects_helper::Waveform waveform;
+    effects_helper::BackgroundMode backgroundMode;
+    uint32_t paletteStep;
+};
+
+using IntensityInSpaceOverlaySettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"driftDurationSeconds", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"waveform", effects_helper::WaveformSpec>,
+    lumalink::json::spec::field<"backgroundMode", effects_helper::BackgroundModeSpec>,
+    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using IntensityInSpaceOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::passthrough<effects_helper::Waveform>,
+    lumalink::effect::normalization::passthrough<effects_helper::BackgroundMode>,
+    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 class IntensityInSpaceOverlay : public BaseEffect
 {
@@ -168,3 +218,16 @@ class IntensityInSpaceOverlay : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::IntensityInSpaceOverlaySettingsPublic>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::driftDurationSeconds,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::phaseOffsetFraction,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::phaseSkew,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::minimumLevel,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::maximumLevel,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::waveform,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::backgroundMode,
+        &lumalink::render::IntensityInSpaceOverlaySettingsPublic::paletteStep);
+};

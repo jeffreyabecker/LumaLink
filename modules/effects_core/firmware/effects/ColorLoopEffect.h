@@ -1,15 +1,47 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <cstdint>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 
 namespace lumalink::render
 {
+
+struct ColorLoopSettingsPublic
+{
+  float scrollDurationSeconds;
+  float phaseOffsetFraction;
+  bool scalePalette;
+  uint32_t paletteStep;
+};
+
+struct ColorLoopSettingsNormalized
+{
+  effects_helper::rendering_rate_t scrollRate;
+  uint16_t phaseOffsetFraction;
+  bool scalePalette;
+  uint32_t paletteStep;
+};
+
+using ColorLoopSettingsPublicSpec = lumalink::json::spec::object<
+  lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
+  lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
+  lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
+  lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using ColorLoopSettingsNormalizationSpec = lumalink::effect::normalization::spec<
+  lumalink::effect::normalization::rate_from_cycle_duration_seconds,
+  lumalink::effect::normalization::unit_interval<float>,
+  lumalink::effect::normalization::passthrough<bool>,
+  lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 struct ColorLoopSettings
 {
@@ -145,3 +177,12 @@ class ColorLoopEffect : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::ColorLoopSettingsPublic>
+{
+  static constexpr auto members = std::make_tuple(
+    &lumalink::render::ColorLoopSettingsPublic::scrollDurationSeconds,
+    &lumalink::render::ColorLoopSettingsPublic::phaseOffsetFraction,
+    &lumalink::render::ColorLoopSettingsPublic::scalePalette,
+    &lumalink::render::ColorLoopSettingsPublic::paletteStep);
+};

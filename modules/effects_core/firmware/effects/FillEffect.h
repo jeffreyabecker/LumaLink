@@ -1,16 +1,49 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/SampleOptionsSpec.h"
 #include "render/BaseEffect.h"
 
 namespace lumalink::render
 {
+
+struct FillEffectSettingsPublic
+{
+    float scrollDurationSeconds;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions;
+    bool scalePalette;
+    uint32_t paletteStep;
+};
+
+struct FillEffectSettingsNormalized
+{
+    effects_helper::rendering_rate_t scrollRate;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions;
+    bool scalePalette;
+    uint32_t paletteStep;
+};
+
+using FillEffectSettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"samplingOptions", lumalink::effect::SampleOptionsSpec>,
+    lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using FillEffectSettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effect::normalization::passthrough<lw::colors::palettes::PaletteSampleOptions<lw::Color>>,
+    lumalink::effect::normalization::passthrough<bool>,
+    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 struct FillEffectSettings
 {
@@ -100,3 +133,12 @@ class FillEffect : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::FillEffectSettingsPublic>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::FillEffectSettingsPublic::scrollDurationSeconds,
+        &lumalink::render::FillEffectSettingsPublic::samplingOptions,
+        &lumalink::render::FillEffectSettingsPublic::scalePalette,
+        &lumalink::render::FillEffectSettingsPublic::paletteStep);
+};

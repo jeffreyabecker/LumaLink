@@ -1,17 +1,54 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
+#include "modules/effects_core/firmware/effects/BackgroundMode.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 
 namespace lumalink::render
 {
+
+struct SparkleOverlaySettingsPublic
+{
+    float churnDurationSeconds;
+    float density;
+    effects_helper::BackgroundMode backgroundMode;
+    float backgroundLevel;
+    uint32_t paletteStep;
+};
+
+struct SparkleOverlaySettingsNormalized
+{
+    effects_helper::rendering_rate_t churnRate;
+    uint16_t density;
+    effects_helper::BackgroundMode backgroundMode;
+    uint16_t backgroundLevel;
+    uint32_t paletteStep;
+};
+
+using SparkleOverlaySettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"churnDurationSeconds", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"backgroundMode", effects_helper::BackgroundModeSpec>,
+    lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using SparkleOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::rate_from_cycle_duration_seconds,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::passthrough<effects_helper::BackgroundMode>,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 class SparkleOverlay : public BaseEffect
 {
@@ -158,3 +195,13 @@ class SparkleOverlay : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::SparkleOverlaySettingsPublic>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::SparkleOverlaySettingsPublic::churnDurationSeconds,
+        &lumalink::render::SparkleOverlaySettingsPublic::density,
+        &lumalink::render::SparkleOverlaySettingsPublic::backgroundMode,
+        &lumalink::render::SparkleOverlaySettingsPublic::backgroundLevel,
+        &lumalink::render::SparkleOverlaySettingsPublic::paletteStep);
+};

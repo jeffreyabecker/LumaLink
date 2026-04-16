@@ -1,15 +1,43 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
 
 namespace lumalink::render
 {
+
+struct ComplementOverlaySettingsPublic
+{
+    float blendAmount;
+    bool rgbOnly;
+    uint32_t paletteStep;
+};
+
+struct ComplementOverlaySettingsNormalized
+{
+    uint16_t blendAmount;
+    bool rgbOnly;
+    uint32_t paletteStep;
+};
+
+using ComplementOverlaySettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"blendAmount", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>,
+    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+
+using ComplementOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::passthrough<bool>,
+    lumalink::effect::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 struct ComplementOverlaySettings
 {
@@ -113,3 +141,11 @@ class ComplementOverlay : public BaseEffect
 };
 
 } // namespace lumalink::render
+
+template <> struct lumalink::json::traits::object_fields<lumalink::render::ComplementOverlaySettingsPublic>
+{
+    static constexpr auto members = std::make_tuple(
+        &lumalink::render::ComplementOverlaySettingsPublic::blendAmount,
+        &lumalink::render::ComplementOverlaySettingsPublic::rgbOnly,
+        &lumalink::render::ComplementOverlaySettingsPublic::paletteStep);
+};

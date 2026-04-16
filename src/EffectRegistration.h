@@ -182,6 +182,8 @@ using EffectParameterDescriptorSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"options", lumalink::json::spec::array_of<EffectParameterOptionSpec>>,
     lumalink::json::spec::field<"unit", lumalink::json::spec::optional<lumalink::json::spec::string<>>>>;
 
+
+using EffectInstanceFactory = std::function<BaseEffectPtr()>;
 struct EffectRegistration
 {
     EffectId id{};

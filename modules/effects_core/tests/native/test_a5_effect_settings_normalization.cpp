@@ -4,7 +4,12 @@
 
 #include <LumaLinkJson.h>
 
+#include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
+#include "modules/effects_core/firmware/effects/FillEffect.h"
+#include "modules/effects_core/firmware/effects/IntensityInTimeOverlay.h"
+#include "modules/effects_core/firmware/effects/SparkleOverlay.h"
+#include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
 
 namespace
 {
