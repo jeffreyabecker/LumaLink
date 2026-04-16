@@ -1,0 +1,217 @@
+#pragma once
+
+#include <LumaLinkJson.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <tuple>
+#include <utility>
+
+#include "colors/Color.h"
+#include "colors/palette/Sampling.h"
+
+namespace lumalink::effect
+{
+
+namespace detail
+{
+
+using PaletteSampleOptionsColor = lw::colors::palettes::PaletteSampleOptions<lw::Color>;
+
+struct TieBreakPolicyCodec : json::enum_codec<TieBreakPolicyCodec, lw::colors::palettes::TieBreakPolicy>
+{
+	static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::TieBreakPolicy>, 3> values{{
+		{"stable", lw::colors::palettes::TieBreakPolicy::Stable},
+		{"left", lw::colors::palettes::TieBreakPolicy::Left},
+		{"right", lw::colors::palettes::TieBreakPolicy::Right},
+	}};
+};
+
+using TieBreakPolicySpec = json::spec::enum_string<TieBreakPolicyCodec>;
+
+struct WrapModeCodec : json::enum_codec<WrapModeCodec, lw::colors::palettes::WrapMode>
+{
+	static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::WrapMode>, 6> values{{
+		{"clamp", lw::colors::palettes::WrapMode::Clamp},
+		{"circular", lw::colors::palettes::WrapMode::Circular},
+		{"mirror", lw::colors::palettes::WrapMode::Mirror},
+		{"hold_first", lw::colors::palettes::WrapMode::HoldFirst},
+		{"hold_last", lw::colors::palettes::WrapMode::HoldLast},
+		{"blackout", lw::colors::palettes::WrapMode::Blackout},
+	}};
+};
+
+using PaletteSampleWrapModeSpec = json::spec::enum_string<WrapModeCodec>;
+
+struct BlendModeCodec : json::enum_codec<BlendModeCodec, lw::colors::palettes::BlendMode>
+{
+	static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::BlendMode>, 9> values{{
+		{"linear", lw::colors::palettes::BlendMode::Linear},
+		{"nearest", lw::colors::palettes::BlendMode::Nearest},
+		{"step", lw::colors::palettes::BlendMode::Step},
+		{"hold_midpoint", lw::colors::palettes::BlendMode::HoldMidpoint},
+		{"smoothstep", lw::colors::palettes::BlendMode::Smoothstep},
+		{"cubic", lw::colors::palettes::BlendMode::Cubic},
+		{"cosine", lw::colors::palettes::BlendMode::Cosine},
+		{"gamma_linear", lw::colors::palettes::BlendMode::GammaLinear},
+		{"dithered_linear", lw::colors::palettes::BlendMode::DitheredLinear},
+	}};
+};
+
+using PaletteSampleBlendModeSpec = json::spec::enum_string<BlendModeCodec>;
+
+
+
+using ColorComponentSpec = json::spec::integer<
+	json::opts::min_max_value<0, static_cast<uint32_t>(lw::Color::MaxComponent),
+							  "color component must be within the lw::Color component range">>;
+
+using QuantizedLevelsSpec =
+	json::spec::integer<json::opts::min_max_value<0, 255, "quantizedLevels must be between 0 and 255">>;
+
+inline bool isRgb8String(const std::string_view value)
+{
+	if (value.size() != 6U)
+	{
+		return false;
+	}
+
+	for (const char character : value)
+	{
+		const bool isDigit = character >= '0' && character <= '9';
+		const bool isLowerHex = character >= 'a' && character <= 'f';
+		const bool isUpperHex = character >= 'A' && character <= 'F';
+		if (!isDigit && !isLowerHex && !isUpperHex)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+using Rgb8StringSpec = json::spec::string<
+	json::opts::pattern<isRgb8String, "^[0-9A-Fa-f]{6}$", "RGB8 color must be exactly 6 hex digits">>;
+
+inline int hexNibbleValue(const char character)
+{
+	if (character >= '0' && character <= '9')
+	{
+		return character - '0';
+	}
+
+	if (character >= 'a' && character <= 'f')
+	{
+		return 10 + (character - 'a');
+	}
+
+	if (character >= 'A' && character <= 'F')
+	{
+		return 10 + (character - 'A');
+	}
+
+	return -1;
+}
+
+inline lw::Color::ComponentType componentFromRgb8Pair(const char high, const char low)
+{
+	const int highNibble = hexNibbleValue(high);
+	const int lowNibble = hexNibbleValue(low);
+	const uint32_t rgb8Value = static_cast<uint32_t>((highNibble << 4) | lowNibble);
+	return static_cast<lw::Color::ComponentType>((rgb8Value * static_cast<uint32_t>(lw::Color::MaxComponent) + 127U) /
+													255U);
+}
+
+inline char uppercaseHexDigit(const uint8_t value)
+{
+	return static_cast<char>(value < 10U ? ('0' + value) : ('A' + (value - 10U)));
+}
+
+inline uint8_t rgb8FromComponent(const lw::Color::ComponentType value)
+{
+	return static_cast<uint8_t>((static_cast<uint32_t>(value) * 255U +
+										 static_cast<uint32_t>(lw::Color::MaxComponent) / 2U) /
+									 static_cast<uint32_t>(lw::Color::MaxComponent));
+}
+
+inline std::string encodeRgb8String(const lw::Color& color)
+{
+	const uint8_t red = rgb8FromComponent(color['R']);
+	const uint8_t green = rgb8FromComponent(color['G']);
+	const uint8_t blue = rgb8FromComponent(color['B']);
+
+	std::string encoded(6, '0');
+	encoded[0] = uppercaseHexDigit(static_cast<uint8_t>(red >> 4U));
+	encoded[1] = uppercaseHexDigit(static_cast<uint8_t>(red & 0x0FU));
+	encoded[2] = uppercaseHexDigit(static_cast<uint8_t>(green >> 4U));
+	encoded[3] = uppercaseHexDigit(static_cast<uint8_t>(green & 0x0FU));
+	encoded[4] = uppercaseHexDigit(static_cast<uint8_t>(blue >> 4U));
+	encoded[5] = uppercaseHexDigit(static_cast<uint8_t>(blue & 0x0FU));
+	return encoded;
+}
+
+class Rgb8ColorCodec
+{
+  public:
+	template <typename InnerSpec, typename T>
+	static json::expected<T> decode(const JsonVariantConst source, const json::decode_state& state)
+	{
+		static_assert(std::is_same_v<T, lw::Color>, "Rgb8ColorCodec only supports lw::Color");
+
+		const auto encodedColor = json::deserialize<std::string, Rgb8StringSpec>(source);
+		if (!encodedColor.has_value())
+		{
+			return std::unexpected(encodedColor.error());
+		}
+
+		return lw::Color{
+			componentFromRgb8Pair((*encodedColor)[0], (*encodedColor)[1]),
+			componentFromRgb8Pair((*encodedColor)[2], (*encodedColor)[3]),
+			componentFromRgb8Pair((*encodedColor)[4], (*encodedColor)[5]),
+			static_cast<lw::Color::ComponentType>(0),
+			static_cast<lw::Color::ComponentType>(0),
+		};
+	}
+
+	template <typename InnerSpec, typename T>
+	static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
+	{
+		static_assert(std::is_same_v<T, lw::Color>, "Rgb8ColorCodec only supports lw::Color");
+		return json::serialize<Rgb8StringSpec>(encodeRgb8String(value), destination);
+	}
+};
+
+using Rgb8ColorSpec = json::spec::with_codec<Rgb8StringSpec, Rgb8ColorCodec>;
+
+using PaletteSampleOptionsObjectSpec = json::spec::object<
+	json::spec::field<"brightnessScale", ColorComponentSpec>,
+	json::spec::field<"outOfRangeColor", Rgb8ColorSpec>,
+	json::spec::field<"wrapMode", PaletteSampleWrapModeSpec>,
+	json::spec::field<"blendMode", PaletteSampleBlendModeSpec>,
+	json::spec::field<"tieBreakPolicy", TieBreakPolicySpec>,
+	json::spec::field<"quantizedLevels", QuantizedLevelsSpec>,
+	json::spec::field<"scaledSampleCount", json::spec::integer<>>>;
+
+} // namespace detail
+
+using PaletteSampleOptionsSpec = detail::PaletteSampleOptionsObjectSpec;
+
+using SampleOptionsSpec = PaletteSampleOptionsSpec;
+
+} // namespace lumalink::effect
+
+template <> struct lumalink::json::traits::object_fields<lumalink::effect::detail::PaletteSampleOptionsColor>
+{
+	static constexpr auto members = std::make_tuple(
+		&lumalink::effect::detail::PaletteSampleOptionsColor::brightnessScale,
+		&lumalink::effect::detail::PaletteSampleOptionsColor::outOfRangeColor,
+		&lumalink::effect::detail::PaletteSampleOptionsColor::wrapMode,
+		&lumalink::effect::detail::PaletteSampleOptionsColor::blendMode,
+		&lumalink::effect::detail::PaletteSampleOptionsColor::tieBreakPolicy,
+		&lumalink::effect::detail::PaletteSampleOptionsColor::quantizedLevels,
+		&lumalink::effect::detail::PaletteSampleOptionsColor::scaledSampleCount);
+};

@@ -184,6 +184,13 @@ FetchContent_Declare(
 )
 
 FetchContent_Declare(
+    lumalink_dep_boost_pfr
+    GIT_REPOSITORY https://github.com/boostorg/pfr.git
+    GIT_TAG 2.2.0
+    GIT_SHALLOW TRUE
+)
+
+FetchContent_Declare(
     lumalink_dep_lumalink_http_source
     GIT_REPOSITORY https://github.com/jeffreyabecker/adv-http.git
     GIT_TAG v0.9.1
@@ -203,6 +210,7 @@ FetchContent_MakeAvailable(
     lumalink_dep_lumawave
     lumalink_dep_lumalink_platform
     lumalink_dep_lumalink_json
+    lumalink_dep_boost_pfr
     lumalink_dep_lumalink_http_source
     lumalink_dep_unity_source
 )
@@ -212,6 +220,7 @@ set(LUMALINK_PLATFORM_SOURCE_DIR "${lumalink_dep_lumalink_platform_SOURCE_DIR}")
 set(LUMALINK_HTTP_SOURCE_DIR "${lumalink_dep_lumalink_http_source_SOURCE_DIR}")
 set(LUMALINK_JSON_SOURCE_DIR "${lumalink_dep_lumalink_json_SOURCE_DIR}")
 set(LUMALINK_UNITY_SOURCE_DIR "${lumalink_dep_unity_source_SOURCE_DIR}")
+set(LUMALINK_BOOST_PFR_SOURCE_DIR "${lumalink_dep_boost_pfr_SOURCE_DIR}")
 
 if(EXISTS "${LUMALINK_HTTP_SOURCE_DIR}/src/llhttp/CMakeLists.txt")
     set(LLHTTP_BUILD_SHARED_LIBS OFF CACHE BOOL "Build llhttp shared libraries" FORCE)
@@ -324,6 +333,7 @@ function(add_lumalink_native_support_library target_name active_target)
             "${CMAKE_CURRENT_SOURCE_DIR}"
             "${CMAKE_CURRENT_SOURCE_DIR}/include"
             "${CMAKE_CURRENT_SOURCE_DIR}/src"
+            "${LUMALINK_BOOST_PFR_SOURCE_DIR}/include"
                 ${LUMALINK_NATIVE_RUNTIME_INCLUDE_DIRS}
                 ${selected_module_include_dirs}
     )

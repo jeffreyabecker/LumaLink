@@ -29,18 +29,7 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> Wra
     {WrapModeBlackout, lw::colors::palettes::WrapMode::Blackout},
 };
 
-struct WrapModeCodec : json::enum_codec<WrapModeCodec, lw::colors::palettes::WrapMode> {
-    static constexpr std::array<json::traits::enum_mapping_entry<lw::colors::palettes::WrapMode>, 6> values{{
-        {"clamp",    lw::colors::palettes::WrapMode::Clamp},
-        {"circular", lw::colors::palettes::WrapMode::Circular},
-        {"mirror",   lw::colors::palettes::WrapMode::Mirror},
-        {"hold_first", lw::colors::palettes::WrapMode::HoldFirst},
-        {"hold_last", lw::colors::palettes::WrapMode::HoldLast},
-        {"blackout", lw::colors::palettes::WrapMode::Blackout},
-    }};
-};
 
-using WrapModeSpec = json::spec::enum_string<WrapModeCodec>;
 
 
 } // namespace lumalink::render::effects_helper

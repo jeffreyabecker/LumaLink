@@ -11,6 +11,37 @@
 namespace lumalink::render
 {
 
+struct ComplementOverlaySettings
+{
+    uint16_t blendAmount = effects_helper::sanitizeUnitIntervalU16(1.0f);
+    bool rgbOnly = true;
+    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+};
+
+class ComplementOverlaySettingsApplicator : public effects_helper::DynamicSettingsApplicator<ComplementOverlaySettings>
+{
+  public:
+    ComplementOverlaySettingsApplicator()
+        : effects_helper::DynamicSettingsApplicator<ComplementOverlaySettings>(makeApplicators())
+    {
+    }
+
+  private:
+    static effects_helper::ParameterApplicatorMap<ComplementOverlaySettings> makeApplicators()
+    {
+        return effects_helper::ParameterApplicatorBuilder<ComplementOverlaySettings>()
+            .addUnitIntervalValue(effects_helper::BlendAmountParameterId,
+                                  [](ComplementOverlaySettings& settings, const uint16_t value)
+                                  { settings.blendAmount = value; })
+            .addBoolValue(effects_helper::RgbOnlyParameterId,
+                          [](ComplementOverlaySettings& settings, const bool value) { settings.rgbOnly = value; })
+            .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
+                                      [](ComplementOverlaySettings& settings, const uint32_t value)
+                                      { settings.paletteStep = value; })
+            .build();
+    }
+};
+
 class ComplementOverlay : public BaseEffect
 {
   public:
@@ -20,7 +51,7 @@ class ComplementOverlay : public BaseEffect
 
     ComplementOverlay() = default;
 
-     uint32_t typeCode() const override { return SyncTypeCode; }
+    uint32_t typeCode() const override { return SyncTypeCode; }
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
@@ -50,40 +81,11 @@ class ComplementOverlay : public BaseEffect
         }
     }
 
-  private:
-    struct ParameterSettings
-    {
-        uint16_t blendAmount = effects_helper::sanitizeUnitIntervalU16(DefaultBlendAmount);
-        bool rgbOnly = DefaultRgbOnly;
-        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
-    };
+    private:
+    ComplementOverlaySettingsApplicator parameterSettingsApplicator_{};
+    ComplementOverlaySettings settings_{};
 
-    class ComplementOverlayParameterSettingsApplicator
-        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
-    {
-      public:
-        ComplementOverlayParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
-        {
-        }
-
-      private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
-        {
-            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addUnitIntervalValue(effects_helper::BlendAmountParameterId,
-                                      [](ParameterSettings& settings, const uint16_t value)
-                                      { settings.blendAmount = value; })
-                .addBoolValue(effects_helper::RgbOnlyParameterId,
-                              [](ParameterSettings& settings, const bool value) { settings.rgbOnly = value; })
-                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
-                                          [](ParameterSettings& settings, const uint32_t value)
-                                          { settings.paletteStep = value; })
-                .build();
-        }
-    };
-
-     static lw::Color complementColor(const lw::Color& color, const bool rgbOnly)
+        static lw::Color complementColor(const lw::Color& color, const bool rgbOnly)
     {
         lw::Color result{};
         result['R'] = static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['R']);
@@ -96,8 +98,8 @@ class ComplementOverlay : public BaseEffect
         return result;
     }
 
-     static lw::Color blendTowardComplement(const lw::Color& foreground, const uint16_t blendAmount,
-                                                         const bool rgbOnly)
+    static lw::Color blendTowardComplement(const lw::Color& foreground, const uint16_t blendAmount,
+                                           const bool rgbOnly)
     {
         const lw::Color complement = complementColor(foreground, rgbOnly);
         lw::Color result{};
@@ -108,9 +110,6 @@ class ComplementOverlay : public BaseEffect
         result['W'] = effects_helper::interpolateUnitU16(foreground['W'], complement['W'], blendAmount);
         return result;
     }
-
-    ComplementOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
 };
 
 } // namespace lumalink::render

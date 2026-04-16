@@ -8,6 +8,7 @@
 #include "render/RuntimePaletteTypes.h"
 #include <LumaLinkJson.h>
 
+
 namespace lumalink::render
 {
 

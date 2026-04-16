@@ -12,6 +12,50 @@
 namespace lumalink::render
 {
 
+struct FillEffectSettings
+{
+    effects_helper::rendering_rate_t scrollRate = effects_helper::rateFromCycleDurationSeconds(10.0f);
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = effects_helper::makeDefaultSampleOptions();
+    bool scalePalette = false;
+    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+};
+
+class FillEffectSettingsApplicator : public effects_helper::DynamicSettingsApplicator<FillEffectSettings>
+{
+  public:
+    FillEffectSettingsApplicator()
+        : effects_helper::DynamicSettingsApplicator<FillEffectSettings>(makeApplicators())
+    {
+    }
+
+  private:
+    static effects_helper::ParameterApplicatorMap<FillEffectSettings> makeApplicators()
+    {
+        return effects_helper::ParameterApplicatorBuilder<FillEffectSettings>()
+            .addCycleDurationValue(effects_helper::ScrollRateParameterId,
+                                   [](FillEffectSettings& settings, const effects_helper::rendering_rate_t value)
+                                   { settings.scrollRate = value; })
+            .addEnumValue(effects_helper::WrapModeParameterId,
+                          std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
+                              effects_helper::WrapModeMapping),
+                          lw::colors::palettes::WrapMode::Circular,
+                          [](FillEffectSettings& settings, const lw::colors::palettes::WrapMode value)
+                          { settings.samplingOptions.wrapMode = value; })
+            .addEnumValue(effects_helper::BlendModeParameterId,
+                          std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
+                              effects_helper::BlendModeMapping),
+                          lw::colors::palettes::BlendMode::Linear,
+                          [](FillEffectSettings& settings, const lw::colors::palettes::BlendMode value)
+                          { settings.samplingOptions.blendMode = value; })
+            .addBoolValue(effects_helper::ScalePaletteParameterId,
+                          [](FillEffectSettings& settings, const bool value) { settings.scalePalette = value; })
+            .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
+                                      [](FillEffectSettings& settings, const uint32_t value)
+                                      { settings.paletteStep = value; })
+            .build();
+    }
+};
+
 class FillEffect : public BaseEffect
 {
   public:
@@ -51,54 +95,8 @@ class FillEffect : public BaseEffect
     }
 
   private:
-    struct ParameterSettings
-    {
-        effects_helper::rendering_rate_t scrollRate =
-            effects_helper::rateFromCycleDurationSeconds(DefaultScrollDurationSeconds);
-        lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions =
-            effects_helper::makeDefaultSampleOptions();
-        bool scalePalette = false;
-        uint32_t paletteStep = effects_helper::DefaultPaletteStep;
-    };
-
-    class FillEffectParameterSettingsApplicator : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
-    {
-      public:
-        FillEffectParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
-        {
-        }
-
-      private:
-        static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
-        {
-            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addCycleDurationValue(effects_helper::ScrollRateParameterId,
-                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
-                                       { settings.scrollRate = value; })
-                .addEnumValue(effects_helper::WrapModeParameterId,
-                              std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
-                                  effects_helper::WrapModeMapping),
-                              lw::colors::palettes::WrapMode::Circular,
-                              [](ParameterSettings& settings, const lw::colors::palettes::WrapMode value)
-                              { settings.samplingOptions.wrapMode = value; })
-                .addEnumValue(effects_helper::BlendModeParameterId,
-                              std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
-                                  effects_helper::BlendModeMapping),
-                              lw::colors::palettes::BlendMode::Linear,
-                              [](ParameterSettings& settings, const lw::colors::palettes::BlendMode value)
-                              { settings.samplingOptions.blendMode = value; })
-                .addBoolValue(effects_helper::ScalePaletteParameterId,
-                              [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
-                .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
-                                          [](ParameterSettings& settings, const uint32_t value)
-                                          { settings.paletteStep = value; })
-                .build();
-        }
-    };
-
-    FillEffectParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
+    FillEffectSettingsApplicator parameterSettingsApplicator_{};
+    FillEffectSettings settings_{};
 };
 
 } // namespace lumalink::render

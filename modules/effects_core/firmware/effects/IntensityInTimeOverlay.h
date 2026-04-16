@@ -59,51 +59,45 @@ class IntensityInTimeOverlay : public BaseEffect
     }
 
   private:
-    struct ParameterSettings
+    struct IntensityInTimeSettings
     {
-        effects_helper::rendering_rate_t cycleRate =
-            effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
+        effects_helper::rendering_rate_t cycleRate = effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
         waveform_engine::Waveform waveform = waveform_engine::Waveform::Sine;
-        // Closed unit interval in 0..65535 where 65535 is one full cycle.
         waveform_engine::waveform_value_t phaseOffsetFraction = 0U;
-        // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
         waveform_engine::waveform_value_t phaseSkew = waveform_engine::SymmetricPhaseSkewValue;
-        // Closed unit interval in 0..65535 for the waveform output floor.
         waveform_engine::waveform_value_t minimumLevel = 0U;
-        // Closed unit interval in 0..65535 for the waveform output ceiling.
         waveform_engine::waveform_value_t maximumLevel = waveform_engine::UnitIntervalMax;
         effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
         uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
-    class IntensityInTimeOverlayParameterSettingsApplicator
-        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
+    class IntensityInTimeSettingsApplicator : public effects_helper::DynamicSettingsApplicator<IntensityInTimeSettings>
     {
       public:
-        IntensityInTimeOverlayParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        IntensityInTimeSettingsApplicator()
+            : effects_helper::DynamicSettingsApplicator<IntensityInTimeSettings>(makeApplicators())
         {
         }
 
       private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<IntensityInTimeSettings> makeApplicators()
         {
-            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+            return effects_helper::ParameterApplicatorBuilder<IntensityInTimeSettings>()
                 .addCycleDurationValue(effects_helper::CycleRateParameterId,
-                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
+                                       [](IntensityInTimeSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.cycleRate = value; })
                 .addWaveformFractionValue(effects_helper::PhaseOffsetFractionParameterId,
-                                          [](ParameterSettings& settings, const uint16_t value)
+                                          [](IntensityInTimeSettings& settings, const uint16_t value)
                                           { settings.phaseOffsetFraction = value; })
                 .addWaveformSettingsApplicators()
                 .addEnumValue(effects_helper::BackgroundModeParameterId,
                               std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
                                   effects_helper::BackgroundModeMapping),
                               effects_helper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
+                              [](IntensityInTimeSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
                 .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
-                                          [](ParameterSettings& settings, const uint32_t value)
+                                          [](IntensityInTimeSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
         }
@@ -126,8 +120,8 @@ class IntensityInTimeOverlay : public BaseEffect
         };
     }
 
-    IntensityInTimeOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
+    IntensityInTimeSettingsApplicator parameterSettingsApplicator_{};
+    IntensityInTimeSettings settings_{};
 };
 
 } // namespace lumalink::render

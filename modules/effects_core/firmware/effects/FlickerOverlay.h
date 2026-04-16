@@ -29,7 +29,7 @@ class FlickerOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        const ParameterSettings updated = parameterSettingsApplicator_.apply(parameters, context, settings_);
+        const FlickerSettings updated = parameterSettingsApplicator_.apply(parameters, context, settings_);
         stateDirty_ = stateDirty_ || updated.cycleRate != settings_.cycleRate ||
                       updated.flickerDepth != settings_.flickerDepth || updated.density != settings_.density;
         settings_ = updated;
@@ -93,13 +93,10 @@ class FlickerOverlay : public BaseEffect
     }
 
   private:
-    struct ParameterSettings
+    struct FlickerSettings
     {
-        effects_helper::rendering_rate_t cycleRate =
-            effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
-        // Closed unit interval in 0..65535 for maximum blend toward background.
+        effects_helper::rendering_rate_t cycleRate = effects_helper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
         uint16_t flickerDepth = DefaultFlickerDepth;
-        // Closed unit interval in 0..65535 for envelope density across pixels.
         uint16_t density = DefaultDensity;
         effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
         uint32_t paletteStep = effects_helper::DefaultPaletteStep;
@@ -113,35 +110,35 @@ class FlickerOverlay : public BaseEffect
         uint32_t targetSequenceIndex = 1U;
     };
 
-    class FlickerOverlayParameterSettingsApplicator : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
+    class FlickerSettingsApplicator : public effects_helper::DynamicSettingsApplicator<FlickerSettings>
     {
       public:
-        FlickerOverlayParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        FlickerSettingsApplicator()
+            : effects_helper::DynamicSettingsApplicator<FlickerSettings>(makeApplicators())
         {
         }
 
       private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<FlickerSettings> makeApplicators()
         {
-            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+            return effects_helper::ParameterApplicatorBuilder<FlickerSettings>()
                 .addCycleDurationValue(effects_helper::CycleRateParameterId,
-                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
+                                       [](FlickerSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.cycleRate = value; })
                 .addUnitIntervalValue(effects_helper::FlickerDepthParameterId,
-                                      [](ParameterSettings& settings, const uint16_t value)
+                                      [](FlickerSettings& settings, const uint16_t value)
                                       { settings.flickerDepth = value; })
                 .addUnitIntervalValue(effects_helper::DensityParameterId,
-                                      [](ParameterSettings& settings, const uint16_t value)
+                                      [](FlickerSettings& settings, const uint16_t value)
                                       { settings.density = value; })
                 .addEnumValue(effects_helper::BackgroundModeParameterId,
                               std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
                                   effects_helper::BackgroundModeMapping),
                               effects_helper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
+                              [](FlickerSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
                 .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
-                                          [](ParameterSettings& settings, const uint32_t value)
+                                          [](FlickerSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
         }
@@ -404,8 +401,8 @@ class FlickerOverlay : public BaseEffect
         };
     }
 
-    FlickerOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
+    FlickerSettingsApplicator parameterSettingsApplicator_{};
+    FlickerSettings settings_{};
     std::vector<EnvelopeState> envelopes_{};
     bool stateDirty_ = true;
 };

@@ -71,47 +71,44 @@ class SparkleOverlay : public BaseEffect
     }
 
   private:
-    struct ParameterSettings
+    struct SparkleSettings
     {
-        effects_helper::rendering_rate_t churnRate =
-            effects_helper::rateFromCycleDurationSeconds(DefaultChurnDurationSeconds);
-        // Closed unit interval threshold in 0..65535 for sparkle occupancy.
+        effects_helper::rendering_rate_t churnRate = effects_helper::rateFromCycleDurationSeconds(DefaultChurnDurationSeconds);
         uint16_t density = DefaultDensity;
         effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
-        // Closed unit interval in 0..65535 for background brightness scaling.
         uint16_t backgroundLevel = DefaultBackgroundLevel;
         uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
-    class SparkleOverlayParameterSettingsApplicator : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
+    class SparkleSettingsApplicator : public effects_helper::DynamicSettingsApplicator<SparkleSettings>
     {
       public:
-        SparkleOverlayParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        SparkleSettingsApplicator()
+            : effects_helper::DynamicSettingsApplicator<SparkleSettings>(makeApplicators())
         {
         }
 
       private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<SparkleSettings> makeApplicators()
         {
-            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+            return effects_helper::ParameterApplicatorBuilder<SparkleSettings>()
                 .addCycleDurationValue(effects_helper::ChurnRateParameterId,
-                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
+                                       [](SparkleSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.churnRate = value; })
                 .addUnitIntervalValue(effects_helper::DensityParameterId,
-                                      [](ParameterSettings& settings, const uint16_t value)
+                                      [](SparkleSettings& settings, const uint16_t value)
                                       { settings.density = value; })
                 .addUnitIntervalValue(effects_helper::BackgroundLevelParameterId,
-                                      [](ParameterSettings& settings, const uint16_t value)
+                                      [](SparkleSettings& settings, const uint16_t value)
                                       { settings.backgroundLevel = value; })
                 .addEnumValue(effects_helper::BackgroundModeParameterId,
                               std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
                                   effects_helper::BackgroundModeMapping),
                               effects_helper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
+                              [](SparkleSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
                 .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
-                                          [](ParameterSettings& settings, const uint32_t value)
+                                          [](SparkleSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
         }
@@ -156,8 +153,8 @@ class SparkleOverlay : public BaseEffect
         };
     }
 
-    SparkleOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
+    SparkleSettingsApplicator parameterSettingsApplicator_{};
+    SparkleSettings settings_{};
 };
 
 } // namespace lumalink::render

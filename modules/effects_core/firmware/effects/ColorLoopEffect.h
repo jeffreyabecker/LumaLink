@@ -11,6 +11,40 @@
 namespace lumalink::render
 {
 
+struct ColorLoopSettings
+{
+    effects_helper::rendering_rate_t scrollRate = effects_helper::rateFromCycleDurationSeconds(6.0f);
+    uint16_t phaseOffsetFraction = 0U;
+    bool scalePalette = false;
+    uint32_t paletteStep = effects_helper::DefaultPaletteStep;
+};
+
+
+
+class ColorLoopSettingsApplicator : public effects_helper::DynamicSettingsApplicator<ColorLoopSettings>
+{
+  public:
+    ColorLoopSettingsApplicator() : effects_helper::DynamicSettingsApplicator<ColorLoopSettings>(makeApplicators()) {}
+
+  private:
+    static effects_helper::ParameterApplicatorMap<ColorLoopSettings> makeApplicators()
+    {
+        return effects_helper::ParameterApplicatorBuilder<ColorLoopSettings>()
+            .addCycleDurationValue(effects_helper::ScrollRateParameterId,
+                                   [](ColorLoopSettings& settings, const effects_helper::rendering_rate_t value)
+                                   { settings.scrollRate = value; })
+            .addUnitIntervalValue(effects_helper::PhaseOffsetFractionParameterId,
+                                  [](ColorLoopSettings& settings, const uint16_t value)
+                                  { settings.phaseOffsetFraction = value; })
+            .addBoolValue(effects_helper::ScalePaletteParameterId,
+                          [](ColorLoopSettings& settings, const bool value) { settings.scalePalette = value; })
+            .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
+                                      [](ColorLoopSettings& settings, const uint32_t value)
+                                      { settings.paletteStep = value; })
+            .build();
+    }
+};
+
 // Full-field palette scroll effect.
 //
 // One palette color is sampled for each render pass using the animated phase
@@ -24,9 +58,9 @@ class ColorLoopEffect : public BaseEffect
 
     ColorLoopEffect() = default;
 
-     uint32_t typeCode() const override { return SyncTypeCode; }
+    uint32_t typeCode() const override { return SyncTypeCode; }
 
-     uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+    uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return effects_helper::computeRateBasedScheduleHint(settings_.scrollRate);
     }
@@ -77,7 +111,7 @@ class ColorLoopEffect : public BaseEffect
         }
 
       private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
                 .addCycleDurationValue(effects_helper::ScrollRateParameterId,
@@ -95,19 +129,19 @@ class ColorLoopEffect : public BaseEffect
         }
     };
 
-     lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
-                                             const EffectRenderingContext& timingContext, const size_t pixelCount) const
+    lw::Color sampleSolidColor(RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext,
+                               const size_t pixelCount) const
     {
         auto options = effects_helper::makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
 
         const size_t phaseIndex = effects_helper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate,
-                                                                              settings_.phaseOffsetFraction);
+                                                                               settings_.phaseOffsetFraction);
         return lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
     }
 
-    ColorLoopEffectParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
+    ColorLoopSettingsApplicator parameterSettingsApplicator_{};
+    ColorLoopSettings settings_{};
 };
 
 } // namespace lumalink::render

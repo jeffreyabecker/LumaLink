@@ -57,7 +57,7 @@ class IntensityInSpaceOverlay : public BaseEffect
     }
 
   private:
-    class ProgressSampler
+        class ProgressSampler
     {
       public:
         ProgressSampler(const waveform_engine::Settings& settings, const effects_helper::rendering_rate_t driftRate,
@@ -92,51 +92,45 @@ class IntensityInSpaceOverlay : public BaseEffect
         waveform_engine::waveform_value_t animatedPhase_ = 0U;
     };
 
-    struct ParameterSettings
+    struct IntensityInSpaceSettings
     {
-        effects_helper::rendering_rate_t driftRate =
-            effects_helper::rateFromCycleDurationSeconds(DefaultDriftDurationSeconds);
-        // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
+        effects_helper::rendering_rate_t driftRate = effects_helper::rateFromCycleDurationSeconds(DefaultDriftDurationSeconds);
         waveform_engine::waveform_value_t phaseOffsetFraction = 0U;
-        // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
         waveform_engine::waveform_value_t phaseSkew = waveform_engine::SymmetricPhaseSkewValue;
-        // Closed unit interval in 0..65535 for the waveform output floor.
         waveform_engine::waveform_value_t minimumLevel = 13107U;
-        // Closed unit interval in 0..65535 for the waveform output ceiling.
         waveform_engine::waveform_value_t maximumLevel = waveform_engine::UnitIntervalMax;
         waveform_engine::Waveform waveform = waveform_engine::Waveform::Sine;
         effects_helper::BackgroundMode backgroundMode = effects_helper::BackgroundMode::Black;
         uint32_t paletteStep = effects_helper::DefaultPaletteStep;
     };
 
-    class IntensityInSpaceOverlayParameterSettingsApplicator
-        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
+    class IntensityInSpaceSettingsApplicator : public effects_helper::DynamicSettingsApplicator<IntensityInSpaceSettings>
     {
       public:
-        IntensityInSpaceOverlayParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        IntensityInSpaceSettingsApplicator()
+            : effects_helper::DynamicSettingsApplicator<IntensityInSpaceSettings>(makeApplicators())
         {
         }
 
       private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+         static effects_helper::ParameterApplicatorMap<IntensityInSpaceSettings> makeApplicators()
         {
-            return effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
+            return effects_helper::ParameterApplicatorBuilder<IntensityInSpaceSettings>()
                 .addCycleDurationValue(effects_helper::DriftRateParameterId,
-                                       [](ParameterSettings& settings, const effects_helper::rendering_rate_t value)
+                                       [](IntensityInSpaceSettings& settings, const effects_helper::rendering_rate_t value)
                                        { settings.driftRate = value; })
                 .addWaveformFractionValue(effects_helper::PhaseOffsetFractionParameterId,
-                                          [](ParameterSettings& settings, const uint16_t value)
+                                          [](IntensityInSpaceSettings& settings, const uint16_t value)
                                           { settings.phaseOffsetFraction = value; })
                 .addWaveformSettingsApplicators()
                 .addEnumValue(effects_helper::BackgroundModeParameterId,
                               std::span<const std::pair<std::string_view, effects_helper::BackgroundMode>>(
                                   effects_helper::BackgroundModeMapping),
                               effects_helper::BackgroundMode::Fill,
-                              [](ParameterSettings& settings, const effects_helper::BackgroundMode value)
+                              [](IntensityInSpaceSettings& settings, const effects_helper::BackgroundMode value)
                               { settings.backgroundMode = value; })
                 .addParsedValue<uint32_t>(effects_helper::PaletteStepParameterId, &effects_helper::readPaletteStepValue,
-                                          [](ParameterSettings& settings, const uint32_t value)
+                                          [](IntensityInSpaceSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();
         }
@@ -169,8 +163,8 @@ class IntensityInSpaceOverlay : public BaseEffect
         return effects_helper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
     }
 
-    IntensityInSpaceOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
+    IntensityInSpaceSettingsApplicator parameterSettingsApplicator_{};
+    IntensityInSpaceSettings settings_{};
 };
 
 } // namespace lumalink::render

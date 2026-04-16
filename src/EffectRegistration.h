@@ -193,6 +193,9 @@ struct EffectRegistration
     std::vector<EffectParameterDescriptor> parameters{};
     EffectInstanceFactory factory{};
 
+
+    bool operator==(const EffectRegistration& other) const = default;
+
     bool isValid() const
     {
         if (id.empty() || displayName.empty() || sourceModule.empty() || !static_cast<bool>(factory))
@@ -262,10 +265,6 @@ template <> struct lumalink::json::traits::object_fields<lumalink::render::Effec
         &lumalink::render::EffectParameterDescriptor::options, &lumalink::render::EffectParameterDescriptor::unit);
 };
 
-namespace lumalink::render
-{
-} // namespace lumalink::render
-
 template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectCatalogEntry>
 {
     static constexpr auto members = std::make_tuple(
@@ -273,3 +272,4 @@ template <> struct lumalink::json::traits::object_fields<lumalink::render::Effec
         &lumalink::render::EffectCatalogEntry::sourceModule, &lumalink::render::EffectCatalogEntry::description,
         &lumalink::render::EffectCatalogEntry::tags, &lumalink::render::EffectCatalogEntry::parameters);
 };
+

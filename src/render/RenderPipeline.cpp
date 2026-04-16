@@ -279,6 +279,11 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view palet
 
 render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const
 {
+    if (effectId.empty() || effectId == FallbackEffectId)
+    {
+        return std::make_unique<render::FillEffect>();
+    }
+
     if (effectManager_ != nullptr && !effectId.empty())
     {
         const render::EffectRegistration* registration = effectManager_->find(effectId);
@@ -334,7 +339,8 @@ void RenderPipeline::buildEffectStages(RenderSegmentState& runtimeSegment,
 
     if (configuredStages.empty())
     {
-        runtimeSegment.effectStages.push_back(makeEffectStageRuntime(makeConfiguredRenderEffectStage()));
+        runtimeSegment.effectStages.push_back(
+            makeEffectStageRuntime(makeConfiguredRenderEffectStage(std::string(FallbackEffectId))));
         if (logger_ != nullptr)
         {
             logger_->trace("Segment {} had no configured stages; inserted default stage", runtimeSegment.segmentKey);
