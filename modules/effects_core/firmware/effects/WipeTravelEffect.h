@@ -31,11 +31,11 @@ struct WipeTravelEffectSettingsPublic
 
 struct WipeTravelEffectSettingsNormalized
 {
-    rendering_rate_t travelRate;
+    rendering_rate_t travelRate = rateFromCycleDurationSeconds(2.0f);
     uint16_t edgeSoftness = 0U;
-    BackgroundMode backgroundMode;
-    TravelMode travelMode;
-    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions;
+    BackgroundMode backgroundMode = BackgroundMode::Black;
+    TravelMode travelMode = TravelMode::OneWayReset;
+    lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
     uint32_t paletteStep = DefaultPaletteStep;
 };
