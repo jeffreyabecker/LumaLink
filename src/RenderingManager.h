@@ -57,7 +57,7 @@ class RenderingManager
     void publishConfiguredSegmentChange(const ConfiguredRenderSegmentState* previousSegment,
                                         const ConfiguredRenderSegmentState* currentSegment);
     bool persistConfiguredState(std::span<const ConfiguredRenderSegmentState> configuredSegments);
-    bool normalizeEffectStage(std::string effectId, std::vector<RenderEffectParameterDto> effectParameters,
+    bool normalizeEffectStage(std::string effectId, JsonDocument effectParameters,
                               ConfiguredRenderEffectStage& normalizedStage) const;
     bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
                                std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;

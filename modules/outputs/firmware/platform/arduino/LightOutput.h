@@ -123,15 +123,3 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 
 } // namespace lumalink
 
-namespace lumalink::json
-{
-
-template <> struct traits::object_fields<lumalink::PwmLightOutputVariant>
-{
-    static constexpr auto members =
-        std::make_tuple(&lumalink::PwmLightOutputVariant::r, &lumalink::PwmLightOutputVariant::g,
-                        &lumalink::PwmLightOutputVariant::b, &lumalink::PwmLightOutputVariant::w,
-                        &lumalink::PwmLightOutputVariant::c);
-};
-
-} // namespace lumalink::json

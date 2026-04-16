@@ -202,18 +202,3 @@ class PaletteCatalogStore : public ICreatePalettes
 };
 
 } // namespace lumalink
-
-template <> struct lumalink::json::traits::object_fields<lumalink::PaletteCatalogEntry>
-{
-    static constexpr auto members =
-        std::make_tuple(&lumalink::PaletteCatalogEntry::kind, &lumalink::PaletteCatalogEntry::id,
-                        &lumalink::PaletteCatalogEntry::displayName, &lumalink::PaletteCatalogEntry::stops,
-                        &lumalink::PaletteCatalogEntry::parameters);
-};
-
-template <> struct lumalink::json::traits::object_fields<lumalink::HomepagePaletteCurationDocument>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::HomepagePaletteCurationDocument::schemaVersion,
-                                                    &lumalink::HomepagePaletteCurationDocument::kind,
-                                                    &lumalink::HomepagePaletteCurationDocument::paletteIds);
-};

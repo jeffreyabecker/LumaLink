@@ -1,8 +1,8 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string_view>
-#include <utility>
 
 #include <LumaLinkJson.h>
 
@@ -21,14 +21,6 @@ enum class Waveform : uint8_t
     Saw,
     Pulse,
     EasedBreathe,
-};
-
-inline constexpr std::pair<std::string_view, Waveform> WaveformMapping[] = {
-    {WaveformSine, Waveform::Sine},
-    {WaveformTriangle, Waveform::Triangle},
-    {WaveformSaw, Waveform::Saw},
-    {WaveformPulse, Waveform::Pulse},
-    {WaveformEasedBreathe, Waveform::EasedBreathe},
 };
 
 struct WaveformCodec: lumalink::json::enum_codec<WaveformCodec, Waveform>

@@ -33,8 +33,7 @@ struct rate_from_cycle_duration_seconds
 
 template <typename TSource> struct unit_interval
 {
-    template <typename TTarget>
-    static TTarget normalize(const TSource& value, const render::EffectRenderingContext&)
+    template <typename TTarget> static TTarget normalize(const TSource& value, const render::EffectRenderingContext&)
     {
         const TSource clampedValue = std::clamp(value, static_cast<TSource>(0), static_cast<TSource>(1));
 
@@ -68,8 +67,7 @@ template <typename TValue, auto MinValue, auto MaxValue> struct clamp
     template <typename TTarget>
     static constexpr TTarget normalize(const TValue& value, const render::EffectRenderingContext&)
     {
-        return static_cast<TTarget>(
-            std::clamp(value, static_cast<TValue>(MinValue), static_cast<TValue>(MaxValue)));
+        return static_cast<TTarget>(std::clamp(value, static_cast<TValue>(MinValue), static_cast<TValue>(MaxValue)));
     }
 };
 
@@ -83,14 +81,12 @@ TNormalized normalizeImpl(const TPublic& settings, const render::EffectRendering
                           std::index_sequence<TIndices...>)
 {
     using RuleTuple = typename TSpec::rules;
-    return TNormalized{
-        std::tuple_element_t<TIndices, RuleTuple>::template normalize<
-            std::remove_cvref_t<decltype(boost::pfr::get<TIndices>(std::declval<TNormalized&>()))>>(
-            boost::pfr::get<TIndices>(settings), context)...};
+    return TNormalized{std::tuple_element_t<TIndices, RuleTuple>::template normalize<
+        std::remove_cvref_t<decltype(boost::pfr::get<TIndices>(std::declval<TNormalized&>()))>>(
+        boost::pfr::get<TIndices>(settings), context)...};
 }
 
-template <typename TPublic, typename TNormalized, typename TSpec>
-consteval void validateLayout()
+template <typename TPublic, typename TNormalized, typename TSpec> consteval void validateLayout()
 {
     constexpr std::size_t publicFieldCount = boost::pfr::tuple_size_v<TPublic>;
     constexpr std::size_t normalizedFieldCount = boost::pfr::tuple_size_v<TNormalized>;
@@ -112,4 +108,3 @@ TNormalized normalize(const TPublic& settings, const render::EffectRenderingCont
 }
 
 } // namespace lumalink::effect::normalization
-

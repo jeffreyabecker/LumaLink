@@ -104,8 +104,7 @@ class RenderPipeline
     makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const;
     void buildEffectStages(RenderSegmentState& runtimeSegment,
                            std::span<const ConfiguredRenderEffectStage> configuredStages) const;
-    void applyEffectParameters(render::BaseEffect* effect,
-                               std::span<const RenderEffectParameterDto> effectParameters) const;
+    void applyEffectParameters(render::BaseEffect* effect, const JsonDocument& effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
      bool showOutputs();
     void clearOutputPixels(lw::PixelView<lw::Color>& pixels) const;

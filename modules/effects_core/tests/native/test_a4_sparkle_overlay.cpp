@@ -124,7 +124,7 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
         {lumalink::render::effects_helper::ChurnRateParameterId, makeIntValue(10)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
         {lumalink::render::effects_helper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -151,7 +151,7 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
         {lumalink::render::effects_helper::ChurnRateParameterId, makeIntValue(10)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeWhite.data())},
+         makeEnumValue("white")},
         {lumalink::render::effects_helper::BackgroundLevelParameterId, makeFloatValue(1.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -178,7 +178,7 @@ void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
         {lumalink::render::effects_helper::ChurnRateParameterId, makeIntValue(0)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
         {lumalink::render::effects_helper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -204,7 +204,7 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
         {lumalink::render::effects_helper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
         {lumalink::render::effects_helper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
@@ -241,7 +241,7 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_tick_quan
         {lumalink::render::effects_helper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
         {lumalink::render::effects_helper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
     lumalink::render::EffectRenderingContext parameterContext{};

@@ -2,17 +2,11 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <limits>
-#include <span>
 #include <string_view>
-#include <tuple>
-#include <utility>
 
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/FixedPoint.h"
-#include "modules/effects_core/firmware/effects/Waveform.h"
 #include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
 
 namespace lumalink::render::effects_helper
 {
@@ -40,7 +34,7 @@ inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
 inline constexpr std::string_view PaletteStepParameterId = "palette_step";
 inline constexpr uint32_t DefaultPaletteStep = 1U;
 
- inline lw::colors::palettes::PaletteSampleOptions<lw::Color> makeDefaultSampleOptions()
+inline lw::colors::palettes::PaletteSampleOptions<lw::Color> makeDefaultSampleOptions()
 {
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
@@ -48,8 +42,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return options;
 }
 
- inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds,
-                                                                   const EffectRenderingContext& context = {})
+inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds, const EffectRenderingContext& context = {})
 {
     if (!(seconds > 0.0f))
     {
@@ -62,87 +55,9 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return rateFromFloatUnits(rate);
 }
 
- inline std::tuple<bool, rendering_rate_t> readCycleDurationValue(const EffectParameterValue& value,
-                                                                               EffectRenderingContext& context)
-{
-    float seconds = 0.0f;
-
-    if (const int32_t* concreteInt = std::get_if<int32_t>(&value))
-    {
-        seconds = static_cast<float>(*concreteInt);
-    }
-    else if (const float* concreteFloat = std::get_if<float>(&value))
-    {
-        seconds = *concreteFloat;
-    }
-    else
-    {
-        return {false, rendering_rate_t::zero()};
-    }
-
-    return {true, rateFromCycleDurationSeconds(seconds, context)};
-}
-
- inline std::tuple<bool, uint16_t> readUnitIntervalValue(const EffectParameterValue& value,
-                                                                      EffectRenderingContext& context)
-{
-    (void)context;
-
-    if (const float* concreteValue = std::get_if<float>(&value))
-    {
-        return {true, sanitizeUnitIntervalU16(*concreteValue)};
-    }
-
-    return {false, 0U};
-}
-
- inline std::tuple<bool, uint16_t> readWaveformFractionValue(const EffectParameterValue& value,
-                                                                          EffectRenderingContext& context)
-{
-    (void)context;
-
-    if (const float* concreteValue = std::get_if<float>(&value))
-    {
-        return {true, sanitizeUnitIntervalU16(std::clamp(*concreteValue, 0.0f, 1.0f))};
-    }
-
-    return {false, 0U};
-}
-
- inline std::tuple<bool, bool> readBoolValue(const EffectParameterValue& value,
-                                                          EffectRenderingContext& context)
-{
-    (void)context;
-
-    if (const bool* concreteValue = std::get_if<bool>(&value))
-    {
-        return {true, *concreteValue};
-    }
-
-    return {false, false};
-}
-
- inline std::tuple<bool, uint32_t> readPaletteStepValue(const EffectParameterValue& value,
-                                                                     EffectRenderingContext& context)
-{
-    (void)context;
-
-    if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-    {
-        static constexpr int32_t MaxPaletteStep =
-            static_cast<int32_t>(static_cast<size_t>(lumalink::PaletteDomainMaxIndex) >
-                                         static_cast<size_t>(std::numeric_limits<int32_t>::max())
-                                     ? std::numeric_limits<int32_t>::max()
-                                     : static_cast<int32_t>(lumalink::PaletteDomainMaxIndex));
-        return {true, static_cast<uint32_t>(std::clamp<int32_t>(*concreteValue, 0, MaxPaletteStep))};
-    }
-
-    return {false, 0U};
-}
-
 template <typename TSettings>
- lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptionsForRender(const TSettings& settings,
-                                                                                             const size_t pixelCount)
+lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptionsForRender(const TSettings& settings,
+                                                                                const size_t pixelCount)
 {
     lw::colors::palettes::PaletteSampleOptions<lw::Color> options{};
 

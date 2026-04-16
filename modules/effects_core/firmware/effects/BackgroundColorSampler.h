@@ -25,7 +25,7 @@ class BackgroundColorSampler
         }
     }
 
-     lw::Color operator()(const size_t paletteIndex) const
+    lw::Color operator()(const size_t paletteIndex) const
     {
         if (backgroundMode_ == BackgroundMode::Black)
         {
@@ -51,7 +51,7 @@ class BackgroundColorSampler
     }
 
   private:
-     lw::Color computeFixedBackgroundColor() const
+    lw::Color computeFixedBackgroundColor() const
     {
         switch (backgroundMode_)
         {
@@ -84,13 +84,13 @@ class BackgroundColorSampler
         }
     }
 
-     lw::Color sampleFillColor(const size_t paletteIndex) const
+    lw::Color sampleFillColor(const size_t paletteIndex) const
     {
         return lw::colors::palettes::samplePaletteAt<lw::Color>(palette_.stops(), paletteFillOffset_ + paletteIndex,
                                                                 options_);
     }
 
-     lw::Color computeExtremeStopColor(const bool preferBrightest) const
+    lw::Color computeExtremeStopColor(const bool preferBrightest) const
     {
         const auto stops = palette_.stops();
         if (stops.empty())
@@ -117,7 +117,7 @@ class BackgroundColorSampler
         return selected;
     }
 
-     lw::Color computeAverageStopColor() const
+    lw::Color computeAverageStopColor() const
     {
         const auto stops = palette_.stops();
         if (stops.empty())
@@ -148,7 +148,7 @@ class BackgroundColorSampler
                          static_cast<lw::Color::ComponentType>(warmWhite / count)};
     }
 
-     static lw::Color invertColor(const lw::Color& color)
+    static lw::Color invertColor(const lw::Color& color)
     {
         return lw::Color{static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['R']),
                          static_cast<lw::Color::ComponentType>(lw::Color::MaxComponent - color['G']),

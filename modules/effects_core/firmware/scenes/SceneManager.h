@@ -150,8 +150,3 @@ class SceneManager
 
 } // namespace lumalink
 
-template <> struct lumalink::json::traits::object_fields<lumalink::HomepageSceneCurationDocument>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::HomepageSceneCurationDocument::kind,
-                                                    &lumalink::HomepageSceneCurationDocument::sceneIds);
-};

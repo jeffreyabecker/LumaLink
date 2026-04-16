@@ -86,7 +86,11 @@ void test_rendering_config_specs_round_trip_compact_documents()
     segmentState.renderMode = lumalink::SegmentRenderMode::Effect;
     segmentState.paletteSource = "lw.rainbow";
     segmentState.paletteParameters = {{"density", lumalink::render::EffectParameterValue{int32_t{4}}}};
-    segmentState.effectStages = {{"wave", {{"speed", lumalink::render::EffectParameterValue{float{1.5F}}}}, true}};
+    lumalink::RenderEffectStageConfig effectStage;
+    effectStage.effectId = "wave";
+    effectStage.parameters.to<JsonObject>()["scrollDurationSeconds"] = 1.5F;
+    effectStage.enabled = true;
+    segmentState.effectStages = {effectStage};
     renderState.segments.push_back(segmentState);
 
     JsonDocument renderStateJson = serializeOrFail<lumalink::RenderStateConfigDocumentSpec>(renderState);

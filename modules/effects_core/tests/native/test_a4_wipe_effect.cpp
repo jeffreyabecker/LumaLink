@@ -80,9 +80,9 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
         {lumalink::render::effects_helper::TravelModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::TravelModeOneWayReset.data())},
+         makeEnumValue("one_way_reset")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -106,9 +106,9 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
         {lumalink::render::effects_helper::TravelModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::TravelModeOneWayReset.data())},
+         makeEnumValue("one_way_reset")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -140,7 +140,7 @@ void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);

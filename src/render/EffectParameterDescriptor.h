@@ -175,19 +175,3 @@ using EffectParameterDescriptorSpec = lumalink::json::spec::object<
 
 } // namespace lumalink::render
 
-template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectParameterOption>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::render::EffectParameterOption::id,
-                                                    &lumalink::render::EffectParameterOption::displayName);
-};
-
-template <> struct lumalink::json::traits::object_fields<lumalink::render::EffectParameterDescriptor>
-{
-    static constexpr auto members = std::make_tuple(
-        &lumalink::render::EffectParameterDescriptor::id, &lumalink::render::EffectParameterDescriptor::displayName,
-        &lumalink::render::EffectParameterDescriptor::icon, &lumalink::render::EffectParameterDescriptor::valueType,
-        &lumalink::render::EffectParameterDescriptor::controlType,
-        &lumalink::render::EffectParameterDescriptor::initialValue,
-        &lumalink::render::EffectParameterDescriptor::minValue, &lumalink::render::EffectParameterDescriptor::maxValue,
-        &lumalink::render::EffectParameterDescriptor::options, &lumalink::render::EffectParameterDescriptor::unit);
-};

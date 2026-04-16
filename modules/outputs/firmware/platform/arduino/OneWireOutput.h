@@ -325,25 +325,3 @@ class Tm1814OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
 
 } // namespace lumalink
 
-namespace lumalink::json
-{
-
-template <> struct traits::object_fields<lumalink::TimingSettings>
-{
-    static constexpr auto members =
-        std::make_tuple(&lumalink::TimingSettings::t0hNs, &lumalink::TimingSettings::t0lNs,
-                        &lumalink::TimingSettings::t1hNs, &lumalink::TimingSettings::t1lNs,
-                        &lumalink::TimingSettings::resetNs, &lumalink::TimingSettings::cadence);
-};
-
-template <> struct traits::object_fields<lumalink::OneWireOutputVariant>
-{
-    static constexpr auto members =
-        std::make_tuple(&lumalink::OneWireOutputVariant::invertedOutput,
-                        &lumalink::OneWireOutputVariant::colorOrder, &lumalink::OneWireOutputVariant::timing,
-                        &lumalink::OneWireOutputVariant::idleHigh, &lumalink::OneWireOutputVariant::pin,
-                        &lumalink::OneWireOutputVariant::pioUnit,
-                        &lumalink::OneWireOutputVariant::frequencyKHz);
-};
-
-} // namespace lumalink::json

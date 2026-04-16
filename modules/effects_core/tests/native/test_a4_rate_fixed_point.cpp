@@ -26,14 +26,6 @@ lumalink::render::EffectParameterValue makeFloatValue(const float v)
     return lumalink::render::EffectParameterValue{v};
 }
 
-rendering_rate_t requireParsedDurationRate(const lumalink::render::EffectParameterValue& value,
-                                          lumalink::render::EffectRenderingContext context = {})
-{
-    const auto [parsed, rate] = readCycleDurationValue(value, context);
-    TEST_ASSERT_TRUE(parsed);
-    return rate;
-}
-
 // --- fixed-point construction helpers ---
 
 void test_rateFromWholeUnits_scales_integer_rate_by_q10_scale()
@@ -60,51 +52,30 @@ void test_rateFromFloatUnits_preserves_negative_rates()
     TEST_ASSERT_EQUAL_INT32(-1, rateFromFloatUnits(-1.0f / 1024.0f).rawValue());
 }
 
-// --- duration parsing ---
-
-void test_readCycleDurationValue_maps_seconds_to_internal_rate()
-{
-    const lumalink::render::EffectRenderingContext context{};
-    const rendering_rate_t fromInt = requireParsedDurationRate(makeIntValue(10), context);
-    const rendering_rate_t fromFloat = requireParsedDurationRate(makeFloatValue(10.0f), context);
-    const rendering_rate_t direct = rateFromCycleDurationSeconds(10.0f, context);
-
-    TEST_ASSERT_TRUE(fromInt == direct);
-    TEST_ASSERT_TRUE(fromFloat == direct);
-}
-
-void test_readCycleDurationValue_non_positive_values_freeze_animation()
-{
-    TEST_ASSERT_TRUE(requireParsedDurationRate(makeIntValue(0)).isZero());
-    TEST_ASSERT_TRUE(requireParsedDurationRate(makeIntValue(-1)).isZero());
-    TEST_ASSERT_TRUE(requireParsedDurationRate(makeFloatValue(0.0f)).isZero());
-    TEST_ASSERT_TRUE(requireParsedDurationRate(makeFloatValue(-0.5f)).isZero());
-}
-
 // --- phase progression ---
 
 void test_computeRateIncrement_sub_unit_rate_advances_slower_than_rate1()
 {
     // raw=512 (rate 0.5): phase increment at tick=1 is 0, at tick=2 is 1.
     // raw=1024 (rate 1):  phase increment at tick=1 is 1, at tick=2 is 2.
-    TEST_ASSERT_EQUAL_INT64(0, computeRateIncrement(1U, rateFromRawValue(512)));
-    TEST_ASSERT_EQUAL_INT64(1, computeRateIncrement(2U, rateFromRawValue(512)));
-    TEST_ASSERT_EQUAL_INT64(1, computeRateIncrement(1U, rateFromRawValue(1024)));
-    TEST_ASSERT_EQUAL_INT64(2, computeRateIncrement(2U, rateFromRawValue(1024)));
+    TEST_ASSERT_EQUAL_INT64(0, computeRateIncrement(1U, rendering_rate_t::fromRaw(512)));
+    TEST_ASSERT_EQUAL_INT64(1, computeRateIncrement(2U, rendering_rate_t::fromRaw(512)));
+    TEST_ASSERT_EQUAL_INT64(1, computeRateIncrement(1U, rendering_rate_t::fromRaw(1024)));
+    TEST_ASSERT_EQUAL_INT64(2, computeRateIncrement(2U, rendering_rate_t::fromRaw(1024)));
 }
 
 void test_computeRateIncrement_sub_unit_rate_produces_correct_values_over_longer_span()
 {
     // raw=512 (rate 0.5): tick=64 → (64*512)>>10 = 32.
     // raw=1024 (rate 1): tick=64 → (64*1024)>>10 = 64. Exactly 2x faster.
-    TEST_ASSERT_EQUAL_INT64(32, computeRateIncrement(64U, rateFromRawValue(512)));
-    TEST_ASSERT_EQUAL_INT64(64, computeRateIncrement(64U, rateFromRawValue(1024)));
+    TEST_ASSERT_EQUAL_INT64(32, computeRateIncrement(64U, rendering_rate_t::fromRaw(512)));
+    TEST_ASSERT_EQUAL_INT64(64, computeRateIncrement(64U, rendering_rate_t::fromRaw(1024)));
 }
 
 void test_computeRateIncrement_negative_rate_advances_backward()
 {
-    TEST_ASSERT_EQUAL_INT64(-1, computeRateIncrement(1U, rateFromRawValue(-1024)));
-    TEST_ASSERT_EQUAL_INT64(-32, computeRateIncrement(64U, rateFromRawValue(-512)));
+    TEST_ASSERT_EQUAL_INT64(-1, computeRateIncrement(1U, rendering_rate_t::fromRaw(-1024)));
+    TEST_ASSERT_EQUAL_INT64(-32, computeRateIncrement(64U, rendering_rate_t::fromRaw(-512)));
 }
 
 void test_computeTickCyclePhaseU16_negative_rate_wraps_backward()
@@ -120,8 +91,8 @@ void test_computeTickPalettePhaseIndex_sub_unit_rate_reaches_phase1_at_double_th
     // hold regardless of the configured PaletteDomainMaxIndex.
     constexpr uint32_t T = 256U;
     const size_t phaseRate1AtT = computeTickPalettePhaseIndex(makeCtx(T), rateFromWholeUnits(1));
-    const size_t phaseHalfAtT = computeTickPalettePhaseIndex(makeCtx(T), rateFromRawValue(512));
-    const size_t phaseHalfAt2T = computeTickPalettePhaseIndex(makeCtx(T * 2U), rateFromRawValue(512));
+    const size_t phaseHalfAtT = computeTickPalettePhaseIndex(makeCtx(T), rendering_rate_t::fromRaw(512));
+    const size_t phaseHalfAt2T = computeTickPalettePhaseIndex(makeCtx(T * 2U), rendering_rate_t::fromRaw(512));
 
     // Sub-1 rate is strictly slower at the same tick.
     TEST_ASSERT_TRUE(phaseHalfAtT < phaseRate1AtT);
@@ -214,8 +185,6 @@ static int runUnitySuite()
     RUN_TEST(test_rateFromWholeUnits_scales_integer_rate_by_q10_scale);
     RUN_TEST(test_rateFromFloatUnits_rounds_fractional_rates_correctly);
     RUN_TEST(test_rateFromFloatUnits_preserves_negative_rates);
-    RUN_TEST(test_readCycleDurationValue_maps_seconds_to_internal_rate);
-    RUN_TEST(test_readCycleDurationValue_non_positive_values_freeze_animation);
     RUN_TEST(test_computeRateIncrement_sub_unit_rate_advances_slower_than_rate1);
     RUN_TEST(test_computeRateIncrement_sub_unit_rate_produces_correct_values_over_longer_span);
     RUN_TEST(test_computeRateIncrement_negative_rate_advances_backward);

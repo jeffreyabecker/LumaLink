@@ -147,7 +147,7 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::PhaseSkewParameterId, makeFloatValue(0.25f)},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformPulse.data())},
+         makeEnumValue("pulse")},
         {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
     };
@@ -184,7 +184,7 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::PhaseOffsetFractionParameterId, makeFloatValue(0.75f)},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformPulse.data())},
+         makeEnumValue("pulse")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -219,12 +219,12 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> fastParameters = {
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformTriangle.data())},
+         makeEnumValue("triangle")},
     };
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> slowParameters = {
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformTriangle.data())},
+         makeEnumValue("triangle")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);
@@ -250,7 +250,7 @@ void test_time_overlay_matches_equal_tick_position_across_different_tick_quanta(
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformTriangle.data())},
+         makeEnumValue("triangle")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
@@ -274,7 +274,7 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformPulse.data())},
+         makeEnumValue("pulse")},
         {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.25f)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(0.75f)},
     };
@@ -304,9 +304,9 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformPulse.data())},
+         makeEnumValue("pulse")},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeWhite.data())},
+         makeEnumValue("white")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -331,7 +331,7 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
         {lumalink::render::effects_helper::CycleRateParameterId, makeIntValue(0)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -14,6 +15,7 @@
 #include "IdSpec.h"
 #include "render/BaseEffect.h"
 #include "render/EffectParameterDescriptor.h"
+#include "render/JsonObjectDocument.h"
 
 namespace lumalink
 {
@@ -75,10 +77,14 @@ using RenderPaletteParameterDtoSpec = RenderEffectParameterDtoSpec;
 struct ConfiguredRenderEffectStage
 {
     std::string requestedEffectId{};
-    std::vector<RenderEffectParameterDto> parameterValues{};
+    JsonDocument parameterValues = render::makeEmptyJsonObjectDocument();
     bool enabled = true;
 
-     bool operator==(const ConfiguredRenderEffectStage& other) const = default;
+    bool operator==(const ConfiguredRenderEffectStage& other) const
+    {
+        return requestedEffectId == other.requestedEffectId && enabled == other.enabled &&
+               render::jsonDocumentEquals(parameterValues, other.parameterValues);
+    }
 };
 
 struct ConfiguredRenderSegmentState
@@ -95,13 +101,40 @@ struct ConfiguredRenderSegmentState
 
  inline ConfiguredRenderEffectStage
 makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
-                                std::vector<RenderEffectParameterDto> parameterValues = {}, const bool enabled = true)
+                                JsonDocument parameterValues = render::makeEmptyJsonObjectDocument(),
+                                const bool enabled = true)
 {
     ConfiguredRenderEffectStage stage;
     stage.requestedEffectId = std::move(requestedEffectId);
     stage.parameterValues = std::move(parameterValues);
     stage.enabled = enabled;
     return stage;
+}
+
+inline JsonDocument makeEffectParameterObjectDocument(const std::span<const RenderEffectParameterDto> parameters)
+{
+    JsonDocument document = render::makeEmptyJsonObjectDocument();
+    JsonObject object = document.as<JsonObject>();
+
+    for (const RenderEffectParameterDto& parameter : parameters)
+    {
+        std::visit(
+            [&object, &parameter](const auto& concreteValue)
+            {
+                object[parameter.id] = concreteValue;
+            },
+            parameter.value);
+    }
+
+    return document;
+}
+
+inline ConfiguredRenderEffectStage makeConfiguredRenderEffectStage(std::string requestedEffectId,
+                                                                   std::vector<RenderEffectParameterDto> parameterValues,
+                                                                   const bool enabled = true)
+{
+    return makeConfiguredRenderEffectStage(std::move(requestedEffectId),
+                                           makeEffectParameterObjectDocument(parameterValues), enabled);
 }
 
 } // namespace lumalink

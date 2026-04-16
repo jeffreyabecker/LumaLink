@@ -220,7 +220,7 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
         {lumalink::render::effects_helper::WrapModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WrapModeClamp.data())},
+         makeEnumValue("clamp")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -309,7 +309,7 @@ void test_fill_effect_applies_all_wrap_mode_options()
             {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
             {lumalink::render::effects_helper::WrapModeParameterId, makeEnumValue(option.first.data())},
             {lumalink::render::effects_helper::BlendModeParameterId,
-             makeEnumValue(lumalink::render::effects_helper::BlendModeLinear.data())},
+             makeEnumValue("linear")},
             {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(false)},
             {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(0)},
         };
@@ -343,7 +343,7 @@ void test_fill_effect_applies_all_blend_mode_options()
         std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
             {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
             {lumalink::render::effects_helper::WrapModeParameterId,
-             makeEnumValue(lumalink::render::effects_helper::WrapModeCircular.data())},
+             makeEnumValue("circular")},
             {lumalink::render::effects_helper::BlendModeParameterId, makeEnumValue(option.first.data())},
             {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
             {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(0)},
@@ -451,7 +451,7 @@ void test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless()
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::ScrollRateParameterId, makeIntValue(0)},
         {lumalink::render::effects_helper::WrapModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WrapModeCircular.data())},
+         makeEnumValue("circular")},
         {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
         {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(3)},
     };
@@ -477,9 +477,9 @@ void test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::ScrollRateParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::WrapModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WrapModeCircular.data())},
+         makeEnumValue("circular")},
         {lumalink::render::effects_helper::BlendModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BlendModeSmoothstep.data())},
+         makeEnumValue("smoothstep")},
         {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
         {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(3)},
     };
@@ -538,71 +538,6 @@ void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
     assertPixelsEqual(continuousSurface.pixels(), skippedSurface.pixels());
 }
 
-void test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options()
-{
-    struct SamplingSettings
-    {
-        lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions{};
-        bool scalePalette = false;
-        uint32_t paletteStep = lumalink::render::effects_helper::DefaultPaletteStep;
-    };
-
-    class SamplingSettingsApplicator
-        : public lumalink::render::effects_helper::DynamicSettingsApplicator<SamplingSettings>
-    {
-      public:
-        SamplingSettingsApplicator()
-            : lumalink::render::effects_helper::DynamicSettingsApplicator<SamplingSettings>(makeApplicators())
-        {
-        }
-
-      private:
-         static lumalink::render::effects_helper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
-        {
-            return lumalink::render::effects_helper::ParameterApplicatorBuilder<SamplingSettings>()
-                .addEnumValue(lumalink::render::effects_helper::WrapModeParameterId,
-                              std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
-                                  lumalink::render::effects_helper::WrapModeMapping),
-                              lw::colors::palettes::WrapMode::Circular,
-                              [](SamplingSettings& settings, const lw::colors::palettes::WrapMode value)
-                              { settings.samplingOptions.wrapMode = value; })
-                .addEnumValue(lumalink::render::effects_helper::BlendModeParameterId,
-                              std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
-                                  lumalink::render::effects_helper::BlendModeMapping),
-                              lw::colors::palettes::BlendMode::Linear,
-                              [](SamplingSettings& settings, const lw::colors::palettes::BlendMode value)
-                              { settings.samplingOptions.blendMode = value; })
-                .addBoolValue(lumalink::render::effects_helper::ScalePaletteParameterId,
-                              [](SamplingSettings& settings, const bool value) { settings.scalePalette = value; })
-                .addParsedValue<uint32_t>(lumalink::render::effects_helper::PaletteStepParameterId,
-                                          &lumalink::render::effects_helper::readPaletteStepValue,
-                                          [](SamplingSettings& settings, const uint32_t value)
-                                          { settings.paletteStep = value; })
-                .build();
-        }
-    };
-
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {lumalink::render::effects_helper::WrapModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WrapModeMirror.data())},
-        {lumalink::render::effects_helper::BlendModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BlendModeCosine.data())},
-        {lumalink::render::effects_helper::ScalePaletteParameterId, makeBoolValue(true)},
-        {lumalink::render::effects_helper::PaletteStepParameterId, makeIntValue(5)},
-    };
-
-    lumalink::render::EffectRenderingContext parameterContext{};
-    const SamplingSettings settings = SamplingSettingsApplicator().apply(
-        std::span<std::pair<std::string_view, lumalink::render::EffectParameterValue>>(parameters), parameterContext);
-
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::WrapMode::Mirror),
-                            static_cast<uint8_t>(settings.samplingOptions.wrapMode));
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::BlendMode::Cosine),
-                            static_cast<uint8_t>(settings.samplingOptions.blendMode));
-    TEST_ASSERT_TRUE(settings.scalePalette);
-    TEST_ASSERT_EQUAL_UINT32(5, settings.paletteStep);
-}
-
 static int runUnitySuite()
 {
     UNITY_BEGIN();
@@ -621,7 +556,6 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless);
     RUN_TEST(test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks);
     RUN_TEST(test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride);
-    RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);
     return UNITY_END();
 }
 

@@ -103,10 +103,7 @@ void test_typed_config_remove_cleans_typed_alternate_and_legacy_paths()
 
 } // namespace
 
-template <> struct lumalink::json::traits::object_fields<ExampleConfigDocument>
-{
-    static constexpr auto members = std::make_tuple(&ExampleConfigDocument::revision, &ExampleConfigDocument::label);
-};
+
 
 static int runUnitySuite()
 {

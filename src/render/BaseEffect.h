@@ -2,12 +2,12 @@
 
 #include <cstdint>
 #include <memory>
+#include <LumaLinkJson.h>
+
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
-#include <LumaLinkJson.h>
-
 
 namespace lumalink::render
 {
@@ -17,7 +17,7 @@ class BaseEffect
   public:
     virtual ~BaseEffect() = default;
 
-     virtual uint32_t typeCode() const = 0;
+    virtual uint32_t typeCode() const = 0;
 
     virtual void resetRuntimeState()
     {
@@ -34,8 +34,20 @@ class BaseEffect
 
         syncRuntimeStateTo(target);
     }
-    virtual void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) {}
+    virtual void setParameters(JsonObjectConst parameters, EffectRenderingContext& context) {}
 
+    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context)
+    {
+        JsonDocument document;
+        JsonObject object = document.to<JsonObject>();
+
+        for (const auto& [key, value] : parameters)
+        {
+            std::visit([&object, &key](const auto& concreteValue) { object[key] = concreteValue; }, value);
+        }
+
+        setParameters(document.as<JsonObjectConst>(), context);
+    }
 
     void render(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                 const EffectRenderingContext& timingContext)
@@ -55,7 +67,7 @@ class BaseEffect
     // Returns the number of ticks to wait before the next eligible render.
     // The default implementation returns 1 (render every tick).
     // Skip-safe effects override this to return a rate-derived hint for efficiency.
-     virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
+    virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
 
   protected:
     void syncRuntimeStateTo(BaseEffect& target) const
@@ -77,11 +89,12 @@ class BaseEffect
 class NilEffect : public BaseEffect
 {
   public:
-     uint32_t typeCode() const override { return 0; }
+    uint32_t typeCode() const override { return 0; }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}
 };
+
 
 
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;

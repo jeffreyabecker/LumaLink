@@ -31,20 +31,6 @@ render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view i
     return descriptor;
 }
 
-struct FireHotspotSourceCodec : lumalink::json::enum_codec<FireHotspotSourceCodec, fire::HotspotSourceMode>
-{
-    static constexpr std::array<json::traits::enum_mapping_entry<fire::HotspotSourceMode>, 3> values{{
-        {fire::HotspotSourceAuto.data(), fire::HotspotSourceMode::Auto},
-        {fire::HotspotSourceEncodedOnly.data(), fire::HotspotSourceMode::EncodedOnly},
-        {fire::HotspotSourceDerivedOnly.data(), fire::HotspotSourceMode::DerivedOnly},
-    }};
-};
-
-using FireBrightnessOverlaySettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"hotspotSource", lumalink::json::spec::enum_string<FireHotspotSourceCodec>>>;
-
 render::EffectRegistration makeFireBrightnessOverlayRegistration()
 {
     render::EffectRegistration registration;
@@ -55,7 +41,7 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
     registration.tags = std::string(FireModule::FireBrightnessOverlayEffectTags);
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<FireBrightnessOverlaySettingsPublicSpec>(); };
+    { return render::generateEffectParameterSchemaDocument<render::FireBrightnessOverlaySettingsPublicSpec>(); };
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FireBrightnessOverlay>(); };
     return registration;
 }

@@ -1,33 +1,69 @@
 #pragma once
 
+#include <LumaLinkJson.h>
+
+#include <array>
 #include <cstddef>
 #include <cstdint>
-#include <span>
-#include <string_view>
-#include <utility>
 
-#include "modules/fire/firmware/FireHotspotCodec.h"
-#include "render/BaseEffect.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/EffectsHelper.h"
+#include "modules/effects_core/firmware/effects/TypedEffect.h"
+#include "modules/fire/firmware/FireHotspotCodec.h"
 
 namespace lumalink::render
 {
 
-class FireBrightnessOverlay : public BaseEffect
+struct FireBrightnessOverlaySettingsPublic
+{
+    float minimumLevel = 0.0f;
+    float maximumLevel = 1.0f;
+    fire::HotspotSourceMode hotspotSource = fire::HotspotSourceMode::Auto;
+};
+
+struct FireBrightnessOverlaySettingsNormalized
+{
+    uint16_t minimumLevel = 0U;
+    uint16_t maximumLevel = 65535U;
+    fire::HotspotSourceMode hotspotSource = fire::HotspotSourceMode::Auto;
+};
+
+struct FireHotspotSourceCodec : lumalink::json::enum_codec<FireHotspotSourceCodec, fire::HotspotSourceMode>
+{
+    static constexpr std::array<json::traits::enum_mapping_entry<fire::HotspotSourceMode>, 3> values{{
+        {fire::HotspotSourceAuto.data(), fire::HotspotSourceMode::Auto},
+        {fire::HotspotSourceEncodedOnly.data(), fire::HotspotSourceMode::EncodedOnly},
+        {fire::HotspotSourceDerivedOnly.data(), fire::HotspotSourceMode::DerivedOnly},
+    }};
+};
+
+using FireBrightnessOverlaySettingsPublicSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
+    lumalink::json::spec::field<"hotspotSource", lumalink::json::spec::enum_string<FireHotspotSourceCodec>>>;
+
+using FireBrightnessOverlaySettingsNormalizationSpec = lumalink::effect::normalization::spec<
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::unit_interval<float>,
+    lumalink::effect::normalization::passthrough<fire::HotspotSourceMode>>;
+
+using FireBrightnessOverlayBase = TypedEffect<FireBrightnessOverlaySettingsPublic,
+                                              FireBrightnessOverlaySettingsPublicSpec,
+                                              FireBrightnessOverlaySettingsNormalized,
+                                              FireBrightnessOverlaySettingsNormalizationSpec>;
+
+class FireBrightnessOverlay : public FireBrightnessOverlayBase
 {
   public:
+    using FireBrightnessOverlayBase::setParameters;
+
     static constexpr uint32_t SyncTypeCode = 0x4642524Fu;
     static constexpr uint16_t DefaultMinimumLevel = 0U;
     static constexpr uint16_t DefaultMaximumLevel = 65535U;
 
     FireBrightnessOverlay() = default;
 
-     uint32_t typeCode() const override { return SyncTypeCode; }
-
-    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
-    {
-        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
-    }
+    uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface&,
@@ -52,48 +88,7 @@ class FireBrightnessOverlay : public BaseEffect
     }
 
   private:
-    struct ParameterSettings
-    {
-        uint16_t minimumLevel = DefaultMinimumLevel;
-        uint16_t maximumLevel = DefaultMaximumLevel;
-        fire::HotspotSourceMode hotspotSource = fire::HotspotSourceMode::Auto;
-    };
-
-    class FireBrightnessOverlayParameterSettingsApplicator
-        : public effects_helper::DynamicSettingsApplicator<ParameterSettings>
-    {
-      public:
-        FireBrightnessOverlayParameterSettingsApplicator()
-            : effects_helper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
-        {
-        }
-
-      private:
-         static effects_helper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
-        {
-            auto applicators = effects_helper::ParameterApplicatorBuilder<ParameterSettings>()
-                                   .addWaveformFractionValue(effects_helper::MinimumLevelParameterId,
-                                                             [](ParameterSettings& settings, const uint16_t value)
-                                                             { settings.minimumLevel = value; })
-                                   .addWaveformFractionValue(effects_helper::MaximumLevelParameterId,
-                                                             [](ParameterSettings& settings, const uint16_t value)
-                                                             { settings.maximumLevel = value; })
-                                   .build();
-            applicators.emplace(fire::HotspotSourceParameterId, &applyHotspotSource);
-            return applicators;
-        }
-
-        static void applyHotspotSource(const EffectParameterValue& value, EffectRenderingContext&,
-                                       ParameterSettings& settings)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.hotspotSource = fire::parseHotspotSourceMode(*concreteValue);
-            }
-        }
-    };
-
-     static lw::Color scaleColor(const lw::Color& color, const uint16_t level)
+    static lw::Color scaleColor(const lw::Color& color, uint16_t level)
     {
         return lw::Color{
             effects_helper::scaleUnitU16(color['R'], level), effects_helper::scaleUnitU16(color['G'], level),
@@ -101,9 +96,6 @@ class FireBrightnessOverlay : public BaseEffect
             effects_helper::scaleUnitU16(color['W'], level),
         };
     }
-
-    FireBrightnessOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
-    ParameterSettings settings_{};
 };
 
 } // namespace lumalink::render

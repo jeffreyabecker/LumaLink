@@ -174,7 +174,7 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
                               lumalink::render::effects_helper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
     const lumalink::render::waveform_engine::Settings settings{
-        .cycleRate = lumalink::render::effects_helper::rateFromRawValue(65536),
+        .cycleRate = lumalink::render::effects_helper::rendering_rate_t::fromRaw(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
@@ -340,6 +340,12 @@ lumalink::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
                                                      std::vector<lumalink::RenderEffectParameterDto> parameters = {})
 {
     return lumalink::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
+}
+
+JsonObjectConst requireParameterObject(const JsonDocument& document)
+{
+    TEST_ASSERT_TRUE(document.as<JsonVariantConst>().is<JsonObjectConst>());
+    return document.as<JsonObjectConst>();
 }
 
 bool enqueueSegmentDisplay(NativeThreadSafeQueue<lumalink::RenderCommandBatch>& queue, std::string segmentKey, std::vector<lw::Color> colors)
@@ -965,11 +971,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
 
     ConfiguredRenderSegmentState updatedSegment = requireConfiguredSegment(renderingManager, "main");
     updatedSegment.effectStages = {
-        lumalink::ConfiguredRenderEffectStage{
-            .requestedEffectId = "overlay-half",
-            .parameterValues = {},
-            .enabled = true,
-        }};
+        lumalink::makeConfiguredRenderEffectStage("overlay-half")};
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(updatedSegment)));
 
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
@@ -1133,17 +1135,14 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
-    configuredSegment.effectStages.push_back(lumalink::ConfiguredRenderEffectStage{
-        .requestedEffectId = "overlay-half",
-        .parameterValues =
-            {
-                lumalink::RenderEffectParameterDto{.id = "cycle_rate", .value = int32_t{0}},
-                lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.5f},
-                lumalink::RenderEffectParameterDto{.id = "maximum_level", .value = 0.5f},
-                lumalink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"sine"}},
-            },
-        .enabled = true,
-    });
+    configuredSegment.effectStages.push_back(makeEffectStage(
+        "overlay-half",
+        {
+            lumalink::RenderEffectParameterDto{.id = "cycleDurationSeconds", .value = 0.0f},
+            lumalink::RenderEffectParameterDto{.id = "minimumLevel", .value = 0.5f},
+            lumalink::RenderEffectParameterDto{.id = "maximumLevel", .value = 0.5f},
+            lumalink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"sine"}},
+        }));
 
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
@@ -1178,18 +1177,15 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
-    configuredSegment.effectStages.push_back(lumalink::ConfiguredRenderEffectStage{
-        .requestedEffectId = "overlay-shifted",
-        .parameterValues =
-            {
-                lumalink::RenderEffectParameterDto{.id = "drift_rate", .value = int32_t{0}},
-                lumalink::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
-                lumalink::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
-                lumalink::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},
-                lumalink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"triangle"}},
-            },
-        .enabled = true,
-    });
+    configuredSegment.effectStages.push_back(makeEffectStage(
+        "overlay-shifted",
+        {
+            lumalink::RenderEffectParameterDto{.id = "driftDurationSeconds", .value = 0.0f},
+            lumalink::RenderEffectParameterDto{.id = "phaseOffsetFraction", .value = 0.5f},
+            lumalink::RenderEffectParameterDto{.id = "minimumLevel", .value = 0.0f},
+            lumalink::RenderEffectParameterDto{.id = "maximumLevel", .value = 1.0f},
+            lumalink::RenderEffectParameterDto{.id = "waveform", .value = std::string{"triangle"}},
+        }));
 
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
     TEST_ASSERT_TRUE(loopAfterQueueDrain(pipeline));
@@ -1238,8 +1234,9 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_EQUAL_STRING("main", effectStageCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, effectStageCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.custom", effectStageCommand->effectStage.requestedEffectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectStageCommand->effectStage.parameterValues.size()));
-    TEST_ASSERT_EQUAL_STRING("speed", effectStageCommand->effectStage.parameterValues[0].id.c_str());
+    const JsonObjectConst effectStageParameters = requireParameterObject(effectStageCommand->effectStage.parameterValues);
+    TEST_ASSERT_EQUAL_UINT32(1, effectStageParameters.size());
+    TEST_ASSERT_EQUAL_INT32(42, effectStageParameters["speed"] | 0);
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
 }
 
@@ -1258,12 +1255,9 @@ void test_rendering_manager_begin_preserves_effect_parameters_when_normalization
             "effectStages": [
                 {
                     "effectId": "effects.test.bool",
-                    "parameters": [
-                        {
-                            "id": "flag",
-                            "value": "true"
-                        }
-                    ],
+                    "parameters": {
+                        "flag": "true"
+                    },
                     "enabled": true
                 }
             ]
@@ -1284,10 +1278,9 @@ void test_rendering_manager_begin_preserves_effect_parameters_when_normalization
         const ConfiguredRenderSegmentState segment = requireConfiguredSegment(renderingManager, "main");
         TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segment.effectStages.size()));
         TEST_ASSERT_EQUAL_STRING("effects.test.bool", segment.effectStages[0].requestedEffectId.c_str());
-        TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segment.effectStages[0].parameterValues.size()));
-        TEST_ASSERT_EQUAL_STRING("flag", segment.effectStages[0].parameterValues[0].id.c_str());
-        TEST_ASSERT_TRUE(std::holds_alternative<std::string>(segment.effectStages[0].parameterValues[0].value));
-        TEST_ASSERT_EQUAL_STRING("true", std::get<std::string>(segment.effectStages[0].parameterValues[0].value).c_str());
+        const JsonObjectConst parameterValues = requireParameterObject(segment.effectStages[0].parameterValues);
+        TEST_ASSERT_EQUAL_UINT32(1, parameterValues.size());
+        TEST_ASSERT_EQUAL_STRING("true", parameterValues["flag"] | "");
 }
 
 void test_rendering_manager_publishes_segment_enabled_mutation_as_render_command()
@@ -1368,11 +1361,12 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
     TEST_ASSERT_EQUAL_STRING("main", sourceCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, sourceCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.replacement", sourceCommand->effectStage.requestedEffectId.c_str());
-    TEST_ASSERT_EQUAL_STRING("speed", sourceCommand->effectStage.parameterValues[0].id.c_str());
+    TEST_ASSERT_EQUAL_INT32(7, requireParameterObject(sourceCommand->effectStage.parameterValues)["speed"] | 0);
     TEST_ASSERT_EQUAL_STRING("main", overlayCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, overlayCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.overlay.replacement", overlayCommand->effectStage.requestedEffectId.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", overlayCommand->effectStage.parameterValues[0].id.c_str());
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.6f,
+                             requireParameterObject(overlayCommand->effectStage.parameterValues)["minimum_level"] | 0.0f);
 }
 
 void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
@@ -1408,8 +1402,8 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     TEST_ASSERT_EQUAL_STRING("main", effectStageCommand->segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, effectStageCommand->stageIndex);
     TEST_ASSERT_EQUAL_STRING("effects.overlay", effectStageCommand->effectStage.requestedEffectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectStageCommand->effectStage.parameterValues.size()));
-    TEST_ASSERT_EQUAL_STRING("minimum_level", effectStageCommand->effectStage.parameterValues[0].id.c_str());
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.25f,
+                             requireParameterObject(effectStageCommand->effectStage.parameterValues)["minimum_level"] | 0.0f);
 }
 
 void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()

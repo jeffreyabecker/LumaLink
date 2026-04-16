@@ -296,18 +296,3 @@ class P9813OutputTypeDescriptor final : public ClockedStripOutputTypeDescriptor
 };
 
 } // namespace lumalink
-
-namespace lumalink::json
-{
-
-template <> struct traits::object_fields<lumalink::ClockedOutputVariant>
-{
-    static constexpr auto members =
-        std::make_tuple(&lumalink::ClockedOutputVariant::clockPin, &lumalink::ClockedOutputVariant::dataPin,
-                        &lumalink::ClockedOutputVariant::pioUnit, &lumalink::ClockedOutputVariant::frequencyKHz,
-                        &lumalink::ClockedOutputVariant::invertedOutput,
-                        &lumalink::ClockedOutputVariant::colorOrder,
-                        &lumalink::ClockedOutputVariant::protocolColorModel);
-};
-
-} // namespace lumalink::json

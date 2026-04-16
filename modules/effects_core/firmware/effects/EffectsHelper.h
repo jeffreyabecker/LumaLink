@@ -11,7 +11,6 @@
 #include "modules/effects_core/firmware/effects/BackgroundColorSampler.h"
 #include "modules/effects_core/firmware/effects/BackgroundMode.h"
 #include "modules/effects_core/firmware/effects/BlendMode.h"
-#include "modules/effects_core/firmware/effects/DynamicSettingsApplicator.h"
 #include "modules/effects_core/firmware/effects/FixedPoint.h"
 #include "modules/effects_core/firmware/effects/ApplySettings.h"
 #include "modules/effects_core/firmware/effects/PixelViewSampler.h"

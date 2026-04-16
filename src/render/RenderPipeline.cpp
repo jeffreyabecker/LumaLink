@@ -324,9 +324,10 @@ render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRen
     applyEffectParameters(instance.get(), configuredStage.parameterValues);
     if (logger_ != nullptr)
     {
+        const JsonVariantConst effectParameters = configuredStage.parameterValues.as<JsonVariantConst>();
         logger_->trace("Built effect stage runtime: effectId={} enabled={} params={}",
                        configuredStage.requestedEffectId, configuredStage.enabled,
-                       configuredStage.parameterValues.size());
+                       effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size() : 0U);
     }
     return instance;
 }
@@ -354,19 +355,23 @@ void RenderPipeline::buildEffectStages(RenderSegmentState& runtimeSegment,
     }
 }
 
-void RenderPipeline::applyEffectParameters(render::BaseEffect* effect,
-                                           const std::span<const RenderEffectParameterDto> effectParameters) const
+void RenderPipeline::applyEffectParameters(render::BaseEffect* effect, const JsonDocument& effectParameters) const
 {
     if (effect == nullptr)
     {
         return;
     }
 
-    std::vector<std::pair<std::string_view, render::EffectParameterValue>> parameters;
-    parameters.reserve(effectParameters.size());
-    for (const RenderEffectParameterDto& parameter : effectParameters)
+    JsonDocument emptyParameters;
+    JsonObjectConst parameters = JsonObjectConst();
+    if (effectParameters.as<JsonVariantConst>().is<JsonObjectConst>())
     {
-        parameters.emplace_back(parameter.id, parameter.value);
+        parameters = effectParameters.as<JsonObjectConst>();
+    }
+    else
+    {
+        emptyParameters.to<JsonObject>();
+        parameters = emptyParameters.as<JsonObjectConst>();
     }
 
     render::EffectRenderingContext context{};

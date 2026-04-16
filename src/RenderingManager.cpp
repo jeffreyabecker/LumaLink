@@ -863,7 +863,7 @@ bool RenderingManager::persistConfiguredState(const std::span<const ConfiguredRe
 }
 
 bool RenderingManager::normalizeEffectStage(std::string effectId,
-                                            std::vector<RenderEffectParameterDto> effectParameters,
+                                            JsonDocument effectParameters,
                                             ConfiguredRenderEffectStage& normalizedStage) const
 {
     normalizedStage.requestedEffectId = std::move(effectId);
@@ -926,23 +926,14 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
     segment.effectStages.reserve(config.effectStages.size());
     for (const RenderEffectStageConfig& effectStageConfig : config.effectStages)
     {
-        std::vector<RenderEffectParameterDto> effectParameters;
-        effectParameters.reserve(effectStageConfig.parameters.size());
-        for (const RenderEffectParameterConfig& parameter : effectStageConfig.parameters)
-        {
-            effectParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
-        }
-
         ConfiguredRenderEffectStage normalizedStage;
         normalizedStage.enabled = effectStageConfig.enabled;
-        if (!normalizeEffectStage(effectStageConfig.effectId, std::move(effectParameters), normalizedStage))
+        if (!normalizeEffectStage(effectStageConfig.effectId,
+                                  render::cloneJsonDocument(effectStageConfig.parameters.as<JsonVariantConst>()),
+                                  normalizedStage))
         {
             normalizedStage.requestedEffectId = effectStageConfig.effectId;
-            normalizedStage.parameterValues.reserve(effectStageConfig.parameters.size());
-            for (const RenderEffectParameterConfig& parameter : effectStageConfig.parameters)
-            {
-                normalizedStage.parameterValues.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
-            }
+            normalizedStage.parameterValues = render::cloneJsonDocument(effectStageConfig.parameters.as<JsonVariantConst>());
             normalizedStage.enabled = effectStageConfig.enabled;
         }
 
@@ -970,11 +961,7 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
         RenderEffectStageConfig stageConfig;
         stageConfig.effectId = effectStage.requestedEffectId;
         stageConfig.enabled = effectStage.enabled;
-        stageConfig.parameters.reserve(effectStage.parameterValues.size());
-        for (const RenderEffectParameterDto& parameter : effectStage.parameterValues)
-        {
-            stageConfig.parameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
-        }
+        stageConfig.parameters = render::cloneJsonDocument(effectStage.parameterValues.as<JsonVariantConst>());
 
         entry.effectStages.push_back(std::move(stageConfig));
     }

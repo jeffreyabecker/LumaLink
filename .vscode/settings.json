@@ -1,4 +1,13 @@
 {
+    "files.exclude": {
+        "**/.out": true
+    },
+    "search.exclude": {
+        "**/.out": true
+    },
+    "files.watcherExclude": {
+        "**/.out/**": true
+    },
     // Environment variables picked up by CMake configure (cmake --preset ...) and forwarded
     // as compile definitions. Unset (commented out) = firmware default applies.
     //

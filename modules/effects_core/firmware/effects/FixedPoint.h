@@ -17,11 +17,6 @@ using rendering_rate_t = FixedQ<21U, 10U, int32_t>;
 inline constexpr uint32_t RateFractionalBits = static_cast<uint32_t>(rendering_rate_t::kFractionalBits);
 inline constexpr rendering_rate_t::underlying_type RateScale = rendering_rate_t::kScale;
 
- inline constexpr rendering_rate_t rateFromRawValue(const rendering_rate_t::underlying_type rawValue)
-{
-    return rendering_rate_t::fromRaw(rawValue);
-}
-
  inline constexpr rendering_rate_t rateFromWholeUnits(const int32_t integerRate)
 {
     return rendering_rate_t::fromInteger(integerRate);

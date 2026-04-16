@@ -119,7 +119,7 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
                   timingContext, lumalink::render::effects_helper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
     const lumalink::render::waveform_engine::Settings settings{
-        .cycleRate = lumalink::render::effects_helper::rateFromRawValue(65536),
+        .cycleRate = lumalink::render::effects_helper::rendering_rate_t::fromRaw(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - lumalink::render::effects_helper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
@@ -171,7 +171,7 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
         {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformTriangle.data())},
+         makeEnumValue("triangle")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -202,7 +202,7 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
         {lumalink::render::effects_helper::DriftRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformPulse.data())},
+         makeEnumValue("pulse")},
         {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
     };
@@ -241,9 +241,9 @@ void test_space_overlay_uses_background_mode_for_high_points()
         {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeWhite.data())},
+         makeEnumValue("white")},
         {lumalink::render::effects_helper::WaveformParameterId,
-         makeEnumValue(lumalink::render::effects_helper::WaveformTriangle.data())},
+         makeEnumValue("triangle")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -276,7 +276,7 @@ void test_space_overlay_interpolates_against_fill_background()
         {lumalink::render::effects_helper::MinimumLevelParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::MaximumLevelParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

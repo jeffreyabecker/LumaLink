@@ -78,9 +78,9 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
         {lumalink::render::effects_helper::TravelModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::TravelModeBounceRefill.data())},
+         makeEnumValue("bounce_refill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -104,9 +104,9 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
         {lumalink::render::effects_helper::TravelModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::TravelModeBounceRefill.data())},
+         makeEnumValue("bounce_refill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -131,13 +131,13 @@ void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_trav
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
     };
     std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> slowParameters = {
         {lumalink::render::effects_helper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
         {lumalink::render::effects_helper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);

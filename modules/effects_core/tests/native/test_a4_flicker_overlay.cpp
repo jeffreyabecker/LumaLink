@@ -293,7 +293,7 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
         {lumalink::render::effects_helper::FlickerDepthParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(0.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeWhite.data())},
+         makeEnumValue("white")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -320,7 +320,7 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
         {lumalink::render::effects_helper::FlickerDepthParameterId, makeFloatValue(0.75f)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeBlack.data())},
+         makeEnumValue("black")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -356,7 +356,7 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
         {lumalink::render::effects_helper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -400,7 +400,7 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quan
         {lumalink::render::effects_helper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
@@ -436,7 +436,7 @@ void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
         {lumalink::render::effects_helper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {lumalink::render::effects_helper::DensityParameterId, makeFloatValue(1.0f)},
         {lumalink::render::effects_helper::BackgroundModeParameterId,
-         makeEnumValue(lumalink::render::effects_helper::BackgroundModeFill.data())},
+         makeEnumValue("fill")},
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastStepEffect.setParameters(parameters, parameterContext);

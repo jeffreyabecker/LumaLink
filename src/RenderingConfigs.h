@@ -16,6 +16,7 @@
 #include "module/OutputTypeDescriptor.h"
 #include "render/BaseEffect.h"
 #include "render/EffectParameterDescriptor.h"
+#include "render/JsonObjectDocument.h"
 #include "render/RenderStateTypes.h"
 
 template <> struct lumalink::json::traits::enum_strings<lumalink::SegmentRenderMode>
@@ -198,16 +199,86 @@ using RenderEffectParameterConfigSpec =
 struct RenderEffectStageConfig
 {
     std::string effectId;
-    std::vector<RenderEffectParameterConfig> parameters;
+    JsonDocument parameters = render::makeEmptyJsonObjectDocument();
     bool enabled = true;
 
-     bool operator==(const RenderEffectStageConfig& other) const = default;
+    bool operator==(const RenderEffectStageConfig& other) const
+    {
+        return effectId == other.effectId && enabled == other.enabled &&
+               render::jsonDocumentEquals(parameters, other.parameters);
+    }
 };
 
-using RenderEffectStageConfigSpec = lumalink::json::spec::object<
+using RenderEffectStageConfigSchemaSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"parameters", lumalink::json::spec::array_of<RenderEffectParameterConfigSpec>>,
+    lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>,
     lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>>;
+
+class RenderEffectStageConfigCodec
+{
+  public:
+    template <typename InnerSpec, typename T>
+    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state&)
+    {
+        static_assert(std::is_same_v<T, RenderEffectStageConfig>,
+                      "RenderEffectStageConfigCodec only supports RenderEffectStageConfig");
+
+        if (!source.is<JsonObjectConst>())
+        {
+            return std::unexpected(json::error{.code = json::error_code::unexpected_type, .message = "expected object"});
+        }
+
+        const JsonObjectConst object = source.as<JsonObjectConst>();
+        RenderEffectStageConfig entry;
+        entry.effectId = std::string(object["effectId"] | "");
+        entry.enabled = object["enabled"] | true;
+
+        const JsonVariantConst parameters = object["parameters"];
+        if (!parameters.isNull())
+        {
+            if (!parameters.is<JsonObjectConst>())
+            {
+                return std::unexpected(json::error{.code = json::error_code::unexpected_type,
+                                                   .message = "expected parameters object"});
+            }
+
+            entry.parameters = render::cloneJsonObjectDocument(parameters.as<JsonObjectConst>());
+        }
+
+        return entry;
+    }
+
+    template <typename InnerSpec, typename T>
+    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
+    {
+        static_assert(std::is_same_v<T, RenderEffectStageConfig>,
+                      "RenderEffectStageConfigCodec only supports RenderEffectStageConfig");
+
+        JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
+        object["effectId"] = value.effectId;
+        object["enabled"] = value.enabled;
+
+        const JsonVariantConst parameters = value.parameters.template as<JsonVariantConst>();
+        if (parameters.is<JsonObjectConst>())
+        {
+            object["parameters"].set(parameters);
+        }
+        else
+        {
+            object["parameters"] = JsonObject();
+        }
+
+        return {};
+    }
+
+    template <typename InnerSpec> static json::expected_void emit_schema(JsonVariant destination)
+    {
+        return lumalink::json::generate_schema<InnerSpec>(destination);
+    }
+};
+
+using RenderEffectStageConfigSpec =
+    lumalink::json::spec::with_codec<RenderEffectStageConfigSchemaSpec, RenderEffectStageConfigCodec>;
 
 struct SegmentRenderStateConfig
 {
@@ -245,23 +316,3 @@ using RenderStateConfigDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<SegmentRenderStateConfigSpec>>>;
 
 } // namespace lumalink
-
-namespace lumalink::json
-{
-
-template <> struct traits::object_fields<lumalink::OutputsConfig>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::OutputsConfig::outputs);
-};
-
-template <> struct traits::object_fields<lumalink::SegmentConfig>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::SegmentConfig::segments);
-};
-
-template <> struct traits::object_fields<lumalink::RenderStateConfig>
-{
-    static constexpr auto members = std::make_tuple(&lumalink::RenderStateConfig::segments);
-};
-
-} // namespace lumalink::json
