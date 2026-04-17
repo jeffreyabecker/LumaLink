@@ -12,29 +12,13 @@
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "PixelSurface.h"
 #include "render/PaletteDomainCompat.h"
 
 namespace
 {
 
-class PixelSurface
-{
-  public:
-    explicit PixelSurface(const size_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
-
-    lw::PixelView<lw::Color>& view() { return view_; }
-
-    const std::vector<lw::Color>& pixels() const { return pixels_; }
-
-  private:
-     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
-
-     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
-
-    std::vector<lw::Color> pixels_{};
-    std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
-    lw::PixelView<lw::Color> view_;
-};
+using lumalink::test::PixelSurface;
 
 class TrackingPalette final : public lumalink::RuntimePaletteInterface
 {

@@ -13,30 +13,14 @@
 #include "modules/effects_core/firmware/effects/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
+#include "PixelSurface.h"
 #include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
 {
 
-class PixelSurface
-{
-  public:
-    explicit PixelSurface(const size_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
-
-    lw::PixelView<lw::Color>& view() { return view_; }
-
-    const std::vector<lw::Color>& pixels() const { return pixels_; }
-
-  private:
-     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
-
-     std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
-
-    std::vector<lw::Color> pixels_{};
-    std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
-    lw::PixelView<lw::Color> view_;
-};
+using lumalink::test::PixelSurface;
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {

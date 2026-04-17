@@ -165,7 +165,7 @@ set(LUMALINK_JSON_INSTALL OFF CACHE BOOL "Disable lumalink-json install rules in
 FetchContent_Declare(
     lumalink_dep_lumawave
     GIT_REPOSITORY https://github.com/jeffreyabecker/LumaWave.git
-    GIT_TAG 2.8.5
+    GIT_TAG 2.8.6
     GIT_SHALLOW TRUE
 )
 

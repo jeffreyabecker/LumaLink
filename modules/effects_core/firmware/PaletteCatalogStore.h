@@ -29,15 +29,10 @@ enum class PaletteKind : uint8_t
 
 using PaletteKindSpec = lumalink::json::spec::enum_string<
     PaletteKind,
-    lumalink::json::spec::enum_values<
-        lumalink::json::spec::enum_value<
-            PaletteKind::Generator,
-            "generator",
-            lumalink::json::schema_meta::title<"Generator">>,
-        lumalink::json::spec::enum_value<
-            PaletteKind::Stopped,
-            "stopped",
-            lumalink::json::schema_meta::title<"Stopped">>>>;
+    lumalink::json::spec::enum_values<lumalink::json::spec::enum_value<PaletteKind::Generator, "generator",
+                                                                       lumalink::json::schema_meta::title<"Generator">>,
+                                      lumalink::json::spec::enum_value<PaletteKind::Stopped, "stopped",
+                                                                       lumalink::json::schema_meta::title<"Stopped">>>>;
 
 struct HomepagePaletteCurationDocument
 {
@@ -64,7 +59,9 @@ struct PaletteCatalogEntry
 
 inline bool paletteSourceLooksLikeStops(const std::string_view source)
 {
-    return source.find(',') != std::string_view::npos || source.find('|') != std::string_view::npos;
+    return source.find(',') != std::string_view::npos || source.find('|') != std::string_view::npos ||
+           (source.find('#') == 0U && (source.length() == 7U || source.length() == 9U || source.length() == 11U ||
+                                       source.length() == 13U || source.length() == 17U || source.length() == 21U));
 }
 
 using PaletteIdSpec = IdSpec;
@@ -72,11 +69,10 @@ using PaletteIdSpec = IdSpec;
 using PaletteDisplayNameSpec =
     lumalink::json::spec::string<lumalink::json::opts::not_empty<"palette displayName is required">>;
 
-using PaletteStopsSpec = lumalink::json::spec::string<
-    lumalink::json::opts::not_empty<"palette stops are required">,
-    lumalink::json::opts::pattern<paletteSourceLooksLikeStops,
-                                  "^(?=.*[,|]).+$",
-                                  "palette stops must use the stop-string format">>;
+using PaletteStopsSpec =
+    lumalink::json::spec::string<lumalink::json::opts::not_empty<"palette stops are required">,
+                                 lumalink::json::opts::pattern<paletteSourceLooksLikeStops, "^(?=.*[,|]).+$",
+                                                               "palette stops must use the stop-string format">>;
 
 inline std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
                                                   const std::string_view endColorHex)
@@ -85,19 +81,19 @@ inline std::string makeFullRangeStopPaletteSource(const std::string_view startCo
            std::to_string(static_cast<unsigned long long>(PaletteDomainMaxIndex)) + "," + std::string(endColorHex);
 }
 
-using PaletteCatalogEntrySchemaSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"kind", PaletteKindSpec>,
-    lumalink::json::spec::field<"id", PaletteIdSpec>,
-    lumalink::json::spec::field<"displayName", PaletteDisplayNameSpec>,
-    lumalink::json::spec::field<"stops", lumalink::json::spec::optional<PaletteStopsSpec>>,
-    lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>>;
+using PaletteCatalogEntrySchemaSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"kind", PaletteKindSpec>,
+                                 lumalink::json::spec::field<"id", PaletteIdSpec>,
+                                 lumalink::json::spec::field<"displayName", PaletteDisplayNameSpec>,
+                                 lumalink::json::spec::field<"stops", lumalink::json::spec::optional<PaletteStopsSpec>>,
+                                 lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>>;
 
-using StoppedPaletteCatalogEntrySchemaSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"kind", PaletteKindSpec>,
-    lumalink::json::spec::field<"id", PaletteIdSpec>,
-    lumalink::json::spec::field<"displayName", PaletteDisplayNameSpec>,
-    lumalink::json::spec::field<"stops", lumalink::json::spec::optional<PaletteStopsSpec>>,
-    lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>>;
+using StoppedPaletteCatalogEntrySchemaSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"kind", PaletteKindSpec>,
+                                 lumalink::json::spec::field<"id", PaletteIdSpec>,
+                                 lumalink::json::spec::field<"displayName", PaletteDisplayNameSpec>,
+                                 lumalink::json::spec::field<"stops", lumalink::json::spec::optional<PaletteStopsSpec>>,
+                                 lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>>;
 
 class PaletteCatalogEntryCodec
 {
@@ -105,12 +101,13 @@ class PaletteCatalogEntryCodec
     template <typename InnerSpec, typename T>
     static lumalink::json::expected<T> decode(const JsonVariantConst source, const lumalink::json::decode_state&)
     {
-        static_assert(std::is_same_v<T, PaletteCatalogEntry>, "PaletteCatalogEntryCodec only supports PaletteCatalogEntry");
+        static_assert(std::is_same_v<T, PaletteCatalogEntry>,
+                      "PaletteCatalogEntryCodec only supports PaletteCatalogEntry");
 
         if (!source.is<JsonObjectConst>())
         {
-            return std::unexpected(
-                lumalink::json::error{.code = lumalink::json::error_code::unexpected_type, .message = "expected object"});
+            return std::unexpected(lumalink::json::error{.code = lumalink::json::error_code::unexpected_type,
+                                                         .message = "expected object"});
         }
 
         const JsonObjectConst object = source.as<JsonObjectConst>();
@@ -127,7 +124,8 @@ class PaletteCatalogEntryCodec
             return std::unexpected(id.error());
         }
 
-        const auto displayName = lumalink::json::deserialize<std::string, PaletteDisplayNameSpec>(object["displayName"]);
+        const auto displayName =
+            lumalink::json::deserialize<std::string, PaletteDisplayNameSpec>(object["displayName"]);
         if (!displayName.has_value())
         {
             return std::unexpected(displayName.error());
@@ -157,9 +155,8 @@ class PaletteCatalogEntryCodec
         }
         else if (!parameters.is<JsonObjectConst>())
         {
-            return std::unexpected(lumalink::json::error{
-                .code = lumalink::json::error_code::unexpected_type,
-                .message = "palette parameter schema must be an object"});
+            return std::unexpected(lumalink::json::error{.code = lumalink::json::error_code::unexpected_type,
+                                                         .message = "palette parameter schema must be an object"});
         }
         else
         {
@@ -173,7 +170,8 @@ class PaletteCatalogEntryCodec
     static lumalink::json::expected_void encode(const T& value, JsonVariant destination,
                                                 const lumalink::json::encode_state& state)
     {
-        static_assert(std::is_same_v<T, PaletteCatalogEntry>, "PaletteCatalogEntryCodec only supports PaletteCatalogEntry");
+        static_assert(std::is_same_v<T, PaletteCatalogEntry>,
+                      "PaletteCatalogEntryCodec only supports PaletteCatalogEntry");
 
         if (!isValidIdPattern(value.id))
         {
@@ -245,7 +243,8 @@ class PaletteCatalogEntryCodec
     }
 };
 
-using PaletteCatalogEntrySpec = lumalink::json::spec::with_codec<PaletteCatalogEntrySchemaSpec, PaletteCatalogEntryCodec>;
+using PaletteCatalogEntrySpec =
+    lumalink::json::spec::with_codec<PaletteCatalogEntrySchemaSpec, PaletteCatalogEntryCodec>;
 
 struct StoppedPaletteCatalogEntryCodec
 {
@@ -332,9 +331,10 @@ class PaletteCatalogStore : public ICreatePalettes
     std::optional<PaletteCatalogEntry> findPalette(std::string_view paletteId) const;
     std::vector<std::string> homepagePaletteIds() const;
     RuntimePaletteHandle createPalette(std::string_view source) const override;
-    bool registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
-                         RuntimePaletteFactory factory,
-                         render::ParameterValidationCallback validateParameters = render::makeObjectParameterValidator());
+    bool
+    registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
+                    RuntimePaletteFactory factory,
+                    render::ParameterValidationCallback validateParameters = render::makeObjectParameterValidator());
     bool upsertPalette(std::string id, std::string displayName, std::string stops);
     bool removePalette(std::string_view paletteId);
     bool setHomepagePaletteIds(std::vector<std::string> paletteIds);
@@ -347,21 +347,16 @@ class PaletteCatalogStore : public ICreatePalettes
         RuntimePaletteFactory factory;
     };
 
-    std::vector<PaletteCatalogEntry> loadStoppedPalettes() const;
-    std::optional<PaletteCatalogEntry> loadStoppedPalette(std::string_view paletteId) const;
+    void ensureStoppedPalettesLoaded() const;
     std::vector<std::string> loadHomepageCuration() const;
     bool writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const;
     bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
     void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
     bool paletteIdExists(std::string_view paletteId) const;
-    const PaletteRecord* findRegisteredPalette(std::string_view paletteId) const;
-    bool registerPaletteInternal(std::string id, std::string displayName, JsonDocument parameterSchema,
-                                 RuntimePaletteFactory factory,
-                                 render::ParameterValidationCallback validateParameters);
-    RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
     ConfigurationManager* configManager_ = nullptr;
-    std::vector<PaletteRecord> registeredPaletteEntries_{};
+    mutable bool stoppedPalettesLoaded_ = false;
+    mutable std::vector<PaletteRecord> registeredPaletteEntries_{};
 };
 
 } // namespace lumalink

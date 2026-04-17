@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 
 #include "render/RuntimePaletteTypes.h"
@@ -11,7 +12,7 @@ class ICreatePalettes
 {
   public:
     virtual ~ICreatePalettes() = default;
-     virtual RuntimePaletteHandle createPalette(std::string_view source) const = 0;
+    virtual RuntimePaletteHandle createPalette(std::string_view source) const = 0;
 };
 class DefaultPaletteCreator : public ICreatePalettes
 {
@@ -27,17 +28,15 @@ class DefaultPaletteCreator : public ICreatePalettes
   public:
     DefaultPaletteCreator() = default;
 
-     RuntimePaletteHandle createPalette(std::string_view source) const override
+    RuntimePaletteHandle createPalette(std::string_view source) const override
     {
-        auto result = ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(source.data());
+        const std::string sourceText(source);
+        auto result = ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(sourceText.c_str());
         if(!result)
         {
             result = std::make_unique<lw::colors::palettes::Palette<lw::Color>>(defaultPalette_);
         }
-        if(source.contains("|")) // source has stops
-        {
-          
-        }
+
         return result;
     }
 };
