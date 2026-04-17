@@ -102,27 +102,34 @@ std::string_view renderModeName(const SegmentRenderMode mode)
     return false;
 }
 
- std::string serializePaletteParameterValue(const RenderEffectParameterValue& value)
+std::string serializePaletteParameterValue(const JsonVariantConst value)
 {
-    return std::visit(
-        [](const auto& concreteValue) -> std::string
-        {
-            using TValue = std::decay_t<decltype(concreteValue)>;
+    if (value.is<bool>())
+    {
+        return value.as<bool>() ? "true" : "false";
+    }
 
-            if constexpr (std::is_same_v<TValue, bool>)
-            {
-                return concreteValue ? "true" : "false";
-            }
-            else if constexpr (std::is_same_v<TValue, std::string>)
-            {
-                return concreteValue;
-            }
-            else
-            {
-                return std::to_string(concreteValue);
-            }
-        },
-        value);
+    if (value.is<const char*>())
+    {
+        return std::string(value.as<const char*>());
+    }
+
+    if (value.is<float>() || value.is<double>())
+    {
+        return std::to_string(value.as<double>());
+    }
+
+    if (value.is<int64_t>())
+    {
+        return std::to_string(value.as<int64_t>());
+    }
+
+    if (value.is<uint64_t>())
+    {
+        return std::to_string(value.as<uint64_t>());
+    }
+
+    return {};
 }
 
 } // namespace
@@ -366,31 +373,35 @@ void RenderPipeline::applyEffectParameters(render::BaseEffect* effect, const Jso
     effect->setParameters(effectParameters.as<JsonVariantConst>(), context);
 }
 
-void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,
-                                            const std::span<const RenderPaletteParameterDto> paletteParameters) const
+void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette, const JsonDocument& paletteParameters) const
 {
-    if (palette == nullptr || paletteParameters.empty())
+    const JsonObjectConst paletteParameterObject = paletteParameters.as<JsonObjectConst>();
+    const size_t paletteParameterCount = paletteParameterObject.isNull() ? 0U : paletteParameterObject.size();
+
+    if (palette == nullptr || paletteParameterCount == 0U)
     {
-        if (logger_ != nullptr && palette == nullptr && !paletteParameters.empty())
+        if (logger_ != nullptr && palette == nullptr && paletteParameterCount > 0U)
         {
             logger_->trace("Skipped palette parameter application because palette was null; params={}",
-                           paletteParameters.size());
+                           paletteParameterCount);
         }
         return;
     }
 
     std::vector<std::string> valueTexts;
-    valueTexts.reserve(paletteParameters.size());
-    for (const RenderPaletteParameterDto& parameter : paletteParameters)
+    valueTexts.reserve(paletteParameterCount);
+    for (const JsonPairConst parameter : paletteParameterObject)
     {
-        valueTexts.push_back(serializePaletteParameterValue(parameter.value));
+        valueTexts.push_back(serializePaletteParameterValue(parameter.value()));
     }
 
     std::vector<RuntimePaletteInterface::SettingsEntry> settings;
-    settings.reserve(paletteParameters.size());
-    for (std::size_t index = 0; index < paletteParameters.size(); ++index)
+    settings.reserve(paletteParameterCount);
+    std::size_t index = 0;
+    for (const JsonPairConst parameter : paletteParameterObject)
     {
-        settings.emplace_back(paletteParameters[index].id.c_str(), valueTexts[index].c_str());
+        settings.emplace_back(parameter.key().c_str(), valueTexts[index].c_str());
+        ++index;
     }
 
     palette->updateSettings(settings);

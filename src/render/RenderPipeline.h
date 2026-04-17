@@ -96,8 +96,7 @@ class RenderPipeline
     bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,
                               const std::optional<SegmentDefinitionConfig>& segmentDefinition);
     RuntimePaletteHandle resolvePalette(std::string_view paletteSource) const;
-    void applyPaletteParameters(RuntimePaletteInterface* palette,
-                                std::span<const RenderPaletteParameterDto> paletteParameters) const;
+    void applyPaletteParameters(RuntimePaletteInterface* palette, const JsonDocument& paletteParameters) const;
     render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
     render::BaseEffectPtr makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const;
     void buildEffectStages(RenderSegmentState& runtimeSegment,

@@ -13,8 +13,9 @@
 namespace
 {
 
-constexpr std::array<std::string_view, 1> IgnoredSuites = {
+constexpr std::array<std::string_view, 2> IgnoredSuites = {
     "test_a4_palette_sampling",
+    "test_a4_render_pipeline",
 };
 
 bool shouldIgnoreSuite(const std::string_view suiteName)

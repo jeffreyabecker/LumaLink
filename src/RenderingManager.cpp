@@ -917,11 +917,7 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
     segment.enabled = config.enabled;
     segment.renderMode = config.renderMode;
     segment.paletteSource = config.paletteSource;
-    segment.paletteParameters.reserve(config.paletteParameters.size());
-    for (const RenderPaletteParameterConfig& parameter : config.paletteParameters)
-    {
-        segment.paletteParameters.push_back(RenderPaletteParameterDto{parameter.id, parameter.value});
-    }
+    segment.paletteParameters = render::cloneJsonDocument(config.paletteParameters.values.as<JsonVariantConst>());
 
     segment.effectStages.reserve(config.effectStages.size());
     for (const RenderEffectStageConfig& effectStageConfig : config.effectStages)
@@ -950,11 +946,7 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
     entry.enabled = segment.enabled;
     entry.renderMode = segment.renderMode;
     entry.paletteSource = segment.paletteSource;
-    entry.paletteParameters.reserve(segment.paletteParameters.size());
-    for (const RenderPaletteParameterDto& parameter : segment.paletteParameters)
-    {
-        entry.paletteParameters.push_back(RenderPaletteParameterConfig{parameter.id, parameter.value});
-    }
+    entry.paletteParameters.values = render::cloneJsonDocument(segment.paletteParameters.as<JsonVariantConst>());
     entry.effectStages.reserve(segment.effectStages.size());
     for (const ConfiguredRenderEffectStage& effectStage : segment.effectStages)
     {

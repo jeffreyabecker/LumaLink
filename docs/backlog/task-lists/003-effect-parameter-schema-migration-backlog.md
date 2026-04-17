@@ -280,46 +280,45 @@ Already landed:
 
 Still blocking deletion of `EffectParameterDescriptor`:
 
-- palette catalog registration and persistence
-- scene application descriptor-aware clamping and binding assumptions
+- scene application and control-plane validation are not yet schema-backed end to end
 - frontend scene editor descriptor-driven rendering
-- tests and docs that still describe descriptors as the live contract
+- descriptor codecs, header deletion, and residual descriptor-only test/doc cleanup
 
 ## Phase A - Contract Lock And Schema Metadata Design
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-01 | todo | Update the schema-first editor rules to reflect the locked extension policy and the `x-ui-icon`-only first-pass vocabulary | ZD-DEC-5, ZD-DEC-9 | One documented model exists for schema inference, the explicit `schema_meta` helper path, and the rule that `x-ui-icon` is the only initial retained extension |
-| ZD-02 | todo | Define the concrete `lumalink::json` authoring pattern for labeled enums and explicit `schema_meta` vendor helpers | ZD-01 | Effects and palettes have one clear spec authoring pattern for `oneOf` plus `const` enums and approved vendor metadata without descriptor translation |
-| ZD-03 | todo | Update ownership docs to state that editor behavior is schema-first and that Scene binding semantics remain Scene-owned | ZD-01 | Ownership docs stop implying a second broad UI contract for effect settings |
+| ZD-01 | done | Update the schema-first editor rules to reflect the locked extension policy and the `x-ui-icon`-only first-pass vocabulary | ZD-DEC-5, ZD-DEC-9 | Covered in `docs/vision-plan/07-web-and-http.md` and `docs/vision-plan/16-effect-settings-spec-and-scene-resolution.md` |
+| ZD-02 | done | Define the concrete `lumalink::json` authoring pattern for labeled enums and explicit `schema_meta` vendor helpers | ZD-01 | Covered in `docs/vision-plan/16-effect-settings-spec-and-scene-resolution.md` with `oneOf` plus `const` enum guidance and explicit `schema_meta` helper rules |
+| ZD-03 | done | Update ownership docs to state that editor behavior is schema-first and that Scene binding semantics remain Scene-owned | ZD-01 | Covered in `docs/usage/app-state-ownership.md` and `docs/vision-plan/16-effect-settings-spec-and-scene-resolution.md` |
 
 ## Phase B - Registration And Catalog Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ZD-10 | done | Effects publish one parameter schema document per registration | none | `EffectRegistration` uses `getJsonSchema` and effect catalog entries serialize schema documents |
-| ZD-11 | todo | Introduce palette registration schema publication that mirrors the effect model, including the approved `schema_meta` helper path for retained UI hints | ZD-01, ZD-02 | Parameterized palettes publish schema documents instead of descriptor arrays and can emit approved field-local extensions such as `x-ui-icon` through the same schema path |
-| ZD-12 | todo | Update palette catalog entry contracts to publish schema documents | ZD-11 | Palette catalog responses no longer serialize `EffectParameterDescriptorSpec` arrays |
-| ZD-13 | todo | Remove effect and palette registration ownership of descriptor-era metadata | ZD-10, ZD-12 | No registration or catalog surface carries descriptor arrays |
-| ZD-14 | todo | Ensure fallback and empty-schema registrations publish valid empty-object schema documents | ZD-10 | Built-in fallback behavior participates in the schema contract without special cases |
+| ZD-11 | done | Introduce palette registration schema publication that mirrors the effect model, including the approved `schema_meta` helper path for retained UI hints | ZD-01, ZD-02 | Palette registrations now publish schema documents through the same generated-schema path as effects |
+| ZD-12 | done | Update palette catalog entry contracts to publish schema documents | ZD-11 | `PaletteCatalogEntry` now persists and publishes schema documents instead of descriptor arrays |
+| ZD-13 | done | Remove effect and palette registration ownership of descriptor-era metadata | ZD-10, ZD-12 | Registration and catalog surfaces no longer carry descriptor arrays |
+| ZD-14 | done | Ensure fallback and empty-schema registrations publish valid empty-object schema documents | ZD-10 | Default effect and stopped-palette paths publish valid empty-object schemas |
 
 ## Phase C - Configured State And Persistence Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ZD-20 | done | Configured effect stages persist parameter documents as JSON objects | ZD-10 | `RenderEffectStageConfig` and configured render state carry JSON objects for effect parameters |
-| ZD-21 | todo | Replace palette parameter DTO vectors in configured render state with JSON object documents | ZD-11 | Palette settings are persisted as object-shaped parameter documents |
-| ZD-22 | todo | Remove remaining DTO-era conversion helpers that only exist to build object docs from id-value arrays | ZD-20, ZD-21 | Runtime state no longer relies on ordered parameter DTO transport for effects or palettes |
-| ZD-23 | todo | Update configured-state diff logic to compare object-shaped parameter documents correctly | ZD-21 | Change detection treats object-key order as non-semantic |
+| ZD-21 | done | Replace palette parameter DTO vectors in configured render state with JSON object documents | ZD-11 | Palette settings now persist and move through configured render state as object-shaped documents |
+| ZD-22 | doing | Remove remaining DTO-era conversion helpers that only exist to build object docs from id-value arrays | ZD-20, ZD-21 | Palette DTO transport was removed, but effect-stage helper seams still use ordered DTOs in some paths |
+| ZD-23 | done | Update configured-state diff logic to compare object-shaped parameter documents correctly | ZD-21 | Palette parameter equality and diff-adjacent state comparison now treat object-key order as non-semantic |
 
 ## Phase D - Scene Application And Control-Plane Cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-30 | todo | Replace descriptor-driven effect parameter validation in scene application with schema-driven validation | ZD-01, ZD-20 | Scene application no longer needs `EffectParameterDescriptor` to validate or default effect parameters |
+| ZD-30 | doing | Replace descriptor-driven effect parameter validation in scene application with schema-driven validation | ZD-01, ZD-20 | Registration-owned typed validation callbacks now exist, but scene application still needs the authored-scene-to-public-schema bridge before enforcement can move fully to schema validation |
 | ZD-31 | todo | Replace descriptor-driven palette parameter validation in scene or apply flows with schema-driven validation | ZD-21, ZD-30 | Palette parameter validation is also schema-backed |
 | ZD-32 | todo | Implement object-shaped scene-stage parameter payloads where effect-stage authored values are persisted or transported | ZD-DEC-7, ZD-30 | Scene payloads no longer depend on ordered per-parameter arrays for effect-stage authored values |
-| ZD-33 | todo | Keep Scene binding-mode legality owned by Scene control contracts and out of effect schema extensions | ZD-01, ZD-30 | Scene binding rules do not regress back into effect-owned metadata |
+| ZD-33 | done | Keep Scene binding-mode legality owned by Scene control contracts and out of effect schema extensions | ZD-01, ZD-30 | The locked docs and schema rules keep Scene binding semantics Scene-owned rather than effect-owned metadata |
 
 ## Phase E - Frontend And OpenAPI Cutover
 
@@ -334,7 +333,7 @@ Still blocking deletion of `EffectParameterDescriptor`:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-50 | todo | Remove all includes and references to `src/render/EffectParameterDescriptor.h` from live runtime code | ZD-13, ZD-31 | No effect, palette, rendering, or scene code includes the descriptor header |
+| ZD-50 | done | Remove all includes and references to `src/render/EffectParameterDescriptor.h` from live runtime code | ZD-13, ZD-31 | Live runtime code no longer includes the descriptor header |
 | ZD-51 | todo | Delete descriptor codecs, enum mappings, validation helpers, and dead compatibility code | ZD-50 | No descriptor-owned codec or validation code remains |
 | ZD-52 | todo | Delete `src/render/EffectParameterDescriptor.h` | ZD-51 | The file is gone and the build no longer references it |
 
@@ -342,12 +341,12 @@ Still blocking deletion of `EffectParameterDescriptor`:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ZD-60 | todo | Add tests for settings-schema publication, labeled enum emission, and `x-ui-icon` pass-through on effect and palette control surfaces | ZD-12 | Tests prove editors can infer behavior from schema without descriptor-era metadata and that approved vendor extensions survive schema and OpenAPI publication unchanged |
+| ZD-60 | doing | Add tests for settings-schema publication, labeled enum emission, and `x-ui-icon` pass-through on effect and palette control surfaces | ZD-12 | Native tests now cover schema publication and labeled enum emission, but `x-ui-icon` and OpenAPI pass-through coverage is still pending |
 | ZD-61 | todo | Add tests for object-shaped configured-state persistence and diff behavior | ZD-21, ZD-23 | Persistence and change detection are stable for effect and palette parameter objects |
 | ZD-62 | todo | Add scene-application tests covering schema-driven defaults, numeric bounds, enum validation, and binding legality | ZD-30, ZD-33 | Scene application parity is proven without descriptor-era validation |
 | ZD-63 | todo | Add frontend tests for schema-driven control rendering and stale-binding detection | ZD-41, ZD-42 | Frontend tests no longer use descriptor-shaped fixtures |
-| ZD-64 | todo | Update docs to remove descriptor terminology from live architecture descriptions | ZD-52 | Docs describe schema-backed parameter contracts as the only live model |
-| ZD-65 | todo | Delete obsolete tests that only preserve descriptor-era plumbing | ZD-60, ZD-61, ZD-62, ZD-63 | Test coverage reflects live behavior only |
+| ZD-64 | doing | Update docs to remove descriptor terminology from live architecture descriptions | ZD-52 | Core architecture docs were updated, but descriptor cleanup is not fully complete while the header and remaining compat seams still exist |
+| ZD-65 | doing | Delete obsolete tests that only preserve descriptor-era plumbing | ZD-60, ZD-61, ZD-62, ZD-63 | Several descriptor-era and phase-bucket suites were removed, but the full cleanup is not finished yet |
 
 ## Sequencing Notes
 

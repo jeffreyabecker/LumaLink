@@ -250,8 +250,9 @@ Current runtime behavior:
 Implication:
 
 - The authoritative palette-library behavior now lives in `PaletteCatalogStore` as a manager-owned combination of startup registrations, persisted stopped-palette records, and curation state.
-- Each palette registration supplies explicit `EffectParameterDescriptor` metadata; LumaLink does not derive control
-  contract parameter descriptors from LumaWave setting descriptors.
+- Each parameterized palette should publish one schema-backed settings contract rather than a descriptor array.
+- Palette settings-schema publication should use the same `lumalink::json` authoring path as effects, including explicit `schema_meta` helpers only for approved vendor keys.
+- The initial retained vendor-extension vocabulary stays field-local and minimal, with `x-ui-icon` as the only approved first-pass key.
 - `default-palettes.json` is obsolete in the current model and should not be treated as a source of truth.
 
 ---

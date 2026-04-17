@@ -1,12 +1,12 @@
 #include "modules/fire/firmware/FireModule.h"
 
+#include <cstdint>
 #include <utility>
 
 #include "modules/effects_core/firmware/EffectManager.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
-#include "render/EffectParameterDescriptor.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::fire
@@ -15,21 +15,32 @@ namespace lumalink::fire
 namespace
 {
 
-render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view id, std::string_view displayName,
-                                                              int32_t initialValue, int32_t minValue, int32_t maxValue,
-                                                              std::string_view unit = {})
+namespace json = lumalink::json;
+namespace spec = json::spec;
+namespace schema_meta = json::schema_meta;
+
+template <json::fixed_string Key, typename ValueSpec, typename... Options>
+using field = spec::field<Key, ValueSpec, Options...>;
+
+template <int64_t MinValue, int64_t MaxValue>
+using PaletteIntegerSpec = spec::integer<json::opts::min_max_value<MinValue, MaxValue, "palette parameter is out of range">>;
+
+using FireHeatFieldPaletteParameterSpec = spec::object<
+    field<"palette_resolution", PaletteIntegerSpec<2, static_cast<int64_t>(lumalink::PaletteDomainMaxIndex)>,
+          schema_meta::title<"Palette Resolution">>,
+    field<"cooling_bias", PaletteIntegerSpec<0, 255>, schema_meta::title<"Cooling Bias">>,
+    field<"flare_intensity", PaletteIntegerSpec<0, 255>, schema_meta::title<"Flare Intensity">>,
+    field<"phase_rate", PaletteIntegerSpec<0, 255>, schema_meta::title<"Phase Rate">>,
+    field<"hotspot_threshold", PaletteIntegerSpec<0, 255>, schema_meta::title<"Hotspot Threshold">>>;
+
+struct FireHeatFieldPaletteParameters
 {
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(id);
-    descriptor.displayName = std::string(displayName);
-    descriptor.valueType = render::EffectParameterValueType::Integer;
-    descriptor.controlType = render::EffectParameterControlType::Numeric;
-    descriptor.initialValue = initialValue;
-    descriptor.minValue = minValue;
-    descriptor.maxValue = maxValue;
-    descriptor.unit = std::string(unit);
-    return descriptor;
-}
+    int32_t palette_resolution = 0;
+    int32_t cooling_bias = 0;
+    int32_t flare_intensity = 0;
+    int32_t phase_rate = 0;
+    int32_t hotspot_threshold = 0;
+};
 
 render::EffectRegistration makeFireBrightnessOverlayRegistration()
 {
@@ -42,6 +53,8 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<render::FireBrightnessOverlaySettingsPublicSpec>(); };
+    registration.validateParameters = render::makeTypedParameterValidator<render::FireBrightnessOverlaySettingsPublic,
+                                                                          render::FireBrightnessOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FireBrightnessOverlay>(); };
     return registration;
 }
@@ -70,20 +83,12 @@ bool FireModule::configure(ServiceRegistry& services)
         return true;
     }
 
-    const std::vector<render::EffectParameterDescriptor> paletteParameters = {
-        makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
-                                    static_cast<int32_t>(fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
-                                    static_cast<int32_t>(lumalink::PaletteDomainMaxIndex)),
-        makeIntegerNumericParameter(CoolingBiasParameterId, "Cooling Bias", DefaultCoolingBias, 0, 255),
-        makeIntegerNumericParameter(FlareIntensityParameterId, "Flare Intensity", DefaultFlareIntensity, 0, 255),
-        makeIntegerNumericParameter(PhaseRateParameterId, "Phase Rate", DefaultPhaseRate, 0, 255),
-        makeIntegerNumericParameter(HotspotThresholdParameterId, "Hotspot Threshold", DefaultHotspotThreshold, 0, 255),
-    };
-
     return registerModuleEffect(*effectManager, name(), makeFireBrightnessOverlayRegistration()) &&
            paletteCatalogStore->registerPalette(
-               std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName), paletteParameters,
-               []() -> RuntimePaletteHandle { return std::make_unique<fire::FireHeatFieldPalette>(); });
+               std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName),
+               render::generateEffectParameterSchemaDocument<FireHeatFieldPaletteParameterSpec>(),
+               []() -> RuntimePaletteHandle { return std::make_unique<fire::FireHeatFieldPalette>(); },
+               render::makeTypedParameterValidator<FireHeatFieldPaletteParameters, FireHeatFieldPaletteParameterSpec>());
 }
 
 } // namespace lumalink::fire

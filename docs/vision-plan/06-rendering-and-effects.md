@@ -560,10 +560,10 @@ This forces a fixed set of parameter slots, mixes metadata with rendering, and r
 
 LumaLink separates concerns cleanly:
 - **Registration vs. instance** — metadata is declared once on the `Effect` registration; runtime state lives in the `EffectInstance`. Multiple segments running the same effect type have independent state.
-- **Typed descriptors** — the web UI auto-generates controls of the correct type from `EffectParameterDescriptor`, including explicit form-control hints such as `slider`, `numeric`, `color-picker`, `radio`, and `select`.
+- **Schema-backed settings contracts** — the web UI should infer controls from JSON Schema wherever possible, using labeled enums via `oneOf` plus `const` and only a minimal approved vendor-extension vocabulary such as field-local `x-ui-icon` where standard schema semantics are insufficient.
 - **Unlimited parameters** — effects can have any number of parameters, not just speed + intensity + 3 customs.
 - **Self-contained state** — the instance owns its working data as typed members and param values. Scheduling (`nextEligibleFrameIndex`, `call`) is managed by the RenderPipeline. Segments know nothing about effect internals.
-- **Default values** are declared on the registration's descriptors and copied into each new instance.
+- **Default values** are declared on the settings schema and in the effect's public settings type, then copied into each new instance through the authored-to-runtime normalization path.
 - **Tags** allow filtering and categorization in the UI. In the current registration DTO, they are stored as a comma-separated string so the shipped `effects.core` catalog can expose family groupings without being split into multiple built-in modules.
 
 ---

@@ -32,6 +32,38 @@ template <typename Spec> JsonDocument generateSchemaOrFail()
     return document;
 }
 
+bool schemaIncludesEnumValue(const JsonVariantConst schema, const std::string_view expectedValue)
+{
+    const JsonArrayConst enumValues = schema["enum"].as<JsonArrayConst>();
+    for (const JsonVariantConst candidate : enumValues)
+    {
+        if ((candidate | "") == expectedValue)
+        {
+            return true;
+        }
+    }
+
+    const JsonArrayConst anyOf = schema["anyOf"].as<JsonArrayConst>();
+    for (const JsonVariantConst candidate : anyOf)
+    {
+        if ((candidate["const"] | "") == expectedValue)
+        {
+            return true;
+        }
+    }
+
+    const JsonArrayConst oneOf = schema["oneOf"].as<JsonArrayConst>();
+    for (const JsonVariantConst candidate : oneOf)
+    {
+        if ((candidate["const"] | "") == expectedValue)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 } // namespace
 
 void test_sample_options_spec_round_trips_palette_sample_options_for_lw_color()
@@ -79,9 +111,8 @@ void test_sample_options_spec_generates_object_schema_with_enum_fields()
 
     TEST_ASSERT_EQUAL_STRING("object", schema["type"] | "");
     TEST_ASSERT_EQUAL_STRING("string", schema["properties"]["outOfRangeColor"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("string", schema["properties"]["wrapMode"]["type"] | "");
-    TEST_ASSERT_EQUAL_STRING("circular", schema["properties"]["wrapMode"]["enum"][1] | "");
-    TEST_ASSERT_EQUAL_STRING("left", schema["properties"]["tieBreakPolicy"]["enum"][1] | "");
+    TEST_ASSERT_TRUE(schemaIncludesEnumValue(schema["properties"]["wrapMode"].as<JsonVariantConst>(), "circular"));
+    TEST_ASSERT_TRUE(schemaIncludesEnumValue(schema["properties"]["tieBreakPolicy"].as<JsonVariantConst>(), "left"));
 }
 
 static int runUnitySuite()

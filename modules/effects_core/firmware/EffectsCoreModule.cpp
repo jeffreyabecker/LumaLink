@@ -1,5 +1,6 @@
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 
+#include <cstdint>
 #include <limits>
 #include <utility>
 
@@ -23,7 +24,6 @@
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
-#include "render/EffectParameterDescriptor.h"
 #include "render/OutputFactory.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -31,9 +31,19 @@ namespace lumalink
 {
 
 namespace EffectParameters = effects;
+namespace json = lumalink::json;
 
 namespace
 {
+
+namespace spec = json::spec;
+namespace schema_meta = json::schema_meta;
+
+template <json::fixed_string Key, typename ValueSpec, typename... Options>
+using field = spec::field<Key, ValueSpec, Options...>;
+
+template <int64_t MinValue, int64_t MaxValue>
+using PaletteIntegerSpec = spec::integer<json::opts::min_max_value<MinValue, MaxValue, "palette parameter is out of range">>;
 
  RuntimePaletteFactory makeRainbowPaletteFactory()
 {
@@ -71,87 +81,82 @@ namespace
     };
 }
 
- render::EffectParameterDescriptor
-makeIntegerPaletteParameter(const std::string_view id, const std::string_view displayName,
-                            const render::EffectParameterControlType controlType, const int32_t initialValue,
-                            const int32_t minValue, const int32_t maxValue)
-{
-    render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(id);
-    descriptor.displayName = std::string(displayName);
-    descriptor.valueType = render::EffectParameterValueType::Integer;
-    descriptor.controlType = controlType;
-    descriptor.initialValue = initialValue;
-    descriptor.minValue = minValue;
-    descriptor.maxValue = maxValue;
-    return descriptor;
-}
+using RainbowPaletteParameterSpec = spec::object<
+    field<"stop_count", PaletteIntegerSpec<0, 255>, schema_meta::title<"Stop Count">>,
+    field<"saturation", PaletteIntegerSpec<0, 255>, schema_meta::title<"Saturation">>,
+    field<"brightness", PaletteIntegerSpec<0, 255>, schema_meta::title<"Brightness">>,
+    field<"hue_offset", PaletteIntegerSpec<0, 255>, schema_meta::title<"Hue Offset">>>;
 
- std::vector<render::EffectParameterDescriptor> makeRainbowPaletteParameters()
-{
-    return {
-        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 16, 0,
-                                    255),
-        makeIntegerPaletteParameter("saturation", "Saturation", render::EffectParameterControlType::Slider, 255, 0,
-                                    255),
-        makeIntegerPaletteParameter("brightness", "Brightness", render::EffectParameterControlType::Slider, 255, 0,
-                                    255),
-        makeIntegerPaletteParameter("hue_offset", "Hue Offset", render::EffectParameterControlType::Slider, 0, 0,
-                                    255),
-    };
-}
+using TemporalRainbowPaletteParameterSpec = spec::object<
+    field<"stop_count", PaletteIntegerSpec<0, 255>, schema_meta::title<"Stop Count">>,
+    field<"saturation", PaletteIntegerSpec<0, 255>, schema_meta::title<"Saturation">>,
+    field<"brightness", PaletteIntegerSpec<0, 255>, schema_meta::title<"Brightness">>,
+    field<"hue_offset", PaletteIntegerSpec<0, 255>, schema_meta::title<"Hue Offset">>,
+    field<"step_index", PaletteIntegerSpec<0, std::numeric_limits<int32_t>::max()>, schema_meta::title<"Step Index">>>;
 
- std::vector<render::EffectParameterDescriptor> makeTemporalRainbowPaletteParameters()
-{
-    return {
-        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 16, 0,
-                                    255),
-        makeIntegerPaletteParameter("saturation", "Saturation", render::EffectParameterControlType::Slider, 255, 0,
-                                    255),
-        makeIntegerPaletteParameter("brightness", "Brightness", render::EffectParameterControlType::Slider, 255, 0,
-                                    255),
-        makeIntegerPaletteParameter("hue_offset", "Hue Offset", render::EffectParameterControlType::Slider, 0, 0,
-                                    255),
-        makeIntegerPaletteParameter("step_index", "Step Index", render::EffectParameterControlType::Numeric, 0, 0,
-                                    std::numeric_limits<int32_t>::max()),
-    };
-}
+using RandomSmoothPaletteParameterSpec = spec::object<
+    field<"stop_count", PaletteIntegerSpec<0, 255>, schema_meta::title<"Stop Count">>,
+    field<"seed", PaletteIntegerSpec<0, std::numeric_limits<int32_t>::max()>, schema_meta::title<"Seed">>,
+    field<"progress_step", PaletteIntegerSpec<0, 255>, schema_meta::title<"Progress Step">>>;
 
- std::vector<render::EffectParameterDescriptor> makeRandomSmoothPaletteParameters()
-{
-    return {
-        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 8, 0,
-                                    255),
-        makeIntegerPaletteParameter("seed", "Seed", render::EffectParameterControlType::Numeric, 0, 0,
-                                    std::numeric_limits<int32_t>::max()),
-        makeIntegerPaletteParameter("progress_step", "Progress Step", render::EffectParameterControlType::Slider, 12,
-                                    0, 255),
-    };
-}
+using RandomCyclePaletteParameterSpec = spec::object<
+    field<"stop_count", PaletteIntegerSpec<0, 255>, schema_meta::title<"Stop Count">>,
+    field<"seed", PaletteIntegerSpec<0, std::numeric_limits<int32_t>::max()>, schema_meta::title<"Seed">>,
+    field<"cycle_step", PaletteIntegerSpec<0, 255>, schema_meta::title<"Cycle Step">>>;
 
- std::vector<render::EffectParameterDescriptor> makeRandomCyclePaletteParameters()
+struct RainbowPaletteParameters
 {
-    return {
-        makeIntegerPaletteParameter("stop_count", "Stop Count", render::EffectParameterControlType::Numeric, 8, 0,
-                                    255),
-        makeIntegerPaletteParameter("seed", "Seed", render::EffectParameterControlType::Numeric, 0, 0,
-                                    std::numeric_limits<int32_t>::max()),
-        makeIntegerPaletteParameter("cycle_step", "Cycle Step", render::EffectParameterControlType::Slider, 8, 0,
-                                    255),
-    };
-}
+    int32_t stop_count = 0;
+    int32_t saturation = 0;
+    int32_t brightness = 0;
+    int32_t hue_offset = 0;
+};
+
+struct TemporalRainbowPaletteParameters
+{
+    int32_t stop_count = 0;
+    int32_t saturation = 0;
+    int32_t brightness = 0;
+    int32_t hue_offset = 0;
+    int32_t step_index = 0;
+};
+
+struct RandomSmoothPaletteParameters
+{
+    int32_t stop_count = 0;
+    int32_t seed = 0;
+    int32_t progress_step = 0;
+};
+
+struct RandomCyclePaletteParameters
+{
+    int32_t stop_count = 0;
+    int32_t seed = 0;
+    int32_t cycle_step = 0;
+};
 
  bool registerBuiltInPalettes(PaletteCatalogStore& paletteCatalogStore)
 {
-    return paletteCatalogStore.registerPalette("lw.random-cycle", "Random Cycle", makeRandomCyclePaletteParameters(),
-                                               makeRandomCyclePaletteFactory()) &&
-           paletteCatalogStore.registerPalette("lw.random-smooth", "Random Smooth", makeRandomSmoothPaletteParameters(),
-                                               makeRandomSmoothPaletteFactory()) &&
-           paletteCatalogStore.registerPalette("lw.rainbow", "Rainbow", makeRainbowPaletteParameters(),
-                                               makeRainbowPaletteFactory()) &&
-           paletteCatalogStore.registerPalette("lw.temporal-rainbow", "Temporal Rainbow",
-                                               makeTemporalRainbowPaletteParameters(),
-                                               makeTemporalRainbowPaletteFactory());
+    return paletteCatalogStore.registerPalette(
+               "lw.random-cycle", "Random Cycle",
+               render::generateEffectParameterSchemaDocument<RandomCyclePaletteParameterSpec>(),
+               makeRandomCyclePaletteFactory(),
+               render::makeTypedParameterValidator<RandomCyclePaletteParameters, RandomCyclePaletteParameterSpec>()) &&
+           paletteCatalogStore.registerPalette(
+               "lw.random-smooth", "Random Smooth",
+               render::generateEffectParameterSchemaDocument<RandomSmoothPaletteParameterSpec>(),
+               makeRandomSmoothPaletteFactory(),
+               render::makeTypedParameterValidator<RandomSmoothPaletteParameters, RandomSmoothPaletteParameterSpec>()) &&
+           paletteCatalogStore.registerPalette(
+               "lw.rainbow", "Rainbow",
+               render::generateEffectParameterSchemaDocument<RainbowPaletteParameterSpec>(),
+               makeRainbowPaletteFactory(),
+               render::makeTypedParameterValidator<RainbowPaletteParameters, RainbowPaletteParameterSpec>()) &&
+           paletteCatalogStore.registerPalette(
+               "lw.temporal-rainbow", "Temporal Rainbow",
+               render::generateEffectParameterSchemaDocument<TemporalRainbowPaletteParameterSpec>(),
+               makeTemporalRainbowPaletteFactory(),
+               render::makeTypedParameterValidator<TemporalRainbowPaletteParameters, TemporalRainbowPaletteParameterSpec>());
 }
 
 render::EffectRegistration makeFillRegistration()
@@ -165,6 +170,8 @@ render::EffectRegistration makeFillRegistration()
     registration.stageKind = render::EffectStageKind::Source;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::FillEffectSettingsPublicSpec>(); };
+    registration.validateParameters =
+        render::makeTypedParameterValidator<effects::FillEffectSettingsPublic, effects::FillEffectSettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::FillEffect>(); };
     return registration;
 }
@@ -180,6 +187,8 @@ render::EffectRegistration makeIntensityInTimeOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::IntensityInTimeOverlaySettingsPublicSpec>(); };
+    registration.validateParameters = render::makeTypedParameterValidator<effects::IntensityInTimeOverlaySettingsPublic,
+                                                                          effects::IntensityInTimeOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::IntensityInTimeOverlay>(); };
     return registration;
 }
@@ -195,6 +204,8 @@ render::EffectRegistration makeWipeTravelRegistration()
     registration.stageKind = render::EffectStageKind::Source;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::WipeTravelEffectSettingsPublicSpec>(); };
+    registration.validateParameters = render::makeTypedParameterValidator<effects::WipeTravelEffectSettingsPublic,
+                                                                          effects::WipeTravelEffectSettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::WipeTravelEffect>(); };
     return registration;
 }
@@ -210,6 +221,8 @@ render::EffectRegistration makeColorLoopRegistration()
     registration.stageKind = render::EffectStageKind::Source;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::ColorLoopSettingsPublicSpec>(); };
+    registration.validateParameters =
+        render::makeTypedParameterValidator<effects::ColorLoopSettingsPublic, effects::ColorLoopSettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::ColorLoopEffect>(); };
     return registration;
 }
@@ -225,6 +238,8 @@ render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::IntensityInSpaceOverlaySettingsPublicSpec>(); };
+    registration.validateParameters = render::makeTypedParameterValidator<effects::IntensityInSpaceOverlaySettingsPublic,
+                                                                          effects::IntensityInSpaceOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr
     { return std::make_unique<effects::IntensityInSpaceOverlay>(); };
     return registration;
@@ -241,6 +256,8 @@ render::EffectRegistration makeSparkleOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::SparkleOverlaySettingsPublicSpec>(); };
+    registration.validateParameters =
+        render::makeTypedParameterValidator<effects::SparkleOverlaySettingsPublic, effects::SparkleOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::SparkleOverlay>(); };
     return registration;
 }
@@ -256,6 +273,8 @@ render::EffectRegistration makeFlickerOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::FlickerOverlaySettingsPublicSpec>(); };
+    registration.validateParameters =
+        render::makeTypedParameterValidator<effects::FlickerOverlaySettingsPublic, effects::FlickerOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::FlickerOverlay>(); };
     return registration;
 }
@@ -271,6 +290,8 @@ render::EffectRegistration makeComplementOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<effects::ComplementOverlaySettingsPublicSpec>(); };
+    registration.validateParameters = render::makeTypedParameterValidator<effects::ComplementOverlaySettingsPublic,
+                                                                          effects::ComplementOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<effects::ComplementOverlay>(); };
     return registration;
 }

@@ -519,22 +519,21 @@ LumaLink must avoid this model.
 
 Design rule:
 
-- Every effect defines its own UI contract via metadata, and the UI renderer builds controls from that contract.
+- Every effect defines its own UI contract through one JSON Schema settings document, and the UI renderer builds controls from that schema.
 - There is no global hard cap based on a fixed shared slot model.
 
-The effect UI contract should be richer than WLED and support (at minimum):
+The schema-first contract should be richer than WLED and support (at minimum):
 
-- Typed controls (`slider`, `toggle`, `select`, `color`, `range`, and effect-specific extensions).
-- Display metadata (label, description, icon, units, precision, step, category/group).
-- Conditional visibility/enabling (show/hide/disable based on other parameter values).
-- Validation metadata (min/max, enums, required/default, soft vs hard limits).
-- Layout hints (section/group ordering and compact/expanded presentation).
+- Standard schema semantics for identity and validation such as `type`, `title`, `description`, `default`, numeric bounds, `required`, and `additionalProperties`.
+- Labeled enum choices emitted through `oneOf` plus `const` so clients do not need a parallel enum-label descriptor.
+- A minimal vendor-extension vocabulary for truly non-standard UI hints.
 
 Current frontend contract note:
 
-- `EffectParameterDescriptor.controlType` should map cleanly to standard HTML form primitives so the framework-free web UI can render controls without per-effect branching.
+- JSON Schema shape should map cleanly to standard HTML form primitives so the framework-free web UI can render controls without per-effect branching.
 - The baseline supported forms are `input[type=range]`, `input[type=number]`, `input[type=color]`, radio groups built from `input[type=radio]`, and `select` with `option` elements.
-- `controlType=auto` should remain legal so clients can fall back from `valueType` when explicit UI direction is not needed.
+- The initial approved vendor-extension vocabulary is field-local `x-ui-icon` only.
+- Scene binding legality and abstract-parameter semantics remain Scene-owned metadata rather than effect-owned schema extensions.
 
 To reduce confusion from cross-cutting state (effect/palette/segment/settings), the UI should also follow these rules:
 
@@ -544,59 +543,52 @@ To reduce confusion from cross-cutting state (effect/palette/segment/settings), 
 - Default to phone-first interaction patterns (single-column layouts, large touch targets, and short interaction paths).
 - Prioritize fast “common edits” flows (power, brightness, segment select, effect select, palette select) with advanced controls progressively disclosed.
 
-Because effects declare typed `EffectParameterDescriptor`s, the UI can auto-generate appropriate controls:
+Because effects publish schema-backed settings contracts, the UI can auto-generate appropriate controls:
 
 ```javascript
-// Auto-generated from effect metadata using standard HTML elements
+// Auto-generated from effect schema using standard HTML elements
 function renderEffectParams(container, effect, segment, onChange) {
     container.innerHTML = '';
     const wrapper = document.createElement('div');
     wrapper.className = 'effect-params';
 
-    for (const param of effect.parameters) {
-        const label = document.createElement('label');
-        label.textContent = param.name;
+    const properties = effect.parameters?.properties ?? {};
 
-        switch (param.type) {
-            case 'slider': {
+    for (const [id, param] of Object.entries(properties)) {
+        const label = document.createElement('label');
+        label.textContent = param.title ?? id;
+
+        if (param.type === 'number' || param.type === 'integer') {
                 const input = document.createElement('input');
-                input.type = 'range';
-                input.min = param.min;
-                input.max = param.max;
-                input.value = segment.params[param.id];
-                input.addEventListener('input', () => onChange(param.id, Number(input.value)));
+                input.type = Number.isFinite(param.minimum) && Number.isFinite(param.maximum) ? 'range' : 'number';
+                if (Number.isFinite(param.minimum)) input.min = String(param.minimum);
+                if (Number.isFinite(param.maximum)) input.max = String(param.maximum);
+                input.value = segment.params[id] ?? param.default ?? '';
+                input.addEventListener('input', () => onChange(id, Number(input.value)));
                 label.appendChild(input);
-                break;
-            }
-            case 'toggle': {
+        } else if (param.type === 'boolean') {
                 const input = document.createElement('input');
                 input.type = 'checkbox';
-                input.checked = segment.params[param.id];
-                input.addEventListener('change', () => onChange(param.id, input.checked));
+                input.checked = Boolean(segment.params[id] ?? param.default);
+                input.addEventListener('change', () => onChange(id, input.checked));
                 label.appendChild(input);
-                break;
-            }
-            case 'select': {
+        } else if (Array.isArray(param.oneOf)) {
                 const select = document.createElement('select');
-                for (const opt of param.options) {
+                for (const opt of param.oneOf) {
                     const option = document.createElement('option');
-                    option.value = opt;
-                    option.textContent = opt;
+                    option.value = opt.const;
+                    option.textContent = opt.title ?? opt.const;
                     select.appendChild(option);
                 }
-                select.value = segment.params[param.id];
-                select.addEventListener('change', () => onChange(param.id, select.value));
+                select.value = segment.params[id] ?? param.default ?? '';
+                select.addEventListener('change', () => onChange(id, select.value));
                 label.appendChild(select);
-                break;
-            }
-            case 'color': {
+        } else if (param.type === 'string' && /^([0-9A-Fa-f]{6})$/.test(segment.params[id] ?? param.default ?? '')) {
                 const input = document.createElement('input');
                 input.type = 'color';
-                input.value = '#' + segment.params[param.id];
-                input.addEventListener('input', () => onChange(param.id, input.value.slice(1)));
+                input.value = `#${segment.params[id] ?? param.default ?? '000000'}`;
+                input.addEventListener('input', () => onChange(id, input.value.slice(1)));
                 label.appendChild(input);
-                break;
-            }
         }
         wrapper.appendChild(label);
     }

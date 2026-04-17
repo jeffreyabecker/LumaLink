@@ -234,7 +234,7 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
 }
 
 render::EffectParameterValue
-clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const SceneStageParameterValue& rawValue,
+clampResolvedValue(const SceneStageParameterValue& rawValue,
                    const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                    const std::unordered_map<std::string, double>& constants,
                    bool& ok)
@@ -335,44 +335,7 @@ clampResolvedValue(const render::EffectParameterDescriptor* descriptor, const Sc
         return int32_t{0};
     }
 
-    if (descriptor == nullptr)
-    {
-        return static_cast<int32_t>(roundedValue);
-    }
-
-    switch (descriptor->valueType)
-    {
-        case render::EffectParameterValueType::Boolean:
-            return roundedValue != 0.0;
-
-        case render::EffectParameterValueType::Float:
-        {
-            double clamped = roundedValue;
-            const double minimum = std::holds_alternative<float>(descriptor->minValue)
-                                       ? static_cast<double>(std::get<float>(descriptor->minValue))
-                                       : static_cast<double>(std::get<int32_t>(descriptor->minValue));
-            const double maximum = std::holds_alternative<float>(descriptor->maxValue)
-                                       ? static_cast<double>(std::get<float>(descriptor->maxValue))
-                                       : static_cast<double>(std::get<int32_t>(descriptor->maxValue));
-            clamped = std::clamp(clamped, minimum, maximum);
-            return static_cast<float>(clamped);
-        }
-
-        case render::EffectParameterValueType::Integer:
-        case render::EffectParameterValueType::Enum:
-        case render::EffectParameterValueType::Color:
-        default:
-        {
-            const int32_t minimum = std::holds_alternative<float>(descriptor->minValue)
-                                        ? static_cast<int32_t>(std::lround(std::get<float>(descriptor->minValue)))
-                                        : std::get<int32_t>(descriptor->minValue);
-            const int32_t maximum = std::holds_alternative<float>(descriptor->maxValue)
-                                        ? static_cast<int32_t>(std::lround(std::get<float>(descriptor->maxValue)))
-                                        : std::get<int32_t>(descriptor->maxValue);
-            const int32_t clamped = std::clamp(static_cast<int32_t>(roundedValue), minimum, maximum);
-            return clamped;
-        }
-    }
+    return static_cast<int32_t>(roundedValue);
 }
 
 bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectRegistrations& effectManager,
@@ -395,7 +358,7 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectReg
         {
             bool ok = false;
             render::EffectParameterValue resolvedValue =
-                clampResolvedValue(nullptr, parameter.value, resolvedParameters, constants, ok);
+                clampResolvedValue(parameter.value, resolvedParameters, constants, ok);
             if (!ok)
             {
                 return false;

@@ -78,6 +78,31 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
     TEST_ASSERT_EQUAL_UINT32(2, rgbcw->stops().size());
 }
 
+void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palettes()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    PaletteCatalogStore paletteManager(configManager);
+
+    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_TRUE(
+        paletteManager.registerPalette("test.generator", "Generator Test", lumalink::render::makeEmptyEffectParameterSchema(),
+                                       lumalink::test::makeRainbowPaletteFactory()));
+    TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
+
+    const std::optional<lumalink::PaletteCatalogEntry> generatorPalette = paletteManager.findPalette("test.generator");
+    TEST_ASSERT_TRUE(generatorPalette.has_value());
+    TEST_ASSERT_TRUE(generatorPalette->parameters.as<JsonVariantConst>().is<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_STRING("object", generatorPalette->parameters.as<JsonObjectConst>()["type"] | "");
+    TEST_ASSERT_FALSE(generatorPalette->parameters.as<JsonObjectConst>()["additionalProperties"] | true);
+
+    const std::optional<lumalink::PaletteCatalogEntry> stoppedPalette = paletteManager.findPalette("custom-dawn");
+    TEST_ASSERT_TRUE(stoppedPalette.has_value());
+    TEST_ASSERT_TRUE(stoppedPalette->parameters.as<JsonVariantConst>().is<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_STRING("object", stoppedPalette->parameters.as<JsonObjectConst>()["type"] | "");
+    TEST_ASSERT_FALSE(stoppedPalette->parameters.as<JsonObjectConst>()["additionalProperties"] | true);
+}
+
 void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 {
     HostFsFixture fixture;
@@ -118,6 +143,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_palette_manager_resolves_missing_palette_ids_to_fallback_palette);
     RUN_TEST(test_palette_manager_accepts_inline_stop_sources_without_registration);
+    RUN_TEST(test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palettes);
     RUN_TEST(test_palette_manager_persists_palette_upserts_and_reloads_library_state);
     RUN_TEST(test_palette_manager_rejects_invalid_stopped_palette_contracts);
     return UNITY_END();

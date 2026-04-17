@@ -253,10 +253,12 @@ RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view s
 }
 
 bool PaletteCatalogStore::registerPalette(std::string id, std::string displayName,
-                                          std::vector<render::EffectParameterDescriptor> parameters,
-                                          RuntimePaletteFactory factory)
+                                          JsonDocument parameterSchema,
+                                          RuntimePaletteFactory factory,
+                                          render::ParameterValidationCallback validateParameters)
 {
-    return registerPaletteInternal(std::move(id), std::move(displayName), std::move(parameters), std::move(factory));
+    return registerPaletteInternal(std::move(id), std::move(displayName), std::move(parameterSchema),
+                                   std::move(factory), std::move(validateParameters));
 }
 
 bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName, std::string stops)
@@ -271,6 +273,7 @@ bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName,
     record.id = std::move(id);
     record.displayName = std::move(displayName);
     record.stops = std::move(stops);
+    record.parameters = render::makeEmptyEffectParameterSchema();
 
     const std::optional<PaletteCatalogEntry> existingEntry = findPalette(record.id);
     if (existingEntry.has_value() && existingEntry->kind != PaletteKind::Stopped)
@@ -389,7 +392,7 @@ std::optional<PaletteCatalogEntry> PaletteCatalogStore::loadStoppedPalette(const
     }
 
     PaletteCatalogEntry entry = *record;
-    entry.parameters.clear();
+    entry.parameters = render::makeEmptyEffectParameterSchema();
     return entry;
 }
 
@@ -471,20 +474,14 @@ PaletteCatalogStore::findRegisteredPalette(const std::string_view paletteId) con
 }
 
 bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string displayName,
-                                                  std::vector<render::EffectParameterDescriptor> parameters,
-                                                  RuntimePaletteFactory factory)
+                                                  JsonDocument parameterSchema,
+                                                  RuntimePaletteFactory factory,
+                                                  render::ParameterValidationCallback validateParameters)
 {
-    if (id.empty() || displayName.empty() || !isValidIdPattern(id) || !factory)
+    if (id.empty() || displayName.empty() || !isValidIdPattern(id) || !factory ||
+        !static_cast<bool>(validateParameters))
     {
         return false;
-    }
-
-    for (const render::EffectParameterDescriptor& parameter : parameters)
-    {
-        if (!parameter.isValid())
-        {
-            return false;
-        }
     }
 
     RuntimePaletteHandle paletteInstance = factory();
@@ -502,7 +499,15 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
     palette.entry.kind = PaletteKind::Generator;
     palette.entry.id = std::move(id);
     palette.entry.displayName = std::move(displayName);
-    palette.entry.parameters = std::move(parameters);
+    if (parameterSchema.as<JsonVariantConst>().is<JsonObjectConst>())
+    {
+        palette.entry.parameters = std::move(parameterSchema);
+    }
+    else
+    {
+        palette.entry.parameters = render::makeEmptyEffectParameterSchema();
+    }
+    palette.validateParameters = std::move(validateParameters);
     palette.factory = std::move(factory);
 
     registeredPaletteEntries_.push_back(std::move(palette));

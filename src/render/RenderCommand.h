@@ -168,7 +168,7 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
     SetSegmentPaletteRenderCommand() : RenderCommand(RenderCommandType::SetSegmentPalette) {}
 
     SetSegmentPaletteRenderCommand(std::string segmentKey, std::string paletteSource,
-                                   std::vector<RenderPaletteParameterDto> paletteParameters = {})
+                                   JsonDocument paletteParameters = render::makeEmptyJsonObjectDocument())
         : RenderCommand(RenderCommandType::SetSegmentPalette), segmentKey(std::move(segmentKey)),
           paletteSource(std::move(paletteSource)), paletteParameters(std::move(paletteParameters))
     {
@@ -176,7 +176,7 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
 
     std::string segmentKey{};
     std::string paletteSource{};
-    std::vector<RenderPaletteParameterDto> paletteParameters{};
+    JsonDocument paletteParameters = render::makeEmptyJsonObjectDocument();
 };
 
 class SetSegmentEffectStageRenderCommand final : public RenderCommand

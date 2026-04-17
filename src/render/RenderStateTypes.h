@@ -14,7 +14,6 @@
 #include <LumaLinkJson.h>
 #include "IdSpec.h"
 #include "render/BaseEffect.h"
-#include "render/EffectParameterDescriptor.h"
 #include "render/JsonObjectDocument.h"
 
 namespace lumalink
@@ -71,9 +70,6 @@ using RenderEffectParameterDtoSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"id", IdSpec>,
                                  lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
 
-using RenderPaletteParameterDto = RenderEffectParameterDto;
-using RenderPaletteParameterDtoSpec = RenderEffectParameterDtoSpec;
-
 struct ConfiguredRenderEffectStage
 {
     std::string requestedEffectId{};
@@ -93,10 +89,15 @@ struct ConfiguredRenderSegmentState
     bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     std::string paletteSource{};
-    std::vector<RenderPaletteParameterDto> paletteParameters{};
+    JsonDocument paletteParameters = render::makeEmptyJsonObjectDocument();
     std::vector<ConfiguredRenderEffectStage> effectStages{};
 
-     bool operator==(const ConfiguredRenderSegmentState& other) const = default;
+    bool operator==(const ConfiguredRenderSegmentState& other) const
+    {
+        return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
+               paletteSource == other.paletteSource &&
+               render::jsonDocumentEquals(paletteParameters, other.paletteParameters) && effectStages == other.effectStages;
+    }
 };
 
  inline ConfiguredRenderEffectStage

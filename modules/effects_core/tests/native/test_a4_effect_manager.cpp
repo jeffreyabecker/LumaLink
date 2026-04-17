@@ -15,6 +15,16 @@ using lumalink::render::EffectRegistration;
 namespace
 {
 
+struct TestSettings
+{
+    int32_t speed = 0;
+    bool enabled = false;
+};
+
+using TestSettingsSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"speed", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>>;
+
 class TestEffect : public BaseEffect
 {
   public:
@@ -91,6 +101,7 @@ EffectRegistration makeRegistration()
 
         return schema;
     };
+    registration.validateParameters = lumalink::render::makeTypedParameterValidator<TestSettings, TestSettingsSpec>();
     registration.factory = []() -> lumalink::render::BaseEffectPtr { return std::make_unique<TestEffect>(17); };
     return registration;
 }
@@ -136,6 +147,36 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     TEST_ASSERT_NOT_EQUAL(effectA.get(), effectB.get());
 }
 
+void test_effect_registration_validates_typed_parameter_payloads()
+{
+    const EffectRegistration registration = makeRegistration();
+
+    JsonDocument validParameters;
+    JsonObject validObject = validParameters.to<JsonObject>();
+    validObject["speed"] = 120;
+    validObject["enabled"] = true;
+    TEST_ASSERT_TRUE(registration.validateParameters(validParameters.as<JsonVariantConst>()).has_value());
+
+    JsonDocument invalidParameters;
+    JsonObject invalidObject = invalidParameters.to<JsonObject>();
+    invalidObject["speed"] = "fast";
+    invalidObject["enabled"] = true;
+    TEST_ASSERT_FALSE(registration.validateParameters(invalidParameters.as<JsonVariantConst>()).has_value());
+}
+
+void test_default_object_validator_rejects_non_object_payloads()
+{
+    const auto validator = lumalink::render::makeObjectParameterValidator();
+
+    JsonDocument validParameters;
+    validParameters.to<JsonObject>();
+    TEST_ASSERT_TRUE(validator(validParameters.as<JsonVariantConst>()).has_value());
+
+    JsonDocument invalidParameters;
+    invalidParameters.set(7);
+    TEST_ASSERT_FALSE(validator(invalidParameters.as<JsonVariantConst>()).has_value());
+}
+
 void test_effect_manager_rejects_invalid_and_duplicate_registrations()
 {
     EffectManager effectManager;
@@ -159,6 +200,8 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_effect_manager_registers_effects_and_exposes_factories);
+    RUN_TEST(test_effect_registration_validates_typed_parameter_payloads);
+    RUN_TEST(test_default_object_validator_rejects_non_object_payloads);
     RUN_TEST(test_effect_manager_rejects_invalid_and_duplicate_registrations);
     return UNITY_END();
 }

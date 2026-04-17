@@ -15,7 +15,6 @@
 #include "IdSpec.h"
 #include "module/OutputTypeDescriptor.h"
 #include "render/BaseEffect.h"
-#include "render/EffectParameterDescriptor.h"
 #include "render/JsonObjectDocument.h"
 #include "render/RenderStateTypes.h"
 
@@ -186,11 +185,75 @@ struct RenderEffectParameterConfig
      bool operator==(const RenderEffectParameterConfig& other) const = default;
 };
 
-using RenderPaletteParameterConfig = RenderEffectParameterConfig;
-
 using RenderEffectParameterConfigSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
+
+struct RenderPaletteParameterConfig
+{
+    JsonDocument values = render::makeEmptyJsonObjectDocument();
+
+    bool operator==(const RenderPaletteParameterConfig& other) const
+    {
+        return render::jsonDocumentEquals(values, other.values);
+    }
+};
+
+class RenderPaletteParameterConfigCodec
+{
+  public:
+    template <typename InnerSpec, typename T>
+    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state&)
+    {
+        static_assert(std::is_same_v<T, RenderPaletteParameterConfig>,
+                      "RenderPaletteParameterConfigCodec only supports RenderPaletteParameterConfig");
+
+        RenderPaletteParameterConfig entry;
+        if (source.isNull())
+        {
+            return entry;
+        }
+
+        if (!source.is<JsonObjectConst>())
+        {
+            return std::unexpected(json::error{.code = json::error_code::unexpected_type,
+                                               .message = "expected paletteParameters object"});
+        }
+
+        entry.values = render::cloneJsonObjectDocument(source.as<JsonObjectConst>());
+        return entry;
+    }
+
+    template <typename InnerSpec, typename T>
+    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
+    {
+        static_assert(std::is_same_v<T, RenderPaletteParameterConfig>,
+                      "RenderPaletteParameterConfigCodec only supports RenderPaletteParameterConfig");
+
+        const JsonVariantConst parameters = value.values.template as<JsonVariantConst>();
+        if (parameters.is<JsonObjectConst>())
+        {
+            destination.set(parameters);
+        }
+        else
+        {
+            destination.to<JsonObject>();
+        }
+
+        return {};
+    }
+
+    template <typename InnerSpec> static json::expected_void emit_schema(JsonVariant destination)
+    {
+        JsonObject schema = destination.to<JsonObject>();
+        schema["type"] = "object";
+        schema["description"] = "JSON object carrying authored palette parameter values.";
+        return {};
+    }
+};
+
+using RenderPaletteParameterConfigSpec =
+    lumalink::json::spec::with_codec<lumalink::json::spec::any<>, RenderPaletteParameterConfigCodec>;
 
 struct RenderEffectStageConfig
 {
@@ -282,7 +345,7 @@ struct SegmentRenderStateConfig
     bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     std::string paletteSource{};
-    std::vector<RenderPaletteParameterConfig> paletteParameters;
+    RenderPaletteParameterConfig paletteParameters;
     std::vector<RenderEffectStageConfig> effectStages;
 
      bool operator==(const SegmentRenderStateConfig& other) const
@@ -298,7 +361,7 @@ using SegmentRenderStateConfigSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"renderMode", SegmentRenderModeSpec>,
     lumalink::json::spec::field<"paletteSource", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"paletteParameters", lumalink::json::spec::array_of<RenderEffectParameterConfigSpec>>,
+    lumalink::json::spec::field<"paletteParameters", RenderPaletteParameterConfigSpec>,
     lumalink::json::spec::field<"effectStages", lumalink::json::spec::array_of<RenderEffectStageConfigSpec>>>;
 
 struct RenderStateConfig
