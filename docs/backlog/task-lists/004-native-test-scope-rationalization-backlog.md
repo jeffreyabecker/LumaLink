@@ -282,7 +282,7 @@ The rationalization effort is complete when:
 | NTS-10 | done | Delete `modules/effects_core/tests/native/test_a5_scene_manager.cpp` as a mixed manager-plus-spec suite | NTS-03 | The suite is removed from the tree and registry |
 | NTS-11 | done | Confirm `test/test_native/integration/test_a3_phase4_scene_json_specs.cpp` fully owns required scene spec coverage after scene-manager suite deletion | NTS-10 | Scene document and request contract coverage remains focused and sufficient |
 | NTS-12 | done | Reintroduce only narrow scene-manager behavior tests if uncovered manager-owned persistence or lookup logic remains | NTS-10, NTS-11 | Any replacement scene-manager suite contains no generic spec round-trip helpers |
-| NTS-13 | todo | Audit remaining manager and service suites for hidden parse or serialize round-trip assertions | NTS-02, NTS-03 | No manager or service suite violates the focused-codec-only rule |
+| NTS-13 | done | Audit remaining manager and service suites for hidden parse or serialize round-trip assertions | NTS-02, NTS-03 | No manager or service suite violates the focused-codec-only rule |
 
 ## Phase C - Remove Legacy Root-Owned Phase Buckets
 
@@ -319,3 +319,13 @@ The rationalization effort is complete when:
 - Delete mixed manager-plus-spec suites rather than preserving them out of convenience.
 - When in doubt, keep the focused module-owned test and delete the broader root-owned duplicate.
 - If a suite cannot be described in one sentence without the word "and" appearing more than once, it is probably over-broad.
+
+## NTS-13 Audit Notes
+
+- Audited manager suites:
+	- `test/test_native/app/test_a1_hardware_manager_resources.cpp`
+	- `test/test_native/app/test_a2_configuration_manager_roundtrip.cpp`
+	- `modules/effects_core/tests/native/test_a4_effect_manager.cpp`
+	- `modules/effects_core/tests/native/test_a5_palette_manager.cpp`
+- No hidden generic parse/serialize round-trip assertions were found.
+- `test_a2_configuration_manager_roundtrip.cpp` remains intentional focused-persistence coverage for typed config storage behavior (format selection, fallback reads, and legacy-path cleanup), not a hidden proxy codec round-trip suite.

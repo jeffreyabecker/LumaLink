@@ -7,14 +7,13 @@
 #include <vector>
 
 #include "colors/Color.h"
+#include "colors/palette/Sampling.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
-#include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/IntensityInTimeOverlay.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -38,21 +37,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -118,9 +102,9 @@ uint16_t computeTimeOverlayLevel(const lumalink::render::EffectRenderingContext&
 void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
 {
     lumalink::effects::IntensityInTimeOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeIntValue(0)},
-        {"maximum_level", makeFloatValue(0.5f)},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = 0.0f,
+        .maximumLevel = 0.5f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -144,13 +128,12 @@ void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
 void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
 {
     lumalink::effects::IntensityInTimeOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"phase_skew", makeFloatValue(0.25f)},
-        {"waveform",
-         makeEnumValue("pulse")},
-        {"minimum_level", makeFloatValue(0.0f)},
-        {"maximum_level", makeFloatValue(1.0f)},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .waveform = lumalink::effects::Waveform::Pulse,
+        .phaseSkew = 0.25f,
+        .minimumLevel = 0.0f,
+        .maximumLevel = 1.0f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -181,11 +164,10 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
 void test_time_overlay_phase_offset_shifts_pulse_window()
 {
     lumalink::effects::IntensityInTimeOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"phase_offset_fraction", makeFloatValue(0.75f)},
-        {"waveform",
-         makeEnumValue("pulse")},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .waveform = lumalink::effects::Waveform::Pulse,
+        .phaseOffsetFraction = 0.75f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -217,15 +199,13 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
 {
     lumalink::effects::IntensityInTimeOverlay fastEffect{};
     lumalink::effects::IntensityInTimeOverlay slowEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> fastParameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"waveform",
-         makeEnumValue("triangle")},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic fastParameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .waveform = lumalink::effects::Waveform::Triangle,
     };
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> slowParameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
-        {"waveform",
-         makeEnumValue("triangle")},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic slowParameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(2000.0f),
+        .waveform = lumalink::effects::Waveform::Triangle,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);
@@ -248,10 +228,9 @@ void test_time_overlay_matches_equal_tick_position_across_different_tick_quanta(
 {
     lumalink::effects::IntensityInTimeOverlay fineTickEffect{};
     lumalink::effects::IntensityInTimeOverlay coarseTickEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"waveform",
-         makeEnumValue("triangle")},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .waveform = lumalink::effects::Waveform::Triangle,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
@@ -272,12 +251,11 @@ void test_time_overlay_matches_equal_tick_position_across_different_tick_quanta(
 void test_time_overlay_minimum_and_maximum_levels_bound_output()
 {
     lumalink::effects::IntensityInTimeOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"waveform",
-         makeEnumValue("pulse")},
-        {"minimum_level", makeFloatValue(0.25f)},
-        {"maximum_level", makeFloatValue(0.75f)},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .waveform = lumalink::effects::Waveform::Pulse,
+        .minimumLevel = 0.25f,
+        .maximumLevel = 0.75f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -302,12 +280,10 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
 void test_time_overlay_uses_background_mode_for_high_phase_output()
 {
     lumalink::effects::IntensityInTimeOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"waveform",
-         makeEnumValue("pulse")},
-        {"background_mode",
-         makeEnumValue("white")},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .waveform = lumalink::effects::Waveform::Pulse,
+        .backgroundMode = lumalink::effects::BackgroundMode::White,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -328,11 +304,10 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
 void test_time_overlay_interpolates_between_foreground_and_fill_background()
 {
     lumalink::effects::IntensityInTimeOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeIntValue(0)},
-        {"maximum_level", makeFloatValue(0.5f)},
-        {"background_mode",
-         makeEnumValue("fill")},
+    const lumalink::effects::IntensityInTimeOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = 0.0f,
+        .maximumLevel = 0.5f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

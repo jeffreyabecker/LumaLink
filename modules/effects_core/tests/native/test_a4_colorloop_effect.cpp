@@ -6,13 +6,12 @@
 #include <vector>
 
 #include "colors/Color.h"
+#include "colors/palette/Sampling.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
-#include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "render/PaletteDomainCompat.h"
 
 namespace
 {
@@ -36,29 +35,14 @@ class PixelSurface
     lw::PixelView<lw::Color> view_;
 };
 
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeBoolValue(const bool value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
 } // namespace
 
 void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
     lumalink::effects::ColorLoopEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeIntValue(0)},
-        {"phase_offset_fraction", makeFloatValue(0.5f)},
+    const lumalink::effects::ColorLoopSettingsPublic parameters{
+        .scrollDurationSeconds = 0.0f,
+        .phaseOffsetFraction = 0.5f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -87,10 +71,10 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain()
 {
     lumalink::effects::ColorLoopEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeIntValue(0)},
-        {"phase_offset_fraction", makeFloatValue(1.0f)},
-        {"scale_palette", makeBoolValue(true)},
+    const lumalink::effects::ColorLoopSettingsPublic parameters{
+        .scrollDurationSeconds = 0.0f,
+        .phaseOffsetFraction = 1.0f,
+        .scalePalette = true,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -124,10 +108,10 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
 void test_colorloop_effect_renders_uniform_color_across_entire_surface()
 {
     lumalink::effects::ColorLoopEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(2.0f)},
-        {"phase_offset_fraction", makeFloatValue(0.25f)},
-        {"scale_palette", makeBoolValue(false)},
+    const lumalink::effects::ColorLoopSettingsPublic parameters{
+        .scrollDurationSeconds = 2.0f,
+        .phaseOffsetFraction = 0.25f,
+        .scalePalette = false,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

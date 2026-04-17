@@ -9,11 +9,10 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/FlickerOverlay.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -37,21 +36,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -289,12 +273,11 @@ lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, c
 void test_flicker_overlay_with_zero_density_preserves_foreground()
 {
     lumalink::effects::FlickerOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeIntValue(0)},
-        {"flicker_depth", makeFloatValue(1.0f)},
-        {"density", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("white")},
+    const lumalink::effects::FlickerOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = 0.0f,
+        .flickerDepth = 1.0f,
+        .density = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::White,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -316,12 +299,11 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
 void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_state()
 {
     lumalink::effects::FlickerOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeIntValue(0)},
-        {"flicker_depth", makeFloatValue(0.75f)},
-        {"density", makeFloatValue(0.5f)},
-        {"background_mode",
-         makeEnumValue("black")},
+    const lumalink::effects::FlickerOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = 0.0f,
+        .flickerDepth = 0.75f,
+        .density = 0.5f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -352,12 +334,11 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
 void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 {
     lumalink::effects::FlickerOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
-        {"flicker_depth", makeFloatValue(0.5f)},
-        {"density", makeFloatValue(1.0f)},
-        {"background_mode",
-         makeEnumValue("fill")},
+    const lumalink::effects::FlickerOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(64.0f),
+        .flickerDepth = 0.5f,
+        .density = 1.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -396,12 +377,11 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quan
 {
     lumalink::effects::FlickerOverlay fineTickEffect{};
     lumalink::effects::FlickerOverlay coarseTickEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
-        {"flicker_depth", makeFloatValue(0.5f)},
-        {"density", makeFloatValue(1.0f)},
-        {"background_mode",
-         makeEnumValue("fill")},
+    const lumalink::effects::FlickerOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(64.0f),
+        .flickerDepth = 0.5f,
+        .density = 1.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
@@ -432,12 +412,11 @@ void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
 {
     lumalink::effects::FlickerOverlay fastStepEffect{};
     lumalink::effects::FlickerOverlay slowStepEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"cycle_rate", makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
-        {"flicker_depth", makeFloatValue(0.5f)},
-        {"density", makeFloatValue(1.0f)},
-        {"background_mode",
-         makeEnumValue("fill")},
+    const lumalink::effects::FlickerOverlaySettingsPublic parameters{
+        .cycleDurationSeconds = durationSecondsFromLegacyRate(64.0f),
+        .flickerDepth = 0.5f,
+        .density = 1.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastStepEffect.setParameters(parameters, parameterContext);

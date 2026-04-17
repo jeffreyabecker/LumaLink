@@ -8,9 +8,9 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -34,21 +34,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -75,13 +60,11 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 {
     lumalink::effects::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("black")},
-        {"travel_mode",
-         makeEnumValue("bounce_refill")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic parameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(1024.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
+        .travelMode = lumalink::effects::TravelMode::BounceRefill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -101,13 +84,11 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 void test_sweep_effect_refills_back_toward_background_on_return_leg()
 {
     lumalink::effects::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1024.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("black")},
-        {"travel_mode",
-         makeEnumValue("bounce_refill")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic parameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(1024.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
+        .travelMode = lumalink::effects::TravelMode::BounceRefill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -128,17 +109,15 @@ void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_trav
 {
     lumalink::effects::WipeTravelEffect fastEffect{};
     lumalink::effects::WipeTravelEffect slowEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> fastParameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("black")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic fastParameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
     };
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> slowParameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("black")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic slowParameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(2000.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);

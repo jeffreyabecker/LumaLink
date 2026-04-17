@@ -8,9 +8,8 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
 #include "modules/effects_core/firmware/effects/SparkleOverlay.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -34,21 +33,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -121,12 +105,11 @@ lw::Color scaleColor(const lw::Color& color, const float level)
 void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 {
     lumalink::effects::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"churn_rate", makeIntValue(10)},
-        {"density", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("fill")},
-        {"background_level", makeFloatValue(0.5f)},
+    const lumalink::effects::SparkleOverlaySettingsPublic parameters{
+        .churnDurationSeconds = durationSecondsFromLegacyRate(10.0f),
+        .density = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
+        .backgroundLevel = 0.5f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -148,12 +131,11 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 void test_sparkle_overlay_with_full_density_preserves_foreground()
 {
     lumalink::effects::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"churn_rate", makeIntValue(10)},
-        {"density", makeFloatValue(1.0f)},
-        {"background_mode",
-         makeEnumValue("white")},
-        {"background_level", makeFloatValue(1.0f)},
+    const lumalink::effects::SparkleOverlaySettingsPublic parameters{
+        .churnDurationSeconds = durationSecondsFromLegacyRate(10.0f),
+        .density = 1.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::White,
+        .backgroundLevel = 1.0f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -175,12 +157,11 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
 void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 {
     lumalink::effects::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"churn_rate", makeIntValue(0)},
-        {"density", makeFloatValue(1.0f)},
-        {"background_mode",
-         makeEnumValue("fill")},
-        {"background_level", makeFloatValue(0.5f)},
+    const lumalink::effects::SparkleOverlaySettingsPublic parameters{
+        .churnDurationSeconds = 0.0f,
+        .density = 1.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
+        .backgroundLevel = 0.5f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -201,13 +182,11 @@ void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 {
     lumalink::effects::SparkleOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"churn_rate",
-         makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
-        {"density", makeFloatValue(0.5f)},
-        {"background_mode",
-         makeEnumValue("black")},
-        {"background_level", makeFloatValue(0.0f)},
+    const lumalink::effects::SparkleOverlaySettingsPublic parameters{
+        .churnDurationSeconds = durationSecondsFromLegacyRate(10.0f),
+        .density = 0.5f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
+        .backgroundLevel = 0.0f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -239,13 +218,11 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_tick_quan
 {
     lumalink::effects::SparkleOverlay fineTickEffect{};
     lumalink::effects::SparkleOverlay coarseTickEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"churn_rate",
-         makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
-        {"density", makeFloatValue(0.5f)},
-        {"background_mode",
-         makeEnumValue("black")},
-        {"background_level", makeFloatValue(0.0f)},
+    const lumalink::effects::SparkleOverlaySettingsPublic parameters{
+        .churnDurationSeconds = durationSecondsFromLegacyRate(10.0f),
+        .density = 0.5f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
+        .backgroundLevel = 0.0f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);

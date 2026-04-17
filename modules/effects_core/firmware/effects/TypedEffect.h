@@ -3,8 +3,6 @@
 #include <concepts>
 #include <string_view>
 #include <type_traits>
-#include <utility>
-#include <vector>
 
 #include <LumaLinkJson.h>
 
@@ -36,14 +34,6 @@ class TypedEffect : public render::BaseEffect
   public:
     using render::BaseEffect::setParameters;
 
-        void setParameters(const std::vector<std::pair<std::string_view, render::EffectParameterValue>>& parameters,
-                                             render::EffectRenderingContext& context)
-        {
-                auto mutableParameters = parameters;
-                render::BaseEffect::setParameters(
-                    render::EffectParameterSet(mutableParameters.data(), mutableParameters.size()), context);
-        }
-
     void setParameters(JsonVariantConst parameters, render::EffectRenderingContext& context) override
     {
         if (!parameters.is<JsonObjectConst>())
@@ -52,9 +42,9 @@ class TypedEffect : public render::BaseEffect
             return;
         }
 
-        const auto publicSettings = lumalink::json::deserialize<TEffectSettingsPublic,
-                                                                TEffectSettingsPublicSpec,
-                                                                TEffectSettingsPublicBinding>(parameters);
+        const auto publicSettings =
+            lumalink::json::deserialize<TEffectSettingsPublic, TEffectSettingsPublicSpec, TEffectSettingsPublicBinding>(
+                parameters);
         if (!publicSettings.has_value())
         {
             setParameters(TEffectSettingsPublic{}, context);

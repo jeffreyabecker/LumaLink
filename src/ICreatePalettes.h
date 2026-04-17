@@ -34,6 +34,10 @@ class DefaultPaletteCreator : public ICreatePalettes
         {
             result = std::make_unique<lw::colors::palettes::Palette<lw::Color>>(defaultPalette_);
         }
+        if(source.contains("|")) // source has stops
+        {
+          
+        }
         return result;
     }
 };

@@ -7,14 +7,13 @@
 #include <vector>
 
 #include "colors/Color.h"
+#include "colors/palette/Sampling.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
-#include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -38,21 +37,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -138,10 +122,10 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
 void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 {
     lumalink::effects::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"drift_rate", makeIntValue(0)},
-        {"minimum_level", makeFloatValue(0.5f)},
-        {"maximum_level", makeFloatValue(0.5f)},
+    const lumalink::effects::IntensityInSpaceOverlaySettingsPublic parameters{
+        .driftDurationSeconds = 0.0f,
+        .minimumLevel = 0.5f,
+        .maximumLevel = 0.5f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -166,13 +150,12 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 {
     lumalink::effects::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"drift_rate", makeIntValue(0)},
-        {"phase_offset_fraction", makeFloatValue(0.5f)},
-        {"minimum_level", makeFloatValue(0.0f)},
-        {"maximum_level", makeFloatValue(1.0f)},
-        {"waveform",
-         makeEnumValue("triangle")},
+    const lumalink::effects::IntensityInSpaceOverlaySettingsPublic parameters{
+        .driftDurationSeconds = 0.0f,
+        .phaseOffsetFraction = 0.5f,
+        .minimumLevel = 0.0f,
+        .maximumLevel = 1.0f,
+        .waveform = lumalink::effects::Waveform::Triangle,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -200,12 +183,11 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 void test_space_overlay_phase_rate_animates_spatial_pattern()
 {
     lumalink::effects::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"drift_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"waveform",
-         makeEnumValue("pulse")},
-        {"minimum_level", makeFloatValue(0.0f)},
-        {"maximum_level", makeFloatValue(1.0f)},
+    const lumalink::effects::IntensityInSpaceOverlaySettingsPublic parameters{
+        .driftDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .minimumLevel = 0.0f,
+        .maximumLevel = 1.0f,
+        .waveform = lumalink::effects::Waveform::Pulse,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -236,15 +218,13 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
 void test_space_overlay_uses_background_mode_for_high_points()
 {
     lumalink::effects::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"drift_rate", makeIntValue(0)},
-        {"phase_offset_fraction", makeFloatValue(0.5f)},
-        {"minimum_level", makeFloatValue(0.0f)},
-        {"maximum_level", makeFloatValue(1.0f)},
-        {"background_mode",
-         makeEnumValue("white")},
-        {"waveform",
-         makeEnumValue("triangle")},
+    const lumalink::effects::IntensityInSpaceOverlaySettingsPublic parameters{
+        .driftDurationSeconds = 0.0f,
+        .phaseOffsetFraction = 0.5f,
+        .minimumLevel = 0.0f,
+        .maximumLevel = 1.0f,
+        .waveform = lumalink::effects::Waveform::Triangle,
+        .backgroundMode = lumalink::effects::BackgroundMode::White,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -272,12 +252,11 @@ void test_space_overlay_uses_background_mode_for_high_points()
 void test_space_overlay_interpolates_against_fill_background()
 {
     lumalink::effects::IntensityInSpaceOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"drift_rate", makeIntValue(0)},
-        {"minimum_level", makeFloatValue(0.5f)},
-        {"maximum_level", makeFloatValue(0.5f)},
-        {"background_mode",
-         makeEnumValue("fill")},
+    const lumalink::effects::IntensityInSpaceOverlaySettingsPublic parameters{
+        .driftDurationSeconds = 0.0f,
+        .minimumLevel = 0.5f,
+        .maximumLevel = 0.5f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

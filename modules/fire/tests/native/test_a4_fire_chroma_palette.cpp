@@ -8,11 +8,11 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "modules/fire/firmware/FireHotspotCodec.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -39,16 +39,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 void fillSurface(PixelSurface& surface, const lw::Color& color)
 {
@@ -131,10 +121,10 @@ void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata_is_missing()
 {
     lumalink::render::FireBrightnessOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"minimum_level", makeFloatValue(0.0f)},
-        {"maximum_level", makeFloatValue(1.0f)},
-        {lumalink::fire::HotspotSourceParameterId, makeEnumValue(lumalink::fire::HotspotSourceAuto.data())},
+    const lumalink::render::FireBrightnessOverlaySettingsPublic parameters{
+        .minimumLevel = 0.0f,
+        .maximumLevel = 1.0f,
+        .hotspotSource = lumalink::fire::HotspotSourceMode::Auto,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);

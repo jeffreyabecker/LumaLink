@@ -8,11 +8,10 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/EffectParameters.h"
-#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -36,21 +35,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -77,13 +61,11 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 {
     lumalink::effects::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("black")},
-        {"travel_mode",
-         makeEnumValue("one_way_reset")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic parameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
+        .travelMode = lumalink::effects::TravelMode::OneWayReset,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -103,13 +85,11 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
     lumalink::effects::WipeTravelEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("fill")},
-        {"travel_mode",
-         makeEnumValue("one_way_reset")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic parameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Fill,
+        .travelMode = lumalink::effects::TravelMode::OneWayReset,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -137,11 +117,10 @@ void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
     lumalink::effects::WipeTravelEffect fineTickEffect{};
     lumalink::effects::WipeTravelEffect coarseTickEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"travel_rate", makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
-        {"edge_softness", makeFloatValue(0.0f)},
-        {"background_mode",
-         makeEnumValue("black")},
+    const lumalink::effects::WipeTravelEffectSettingsPublic parameters{
+        .travelDurationSeconds = durationSecondsFromLegacyRate(1000.0f),
+        .edgeSoftness = 0.0f,
+        .backgroundMode = lumalink::effects::BackgroundMode::Black,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);

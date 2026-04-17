@@ -6,16 +6,13 @@
 #include <vector>
 
 #include "colors/Color.h"
-#include "core/PixelView.h"
-#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
-#include "render/BaseEffect.h"
-#include "render/EffectParameters.h"
+#include "core/PixelView.h"
+#include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
-
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "render/PaletteDomainCompat.h"
 
 namespace
 {
@@ -62,26 +59,6 @@ class TrackingPalette final : public lumalink::RuntimePaletteInterface
   private:
     lumalink::RuntimePalette palette_;
 };
-
-lumalink::render::EffectParameterValue makeIntValue(const int32_t value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return lumalink::render::EffectParameterValue{std::string(value)};
-}
-
-lumalink::render::EffectParameterValue makeBoolValue(const bool value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
 
 float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
 {
@@ -135,8 +112,8 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f),
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -165,11 +142,11 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
 {
     lumalink::effects::FillEffect fastEffect{};
     lumalink::effects::FillEffect slowEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> fastParameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    const lumalink::effects::FillEffectSettingsPublic fastParameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f),
     };
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> slowParameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(128.0f))},
+    const lumalink::effects::FillEffectSettingsPublic slowParameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(128.0f),
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);
@@ -194,8 +171,8 @@ void test_fill_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
     lumalink::effects::FillEffect fineTickEffect{};
     lumalink::effects::FillEffect coarseTickEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f),
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
@@ -214,20 +191,18 @@ void test_fill_effect_matches_equal_tick_position_across_different_tick_quanta()
     assertPixelsEqual(fastSurface.pixels(), coarseSurface.pixels());
 }
 
-void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
+void test_fill_effect_explicit_settings_updates_preserve_sampling_settings()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-        {"wrap_mode",
-         makeEnumValue("clamp")},
-    };
+    lumalink::effects::FillEffectSettingsPublic parameters{};
+    parameters.scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f);
+    parameters.samplingOptions.wrapMode = lw::colors::palettes::WrapMode::Clamp;
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
-    parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-    };
+    parameters = {};
+    parameters.scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f);
+    parameters.samplingOptions.wrapMode = lw::colors::palettes::WrapMode::Clamp;
     effect.setParameters(parameters, parameterContext);
 
     lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
@@ -253,9 +228,9 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-        {"scale_palette", makeBoolValue(true)},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f),
+        .scalePalette = true,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -285,8 +260,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 void test_fill_effect_palette_step_controls_palette_advancement()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"palette_step", makeIntValue(7)},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .paletteStep = 7U,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -314,14 +289,12 @@ void test_fill_effect_applies_all_wrap_mode_options()
     for (const auto& option : WrapModeMapping)
     {
         lumalink::effects::FillEffect effect{};
-        std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-            {"scroll_rate", makeIntValue(0)},
-            {"wrap_mode", makeEnumValue(option.first.data())},
-            {"blend_mode",
-             makeEnumValue("linear")},
-            {"scale_palette", makeBoolValue(false)},
-            {"palette_step", makeIntValue(0)},
-        };
+        lumalink::effects::FillEffectSettingsPublic parameters{};
+        parameters.scrollDurationSeconds = 0.0f;
+        parameters.samplingOptions.wrapMode = option.second;
+        parameters.samplingOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
+        parameters.scalePalette = false;
+        parameters.paletteStep = 0U;
         lumalink::render::EffectRenderingContext parameterContext{};
         effect.setParameters(parameters, parameterContext);
 
@@ -360,15 +333,12 @@ void test_fill_effect_applies_all_blend_mode_options()
     for (const auto& option : BlendModeMapping)
     {
         lumalink::effects::FillEffect effect{};
-        std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-            {"scroll_rate",
-             makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-            {"wrap_mode",
-             makeEnumValue("circular")},
-            {"blend_mode", makeEnumValue(option.first.data())},
-            {"scale_palette", makeBoolValue(true)},
-            {"palette_step", makeIntValue(0)},
-        };
+        lumalink::effects::FillEffectSettingsPublic parameters{};
+        parameters.scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f);
+        parameters.samplingOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
+        parameters.samplingOptions.blendMode = option.second;
+        parameters.scalePalette = true;
+        parameters.paletteStep = 0U;
         lumalink::render::EffectRenderingContext parameterContext{};
         effect.setParameters(parameters, parameterContext);
 
@@ -397,9 +367,9 @@ void test_fill_effect_applies_all_blend_mode_options()
 void test_fill_effect_scale_palette_false_leaves_scaled_sample_count_disabled()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-        {"scale_palette", makeBoolValue(false)},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f),
+        .scalePalette = false,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -430,11 +400,9 @@ void test_fill_effect_palette_step_accepts_boundary_values_when_scrolling()
     for (const uint32_t step : {0U, static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex)})
     {
         lumalink::effects::FillEffect effect{};
-        std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-            {"scroll_rate",
-             makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
-            {"palette_step", makeIntValue(static_cast<int32_t>(step))},
-        };
+        lumalink::effects::FillEffectSettingsPublic parameters{};
+        parameters.scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f);
+        parameters.paletteStep = step;
         lumalink::render::EffectRenderingContext parameterContext{};
         effect.setParameters(parameters, parameterContext);
 
@@ -451,9 +419,9 @@ void test_fill_effect_palette_step_accepts_boundary_values_when_scrolling()
 void test_fill_effect_zero_scroll_rate_freezes_palette_step_advancement()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeIntValue(0)},
-        {"palette_step", makeIntValue(7)},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .scrollDurationSeconds = 0.0f,
+        .paletteStep = 7U,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -470,13 +438,11 @@ void test_fill_effect_zero_scroll_rate_freezes_palette_step_advancement()
 void test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeIntValue(0)},
-        {"wrap_mode",
-         makeEnumValue("circular")},
-        {"scale_palette", makeBoolValue(true)},
-        {"palette_step", makeIntValue(3)},
-    };
+    lumalink::effects::FillEffectSettingsPublic parameters{};
+    parameters.scrollDurationSeconds = 0.0f;
+    parameters.samplingOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    parameters.scalePalette = true;
+    parameters.paletteStep = 3U;
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
@@ -496,15 +462,12 @@ void test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless()
 void test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks()
 {
     lumalink::effects::FillEffect effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(0.0f)},
-        {"wrap_mode",
-         makeEnumValue("circular")},
-        {"blend_mode",
-         makeEnumValue("smoothstep")},
-        {"scale_palette", makeBoolValue(true)},
-        {"palette_step", makeIntValue(3)},
-    };
+    lumalink::effects::FillEffectSettingsPublic parameters{};
+    parameters.scrollDurationSeconds = 0.0f;
+    parameters.samplingOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    parameters.samplingOptions.blendMode = lw::colors::palettes::BlendMode::Smoothstep;
+    parameters.scalePalette = true;
+    parameters.paletteStep = 3U;
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
 
@@ -528,8 +491,8 @@ void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
 {
     lumalink::effects::FillEffect continuousEffect{};
     lumalink::effects::FillEffect skippedEffect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"scroll_rate", makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
+    const lumalink::effects::FillEffectSettingsPublic parameters{
+        .scrollDurationSeconds = durationSecondsFromLegacyRate(256.0f),
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     continuousEffect.setParameters(parameters, parameterContext);
@@ -567,7 +530,7 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_phase_rate_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans);
     RUN_TEST(test_fill_effect_matches_equal_tick_position_across_different_tick_quanta);
-    RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
+    RUN_TEST(test_fill_effect_explicit_settings_updates_preserve_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_fill_effect_scale_palette_false_leaves_scaled_sample_count_disabled);
     RUN_TEST(test_fill_effect_applies_all_wrap_mode_options);

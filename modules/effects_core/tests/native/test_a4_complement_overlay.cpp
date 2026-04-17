@@ -8,8 +8,8 @@
 #include "colors/Color.h"
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
-#include "TestPaletteFactories.h"
 #include "modules/effects_core/firmware/effects/ComplementOverlay.h"
+#include "TestPaletteFactories.h"
 
 namespace
 {
@@ -32,16 +32,6 @@ class PixelSurface
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
     lw::PixelView<lw::Color> view_;
 };
-
-lumalink::render::EffectParameterValue makeFloatValue(const float value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
-
-lumalink::render::EffectParameterValue makeBoolValue(const bool value)
-{
-    return lumalink::render::EffectParameterValue{value};
-}
 
 void fillSurface(PixelSurface& surface, const lw::Color& color)
 {
@@ -80,8 +70,8 @@ lw::Color blendTowardComplement(const lw::Color& color, const float blendAmount,
 void test_complement_overlay_with_zero_blend_preserves_foreground()
 {
     lumalink::effects::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"blend_amount", makeFloatValue(0.0f)},
+    const lumalink::effects::ComplementOverlaySettingsPublic parameters{
+        .blendAmount = 0.0f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -102,8 +92,8 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
 void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 {
     lumalink::effects::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"blend_amount", makeFloatValue(1.0f)},
+    const lumalink::effects::ComplementOverlaySettingsPublic parameters{
+        .blendAmount = 1.0f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -128,9 +118,9 @@ void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false()
 {
     lumalink::effects::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"blend_amount", makeFloatValue(1.0f)},
-        {"rgb_only", makeBoolValue(false)},
+    const lumalink::effects::ComplementOverlaySettingsPublic parameters{
+        .blendAmount = 1.0f,
+        .rgbOnly = false,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -148,8 +138,8 @@ void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false(
 void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
 {
     lumalink::effects::ComplementOverlay effect{};
-    std::vector<std::pair<std::string_view, lumalink::render::EffectParameterValue>> parameters = {
-        {"blend_amount", makeFloatValue(0.25f)},
+    const lumalink::effects::ComplementOverlaySettingsPublic parameters{
+        .blendAmount = 0.25f,
     };
     lumalink::render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
