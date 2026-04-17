@@ -69,7 +69,7 @@ class ConfigurationManager
         return documentKey;
     }
 
-    template <typename TDocument, typename TDocumentSpec>
+    template <typename TDocument, typename TDocumentSpec, typename TBinding = void>
     std::optional<TDocument> readDocumentModel(std::string_view documentKey) const
     {
         const std::optional<std::vector<uint8_t>> document = readDocument(documentKey);
@@ -90,14 +90,14 @@ class ConfigurationManager
             return std::nullopt;
         }
 
-        return json::deserialize<TDocument, TDocumentSpec>(jsonDocument.as<JsonVariantConst>());
+        return json::deserialize<TDocument, TDocumentSpec, TBinding>(jsonDocument.as<JsonVariantConst>());
     }
 
-    template <typename TDocument, typename TDocumentSpec>
+    template <typename TDocument, typename TDocumentSpec, typename TBinding = void>
     bool writeDocumentModel(std::string_view documentKey, const TDocument& document) const
     {
         JsonDocument jsonDocument;
-        if (!json::serialize<TDocumentSpec>(document, jsonDocument).has_value())
+        if (!json::serialize<TDocumentSpec, TBinding>(document, jsonDocument).has_value())
         {
             return false;
         }

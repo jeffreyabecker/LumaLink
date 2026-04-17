@@ -34,20 +34,18 @@ inline JsonDocument makeEmptyEffectParameterSchema()
     return schema;
 }
 
-inline ParameterValidationResult validateObjectParameters(const JsonVariantConst parameters)
-{
-    if (parameters.isNull() || parameters.is<JsonObjectConst>())
-    {
-        return {};
-    }
-
-    return std::unexpected(
-        lumalink::json::error{.code = lumalink::json::error_code::unexpected_type, .message = "expected object"});
-}
-
 inline ParameterValidationCallback makeObjectParameterValidator()
 {
-    return [](const JsonVariantConst parameters) -> ParameterValidationResult { return validateObjectParameters(parameters); };
+    return [](const JsonVariantConst parameters) -> ParameterValidationResult
+    {
+        if (parameters.isNull() || parameters.is<JsonObjectConst>())
+        {
+            return {};
+        }
+
+        return std::unexpected(
+            lumalink::json::error{.code = lumalink::json::error_code::unexpected_type, .message = "expected object"});
+    };
 }
 
 template <typename TValue, typename TSpec, typename TBinding = void>
@@ -103,8 +101,7 @@ struct EffectRegistration
     bool isValid() const
     {
         if (id.empty() || displayName.empty() || sourceModule.empty() || !static_cast<bool>(getJsonSchema) ||
-            !static_cast<bool>(validateParameters) ||
-            !static_cast<bool>(factory))
+            !static_cast<bool>(validateParameters) || !static_cast<bool>(factory))
         {
             return false;
         }
