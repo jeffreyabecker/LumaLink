@@ -137,13 +137,11 @@ std::string serializePaletteParameterValue(const JsonVariantConst value)
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ICreateOutputBusses& outputFactory,
                                const IFindEffectRegistrations& effectManager,
                                const ICreatePalettes& paletteCatalogStore,
-                                                             Logger* logger)
+                     Logger* logger)
     : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(&effectManager),
-            paletteCatalogStore_(&paletteCatalogStore), logger_(logger),
+    paletteCatalogStore_(&paletteCatalogStore), logger_(logger),
       commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
-      frameRenderer_(
-          runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
-          [this]() { return !outputs_.empty(); }, logger_)
+    frameRenderer_(state_, [this]() { return showOutputs(); }, logger_)
 {
 }
 
@@ -168,7 +166,7 @@ bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRender
 
 const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments() const
 {
-    return runtimeSegments_;
+    return state_.runtimeSegments_;
 }
 
 bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<lw::Color>> bus)
@@ -182,20 +180,20 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
         return false;
     }
 
-    const bool replacingExisting = outputs_.find(key) != outputs_.end();
+    const bool replacingExisting = state_.outputs_.find(key) != state_.outputs_.end();
 
     OutputRuntimeState runtimeOutput;
     runtimeOutput.bus = std::move(bus);
-    outputs_[key] = std::move(runtimeOutput);
+    state_.outputs_[key] = std::move(runtimeOutput);
 
-    const auto outputIterator = outputs_.find(key);
-    if (outputIterator == outputs_.end())
+    const auto outputIterator = state_.outputs_.find(key);
+    if (outputIterator == state_.outputs_.end())
     {
         return false;
     }
 
     std::vector<std::string> invalidSegments;
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
+    for (auto& [segmentKey, runtimeSegment] : state_.runtimeSegments_)
     {
         (void)segmentKey;
         const bool referencesOutput =
@@ -219,14 +217,14 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
 
     for (const std::string& segmentKey : invalidSegments)
     {
-        runtimeSegments_.erase(segmentKey);
+        state_.runtimeSegments_.erase(segmentKey);
     }
 
     if (logger_ != nullptr)
     {
         logger_->info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
         logger_->trace("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
-                       outputs_.size(), invalidSegments.size());
+                       state_.outputs_.size(), invalidSegments.size());
     }
 
     return true;
@@ -234,8 +232,8 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
 
 const lw::IPixelBus<lw::Color>* RenderPipeline::findOutputBus(const std::string_view key) const
 {
-    const auto iterator = outputs_.find(std::string(key));
-    if (iterator == outputs_.end())
+    const auto iterator = state_.outputs_.find(std::string(key));
+    if (iterator == state_.outputs_.end())
     {
         return nullptr;
     }
@@ -245,8 +243,8 @@ const lw::IPixelBus<lw::Color>* RenderPipeline::findOutputBus(const std::string_
 
 RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view key)
 {
-    const auto iterator = runtimeSegments_.find(std::string(key));
-    if (iterator == runtimeSegments_.end())
+    const auto iterator = state_.runtimeSegments_.find(std::string(key));
+    if (iterator == state_.runtimeSegments_.end())
     {
         return nullptr;
     }
@@ -439,8 +437,8 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
                 return false;
             }
 
-            auto outputIterator = outputs_.find(run.outputKey);
-            if (outputIterator == outputs_.end() || outputIterator->second.bus == nullptr)
+            auto outputIterator = state_.outputs_.find(run.outputKey);
+            if (outputIterator == state_.outputs_.end() || outputIterator->second.bus == nullptr)
             {
                 if (logger_ != nullptr)
                 {
@@ -468,8 +466,8 @@ bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
     }
     else
     {
-        auto outputIterator = outputs_.find(runtimeSegment.segmentKey);
-        if (outputIterator == outputs_.end() || outputIterator->second.bus == nullptr)
+        auto outputIterator = state_.outputs_.find(runtimeSegment.segmentKey);
+        if (outputIterator == state_.outputs_.end() || outputIterator->second.bus == nullptr)
         {
             if (logger_ != nullptr)
             {
@@ -556,7 +554,7 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
     }
 
     resetSegmentRuntime(runtimeSegment);
-    runtimeSegments_[runtimeSegment.segmentKey] = std::move(runtimeSegment);
+    state_.runtimeSegments_[runtimeSegment.segmentKey] = std::move(runtimeSegment);
     return true;
 }
 
@@ -591,14 +589,14 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
-    bus->setBrightness(globalBrightness_);
+    bus->setBrightness(state_.globalBrightness_);
 
     return adoptOutputBus(std::string(key), std::move(bus));
 }
 
 bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
 {
-    outputs_.erase(command.outputKey);
+    state_.outputs_.erase(command.outputKey);
 
     if (logger_ != nullptr)
     {
@@ -606,7 +604,7 @@ bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
     }
 
     std::vector<std::string> invalidSegments;
-    for (const auto& [segmentKey, runtimeSegment] : runtimeSegments_)
+    for (const auto& [segmentKey, runtimeSegment] : state_.runtimeSegments_)
     {
         const bool referencesOutput =
             std::any_of(runtimeSegment.outputKeys.begin(), runtimeSegment.outputKeys.end(),
@@ -619,7 +617,7 @@ bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
 
     for (const std::string& segmentKey : invalidSegments)
     {
-        runtimeSegments_.erase(segmentKey);
+        state_.runtimeSegments_.erase(segmentKey);
     }
 
     return true;
@@ -634,7 +632,7 @@ bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
         {
             const bool hasDef = command.segmentDefinition.has_value();
             logger_->info("{} runtime segment: {} (definition={})",
-                          runtimeSegments_.count(command.configuredSegment.segmentKey) ? "Updated" : "Added",
+                          state_.runtimeSegments_.count(command.configuredSegment.segmentKey) ? "Updated" : "Added",
                           command.configuredSegment.segmentKey,
                           hasDef ? command.segmentDefinition->key : "none");
         }
@@ -648,8 +646,8 @@ bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
 
 bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
 {
-    const auto runtimeSegmentIterator = runtimeSegments_.find(command.segmentKey);
-    if (runtimeSegmentIterator == runtimeSegments_.end())
+    const auto runtimeSegmentIterator = state_.runtimeSegments_.find(command.segmentKey);
+    if (runtimeSegmentIterator == state_.runtimeSegments_.end())
     {
         return false;
     }
@@ -657,10 +655,10 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
     if (runtimeSegmentIterator->second.pixels.size() != 0U)
     {
         clearOutputPixels(runtimeSegmentIterator->second.pixels);
-        pendingOutputShow_ = true;
+        state_.pendingOutputShow_ = true;
     }
 
-    runtimeSegments_.erase(runtimeSegmentIterator);
+    state_.runtimeSegments_.erase(runtimeSegmentIterator);
 
     if (logger_ != nullptr)
     {
@@ -672,33 +670,33 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
 
 bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand& command)
 {
-    if (logger_ != nullptr && globalLightEnabled_ != command.enabled)
+    if (logger_ != nullptr && state_.globalLightEnabled_ != command.enabled)
     {
         logger_->info("Global light state: {}", command.enabled ? "on" : "off");
     }
-    globalLightEnabled_ = command.enabled;
-    pendingOutputShow_ = true;
+    state_.globalLightEnabled_ = command.enabled;
+    state_.pendingOutputShow_ = true;
     return true;
 }
 
 bool RenderPipeline::setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command)
 {
-    if (logger_ != nullptr && globalBrightness_ != command.brightness)
+    if (logger_ != nullptr && state_.globalBrightness_ != command.brightness)
     {
-        logger_->debug("Global brightness: {} -> {}", globalBrightness_, command.brightness);
+        logger_->debug("Global brightness: {} -> {}", state_.globalBrightness_, command.brightness);
     }
-    globalBrightness_ = command.brightness;
+    state_.globalBrightness_ = command.brightness;
 
-    for (auto& [key, output] : outputs_)
+    for (auto& [key, output] : state_.outputs_)
     {
         (void)key;
         if (output.bus != nullptr)
         {
-            output.bus->setBrightness(globalBrightness_);
+            output.bus->setBrightness(state_.globalBrightness_);
         }
     }
 
-    pendingOutputShow_ = true;
+    state_.pendingOutputShow_ = true;
     return true;
 }
 
@@ -819,7 +817,7 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
 
     copyDisplayBufferToPixels(command.colors, runtimeSegment->pixels);
     runtimeSegment->offPixelsCleared = false;
-    pendingOutputShow_ = true;
+    state_.pendingOutputShow_ = true;
     return true;
 }
 
@@ -900,7 +898,7 @@ bool RenderPipeline::showOutputs()
     static constexpr uint32_t BusySkipWarningThreshold = 60;
     bool showedAny = false;
 
-    for (auto& [key, output] : outputs_)
+    for (auto& [key, output] : state_.outputs_)
     {
         if (output.bus == nullptr)
         {
@@ -929,7 +927,7 @@ bool RenderPipeline::showOutputs()
             logger_->info("Render output resumed after skipped updates: {} (skipped={})", std::string(key), output.busySkipCount);
         }
 
-        if (!globalLightEnabled_)
+        if (!state_.globalLightEnabled_)
         {
             clearOutputPixels(output.bus->pixels());
         }
@@ -937,7 +935,8 @@ bool RenderPipeline::showOutputs()
         if (logger_ != nullptr)
         {
             logger_->trace("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
-                           std::string(key), globalBrightness_, output.bus->pixels().size(), globalLightEnabled_);
+                           std::string(key), state_.globalBrightness_, output.bus->pixels().size(),
+                           state_.globalLightEnabled_);
         }
         output.bus->show();
         output.busySkipCount = 0;
@@ -957,7 +956,7 @@ bool RenderPipeline::loop()
     //                    runtimeSegments_.size(), pendingOutputShow_);
     // }
 
-    if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
+    if (state_.outputs_.empty() || (state_.runtimeSegments_.empty() && !state_.pendingOutputShow_))
     {
         // if (logger_ != nullptr)
         // {

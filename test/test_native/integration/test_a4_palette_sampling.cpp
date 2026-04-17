@@ -189,7 +189,7 @@ namespace
 //     return firstLoopRendered || pipeline.loop();
 // }
 
-// } // namespace
+} // namespace
 
 // void test_palette_sampling_samples_static_palette_by_id()
 // {

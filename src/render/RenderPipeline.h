@@ -20,7 +20,7 @@
 #include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderFrameRenderer.h"
-#include "render/RenderSegmentState.h"
+#include "render/RenderPipelineState.h"
 #include "render/RenderStateTypes.h"
 
 namespace lumalink
@@ -45,12 +45,6 @@ class RenderPipeline
   private:
     friend struct RenderPipelineTestAccess;
 
-    struct OutputRuntimeState
-    {
-        std::unique_ptr<lw::IPixelBus<lw::Color>> bus{};
-        uint32_t busySkipCount = 0;
-    };
-
     struct PostRenderCallbackRegistration
     {
         std::string ownerKey{};
@@ -62,11 +56,9 @@ class RenderPipeline
     const IFindEffectRegistrations* effectManager_ = nullptr;
     const ICreatePalettes* paletteCatalogStore_ = nullptr;
     Logger* logger_ = nullptr;
-    std::map<std::string, OutputRuntimeState> outputs_{};
-    std::map<std::string, RenderSegmentState> runtimeSegments_{};
+    RenderPipelineState state_{};
     std::vector<PostRenderCallbackRegistration> postRenderCallbacks_{};
 
-    bool pendingOutputShow_ = false;
     bool idleStatePublished_ = false;
     uint32_t pipelineTickIndex_ = 0;
     RenderCommandQueueDrainer commandQueueDrainer_;
@@ -104,9 +96,6 @@ class RenderPipeline
     void clearOutputPixels(lw::PixelView<lw::Color>& pixels) const;
     void notifyPostRenderCallbacks() const;
     void copyDisplayBufferToPixels(std::span<const lw::Color> colors, lw::PixelView<lw::Color>& pixels) const;
-
-    bool globalLightEnabled_ = true;
-    lw::Color::ComponentType globalBrightness_ = lw::Color::MaxComponent;
 };
 
 } // namespace lumalink

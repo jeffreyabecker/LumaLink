@@ -44,21 +44,18 @@ std::string formatSegmentPixels(const std::string_view segmentKey, const uint32_
 
 } // namespace
 
-RenderFrameRenderer::RenderFrameRenderer(std::map<std::string, RenderSegmentState>& runtimeSegments,
-                                         bool& pendingOutputShow, ShowOutputsFn showOutputs, HasOutputsFn hasOutputs,
-                                         Logger* logger)
-    : runtimeSegments_(runtimeSegments), pendingOutputShow_(pendingOutputShow), showOutputs_(std::move(showOutputs)),
-      hasOutputs_(std::move(hasOutputs)), logger_(logger)
+RenderFrameRenderer::RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger* logger)
+        : state_(state), showOutputs_(std::move(showOutputs)), logger_(logger)
 {
 }
 
 bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
 {
     bool renderedAny = false;
-    bool outputShowNeeded = pendingOutputShow_;
+    bool outputShowNeeded = state_.pendingOutputShow_;
     lastOutputShowed_ = false;
 
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
+    for (auto& [segmentKey, runtimeSegment] : state_.runtimeSegments_)
     {
         const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(tickIndex);
 
@@ -80,8 +77,8 @@ bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
     }
 
     lastOutputShowed_ = showOutputs_();
-    pendingOutputShow_ = false;
-    return renderedAny || hasOutputs_();
+    state_.pendingOutputShow_ = false;
+    return renderedAny || !state_.outputs_.empty();
 }
 
 } // namespace lumalink

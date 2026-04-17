@@ -26,7 +26,7 @@ struct RenderPipelineTestAccess
 
     static std::map<std::string, RenderSegmentState>& runtimeSegments(RenderPipeline& pipeline)
     {
-        return pipeline.runtimeSegments_;
+        return pipeline.state_.runtimeSegments_;
     }
 
     static bool applyCommand(RenderPipeline& pipeline, const RenderCommand& command)

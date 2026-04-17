@@ -618,7 +618,7 @@ namespace
 //     return paletteManager.createPalette(makeCatalogSource(paletteId));
 // }
 
-// } // namespace
+} // namespace
 
 // void test_render_pipeline_renders_on_fixed_tick_schedule()
 // {

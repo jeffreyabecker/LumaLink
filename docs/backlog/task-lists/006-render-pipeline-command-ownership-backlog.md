@@ -410,12 +410,12 @@ The behavioral change should land before the header-splitting cleanup so failure
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-20 | todo | Add `RenderPipelineState` as a render-owned runtime container | RPCO-10 | The new class exists and owns the mutable runtime state currently stored on `RenderPipeline` |
-| RPCO-21 | todo | Move output runtime ownership, runtime segment ownership, global light state, global brightness, and pending-show state into `RenderPipelineState` | RPCO-20 | `RenderPipeline` no longer stores those members directly |
-| RPCO-22 | todo | Keep `RenderPipelineState` intentionally small and data-oriented instead of rebuilding a mutator surface around it | RPCO-20 | State mostly exposes owned runtime data rather than one method per command or helper concern |
-| RPCO-23 | todo | Introduce a minimal reference-based dependency bundle for commands and keep reusable helpers local unless more than one command actually needs them | RPCO-02, RPCO-20 | Commands receive explicit non-null dependencies without a broad shared helper class |
-| RPCO-24 | todo | Update `RenderFrameRenderer` wiring so it renders against `RenderPipelineState`-owned runtime segments and pending-show state | RPCO-21, RPCO-22 | Frame rendering reads the same runtime state through the new owner without behavior change |
-| RPCO-25 | todo | Keep `RenderPipeline` as an orchestration shell over queue draining, rendering, callbacks, and owned dependency wiring | RPCO-21, RPCO-23, RPCO-24 | `RenderPipeline` keeps loop ownership and no longer contains command-specific mutation helpers |
+| RPCO-20 | done | Add `RenderPipelineState` as a render-owned runtime container | RPCO-10 | The new class exists and owns the mutable runtime state currently stored on `RenderPipeline` |
+| RPCO-21 | done | Move output runtime ownership, runtime segment ownership, global light state, global brightness, and pending-show state into `RenderPipelineState` | RPCO-20 | `RenderPipeline` no longer stores those members directly |
+| RPCO-22 | done | Keep `RenderPipelineState` intentionally small and data-oriented instead of rebuilding a mutator surface around it | RPCO-20 | State mostly exposes owned runtime data rather than one method per command or helper concern |
+| RPCO-23 | done | Introduce a minimal reference-based dependency bundle for commands and keep reusable helpers local unless more than one command actually needs them | RPCO-02, RPCO-20 | Commands receive explicit non-null dependencies without a broad shared helper class |
+| RPCO-24 | done | Update `RenderFrameRenderer` wiring so it renders against `RenderPipelineState`-owned runtime segments and pending-show state | RPCO-21, RPCO-22 | Frame rendering reads the same runtime state through the new owner without behavior change |
+| RPCO-25 | done | Keep `RenderPipeline` as an orchestration shell over queue draining, rendering, callbacks, and owned dependency wiring | RPCO-21, RPCO-23, RPCO-24 | `RenderPipeline` keeps loop ownership and no longer contains command-specific mutation helpers |
 
 ## Phase C - Move Application Logic Into Commands
 

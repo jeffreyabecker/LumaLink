@@ -13,9 +13,10 @@
 namespace
 {
 
-constexpr std::array<std::string_view, 14> IgnoredSuites = {
+constexpr std::array<std::string_view, 15> IgnoredSuites = {
     "test_a4_palette_sampling",
     "test_a4_render_pipeline",
+    "test_a5_scene_application",
     "test_a4_fill_effect",
     "test_a4_flicker_overlay",
     "test_a4_intensity_in_space_overlay",

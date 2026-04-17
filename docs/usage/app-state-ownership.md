@@ -147,6 +147,7 @@ Notes:
 - The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven creative edits such as Scene-first assignment flows and firmware-internal render-state mutation paths. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
 - `SystemControlService` is a kernel-level aggregation seam, not a new source of truth. `RenderingManager`, `HardwareManager`, and `IRuntime` remain the authoritative owners for global light intent, hardware diagnostics, and runtime lifecycle state respectively.
 - `RenderPipeline` is now materialized before module `start()` dispatch so start-time module consumers such as `RenderStreamModule` can bind once and then register their pre-start tasks without depending on a later dependency refresh.
+- `RenderPipelineState` is the render-owned container for runtime outputs, runtime segments, global light state, global brightness, and pending output-show state; `RenderPipeline` remains the orchestration shell over queue drain, per-frame render, and callback dispatch.
 
 ### Output and rendering state
 

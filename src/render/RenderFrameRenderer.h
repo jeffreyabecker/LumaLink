@@ -2,10 +2,8 @@
 
 #include <cstdint>
 #include <functional>
-#include <map>
-#include <string>
 
-#include "render/RenderSegmentState.h"
+#include "render/RenderPipelineState.h"
 
 namespace lumalink
 {
@@ -16,19 +14,15 @@ class RenderFrameRenderer
 {
   public:
     using ShowOutputsFn = std::function<bool()>;
-    using HasOutputsFn = std::function<bool()>;
 
-    RenderFrameRenderer(std::map<std::string, RenderSegmentState>& runtimeSegments, bool& pendingOutputShow,
-                        ShowOutputsFn showOutputs, HasOutputsFn hasOutputs, Logger* logger = nullptr);
+    RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger* logger = nullptr);
 
      bool renderDueFrame(uint32_t tickIndex);
      bool lastOutputShowed() const { return lastOutputShowed_; }
 
   private:
-    std::map<std::string, RenderSegmentState>& runtimeSegments_;
-    bool& pendingOutputShow_;
+    RenderPipelineState& state_;
     ShowOutputsFn showOutputs_;
-    HasOutputsFn hasOutputs_;
     Logger* logger_ = nullptr;
     bool lastOutputShowed_ = false;
 };
