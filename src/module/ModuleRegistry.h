@@ -4,6 +4,7 @@
 
 #include "module/ModuleManager.h"
 #include "module/ModuleRegistration.h"
+#include "Logger.h"
 
 #include "modules/http/firmware/Module.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
@@ -17,39 +18,39 @@ namespace lumalink
 {
 
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
- inline bool initializeModules(ModuleManager& moduleManager)
+ inline bool initializeModules(ModuleManager& moduleManager, Logger& logger)
 {
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>(logger)))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>(logger)))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>(logger)))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::OutputsModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::OutputsModule>(logger)))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::presets::Module>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::presets::Module>(logger)))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>(logger)))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::WebFrontendModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::WebFrontendModule>(logger)))
     {
         return false;
     }

@@ -14,8 +14,9 @@ namespace
 
 } // namespace
 
-OutputsModule::OutputsModule() : Module(ModuleName, true)
+OutputsModule::OutputsModule(Logger& logger) : Module(ModuleName, true), logger_(logger)
 {
+    (void)logger_;
     descriptors_ = std::vector<std::unique_ptr<OutputTypeDescriptor>>();
 
 #if LUMALINK_PLATFORM_ARDUINO

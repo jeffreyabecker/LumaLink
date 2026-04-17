@@ -15,7 +15,7 @@ class RenderFrameRenderer
   public:
     using ShowOutputsFn = std::function<bool()>;
 
-    RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger* logger = nullptr);
+    RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger& logger);
 
      bool renderDueFrame(uint32_t tickIndex);
      bool lastOutputShowed() const { return lastOutputShowed_; }
@@ -23,7 +23,7 @@ class RenderFrameRenderer
   private:
     RenderPipelineState& state_;
     ShowOutputsFn showOutputs_;
-    Logger* logger_ = nullptr;
+    Logger& logger_;
     bool lastOutputShowed_ = false;
 };
 

@@ -23,7 +23,7 @@ class ICreateOutputBusses
 class OutputFactory : public ICreateOutputBusses, public IDescribeOutputTypes
 {
   public:
-    explicit OutputFactory(Logger* logger = nullptr);
+    explicit OutputFactory(Logger& logger);
     ~OutputFactory() override;
 
      bool registerOutputType(OutputTypeDescriptor& descriptor);
@@ -35,7 +35,7 @@ class OutputFactory : public ICreateOutputBusses, public IDescribeOutputTypes
      std::vector<const OutputTypeDescriptor*> descriptors() const override;
 
   private:
-    Logger* logger_ = nullptr;
+    Logger& logger_;
     std::map<std::string, std::reference_wrapper<OutputTypeDescriptor>> builders_{};
 };
 

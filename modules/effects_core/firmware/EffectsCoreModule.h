@@ -14,6 +14,7 @@ class SceneController;
 
 class ConfigurationManager;
 class EffectManager;
+class Logger;
 class PaletteCatalogStore;
 
 class EffectsCoreModule : public Module
@@ -47,7 +48,7 @@ class EffectsCoreModule : public Module
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 
-    EffectsCoreModule();
+    explicit EffectsCoreModule(Logger& logger);
     ~EffectsCoreModule() override;
 
     bool initialize(ServiceRegistry& services) override;
@@ -57,6 +58,7 @@ class EffectsCoreModule : public Module
   private:
     void publishOwnedServices(ServiceRegistry& services) const;
 
+    Logger& logger_;
     std::unique_ptr<EffectManager> effectManager_{};
     std::unique_ptr<PaletteCatalogStore> paletteCatalogStore_{};
     std::unique_ptr<module::http::CatalogController> catalogController_{};

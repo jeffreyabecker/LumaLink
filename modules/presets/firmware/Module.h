@@ -8,6 +8,7 @@
 
 namespace lumalink
 {
+class Logger;
 class PresetValueStore;
 }
 
@@ -30,7 +31,7 @@ class Module : public lumalink::Module
   public:
     static constexpr std::string_view ModuleName = "presets";
 
-    Module();
+    explicit Module(lumalink::Logger& logger);
     ~Module() override;
 
     bool initialize(ServiceRegistry& services) override;
@@ -41,6 +42,7 @@ class Module : public lumalink::Module
     void refreshDependencies(ServiceRegistry& services);
     bool ensureRoutes();
 
+    lumalink::Logger& logger_;
     lumalink::PresetValueStore* presetValueStore_ = nullptr;
     lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;
     lumalink::module::http::openapi::OpenApiBuilder* openApiBuilder_ = nullptr;

@@ -42,7 +42,7 @@ static constexpr uint32_t ServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORIT
 
 } // namespace
 
-Module::Module() : lumalink::Module(ModuleName, false)
+Module::Module(lumalink::Logger& logger) : lumalink::Module(ModuleName, false), logger_(logger)
 {
 }
 
@@ -103,10 +103,8 @@ bool Module::start(ServiceRegistry& services)
 
     publishServices(services);
 
-    if (logger_ != nullptr)
-    {
-        logger_->info("HTTP server bootstrap ready on port {} (module:{})", hasListenPort_ ? listenPort_ : 0U, std::string(ModuleName));
-    }
+    logger_.info("HTTP server bootstrap ready on port {} (module:{})", hasListenPort_ ? listenPort_ : 0U, std::string(ModuleName));
+    
 
     return true;
 }
@@ -259,10 +257,7 @@ bool Module::ensureServerTask()
 
 void Module::captureDependencies(ServiceRegistry& services)
 {
-    if (logger_ == nullptr)
-    {
-        logger_ = services.find<lumalink::Logger>(ServiceRegistry::LoggerServiceTag);
-    }
+
 
     if (transportFactory_ == nullptr)
     {

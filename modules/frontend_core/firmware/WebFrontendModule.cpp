@@ -37,8 +37,9 @@ bool shouldServeSpaFallback(std::string_view requestPath)
 
 } // namespace
 
-WebFrontendModule::WebFrontendModule() : Module(ModuleName, false)
+WebFrontendModule::WebFrontendModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
 {
+    (void)logger_;
 }
 
 WebFrontendModule::~WebFrontendModule() = default;

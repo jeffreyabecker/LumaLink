@@ -305,7 +305,7 @@ render::EffectRegistration makeComplementOverlayRegistration()
 
 } // namespace
 
-EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, false)
+EffectsCoreModule::EffectsCoreModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
 {
 }
 

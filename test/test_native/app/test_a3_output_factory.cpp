@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "DebugOnlyOutput.h"
+#include "Logger.h"
 #include "module/ServiceRegistry.h"
 #include "render/OutputFactory.h"
 #include "test/support/include/OutputTestBuilders.h"
@@ -38,7 +39,8 @@ void test_output_factory_builds_debug_only_output_after_descriptor_registration(
         .channelPins = {{'W', 4}, {'C', 5}},
     });
 
-    OutputFactory outputFactory;
+    lumalink::Logger logger;
+    OutputFactory outputFactory(logger);
     lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
     TEST_ASSERT_TRUE(outputFactory.registerOutputType(debugDescriptor));
 

@@ -69,7 +69,7 @@ void pauseBroadcastLoop()
 
 } // namespace
 
-RenderStreamModule::RenderStreamModule() : Module(ModuleName, false)
+RenderStreamModule::RenderStreamModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
 {
 }
 
@@ -131,10 +131,6 @@ void RenderStreamModule::captureDependencies(ServiceRegistry& services)
         tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     }
 
-    if (logger_ == nullptr)
-    {
-        logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    }
 }
 
 bool RenderStreamModule::registerRoutes()

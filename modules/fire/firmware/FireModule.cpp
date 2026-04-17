@@ -68,8 +68,9 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
 
 } // namespace
 
-FireModule::FireModule() : Module(ModuleName, false)
+FireModule::FireModule(lumalink::Logger& logger) : Module(ModuleName, false), logger_(logger)
 {
+    (void)logger_;
 }
 
 bool FireModule::configure(ServiceRegistry& services)

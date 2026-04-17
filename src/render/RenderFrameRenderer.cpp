@@ -44,7 +44,7 @@ std::string formatSegmentPixels(const std::string_view segmentKey, const uint32_
 
 } // namespace
 
-RenderFrameRenderer::RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger* logger)
+RenderFrameRenderer::RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger& logger)
         : state_(state), showOutputs_(std::move(showOutputs)), logger_(logger)
 {
 }
@@ -61,9 +61,9 @@ bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
 
         if constexpr (TraceRenderFrame)
         {
-            if (logger_ != nullptr && result.rendered)
+            if (result.rendered)
             {
-                logger_->trace([&]() { return formatSegmentPixels(segmentKey, tickIndex, runtimeSegment); });
+                logger_.trace([&]() { return formatSegmentPixels(segmentKey, tickIndex, runtimeSegment); });
             }
         }
 

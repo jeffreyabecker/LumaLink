@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Logger.h"
 #include "modules/effects_core/firmware/PaletteCatalogStore.h"
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
@@ -15,13 +16,15 @@ namespace lumalink::test
     services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, paletteCatalogStore);
     services.set(ServiceRegistry::OutputFactoryServiceTag, outputFactory);
 
-    OutputsModule outputsModule;
+    Logger logger;
+    OutputsModule outputsModule(logger);
     return outputsModule.initialize(services);
 }
 
  inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore)
 {
-    OutputFactory outputFactory;
+    Logger logger;
+    OutputFactory outputFactory(logger);
     return beginPaletteCatalogWithBuiltIns(paletteCatalogStore, outputFactory);
 }
 

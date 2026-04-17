@@ -15,7 +15,7 @@ namespace
 
 } // namespace
 
-OutputFactory::OutputFactory(Logger* logger) : logger_(logger)
+OutputFactory::OutputFactory(Logger& logger) : logger_(logger)
 {
     OutputDefinitionCodec::bindOutputTypes(this);
 }
@@ -38,9 +38,9 @@ bool OutputFactory::registerOutputType(OutputTypeDescriptor& descriptor)
     }
 
     const auto [_, inserted] = builders_.emplace(std::string(descriptor.type()), descriptor);
-    if (!inserted && logger_ != nullptr)
+    if (!inserted)
     {
-        logger_->warn("Output descriptor already registered for type: {}", std::string(descriptor.type()));
+        logger_.warn("Output descriptor already registered for type: {}", std::string(descriptor.type()));
     }
 
     return inserted;
@@ -67,10 +67,7 @@ std::unique_ptr<lw::IPixelBus<lw::Color>> OutputFactory::buildBus(const OutputDe
     const OutputTypeDescriptor* descriptor = findDescriptor(config.info.type);
     if (descriptor == nullptr)
     {
-        if (logger_ != nullptr)
-        {
-            logger_->warn("No output descriptor matches the configured properties: {}", std::string(config.info.type));
-        }
+         logger_.warn("No output descriptor matches the configured properties: {}", std::string(config.info.type));
 
         return nullptr;
     }

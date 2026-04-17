@@ -52,7 +52,7 @@ uint16_t readHttpListenPort(ServiceRegistry& services)
 } // namespace
 
 App::App(const AppDependencies& dependencies)
-        : logger_(&dependencies.logger),
+        : logger_(dependencies.logger),
             services_(&dependencies.services),
             filesystem_(&requireFilesystem(dependencies.services)),
             runtime_(findRuntime(dependencies.services)),
@@ -95,7 +95,7 @@ Module* App::findModule(const std::string_view name) const
 
 void App::setUp()
 {
-    (void)initializeModules(moduleManager_);
+    (void)initializeModules(moduleManager_, logger_);
 
     (void)ensureRenderTaskRegistered();
     (void)registerKernelOutputTypes();
@@ -118,10 +118,7 @@ void App::setUp()
 
     const DeviceConfig& deviceConfig = StaticDeviceConfig;
 
-    if (logger_ != nullptr)
-    {
-        logger_->info("Device name: {}", deviceConfig.name);
-    }
+    logger_.info("Device name: {}", deviceConfig.name);
 }
 
 bool App::start()
@@ -153,12 +150,9 @@ bool App::start()
 
     if (effectRegistrations == nullptr || paletteCreator == nullptr || serviceLogger == nullptr)
     {
-        if (logger_ != nullptr)
-        {
-            logger_->error(
-                "Missing required render dependencies at pipeline construction: effectManager={} paletteCatalog={} logger={}",
-                effectRegistrations != nullptr, paletteCreator != nullptr, serviceLogger != nullptr);
-        }
+        logger_.error(
+            "Missing required render dependencies at pipeline construction: effectManager={} paletteCatalog={} logger={}",
+            effectRegistrations != nullptr, paletteCreator != nullptr, serviceLogger != nullptr);
 
         tasks_.requestStop();
         tasks_.join();
@@ -310,7 +304,7 @@ Tasks& App::tasks()
 
 Logger& App::logger()
 {
-    return *logger_;
+    return logger_;
 }
 
 void App::refreshServices(ServiceRegistry& services) const

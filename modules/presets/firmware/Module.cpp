@@ -6,8 +6,9 @@
 namespace lumalink::module::presets
 {
 
-Module::Module() : lumalink::Module(ModuleName, false)
+Module::Module(lumalink::Logger& logger) : lumalink::Module(ModuleName, false), logger_(logger)
 {
+    (void)logger_;
 }
 
 Module::~Module() = default;

@@ -54,7 +54,7 @@ RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderComman
       dependencies_{outputFactory, effectManager, paletteCatalogStore, logger},
       commandQueueDrainer_(renderCommandQueue_,
                            [this](const RenderCommand& command) { return applyCommand(command); }),
-      frameRenderer_(state_, [this]() { return showOutputs(); }, &dependencies_.logger)
+      frameRenderer_(state_, [this]() { return showOutputs(); }, dependencies_.logger)
 {
 }
 

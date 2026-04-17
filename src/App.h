@@ -79,7 +79,7 @@ class App
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 
-    Logger* logger_ = nullptr;
+    Logger& logger_ ;
     ServiceRegistry* services_ = nullptr;
     lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
     IRuntime* runtime_ = nullptr;

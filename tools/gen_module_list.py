@@ -215,7 +215,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
 
         qualified_class = _qualified_class(module.metadata)
         add_block = [
-            f"    if (!moduleManager.add(ModuleRegistration::create<{qualified_class}>()))",
+            f"    if (!moduleManager.add(ModuleRegistration::create<{qualified_class}>(logger)))",
             "    {",
             "        return false;",
             "    }",
@@ -230,6 +230,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
         "",
         "#include \"module/ModuleManager.h\"",
         "#include \"module/ModuleRegistration.h\"",
+        "#include \"Logger.h\"",
         "",
     ]
     rendered.extend(include_lines)
@@ -240,7 +241,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
             "{",
             "",
             "// Module registration order is dependency-safe and must be preserved by ModuleManager.",
-            " inline bool initializeModules(ModuleManager& moduleManager)",
+            " inline bool initializeModules(ModuleManager& moduleManager, Logger& logger)",
             "{",
         ]
     )

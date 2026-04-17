@@ -31,7 +31,31 @@ struct ModuleRegistration
 
         ModuleRegistration registration;
         registration.module_ = std::move(module);
-        registration.onInitialize_ =
+        registration.bindLifecycleCallbacks(std::move(onInitialize), std::move(onConfigure), std::move(onStart),
+                                            std::move(onShutdown));
+        return registration;
+    }
+
+    template <typename TModule, typename... TArgs>
+        requires std::derived_from<TModule, Module> && (sizeof...(TArgs) > 0) &&
+                 std::constructible_from<TModule, TArgs...>
+    static ModuleRegistration create(TArgs&&... moduleArgs)
+    {
+        auto module = std::make_unique<TModule>(std::forward<TArgs>(moduleArgs)...);
+
+        ModuleRegistration registration;
+        registration.module_ = std::move(module);
+        registration.bindLifecycleCallbacks(InitializeFunction<TModule>{}, ConfigureFunction<TModule>{},
+                                            StartFunction<TModule>{}, ShutdownFunction<TModule>{});
+        return registration;
+    }
+
+  private:
+    template <typename TModule>
+    void bindLifecycleCallbacks(InitializeFunction<TModule> onInitialize, ConfigureFunction<TModule> onConfigure,
+                                StartFunction<TModule> onStart, ShutdownFunction<TModule> onShutdown)
+    {
+        onInitialize_ =
             [onInitialize = std::move(onInitialize)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
@@ -44,7 +68,7 @@ struct ModuleRegistration
             const bool extended = onInitialize == nullptr ? true : onInitialize(&typedModule, services);
             return dispatched && extended;
         };
-        registration.onConfigure_ =
+        onConfigure_ =
             [onConfigure = std::move(onConfigure)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
@@ -57,7 +81,7 @@ struct ModuleRegistration
             const bool extended = onConfigure == nullptr ? true : onConfigure(&typedModule, services);
             return dispatched && extended;
         };
-        registration.onStart_ = [onStart = std::move(onStart)](Module* moduleInstance, ServiceRegistry& services)
+        onStart_ = [onStart = std::move(onStart)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
             {
@@ -69,7 +93,7 @@ struct ModuleRegistration
             const bool extended = onStart == nullptr ? true : onStart(&typedModule, services);
             return dispatched && extended;
         };
-        registration.onShutdown_ =
+        onShutdown_ =
             [onShutdown = std::move(onShutdown)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
@@ -84,10 +108,7 @@ struct ModuleRegistration
                 onShutdown(&typedModule, services);
             }
         };
-        return registration;
     }
-
-  private:
     using InitializeCallback = std::function<bool(Module*, ServiceRegistry&)>;
     using ConfigureCallback = std::function<bool(Module*, ServiceRegistry&)>;
     using StartCallback = std::function<bool(Module*, ServiceRegistry&)>;

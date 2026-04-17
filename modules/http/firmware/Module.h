@@ -30,7 +30,7 @@ class Module : public lumalink::Module
   public:
     static constexpr std::string_view ModuleName = "http";
 
-    Module();
+    Module(lumalink::Logger& logger);
     ~Module() override;
 
     bool initialize(ServiceRegistry& services) override;
@@ -46,7 +46,7 @@ class Module : public lumalink::Module
     void publishServices(ServiceRegistry& services);
     void serviceServer(lumalink::TaskContext& taskContext);
 
-    lumalink::Logger* logger_ = nullptr;
+    lumalink::Logger& logger_;
     lumalink::platform::transport::ITransportFactory* transportFactory_ = nullptr;
     lumalink::Tasks* tasks_ = nullptr;
     uint16_t listenPort_ = 80;
