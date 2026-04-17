@@ -75,6 +75,7 @@ class App
     void runRenderIteration();
     bool ensureRenderTaskRegistered();
     bool registerKernelOutputTypes();
+    void bindDefaultRenderDependencies(ServiceRegistry& services) const;
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 

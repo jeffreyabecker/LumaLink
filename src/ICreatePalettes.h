@@ -29,7 +29,12 @@ class DefaultPaletteCreator : public ICreatePalettes
 
      RuntimePaletteHandle createPalette(std::string_view source) const override
     {
-        return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(source.data());
+        auto result = ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(source.data());
+        if(!result)
+        {
+            result = std::make_unique<lw::colors::palettes::Palette<lw::Color>>(defaultPalette_);
+        }
+        return result;
     }
 };
 

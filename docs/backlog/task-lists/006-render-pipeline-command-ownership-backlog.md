@@ -381,30 +381,30 @@ The behavioral change should land before the header-splitting cleanup so failure
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| RPCO-DEC-0 | todo | Confirm that render-pipeline dependencies are mandatory startup prerequisites rather than nullable runtime options | Favor early termination on missing service-registry bindings |
-| RPCO-DEC-1 | todo | Confirm that `RenderPipelineState` is primarily a field-owning runtime aggregate and that dependency-backed helpers live outside it | Favor direct field mutation from commands |
-| RPCO-DEC-2 | todo | Decide whether `RenderCommandType` remains long-term after virtual dispatch is live | Keep it initially for logging, tracing, and migration safety |
+| RPCO-DEC-0 | done | Confirm that render-pipeline dependencies are mandatory startup prerequisites rather than nullable runtime options | Favor early termination on missing service-registry bindings |
+| RPCO-DEC-1 | done | Confirm that `RenderPipelineState` is primarily a field-owning runtime aggregate and that dependency-backed helpers live outside it | Favor direct field mutation from commands |
+| RPCO-DEC-2 | done | Decide whether `RenderCommandType` remains long-term after virtual dispatch is live | Do not keep `RenderCommandType` long-term; remove once virtual-dispatch migration proves stable |
 | RPCO-DEC-3 | done | Use one file per concrete command under `src/render/commands/` | The behavioral pass may land before the split, but the final layout is fixed |
-| RPCO-DEC-4 | todo | Decide whether `RenderPipelineTestAccess` should pivot to exposing `RenderPipelineState` directly or whether dedicated state-test fixtures should replace it | Prefer direct state-targeted fixtures for command tests |
-| RPCO-DEC-5 | todo | Decide whether command helpers should be expressed as command-local free functions plus `RenderPipelineDependencies` rather than a `RenderPipelineApplySupport` class | Favor the smallest form that keeps dependency-backed logic out of state |
+| RPCO-DEC-4 | done | Decide whether `RenderPipelineTestAccess` should pivot to exposing `RenderPipelineState` directly or whether dedicated state-test fixtures should replace it | Prefer direct state-targeted fixtures for command tests |
+| RPCO-DEC-5 | done | Decide whether command helpers should be expressed as command-local free functions plus `RenderPipelineDependencies` rather than a `RenderPipelineApplySupport` class | Favor the smallest form that keeps dependency-backed logic out of state |
 
 ## Phase 0 - Dependency Contract Fix
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-00 | todo | Lock the render-pipeline startup contract so `IFindEffectRegistrations`, `ICreatePalettes`, and `Logger` are treated as mandatory dependencies | none | The backlog explicitly states that these services are required before pipeline creation and are not optional runtime inputs |
-| RPCO-01 | todo | Ensure concrete default implementations are bound into `ServiceRegistry` before any attempt to instantiate `RenderPipeline` | RPCO-00 | Startup no longer relies on conditional or post-hoc backfill for effect, palette, or logger dependencies |
-| RPCO-02 | todo | Replace nullable pointer propagation for render-pipeline dependency inputs with reference-based construction | RPCO-00, RPCO-01 | `RenderPipeline` and `RenderPipelineDependencies` are constructed with references for effect lookup, palette creation, and logging |
-| RPCO-03 | todo | Treat missing required render dependencies at pipeline construction time as a critical startup failure that aborts initialization | RPCO-02 | Application startup fails fast instead of continuing with null dependencies or degraded pipeline behavior |
-| RPCO-04 | todo | Add startup and native tests that prove pipeline construction fails when required bindings are absent and succeeds when defaults are bound before construction | RPCO-01, RPCO-03 | Tests cover the corrected startup contract and prevent nullability regressions |
+| RPCO-00 | done | Lock the render-pipeline startup contract so `IFindEffectRegistrations`, `ICreatePalettes`, and `Logger` are treated as mandatory dependencies | none | The backlog explicitly states that these services are required before pipeline creation and are not optional runtime inputs |
+| RPCO-01 | done | Ensure concrete default implementations are bound into `ServiceRegistry` before any attempt to instantiate `RenderPipeline` | RPCO-00 | Startup no longer relies on conditional or post-hoc backfill for effect, palette, or logger dependencies |
+| RPCO-02 | done | Replace nullable pointer propagation for render-pipeline dependency inputs with reference-based construction | RPCO-00, RPCO-01 | `RenderPipeline` and `RenderPipelineDependencies` are constructed with references for effect lookup, palette creation, and logging |
+| RPCO-03 | done | Treat missing required render dependencies at pipeline construction time as a critical startup failure that aborts initialization | RPCO-02 | Application startup fails fast instead of continuing with null dependencies or degraded pipeline behavior |
+| RPCO-04 | deferred | Add startup and native tests that prove pipeline construction fails when required bindings are absent and succeeds when defaults are bound before construction | RPCO-01, RPCO-03 | Tests cover the corrected startup contract and prevent nullability regressions |
 
 ## Phase A - Architecture Lock
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-10 | todo | Lock the ownership boundary between `RenderPipeline`, `RenderPipelineState`, and `RenderCommand` | RPCO-03 | The backlog explicitly fixes orchestration on `RenderPipeline`, mutable runtime ownership on `RenderPipelineState`, and command-specific mutation on concrete commands |
-| RPCO-11 | todo | Confirm that the direct command mutation contract from the render-runtime rewrite remains unchanged by this refactor | RPCO-10 | The refactor plan does not introduce a new configured shadow or render-side reconciliation path |
-| RPCO-12 | todo | Choose the migration strategy for command file splitting and test fixture shape | RPCO-10 | The plan clearly states whether file reorganization lands with or after the behavioral cutover |
+| RPCO-10 | done | Lock the ownership boundary between `RenderPipeline`, `RenderPipelineState`, and `RenderCommand` | RPCO-03 | The backlog explicitly fixes orchestration on `RenderPipeline`, mutable runtime ownership on `RenderPipelineState`, and command-specific mutation on concrete commands |
+| RPCO-11 | done | Confirm that the direct command mutation contract from the render-runtime rewrite remains unchanged by this refactor | RPCO-10 | The refactor plan does not introduce a new configured shadow or render-side reconciliation path |
+| RPCO-12 | done | Choose the migration strategy for command file splitting and test fixture shape | RPCO-10 | The plan clearly states whether file reorganization lands with or after the behavioral cutover |
 
 ## Phase B - Introduce `RenderPipelineState`
 

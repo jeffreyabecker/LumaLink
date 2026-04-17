@@ -135,26 +135,16 @@ std::string serializePaletteParameterValue(const JsonVariantConst value)
 } // namespace
 
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ICreateOutputBusses& outputFactory,
-                               const IFindEffectRegistrations* effectManager,
-                               const ICreatePalettes* paletteCatalogStore,
-                               Logger* logger)
-    : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(effectManager),
-      paletteCatalogStore_(paletteCatalogStore), logger_(logger),
+                               const IFindEffectRegistrations& effectManager,
+                               const ICreatePalettes& paletteCatalogStore,
+                                                             Logger* logger)
+    : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(&effectManager),
+            paletteCatalogStore_(&paletteCatalogStore), logger_(logger),
       commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(
           runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
           [this]() { return !outputs_.empty(); }, logger_)
 {
-}
-
-void RenderPipeline::bindEffectManager(const IFindEffectRegistrations* effectManager)
-{
-    effectManager_ = effectManager;
-}
-
-void RenderPipeline::bindPaletteCatalog(const ICreatePalettes* paletteCatalogStore)
-{
-    paletteCatalogStore_ = paletteCatalogStore;
 }
 
 bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback)
