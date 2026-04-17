@@ -7,13 +7,12 @@
 
 #include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/EffectManager.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "Logger.h"
 #include "RenderingManager.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
-#include "render/OutputFactory.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "NativeThreadSafeQueue.h"
 #include "render/RenderPipeline.h"
 #include "BuiltInPaletteModuleSupport.h"
@@ -26,7 +25,6 @@ using lumalink::ConfiguredRenderSegmentState;
 using lumalink::EffectManager;
 using lumalink::Logger;
 using lumalink::NativeThreadSafeQueue;
-using lumalink::OutputFactory;
 using lumalink::PaletteCatalogStore;
 using lumalink::RenderingManager;
 using lumalink::RenderPipeline;

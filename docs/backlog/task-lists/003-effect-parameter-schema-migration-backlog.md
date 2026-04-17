@@ -365,7 +365,7 @@ Still blocking deletion of `EffectParameterDescriptor`:
 - `src/render/RenderStateTypes.h`
 - `src/RenderingManager.cpp`
 - `src/render/BaseEffect.h`
-- `modules/effects_core/firmware/PaletteCatalogStore.h`
+- `modules/effects_core/firmware/CatalogManager.h`
 - `modules/effects_core/firmware/PaletteCatalogStore.cpp`
 - `modules/effects_core/firmware/api/CatalogController.cpp`
 - `modules/effects_core/firmware/api/EffectCatalogEntry.h`

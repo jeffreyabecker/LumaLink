@@ -1,31 +1,29 @@
 #pragma once
 
+#include "ICreateRenderingResources.h"
 #include "Logger.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
-#include "render/OutputFactory.h"
 
 namespace lumalink::test
 {
 
- inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore,
-                                                          OutputFactory& outputFactory)
+ inline bool beginPaletteCatalogWithBuiltIns(CatalogManager& catalogManager,
+                                              ICreateRenderingResources& renderingResources)
 {
     ServiceRegistry services;
-    services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, paletteCatalogStore);
-    services.set(ServiceRegistry::OutputFactoryServiceTag, outputFactory);
+    services.set(ServiceRegistry::CatalogManagerServiceTag, catalogManager);
+    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag, renderingResources);
 
     Logger logger;
     OutputsModule outputsModule(logger);
     return outputsModule.initialize(services);
 }
 
- inline bool beginPaletteCatalogWithBuiltIns(PaletteCatalogStore& paletteCatalogStore)
+ inline bool beginPaletteCatalogWithBuiltIns(CatalogManager& catalogManager)
 {
-    Logger logger;
-    OutputFactory outputFactory(logger);
-    return beginPaletteCatalogWithBuiltIns(paletteCatalogStore, outputFactory);
+    return beginPaletteCatalogWithBuiltIns(catalogManager, catalogManager);
 }
 
 } // namespace lumalink::test

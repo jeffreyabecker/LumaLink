@@ -11,9 +11,9 @@
 #include <string_view>
 #include <vector>
 
-#include "EffectRegistration.h"
+#include "modules/effects_core/firmware/EffectRegistration.h"
 #include "IdSpec.h"
-#include "module/OutputTypeDescriptor.h"
+#include "module/OutputTypeSpecs.h"
 #include "render/BaseEffect.h"
 #include "render/JsonObjectDocument.h"
 #include "render/RenderStateTypes.h"

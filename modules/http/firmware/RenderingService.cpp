@@ -12,7 +12,7 @@ const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager
 {
     const auto iterator =
         std::find_if(renderingManager.outputsConfig().outputs.begin(), renderingManager.outputsConfig().outputs.end(),
-                     [outputKey](const OutputDefinition& output) { return lumalink::outputKey(output) == outputKey; });
+                     [outputKey](const OutputDefinition& output) { return output.key == outputKey; });
     if (iterator == renderingManager.outputsConfig().outputs.end())
     {
         return nullptr;
@@ -21,10 +21,7 @@ const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager
     return &(*iterator);
 }
 
-uint32_t outputPhysicalLength(const OutputDefinition& output)
-{
-    return outputLength(output);
-}
+
 
 bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
                                              const SegmentDefinitionConfig& definition)
@@ -36,7 +33,7 @@ bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingMa
                                   std::any_of(renderingManager.outputsConfig().outputs.begin(),
                                               renderingManager.outputsConfig().outputs.end(),
                                               [&run](const OutputDefinition& output)
-                                              { return lumalink::outputKey(output) == run.outputKey; });
+                                              { return output.key == run.outputKey; });
                        });
 }
 
@@ -52,7 +49,7 @@ bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
         }
 
         const uint64_t runEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
-        if (run.physicalLength == 0U || runEnd > outputPhysicalLength(*output))
+        if (run.physicalLength == 0U || runEnd >(*output).info.length)
         {
             return false;
         }
@@ -68,8 +65,9 @@ RenderingMutationResult mutationResult(RenderingMutationOutcome outcome)
 
 } // namespace
 
-RenderingService::RenderingService(RenderingManager& renderingManager, const IDescribeOutputTypes& outputFactory)
-    : renderingManager_(renderingManager), outputFactory_(outputFactory)
+RenderingService::RenderingService(RenderingManager& renderingManager,
+                                   const ICreateRenderingResources& renderingResources)
+    : renderingManager_(renderingManager), renderingResources_(renderingResources)
 {
 }
 
@@ -81,10 +79,10 @@ RenderingOutputsView RenderingService::listOutputs() const
 RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
 {
     RenderingOutputCapabilitiesView view;
-    view.items.reserve(outputFactory_.descriptors().size());
-    view.configSchemas.reserve(outputFactory_.descriptors().size());
+    view.items.reserve(renderingResources_.descriptors().size());
+    view.configSchemas.reserve(renderingResources_.descriptors().size());
 
-    for (const OutputTypeDescriptor* descriptor : outputFactory_.descriptors())
+    for (const OutputTypeDescriptor* descriptor : renderingResources_.descriptors())
     {
         if (descriptor == nullptr)
         {

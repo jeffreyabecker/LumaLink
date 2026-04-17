@@ -7,8 +7,8 @@
 #include "modules/http/firmware/HttpBuild.h"
 #include "Tasks.h"
 #include "SystemControlService.h"
+#include "ICreateRenderingResources.h"
 #include "RenderingManager.h"
-#include "render/OutputFactory.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/RenderingController.h"
 #include "modules/http/firmware/RenderingService.h"
@@ -168,8 +168,9 @@ bool Module::ensureRoutes(ServiceRegistry& services)
     }
 
     auto* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
-    auto* outputFactory = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
-    if (renderingManager == nullptr || outputFactory == nullptr)
+    auto* renderingResources =
+        services.find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
+    if (renderingManager == nullptr || renderingResources == nullptr)
     {
         return false;
     }
@@ -181,7 +182,7 @@ bool Module::ensureRoutes(ServiceRegistry& services)
 
     if (renderingService_ == nullptr)
     {
-        renderingService_ = std::make_unique<RenderingService>(*renderingManager, *outputFactory);
+        renderingService_ = std::make_unique<RenderingService>(*renderingManager, *renderingResources);
     }
 
     if (renderingController_ == nullptr)

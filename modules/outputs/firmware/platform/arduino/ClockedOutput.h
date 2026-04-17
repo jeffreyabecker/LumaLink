@@ -9,11 +9,11 @@
 #include <tuple>
 #include <vector>
 
-#include "render/OutputFactory.h"
 #include "buses/PixelBus.h"
 #include "buses/ReferenceBus.h"
 #include "buses/ReferenceLightBus.h"
 #include "colors/Color.h"
+#include "module/OutputTypeDescriptor.h"
 #include "protocols/DotStarProtocol.h"
 #include "protocols/Lpd6803Protocol.h"
 #include "protocols/Lpd8806Protocol.h"

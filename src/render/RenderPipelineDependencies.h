@@ -1,19 +1,15 @@
 #pragma once
 
-#include "ICreatePalettes.h"
-#include "IFindEffectRegistrations.h"
+#include "ICreateRenderingResources.h"
+
 #include "Logger.h"
 
 namespace lumalink
 {
 
-class ICreateOutputBusses;
-
 struct RenderPipelineDependencies
 {
-    ICreateOutputBusses& outputFactory;
-    const IFindEffectRegistrations& effectManager;
-    const ICreatePalettes& paletteCatalogStore;
+    const ICreateRenderingResources& renderingResources;
     Logger& logger;
 };
 

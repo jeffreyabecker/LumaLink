@@ -1,4 +1,4 @@
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 
 #include <algorithm>
 #include <optional>
@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ConfigurationManager.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 
@@ -37,18 +38,6 @@ std::string homepageCurationDocumentKey()
     return paletteDocumentKey(HomepageCurationKey);
 }
 
-TypedConfigManager<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>
-homepageCurationManager(ConfigurationManager& configurationManager)
-{
-    return TypedConfigManager<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(
-        configurationManager);
-}
-
-TypedConfigManager<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>
-paletteEntryManager(ConfigurationManager& configurationManager)
-{
-    return TypedConfigManager<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(configurationManager);
-}
 
 RuntimePaletteHandle buildDefaultPalette()
 {
@@ -73,15 +62,56 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
 
 } // namespace
 
-PaletteCatalogStore::PaletteCatalogStore() = default;
+// CatalogManager - Effect Manager implementation
+CatalogManager::CatalogManager() = default;
 
-PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configManager) : configManager_(&configManager)
+CatalogManager::CatalogManager(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
 
-PaletteCatalogStore::~PaletteCatalogStore() = default;
+CatalogManager::~CatalogManager() = default;
 
-std::vector<PaletteCatalogEntry> PaletteCatalogStore::palettes() const
+bool CatalogManager::registerEffect(render::EffectRegistration registration)
+{
+    if (!registration.isValid() || findEffect(registration.id) != nullptr)
+    {
+        return false;
+    }
+
+    registrations_.push_back(std::move(registration));
+    return true;
+}
+
+const render::EffectRegistration* CatalogManager::findEffect(std::string_view effectId) const
+{
+    for (const render::EffectRegistration& registration : registrations_)
+    {
+        if (registration.id == effectId)
+        {
+            return &registration;
+        }
+    }
+
+    return nullptr;
+}
+
+std::span<const render::EffectRegistration> CatalogManager::effects() const
+{
+    return std::span<const render::EffectRegistration>(registrations_.data(), registrations_.size());
+}
+
+render::BaseEffectPtr CatalogManager::createEffect(std::string_view effectId) const
+{
+    const render::EffectRegistration* registration = findEffect(effectId);
+    if (registration)
+    {
+        return registration->factory();
+    }
+    return std::make_unique<render::NilEffect>();
+}
+
+// CatalogManager - Palette Catalog Store implementation
+std::vector<PaletteCatalogEntry> CatalogManager::palettes() const
 {
     ensureStoppedPalettesLoaded();
 
@@ -96,7 +126,7 @@ std::vector<PaletteCatalogEntry> PaletteCatalogStore::palettes() const
     return entries;
 }
 
-std::optional<PaletteCatalogEntry> PaletteCatalogStore::findPalette(const std::string_view paletteId) const
+std::optional<PaletteCatalogEntry> CatalogManager::findPalette(const std::string_view paletteId) const
 {
     ensureStoppedPalettesLoaded();
 
@@ -111,12 +141,12 @@ std::optional<PaletteCatalogEntry> PaletteCatalogStore::findPalette(const std::s
     return std::nullopt;
 }
 
-std::vector<std::string> PaletteCatalogStore::homepagePaletteIds() const
+std::vector<std::string> CatalogManager::homepagePaletteIds() const
 {
     return loadHomepageCuration();
 }
 
-RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view source) const
+RuntimePaletteHandle CatalogManager::createPalette(const std::string_view source) const
 {
     if (source.empty())
     {
@@ -147,9 +177,9 @@ RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view s
     return buildDefaultPalette();
 }
 
-bool PaletteCatalogStore::registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
-                                          RuntimePaletteFactory factory,
-                                          render::ParameterValidationCallback validateParameters)
+bool CatalogManager::registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
+                                     RuntimePaletteFactory factory,
+                                     render::ParameterValidationCallback validateParameters)
 {
     if (id.empty() || displayName.empty() || !isValidIdPattern(id) || !factory ||
         !static_cast<bool>(validateParameters))
@@ -190,7 +220,7 @@ bool PaletteCatalogStore::registerPalette(std::string id, std::string displayNam
     return true;
 }
 
-bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName, std::string stops)
+bool CatalogManager::upsertPalette(std::string id, std::string displayName, std::string stops)
 {
     if (configManager_ == nullptr)
     {
@@ -247,7 +277,7 @@ bool PaletteCatalogStore::upsertPalette(std::string id, std::string displayName,
     return true;
 }
 
-bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
+bool CatalogManager::removePalette(const std::string_view paletteId)
 {
     if (configManager_ == nullptr)
     {
@@ -272,7 +302,7 @@ bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
         return false;
     }
 
-    if (!paletteEntryManager(*configManager_).remove(paletteDocumentKey(paletteId)))
+    if (!configManager_->removeDocumentModel(paletteDocumentKey(paletteId)))
     {
         return false;
     }
@@ -281,7 +311,7 @@ bool PaletteCatalogStore::removePalette(const std::string_view paletteId)
     return true;
 }
 
-bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> paletteIds)
+bool CatalogManager::setHomepagePaletteIds(std::vector<std::string> paletteIds)
 {
     if (configManager_ == nullptr)
     {
@@ -301,7 +331,7 @@ bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> palette
     return true;
 }
 
-void PaletteCatalogStore::ensureStoppedPalettesLoaded() const
+void CatalogManager::ensureStoppedPalettesLoaded() const
 {
     if (stoppedPalettesLoaded_)
     {
@@ -314,12 +344,12 @@ void PaletteCatalogStore::ensureStoppedPalettesLoaded() const
         return;
     }
 
-    const std::vector<std::string> keys = paletteEntryManager(*configManager_).listDocuments(PaletteManagementRoot);
+    const std::vector<std::string> keys = configManager_->listDocuments(PaletteManagementRoot);
     registeredPaletteEntries_.reserve(registeredPaletteEntries_.size() + keys.size());
     for (const std::string& key : keys)
     {
         const std::optional<PaletteCatalogEntry> record =
-            paletteEntryManager(*configManager_).read(paletteDocumentKey(key));
+            configManager_->readDocumentModel<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(paletteDocumentKey(key));
         if (!record.has_value() || record->id != key)
         {
             continue;
@@ -349,7 +379,7 @@ void PaletteCatalogStore::ensureStoppedPalettesLoaded() const
               { return paletteLess(left.entry, right.entry); });
 }
 
-std::vector<std::string> PaletteCatalogStore::loadHomepageCuration() const
+std::vector<std::string> CatalogManager::loadHomepageCuration() const
 {
     std::vector<std::string> paletteIds;
     if (configManager_ == nullptr)
@@ -358,7 +388,7 @@ std::vector<std::string> PaletteCatalogStore::loadHomepageCuration() const
     }
 
     const std::optional<HomepagePaletteCurationDocument> curationDocument =
-        homepageCurationManager(*configManager_).read(homepageCurationDocumentKey());
+        configManager_->readDocumentModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(homepageCurationDocumentKey());
     if (!curationDocument.has_value())
     {
         return paletteIds;
@@ -369,17 +399,17 @@ std::vector<std::string> PaletteCatalogStore::loadHomepageCuration() const
     return paletteIds;
 }
 
-bool PaletteCatalogStore::writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const
+bool CatalogManager::writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const
 {
     if (configManager_ == nullptr)
     {
         return false;
     }
 
-    return paletteEntryManager(*configManager_).write(paletteDocumentKey(record.id), record);
+    return configManager_->writeDocumentModel<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(paletteDocumentKey(record.id), record);
 }
 
-bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const
+bool CatalogManager::writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const
 {
     if (configManager_ == nullptr)
     {
@@ -388,10 +418,10 @@ bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::s
 
     const HomepagePaletteCurationDocument document{1, "palette-homepage-curation", paletteIds};
 
-    return homepageCurationManager(*configManager_).write(homepageCurationDocumentKey(), document);
+    return configManager_->writeDocumentModel<HomepagePaletteCurationDocument, HomepagePaletteCurationDocumentSpec>(homepageCurationDocumentKey(), document);
 }
 
-void PaletteCatalogStore::normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const
+void CatalogManager::normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const
 {
     std::unordered_set<std::string> seen;
     auto iterator = paletteIds.begin();
@@ -407,7 +437,7 @@ void PaletteCatalogStore::normalizeHomepagePaletteIds(std::vector<std::string>& 
     }
 }
 
-bool PaletteCatalogStore::paletteIdExists(const std::string_view paletteId) const
+bool CatalogManager::paletteIdExists(const std::string_view paletteId) const
 {
     ensureStoppedPalettesLoaded();
 

@@ -11,7 +11,7 @@
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "PixelSurface.h"
 #include "render/PaletteDomainCompat.h"
 
@@ -443,6 +443,31 @@ void test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless()
     assertPixelsEqual(laterSurface.pixels(), firstSurface.pixels());
 }
 
+void test_fill_effect_zero_scroll_rate_default_sampling_is_motionless()
+{
+    lumalink::effects::FillEffect effect{};
+    lumalink::effects::FillEffectSettingsPublic parameters{};
+    parameters.scrollDurationSeconds = 0.0f;
+    lumalink::render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
+
+    lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface firstSurface(8);
+    PixelSurface laterSurface(8);
+
+    (void)effect.render(firstSurface.view(), palette, makeTimingContext(0U, 0U));
+    for(uint32_t tick = 0; tick < 4096U; tick += 37U)
+    {
+        (void)effect.render(laterSurface.view(), palette, makeTimingContext(tick, tick));
+        assertPixelsEqual(laterSurface.pixels(), firstSurface.pixels());
+    }
+
+    
+}
+
 void test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks()
 {
     lumalink::effects::FillEffect effect{};
@@ -523,6 +548,7 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_palette_step_accepts_boundary_values_when_scrolling);
     RUN_TEST(test_fill_effect_zero_scroll_rate_freezes_palette_step_advancement);
     RUN_TEST(test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless);
+    RUN_TEST(test_fill_effect_zero_scroll_rate_default_sampling_is_motionless);
     RUN_TEST(test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks);
     RUN_TEST(test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride);
     return UNITY_END();

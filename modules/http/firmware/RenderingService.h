@@ -6,8 +6,8 @@
 #include <vector>
 
 #include "RenderingManager.h"
+#include "ICreateRenderingResources.h"
 #include "module/OutputTypeDescriptor.h"
-#include "render/OutputFactory.h"
 
 namespace lumalink::module::http
 {
@@ -65,7 +65,7 @@ struct RenderingOutputCapabilitiesView
 class RenderingService
 {
   public:
-    RenderingService(RenderingManager& renderingManager, const IDescribeOutputTypes& outputFactory);
+        RenderingService(RenderingManager& renderingManager, const ICreateRenderingResources& renderingResources);
 
     [[nodiscard]] RenderingOutputsView listOutputs() const;
     [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;
@@ -86,7 +86,7 @@ class RenderingService
     [[nodiscard]] const SegmentDefinitionConfig* findSegmentDefinitionConfig(std::string_view segmentKey) const;
 
     RenderingManager& renderingManager_;
-    const IDescribeOutputTypes& outputFactory_;
+    const ICreateRenderingResources& renderingResources_;
 };
 
 } // namespace lumalink::module::http

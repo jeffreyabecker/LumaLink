@@ -11,9 +11,9 @@
 #include <vector>
 
 #include "buses/ReferenceBus.h"
+#include "module/OutputTypeDescriptor.h"
 #include "protocols/Tm1814Protocol.h"
 #include "protocols/Ws2812xProtocol.h"
-#include "render/OutputFactory.h"
 #include "transports/Transports.h"
 
 namespace lumalink

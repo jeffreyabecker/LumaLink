@@ -1,6 +1,6 @@
 #include "modules/outputs/firmware/OutputsModule.h"
 
-#include "render/OutputFactory.h"
+#include "ICreateRenderingResources.h"
 #if LUMALINK_PLATFORM_ARDUINO
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
@@ -42,8 +42,9 @@ bool OutputsModule::initialize(ServiceRegistry& services)
         return true;
     }
 
-    OutputFactory* outputFactory = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
-    if (outputFactory == nullptr)
+    ICreateRenderingResources* renderingResources =
+        services.find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
+    if (renderingResources == nullptr)
     {
         return false;
     }
@@ -51,7 +52,7 @@ bool OutputsModule::initialize(ServiceRegistry& services)
     registered_ = true;
     for (const auto& descriptor : descriptors_)
     {
-        registered_ = outputFactory->registerOutputType(*descriptor) && registered_;
+        registered_ = renderingResources->registerOutputType(*descriptor) && registered_;
     }
 
     return registered_;

@@ -2,15 +2,31 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
 #include <LumaLinkJson.h>
 
+#include "IdSpec.h"
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "render/EffectParameters.h"
+#include "render/RenderTiming.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::render
 {
+
+struct EffectRenderingContext
+{
+    uint32_t renderSequence = 0U;
+    uint32_t tickIndex = 0U;
+    uint32_t tickDelta = 0U;
+    uint32_t millisecondsPerTick = RenderTickPeriodMs;
+};
 
 class BaseEffect
 {
@@ -36,18 +52,7 @@ class BaseEffect
     }
     virtual void setParameters(JsonVariantConst parameters, EffectRenderingContext& context) {}
 
-    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context)
-    {
-        JsonDocument document;
-        JsonObject object = document.to<JsonObject>();
 
-        for (const auto& [key, value] : parameters)
-        {
-            std::visit([&object, &key](const auto& concreteValue) { object[key] = concreteValue; }, value);
-        }
-
-        setParameters(document.as<JsonVariantConst>(), context);
-    }
 
     void render(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                 const EffectRenderingContext& timingContext)

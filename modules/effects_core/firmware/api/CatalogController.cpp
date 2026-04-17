@@ -19,15 +19,15 @@ constexpr const char* HomepagePaletteCurationRequestComponentName = "HomepagePal
 
 } // namespace
 
-CatalogController::CatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore)
-    : effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
+CatalogController::CatalogController(CatalogManager& catalogManager)
+    : catalogManager_(catalogManager)
 {
 }
 
 HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 {
     (void)context;
-    const std::span<const render::EffectRegistration> effects = effectManager_.registrations();
+    const std::span<const render::EffectRegistration> effects = catalogManager_.effects();
     std::vector<render::EffectCatalogEntry> responseView;
     responseView.reserve(effects.size());
 
@@ -56,7 +56,7 @@ HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 HandlerResult CatalogController::getPalettes(HttpRequestContext& context) const
 {
     (void)context;
-    const std::vector<PaletteCatalogEntry> responseView = paletteCatalogStore_.palettes();
+    const std::vector<PaletteCatalogEntry> responseView = catalogManager_.palettes();
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<PaletteCatalogSpec>(responseView, response);
@@ -96,7 +96,7 @@ HandlerResult CatalogController::upsertPalette(HttpRequestContext& context, Rout
                                "Body field 'id' must match route parameter 'paletteId'");
     }
 
-    if (!paletteCatalogStore_.upsertPalette(*paletteId, request->displayName, *request->stops))
+    if (!catalogManager_.upsertPalette(*paletteId, request->displayName, *request->stops))
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Stopped palette could not be persisted");
     }
@@ -121,13 +121,13 @@ HandlerResult CatalogController::removePalette(HttpRequestContext& context, Rout
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const std::optional<PaletteCatalogEntry> palette = paletteCatalogStore_.findPalette(*paletteId);
+    const std::optional<PaletteCatalogEntry> palette = catalogManager_.findPalette(*paletteId);
     if (!palette.has_value() || palette->kind != PaletteKind::Stopped)
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
     }
 
-    if (!paletteCatalogStore_.removePalette(*paletteId))
+    if (!catalogManager_.removePalette(*paletteId))
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Stopped palette could not be removed");
     }
@@ -146,7 +146,7 @@ HandlerResult CatalogController::removePalette(HttpRequestContext& context, Rout
 HandlerResult CatalogController::getHomepagePaletteIds(HttpRequestContext& context) const
 {
     (void)context;
-    const std::vector<std::string> responseView = paletteCatalogStore_.homepagePaletteIds();
+    const std::vector<std::string> responseView = catalogManager_.homepagePaletteIds();
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<HomepagePaletteCurationSpec>(responseView, response);
@@ -169,7 +169,7 @@ HandlerResult CatalogController::setHomepagePaletteIds(HttpRequestContext& conte
         return parserErrorResponse(request.error());
     }
 
-    if (!paletteCatalogStore_.setHomepagePaletteIds(request->paletteIds))
+    if (!catalogManager_.setHomepagePaletteIds(request->paletteIds))
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Homepage palette curation could not be persisted");
     }

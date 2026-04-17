@@ -11,7 +11,7 @@
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/FlickerOverlay.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "PixelSurface.h"
 #include "render/PaletteDomainCompat.h"
 #include "TestPaletteFactories.h"

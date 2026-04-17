@@ -338,7 +338,7 @@ clampResolvedValue(const SceneStageParameterValue& rawValue,
     return static_cast<int32_t>(roundedValue);
 }
 
-bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectRegistrations& effectManager,
+bool resolveSceneStages(const SceneDefinitionRecord& scene, const ICreateRenderingResources& renderingResources,
                         const RuntimeControlSnapshot& runtimeSnapshot,
                         const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                         std::vector<ConfiguredRenderEffectStage>& resolvedStages)
@@ -376,17 +376,17 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const IFindEffectReg
 } // namespace
 
 SceneApplicationService::SceneApplicationService(const SceneManager& sceneManager,
-                                                 const IFindEffectRegistrations& effectManager,
+                                                 const ICreateRenderingResources& renderingResources,
                                                  RenderingManager& renderingManager,
                                  IRuntime* runtime)
-    : sceneManager_(sceneManager), effectManager_(&effectManager), renderingManager_(renderingManager),
+    : sceneManager_(sceneManager), renderingResources_(&renderingResources), renderingManager_(renderingManager),
     runtime_(runtime)
 {
 }
 
-void SceneApplicationService::bindEffectManager(const IFindEffectRegistrations& effectManager)
+void SceneApplicationService::bindEffectManager(const ICreateRenderingResources& renderingResources)
 {
-    effectManager_ = &effectManager;
+    renderingResources_ = &renderingResources;
 }
 
 SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyRequest& request) const
@@ -411,13 +411,13 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     const RuntimeControlSnapshot runtimeSnapshot =
         runtime_ == nullptr ? RuntimeControlSnapshot{} : runtime_->getRuntimeControlSnapshot();
 
-    if (effectManager_ == nullptr)
+    if (renderingResources_ == nullptr)
     {
         return mutationResult(SceneApplyMutationOutcome::Conflict);
     }
 
     std::vector<ConfiguredRenderEffectStage> resolvedStages;
-    if (!resolveSceneStages(*scene, *effectManager_, runtimeSnapshot, resolvedParameters, resolvedStages))
+    if (!resolveSceneStages(*scene, *renderingResources_, runtimeSnapshot, resolvedParameters, resolvedStages))
     {
         return mutationResult(SceneApplyMutationOutcome::InvalidRequest);
     }

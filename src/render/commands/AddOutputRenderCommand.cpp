@@ -5,8 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "module/OutputTypeDescriptor.h"
-#include "render/OutputFactory.h"
+#include "module/OutputTypeSpecs.h"
 #include "render/commands/RenderCommandApplyShared.h"
 
 namespace lumalink
@@ -32,7 +31,7 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineD
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = dependencies.outputFactory.buildBus(*output);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = dependencies.renderingResources.createOutputBus(*output);
     if (bus == nullptr)
     {
         dependencies.logger.warn("Failed to build render output: {}", std::string(key));

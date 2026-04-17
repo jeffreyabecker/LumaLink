@@ -87,6 +87,7 @@ template <typename TSpec> JsonDocument generateEffectParameterSchemaDocument()
 
     return schema;
 }
+
 struct EffectRegistration
 {
     EffectId id{};
@@ -124,4 +125,3 @@ struct EffectRegistration
 };
 
 } // namespace lumalink::render
-

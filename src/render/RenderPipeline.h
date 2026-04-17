@@ -24,9 +24,8 @@ class RenderPipeline
   public:
     using PostRenderCallback = std::function<void(const RenderPipeline&)>;
 
-    RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ICreateOutputBusses& outputFactory,
-                   const IFindEffectRegistrations& effectManager, const ICreatePalettes& paletteCatalogStore,
-                   Logger& logger);
+    RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
+                   const ICreateRenderingResources& renderingResources, Logger& logger);
 
     bool loop();
     bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);

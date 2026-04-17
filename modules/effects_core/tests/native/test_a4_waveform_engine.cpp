@@ -2,7 +2,7 @@
 
 #include <unity.h>
 
-#include "render/EffectParameters.h"
+#include "render/BaseEffect.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 
 namespace

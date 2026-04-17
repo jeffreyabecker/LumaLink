@@ -9,8 +9,8 @@
 #include "ConfigurationManager.h"
 #include "RenderingManager.h"
 #include "module/ServiceRegistry.h"
-#include "modules/effects_core/firmware/EffectManager.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "modules/effects_core/firmware/api/CatalogController.h"
 #include "modules/effects_core/firmware/api/SceneController.h"
 #include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
@@ -24,7 +24,6 @@
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
-#include "render/OutputFactory.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace lumalink
@@ -32,9 +31,6 @@ namespace lumalink
 
 namespace EffectParameters = effects;
 namespace json = lumalink::json;
-
-namespace
-{
 
 namespace spec = json::spec;
 namespace schema_meta = json::schema_meta;
@@ -313,12 +309,7 @@ EffectsCoreModule::~EffectsCoreModule() = default;
 
 bool EffectsCoreModule::initialize(ServiceRegistry& services)
 {
-    if (effectManager_ == nullptr)
-    {
-        effectManager_ = std::make_unique<EffectManager>();
-    }
-
-    if (paletteCatalogStore_ == nullptr)
+    if (catalogManager_ == nullptr)
     {
         ConfigurationManager* configurationManager =
             services.find<ConfigurationManager>(ServiceRegistry::ConfigurationManagerServiceTag);
@@ -327,7 +318,7 @@ bool EffectsCoreModule::initialize(ServiceRegistry& services)
             return false;
         }
 
-        paletteCatalogStore_ = std::make_unique<PaletteCatalogStore>(*configurationManager);
+        catalogManager_ = std::make_unique<CatalogManager>(*configurationManager);
     }
 
     publishOwnedServices(services);
@@ -341,54 +332,54 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
         return false;
     }
 
-    if (!registerBuiltInPalettes(*paletteCatalogStore_))
+    if (!registerBuiltInPalettes(*catalogManager_))
     {
         return false;
     }
 
-    if (effectManager_ == nullptr)
+    if (catalogManager_ == nullptr)
     {
         return false;
     }
 
     publishOwnedServices(services);
 
-    if (!registerModuleEffect(*effectManager_, name(), makeFillRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeFillRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeIntensityInTimeOverlayRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeIntensityInTimeOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeWipeTravelRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeWipeTravelRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeColorLoopRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeColorLoopRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeIntensityInSpaceOverlayRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeIntensityInSpaceOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeFlickerOverlayRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeFlickerOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeComplementOverlayRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeComplementOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(*effectManager_, name(), makeSparkleOverlayRegistration()))
+    if (!registerModuleEffect(*catalogManager_, name(), makeSparkleOverlayRegistration()))
     {
         return false;
     }
@@ -411,12 +402,17 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
         return false;
     }
 
-    renderingManager->bindEffectManager(*effectManager_);
-    sceneApplicationService->bindEffectManager(*effectManager_);
+    if (catalogManager_ == nullptr)
+    {
+        return false;
+    }
+
+    renderingManager->bindEffectManager(*catalogManager_);
+    sceneApplicationService->bindEffectManager(*catalogManager_);
 
     if (catalogController_ == nullptr)
     {
-        catalogController_ = std::make_unique<module::http::CatalogController>(*effectManager_, *paletteCatalogStore_);
+        catalogController_ = std::make_unique<module::http::CatalogController>(*catalogManager_);
     }
 
     if (sceneController_ == nullptr)
@@ -438,11 +434,9 @@ void EffectsCoreModule::shutdown(ServiceRegistry&)
 
 void EffectsCoreModule::publishOwnedServices(ServiceRegistry& services) const
 {
-    services.set(ServiceRegistry::EffectManagerServiceTag, effectManager_.get());
-    services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, paletteCatalogStore_.get());
-    services.set(ServiceRegistry::IFindEffectRegistrationsServiceTag,
-                 static_cast<IFindEffectRegistrations*>(effectManager_.get()));
-    services.set(ServiceRegistry::ICreatePalettesServiceTag, static_cast<ICreatePalettes*>(paletteCatalogStore_.get()));
+    // Register CatalogManager for consolidated effect and palette catalog management
+    services.set(ServiceRegistry::CatalogManagerServiceTag, catalogManager_.get());
+    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag, catalogManager_.get());
 }
 
 } // namespace lumalink

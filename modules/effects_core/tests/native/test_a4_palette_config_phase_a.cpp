@@ -2,7 +2,7 @@
 
 #include <unity.h>
 
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 
 
 

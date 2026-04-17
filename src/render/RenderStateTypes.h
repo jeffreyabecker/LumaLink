@@ -10,7 +10,7 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "EffectRegistration.h"
+#include "modules/effects_core/firmware/EffectRegistration.h"
 #include <LumaLinkJson.h>
 #include "IdSpec.h"
 #include "render/BaseEffect.h"

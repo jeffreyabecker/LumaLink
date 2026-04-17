@@ -11,7 +11,7 @@
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/IntensityInTimeOverlay.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 #include "PixelSurface.h"
 #include "render/PaletteDomainCompat.h"

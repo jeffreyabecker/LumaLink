@@ -13,9 +13,8 @@ class SceneController;
 } // namespace module::http
 
 class ConfigurationManager;
-class EffectManager;
+class CatalogManager;
 class Logger;
-class PaletteCatalogStore;
 
 class EffectsCoreModule : public Module
 {
@@ -59,8 +58,7 @@ class EffectsCoreModule : public Module
     void publishOwnedServices(ServiceRegistry& services) const;
 
     Logger& logger_;
-    std::unique_ptr<EffectManager> effectManager_{};
-    std::unique_ptr<PaletteCatalogStore> paletteCatalogStore_{};
+    std::unique_ptr<CatalogManager> catalogManager_{};
     std::unique_ptr<module::http::CatalogController> catalogController_{};
     std::unique_ptr<module::http::SceneController> sceneController_{};
     bool routesRegistered_ = false;

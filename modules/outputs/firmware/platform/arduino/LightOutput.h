@@ -9,7 +9,6 @@
 #include <tuple>
 #include <vector>
 
-#include "render/OutputFactory.h"
 #include "buses/PixelBus.h"
 #include "buses/ReferenceBus.h"
 #include "buses/ReferenceLightBus.h"

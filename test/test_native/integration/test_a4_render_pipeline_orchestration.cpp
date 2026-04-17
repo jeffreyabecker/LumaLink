@@ -9,11 +9,9 @@
 #include <string>
 #include <vector>
 
-#include "ICreatePalettes.h"
-#include "IFindEffectRegistrations.h"
+#include "ICreateRenderingResources.h"
 #include "Logger.h"
 #include "NativeThreadSafeQueue.h"
-#include "render/OutputFactory.h"
 #include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
@@ -22,57 +20,39 @@
 namespace
 {
 
-class StubOutputFactory final : public lumalink::ICreateOutputBusses
+class StubRenderingResources final : public lumalink::ICreateRenderingResources
 {
   public:
-    std::unique_ptr<lw::IPixelBus<lw::Color>> buildBus(const lumalink::OutputDefinition&) const override
-    {
-        return nullptr;
-    }
-};
+        bool registerOutputType(lumalink::OutputTypeDescriptor&) override { return false; }
+        void clearOutputTypes() override {}
+        const lumalink::OutputTypeDescriptor* findOutputDescriptor(std::string_view) const override { return nullptr; }
+        std::vector<const lumalink::OutputTypeDescriptor*> descriptors() const override { return {}; }
+        std::unique_ptr<lw::IPixelBus<lw::Color>> createOutputBus(const lumalink::OutputDefinition&) const override
+        {
+                return nullptr;
+        }
 
-class StubEffectRegistry final : public lumalink::IFindEffectRegistrations
-{
-  public:
-    const lumalink::render::EffectRegistration* find(std::string_view) const override
-    {
-        return &registration_;
-    }
-
-  private:
-    lumalink::render::EffectRegistration registration_{
-        .id = "stub.effect",
-        .displayName = "Stub Effect",
-        .sourceModule = "test",
-        .description = "test effect",
-        .stageKind = lumalink::render::EffectStageKind::Source,
-        .getJsonSchema = []() -> JsonDocument { return lumalink::render::makeEmptyEffectParameterSchema(); },
-        .validateParameters = lumalink::render::makeObjectParameterValidator(),
-        .factory = []() -> lumalink::render::BaseEffectPtr { return std::make_unique<lumalink::render::NilEffect>(); },
-    };
-};
-
-class StubPaletteCreator final : public lumalink::ICreatePalettes
-{
-  public:
     lumalink::RuntimePaletteHandle createPalette(std::string_view) const override
     {
         return lumalink::RuntimePalette::parseDynamic("0,000000|255,FFFFFF");
+    }
+    lumalink::render::BaseEffectPtr createEffect(std::string_view) const override
+    {
+        return std::make_unique<lumalink::render::NilEffect>();
     }
 };
 
 struct OrchestrationFixture
 {
     OrchestrationFixture()
-        : queue(lumalink::RenderCommandQueueDepth), logger(), pipeline(queue, outputFactory, effectRegistry, paletteCreator, logger)
+        : queue(lumalink::RenderCommandQueueDepth), logger(),
+          pipeline(queue, renderingResources, logger)
     {
     }
 
     lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
     lumalink::Logger logger;
-    StubOutputFactory outputFactory;
-    StubEffectRegistry effectRegistry;
-    StubPaletteCreator paletteCreator;
+    StubRenderingResources renderingResources;
     lumalink::RenderPipeline pipeline;
 };
 

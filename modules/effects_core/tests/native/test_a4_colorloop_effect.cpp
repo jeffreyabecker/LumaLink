@@ -10,7 +10,7 @@
 #include "core/PixelView.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/ColorLoopEffect.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "PixelSurface.h"
 #include "render/PaletteDomainCompat.h"
 
@@ -88,6 +88,34 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
         TEST_ASSERT_TRUE(surface.pixels()[index] == expected);
     }
 }
+void test_colorloop_effect_renders_different_colors_over_time_with_nonzero_scroll_rate(){
+        lumalink::effects::ColorLoopEffect effect{};
+        const lumalink::effects::ColorLoopSettingsPublic parameters{
+            .scrollDurationSeconds = 2.0f,
+            .phaseOffsetFraction = 0.0f,
+            .scalePalette = false,
+        };
+        lumalink::render::EffectRenderingContext parameterContext{};
+        effect.setParameters(parameters, parameterContext);
+    
+        lumalink::RuntimePalette palette = lumalink::RuntimePalette::parse(
+            (std::string("0,000000|127,00FF00|") +
+            std::to_string(static_cast<unsigned long long>(lumalink::PaletteDomainMaxIndex)) + ",FFFFFF")
+                .c_str());
+        PixelSurface surface(1);
+    
+        (void)effect.render(surface.view(), palette,
+                            lumalink::render::EffectRenderingContext{.renderSequence = 0, .tickIndex = 0});
+    
+        const lw::Color firstColor = surface.pixels()[0];
+    
+        (void)effect.render(surface.view(), palette,
+                            lumalink::render::EffectRenderingContext{.renderSequence = 1, .tickIndex = 1});
+    
+        const lw::Color secondColor = surface.pixels()[0];
+    
+        TEST_ASSERT_FALSE(firstColor == secondColor);
+}
 
 void test_colorloop_effect_renders_uniform_color_across_entire_surface()
 {
@@ -122,6 +150,7 @@ static int runUnitySuite()
     RUN_TEST(test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll);
     RUN_TEST(test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain);
     RUN_TEST(test_colorloop_effect_renders_uniform_color_across_entire_surface);
+    RUN_TEST(test_colorloop_effect_renders_different_colors_over_time_with_nonzero_scroll_rate);
     return UNITY_END();
 }
 

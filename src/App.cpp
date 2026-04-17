@@ -62,15 +62,13 @@ App::App(const AppDependencies& dependencies)
             sceneManager_(configurationManager_),
             presetValueStore_(configurationManager_),
       renderingManager_(configurationManager_),
-            sceneApplicationService_(sceneManager_, effectRegistrationProvider_, renderingManager_, runtime_),
+            sceneApplicationService_(sceneManager_, renderingResourcesProvider_, renderingManager_, runtime_),
             systemControlService_(renderingManager_, hardwareManager_, runtime_),
             renderCommandQueue_(runtime_ != nullptr ? runtime_->createRenderCommandQueue() : nullptr),
-      outputFactory_(logger_),
             tasks_(runtime_),
       moduleManager_()
 {
-    renderingManager_.bindEffectManager(effectRegistrationProvider_);
-    renderingManager_.bindOutputFactory(outputFactory_);
+    renderingManager_.bindEffectManager(renderingResourcesProvider_);
 
     if (renderCommandQueue_ != nullptr)
     {
@@ -143,16 +141,14 @@ bool App::start()
         return false;
     }
 
-    const auto* effectRegistrations =
-        services_->find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag);
-    const auto* paletteCreator = services_->find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag);
+    const auto * renderingResources = services_->find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
     auto* serviceLogger = services_->find<Logger>(ServiceRegistry::LoggerServiceTag);
 
-    if (effectRegistrations == nullptr || paletteCreator == nullptr || serviceLogger == nullptr)
+    if (renderingResources == nullptr || serviceLogger == nullptr)
     {
         logger_.error(
-            "Missing required render dependencies at pipeline construction: effectManager={} paletteCatalog={} logger={}",
-            effectRegistrations != nullptr, paletteCreator != nullptr, serviceLogger != nullptr);
+            "Missing required render dependencies at pipeline construction: renderingResources={} logger={}",
+            renderingResources != nullptr, serviceLogger != nullptr);
 
         tasks_.requestStop();
         tasks_.join();
@@ -163,7 +159,7 @@ bool App::start()
     }
 
     // Instantiate the render pipeline after module startup so modules have maximum opportunity to register services.
-    renderPipeline_.emplace(*renderCommandQueue_, outputFactory_, *effectRegistrations, *paletteCreator, *serviceLogger);
+    renderPipeline_.emplace(*renderCommandQueue_, *renderingResources, *serviceLogger);
     renderingManager_.bindRenderCommandQueue(*renderCommandQueue_);
     refreshServices(*services_);
 
@@ -234,12 +230,12 @@ bool App::ensureRenderTaskRegistered()
 
 bool App::registerKernelOutputTypes()
 {
-    if (outputFactory_.findDescriptor(debugOnlyOutputTypeDescriptor_.type()) != nullptr)
+    if (renderingResourcesProvider_.findOutputDescriptor(debugOnlyOutputTypeDescriptor_.type()) != nullptr)
     {
         return true;
     }
 
-    return outputFactory_.registerOutputType(debugOnlyOutputTypeDescriptor_);
+    return renderingResourcesProvider_.registerOutputType(debugOnlyOutputTypeDescriptor_);
 }
 
 ConfigurationManager& App::configurationManager()
@@ -252,11 +248,6 @@ HardwareManager& App::hardwareManager()
     return hardwareManager_;
 }
 
-PaletteCatalogStore& App::palettes()
-{
-    return *services_->find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
-}
-
 SceneManager& App::scenes()
 {
     return sceneManager_;
@@ -265,11 +256,6 @@ SceneManager& App::scenes()
 PresetValueStore& App::presetValueStore()
 {
     return presetValueStore_;
-}
-
-EffectManager& App::effects()
-{
-    return *services_->find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
 }
 
 RenderingManager& App::renderingManager()
@@ -287,9 +273,9 @@ SystemControlService& App::systemControlService()
     return systemControlService_;
 }
 
-OutputFactory& App::outputFactory()
+ICreateRenderingResources& App::renderingResources()
 {
-    return outputFactory_;
+    return renderingResourcesProvider_;
 }
 
 RenderPipeline& App::renderPipeline()
@@ -318,7 +304,8 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::SceneApplicationServiceTag,
                  const_cast<SceneApplicationService*>(&sceneApplicationService_));
     services.set(ServiceRegistry::SystemControlServiceTag, const_cast<SystemControlService*>(&systemControlService_));
-    services.set(ServiceRegistry::OutputFactoryServiceTag, const_cast<OutputFactory*>(&outputFactory_));
+    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag,
+                 const_cast<DefaultRenderingResourcesProvider*>(&renderingResourcesProvider_));
     services.set(ServiceRegistry::RenderPipelineServiceTag,
                  renderPipeline_.has_value() ? const_cast<RenderPipeline*>(&*renderPipeline_) : nullptr);
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
@@ -327,17 +314,8 @@ void App::refreshServices(ServiceRegistry& services) const
 
 void App::bindDefaultRenderDependencies(ServiceRegistry& services) const
 {
-    if (services.find<IFindEffectRegistrations>(ServiceRegistry::IFindEffectRegistrationsServiceTag) == nullptr)
-    {
-        services.set(ServiceRegistry::IFindEffectRegistrationsServiceTag,
-                     const_cast<DefaultEffectRegistrationProvider*>(&effectRegistrationProvider_));
-    }
-
-    if (services.find<ICreatePalettes>(ServiceRegistry::ICreatePalettesServiceTag) == nullptr)
-    {
-        services.set(ServiceRegistry::ICreatePalettesServiceTag,
-                     const_cast<DefaultPaletteCreator*>(&paletteCreator_));
-    }
+    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag,
+                 const_cast<DefaultRenderingResourcesProvider*>(&renderingResourcesProvider_));
 
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
 }

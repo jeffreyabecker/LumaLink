@@ -51,51 +51,43 @@ void test_typed_config_can_write_and_read_json_when_format_is_explicit()
 {
     lumalink::test::HostFsFixture fixture;
     lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    lumalink::TypedConfigManager<ExampleConfigDocument, ExampleConfigDocumentSpec> config(
-        configurationManager, lumalink::ConfigurationManager::DocumentFormat::Json);
 
     const ExampleConfigDocument expected{7, "alpha"};
-    TEST_ASSERT_TRUE(config.write("typed/example", expected));
+    TEST_ASSERT_TRUE(configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json", expected));
     TEST_ASSERT_TRUE(configurationManager.exists("typed/example.json"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example.msgpack"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example"));
-    assertExampleConfigEquals(config.read("typed/example"), expected);
+    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json"), expected);
 }
 
 void test_typed_config_can_switch_formats_without_compile_time_flags()
 {
     lumalink::test::HostFsFixture fixture;
     lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    lumalink::TypedConfigManager<ExampleConfigDocument, ExampleConfigDocumentSpec> jsonConfig(
-        configurationManager, lumalink::ConfigurationManager::DocumentFormat::Json);
-    lumalink::TypedConfigManager<ExampleConfigDocument, ExampleConfigDocumentSpec> messagePackConfig(
-        configurationManager, lumalink::ConfigurationManager::DocumentFormat::MessagePack);
 
     const ExampleConfigDocument jsonValue{11, "json-first"};
-    TEST_ASSERT_TRUE(jsonConfig.write("typed/example", jsonValue));
-    assertExampleConfigEquals(messagePackConfig.read("typed/example"), jsonValue);
+    TEST_ASSERT_TRUE(configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json", jsonValue));
+    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.msgpack"), jsonValue);
 
     const ExampleConfigDocument messagePackValue{23, "msgpack-second"};
-    TEST_ASSERT_TRUE(messagePackConfig.write("typed/example", messagePackValue));
+    TEST_ASSERT_TRUE(configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.msgpack", messagePackValue));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example.json"));
     TEST_ASSERT_TRUE(configurationManager.exists("typed/example.msgpack"));
-    assertExampleConfigEquals(jsonConfig.read("typed/example"), messagePackValue);
+    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json"), messagePackValue);
 }
 
 void test_typed_config_remove_cleans_typed_alternate_and_legacy_paths()
 {
     lumalink::test::HostFsFixture fixture;
     lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
-    lumalink::TypedConfigManager<ExampleConfigDocument, ExampleConfigDocumentSpec> jsonConfig(
-        configurationManager, lumalink::ConfigurationManager::DocumentFormat::Json);
 
-    TEST_ASSERT_TRUE(jsonConfig.write("typed/example", {31, "cleanup"}));
+    TEST_ASSERT_TRUE(configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json", {31, "cleanup"}));
 
     const std::vector<uint8_t> legacyPayload{'{', '}', '\n'};
     TEST_ASSERT_TRUE(configurationManager.writeDocument("typed/example.msgpack", legacyPayload));
     TEST_ASSERT_TRUE(configurationManager.writeDocument("typed/example", legacyPayload));
 
-    TEST_ASSERT_TRUE(jsonConfig.remove("typed/example"));
+    TEST_ASSERT_TRUE(configurationManager.removeDocumentModel("typed/example.json"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example.json"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example.msgpack"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example"));

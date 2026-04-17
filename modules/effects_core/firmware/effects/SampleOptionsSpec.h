@@ -134,7 +134,7 @@ class Rgb8ColorCodec
         static_assert(std::is_same_v<T, lw::Color>, "Rgb8ColorCodec only supports lw::Color");
 
         std::array<char, lw::Color::serializedLength() + 1U> encoded{};
-        if (!value.serialize(encoded.data(), encoded.size(), "RGB"))
+        if (!value.serialize(encoded.data(), encoded.size()))
         {
             return std::unexpected(
                 json::error{json::error_code::validation_failed, {}, "failed to serialize RGB8 color"});

@@ -8,12 +8,9 @@ namespace lumalink
 {
 
 class ConfigurationManager;
+class CatalogManager;
 class HardwareManager;
-class ICreatePalettes;
-class IFindEffectRegistrations;
 class Logger;
-class EffectManager;
-class PaletteCatalogStore;
 class PresetValueStore;
 class RenderPipeline;
 class RenderingManager;
@@ -21,22 +18,19 @@ class SceneApplicationService;
 class SceneManager;
 class SystemControlService;
 class Tasks;
-class OutputFactory;
 class IRuntime;
 
 struct ServiceRegistry
 {
     static constexpr std::string_view ConfigurationManagerServiceTag = "configuration-manager";
-    static constexpr std::string_view EffectManagerServiceTag = "effect-manager";
-    static constexpr std::string_view PaletteCatalogStoreServiceTag = "palette-catalog-store";
-    static constexpr std::string_view IFindEffectRegistrationsServiceTag = "effect-registrations";
-    static constexpr std::string_view ICreatePalettesServiceTag = "create-palettes";
+    static constexpr std::string_view CatalogManagerServiceTag = "catalog-manager";
+    static constexpr std::string_view ICreateRenderingResourcesServiceTag = "create-rendering-resources";
+
     static constexpr std::string_view SceneManagerServiceTag = "scene-manager";
     static constexpr std::string_view SceneApplicationServiceTag = "scene-application";
     static constexpr std::string_view PresetValueStoreServiceTag = "preset-value-store";
     static constexpr std::string_view HardwareManagerServiceTag = "hardware-manager";
     static constexpr std::string_view RenderingManagerServiceTag = "rendering-manager";
-    static constexpr std::string_view OutputFactoryServiceTag = "output-factory";
     static constexpr std::string_view RenderPipelineServiceTag = "render-pipeline";
     static constexpr std::string_view SystemControlServiceTag = "system-control";
     static constexpr std::string_view TasksServiceTag = "tasks";

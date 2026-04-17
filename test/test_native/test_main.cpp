@@ -13,7 +13,7 @@
 namespace
 {
 
-constexpr std::array<std::string_view, 14> IgnoredSuites = {
+constexpr std::array<std::string_view, 13> IgnoredSuites = {
     "test_a4_palette_sampling",
     "test_a5_scene_application",
     "test_a4_fill_effect",
@@ -26,7 +26,6 @@ constexpr std::array<std::string_view, 14> IgnoredSuites = {
     "test_a4_wipe_effect",
     "test_a5_sample_options_spec",
     "test_a5_app_runtime_startup",
-    "test_a4_colorloop_effect",
     "test_a4_complement_overlay",
 };
 

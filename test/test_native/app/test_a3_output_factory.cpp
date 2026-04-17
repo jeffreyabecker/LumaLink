@@ -5,12 +5,11 @@
 #include <string_view>
 
 #include "DebugOnlyOutput.h"
+#include "ICreateRenderingResources.h"
 #include "Logger.h"
 #include "module/ServiceRegistry.h"
-#include "render/OutputFactory.h"
 #include "test/support/include/OutputTestBuilders.h"
 
-using lumalink::OutputFactory;
 using lumalink::test::LightOutputOptions;
 using lumalink::test::StripOutputOptions;
 
@@ -40,12 +39,12 @@ void test_output_factory_builds_debug_only_output_after_descriptor_registration(
     });
 
     lumalink::Logger logger;
-    OutputFactory outputFactory(logger);
+    lumalink::DefaultRenderingResourcesProvider outputFactory;
     lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
     TEST_ASSERT_TRUE(outputFactory.registerOutputType(debugDescriptor));
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus = outputFactory.buildBus(stripDocument);
-    std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus = outputFactory.buildBus(lightDocument);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> stripBus = outputFactory.createOutputBus(stripDocument);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> lightBus = outputFactory.createOutputBus(lightDocument);
 
     TEST_ASSERT_NOT_NULL(stripBus.get());
     TEST_ASSERT_NULL(lightBus.get());

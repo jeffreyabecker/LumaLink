@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "modules/effects_core/firmware/scenes/SceneExpressionParser.h"
-#include "IFindEffectRegistrations.h"
+#include "ICreateRenderingResources.h"
 #include "RenderingManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "IRuntime.h"
@@ -72,16 +72,16 @@ struct SceneApplyMutationResult
 class SceneApplicationService
 {
   public:
-    SceneApplicationService(const SceneManager& sceneManager, const IFindEffectRegistrations& effectManager,
+    SceneApplicationService(const SceneManager& sceneManager, const ICreateRenderingResources& renderingResources,
                                                         RenderingManager& renderingManager, IRuntime* runtime);
 
-    void bindEffectManager(const IFindEffectRegistrations& effectManager);
+    void bindEffectManager(const ICreateRenderingResources& renderingResources);
 
     SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
 
   private:
     const SceneManager& sceneManager_;
-    const IFindEffectRegistrations* effectManager_ = nullptr;
+    const ICreateRenderingResources* renderingResources_ = nullptr;
     RenderingManager& renderingManager_;
         IRuntime* runtime_ = nullptr;
 };

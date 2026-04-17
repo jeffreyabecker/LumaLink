@@ -46,12 +46,10 @@ std::string_view renderCommandTypeName(const RenderCommandType type)
 } // namespace
 
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
-                               ICreateOutputBusses& outputFactory,
-                               const IFindEffectRegistrations& effectManager,
-                               const ICreatePalettes& paletteCatalogStore,
+                                                             const ICreateRenderingResources& renderingResources,
                                Logger& logger)
     : renderCommandQueue_(renderCommandQueue),
-      dependencies_{outputFactory, effectManager, paletteCatalogStore, logger},
+            dependencies_{renderingResources, logger},
       commandQueueDrainer_(renderCommandQueue_,
                            [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(state_, [this]() { return showOutputs(); }, dependencies_.logger)

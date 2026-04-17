@@ -98,7 +98,7 @@ RuntimePaletteHandle resolvePalette(RenderPipelineDependencies& dependencies, co
 {
     dependencies.logger.trace("Resolving palette for source '{}'", std::string(paletteSource));
 
-    RuntimePaletteHandle palette = dependencies.paletteCatalogStore.createPalette(paletteSource);
+    RuntimePaletteHandle palette = dependencies.renderingResources.createPalette(paletteSource);
     if (palette)
     {
         return palette;
@@ -162,14 +162,10 @@ render::BaseEffectPtr resolveEffect(RenderPipelineDependencies& dependencies, co
         return std::make_unique<effects::FillEffect>();
     }
 
-    const render::EffectRegistration* registration = dependencies.effectManager.find(effectId);
-    if (registration != nullptr)
+    render::BaseEffectPtr instance = dependencies.renderingResources.createEffect(effectId);
+    if (instance != nullptr)
     {
-        render::BaseEffectPtr instance = registration->createInstance();
-        if (instance != nullptr)
-        {
-            return instance;
-        }
+        return instance;
     }
 
     dependencies.logger.warn("No effect available for {}; using NilEffect", effectId);

@@ -3,8 +3,7 @@
 #include <cstdint>
 #include <utility>
 
-#include "modules/effects_core/firmware/EffectManager.h"
-#include "modules/effects_core/firmware/PaletteCatalogStore.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"
@@ -59,11 +58,11 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
     return registration;
 }
 
- bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
+ bool registerModuleEffect(CatalogManager& catalogManager, const std::string_view sourceModule,
                                         render::EffectRegistration registration)
 {
     registration.sourceModule = std::string(sourceModule);
-    return effectManager.registerEffect(std::move(registration));
+    return catalogManager.registerEffect(std::move(registration));
 }
 
 } // namespace
@@ -75,17 +74,15 @@ FireModule::FireModule(lumalink::Logger& logger) : Module(ModuleName, false), lo
 
 bool FireModule::configure(ServiceRegistry& services)
 {
-    EffectManager* effectManager = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
-    PaletteCatalogStore* paletteCatalogStore =
-        services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+    CatalogManager* catalogManager = services.find<CatalogManager>(ServiceRegistry::CatalogManagerServiceTag);
 
-    if (effectManager == nullptr || paletteCatalogStore == nullptr)
+    if (catalogManager == nullptr)
     {
         return true;
     }
 
-    return registerModuleEffect(*effectManager, name(), makeFireBrightnessOverlayRegistration()) &&
-           paletteCatalogStore->registerPalette(
+    return registerModuleEffect(*catalogManager, name(), makeFireBrightnessOverlayRegistration()) &&
+           catalogManager->registerPalette(
                std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName),
                render::generateEffectParameterSchemaDocument<FireHeatFieldPaletteParameterSpec>(),
                []() -> RuntimePaletteHandle { return std::make_unique<fire::FireHeatFieldPalette>(); },
