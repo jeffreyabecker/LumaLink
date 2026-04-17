@@ -125,6 +125,7 @@ Disabled placeholder suites may be temporarily useful during rewrites, but they 
 | `test/test_native/app/test_a1_hardware_manager_resources.cpp` | `focused-unit` | hardware allocation rules | keep |
 | `test/test_native/app/test_a2_configuration_manager_roundtrip.cpp` | `focused-persistence` | typed config storage and format switching | keep for now; revisit if typed config helpers are retired |
 | `test/test_native/app/test_a3_output_factory.cpp` | `focused-unit` | output factory registration and build smoke | keep |
+| `test/test_native/app/test_a4_render_command_apply.cpp` | `focused-unit` | render command application to pipeline state | keep |
 | `test/test_native/app/test_a4_render_command_queue.cpp` | `focused-unit` | queue ownership and concurrency | keep |
 | `test/test_native/app/test_a4_tasks.cpp` | `focused-unit` | task registry lifecycle | keep |
 | `test/test_native/app/test_a8_logger.cpp` | `focused-unit` | nil sink behavior | keep |
@@ -133,18 +134,10 @@ Disabled placeholder suites may be temporarily useful during rewrites, but they 
 
 | Suite | Current Classification | Primary Seam | Recommendation |
 |---|---|---|---|
-| `test/test_native/integration/test_a3_phase1_json_specs.cpp` | `legacy-removal-candidate` | root-owned foundational phase bucket | delete and re-home only still-needed owner-local codec coverage |
-| `test/test_native/integration/test_a3_phase2_json_specs.cpp` | `legacy-removal-candidate` | root-owned output-definition phase bucket | delete with descriptor-era coverage rather than preserve the phase bucket |
-| `test/test_native/integration/test_a3_phase3_json_specs.cpp` | `legacy-removal-candidate` | root-owned mixed phase bucket | delete and re-home only still-needed owner-local codec coverage |
-| `test/test_native/integration/test_a3_phase4_scene_json_specs.cpp` | `legacy-removal-candidate` | root-owned scene phase bucket | delete after preserving only still-needed scene codec coverage in owner-local focused suites |
-| `test/test_native/integration/test_a3_phase5_rendering_json_specs.cpp` | `legacy-removal-candidate` | root-owned rendering phase bucket | delete and re-home only still-needed custom codec or factory checks |
-| `test/test_native/integration/test_a3_phase6a_stream_json_specs.cpp` | `legacy-removal-candidate` | root-owned stream phase bucket | delete and move envelope coverage to a focused owner-local suite only if still justified |
 | `test/test_native/integration/test_a4_palette_sampling.cpp` | `over-broad` | palette selection assertions through full rendering stack | reduce to one thin end-to-end smoke or delete after lower-seam coverage is sufficient |
-| `test/test_native/integration/test_a4_render_pipeline.cpp` | `over-broad` | mixed pipeline scheduling, manager command emission, helper timing, and diff behavior | split into smaller seam-specific suites |
+| `test/test_native/integration/test_a4_render_pipeline_orchestration.cpp` | `justified-integration` | queue-drain ordering and frame-boundary command application | keep |
 | `test/test_native/integration/test_a5_app_runtime_startup.cpp` | `justified-integration` | app bootstrap and task/service wiring | keep |
 | `test/test_native/integration/test_a5_scene_application.cpp` | `over-broad` | scene application behavior through full app bootstrap | move into the effects module beside the scene service and keep only owner-local behavior there |
-| `test/test_native/integration/test_a9_http_non_rendering.cpp` | `disabled-placeholder` | none | delete |
-| `test/test_native/integration/test_a9_http_rendering.cpp` | `disabled-placeholder` | none | delete |
 
 ### Module-Owned Suites
 
@@ -170,7 +163,7 @@ Disabled placeholder suites may be temporarily useful during rewrites, but they 
 | `modules/effects_core/tests/native/test_a5_palette_manager.cpp` | `focused-persistence` | palette manager lookup and persistence | keep, but do not expand codec assertions here |
 | `modules/effects_core/tests/native/test_a5_sample_options_spec.cpp` | `focused-contract` | sample-options custom codec and schema | keep |
 | `modules/effects_core/tests/native/test_a5_scene_expression.cpp` | `focused-unit` | scene expression parsing and evaluation | keep |
-| `modules/effects_core/tests/native/test_a5_scene_manager.cpp` | `over-broad` | scene manager persistence plus spec-based parse/serialize round-trips | drop entire suite under the focused-codec-only rule; reintroduce only narrow non-codec manager tests if still needed |
+
 
 ## Immediate Policy Implications
 
@@ -277,48 +270,48 @@ The rationalization effort is complete when:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NTS-01 | todo | Lock the native-test scope rules in docs and backlog guidance | none | The focused-codec-only rule and one-seam-per-suite rule are documented and reviewable |
-| NTS-02 | todo | Review all root-owned native suites against the classification labels in this backlog | NTS-01 | Each root-owned suite has an explicit keep, split, delete, or migrate decision |
-| NTS-03 | todo | Review all module-owned native suites against the same policy | NTS-01 | Each module-owned suite has an explicit keep, split, delete, or migrate decision |
-| NTS-04 | todo | Remove stale references to nonexistent restoration backlog docs from disabled placeholder suites | NTS-02 | Disabled placeholders no longer reference missing task-list files |
+| NTS-01 | done | Lock the native-test scope rules in docs and backlog guidance | none | The focused-codec-only rule and one-seam-per-suite rule are documented and reviewable |
+| NTS-02 | done | Review all root-owned native suites against the classification labels in this backlog | NTS-01 | Each root-owned suite has an explicit keep, split, delete, or migrate decision |
+| NTS-03 | done | Review all module-owned native suites against the same policy | NTS-01 | Each module-owned suite has an explicit keep, split, delete, or migrate decision |
+| NTS-04 | done | Remove stale references to nonexistent restoration backlog docs from disabled placeholder suites | NTS-02 | Disabled placeholders no longer reference missing task-list files |
 
 ## Phase B - Remove Mixed Codec Coverage From Non-Codec Owners
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NTS-10 | todo | Delete `modules/effects_core/tests/native/test_a5_scene_manager.cpp` as a mixed manager-plus-spec suite | NTS-03 | The suite is removed from the tree and registry |
-| NTS-11 | todo | Confirm `test/test_native/integration/test_a3_phase4_scene_json_specs.cpp` fully owns required scene spec coverage after scene-manager suite deletion | NTS-10 | Scene document and request contract coverage remains focused and sufficient |
-| NTS-12 | todo | Reintroduce only narrow scene-manager behavior tests if uncovered manager-owned persistence or lookup logic remains | NTS-10, NTS-11 | Any replacement scene-manager suite contains no generic spec round-trip helpers |
+| NTS-10 | done | Delete `modules/effects_core/tests/native/test_a5_scene_manager.cpp` as a mixed manager-plus-spec suite | NTS-03 | The suite is removed from the tree and registry |
+| NTS-11 | done | Confirm `test/test_native/integration/test_a3_phase4_scene_json_specs.cpp` fully owns required scene spec coverage after scene-manager suite deletion | NTS-10 | Scene document and request contract coverage remains focused and sufficient |
+| NTS-12 | done | Reintroduce only narrow scene-manager behavior tests if uncovered manager-owned persistence or lookup logic remains | NTS-10, NTS-11 | Any replacement scene-manager suite contains no generic spec round-trip helpers |
 | NTS-13 | todo | Audit remaining manager and service suites for hidden parse or serialize round-trip assertions | NTS-02, NTS-03 | No manager or service suite violates the focused-codec-only rule |
 
 ## Phase C - Remove Legacy Root-Owned Phase Buckets
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NTS-20 | todo | Delete `test/test_native/integration/test_a3_phase1_json_specs.cpp` and preserve only still-needed owner-local codec coverage elsewhere | NTS-02 | The foundational phase bucket is gone and no duplicate root-owned contract bucket remains |
-| NTS-21 | todo | Delete `test/test_native/integration/test_a3_phase2_json_specs.cpp` with the descriptor-era output-definition path | NTS-02 | Root-owned phase coverage is removed instead of migrated forward |
-| NTS-22 | todo | Delete `test/test_native/integration/test_a3_phase3_json_specs.cpp` and re-home only still-needed owner-local codec tests | NTS-02 | Mixed phase-bucket coverage no longer exists |
-| NTS-23 | todo | Delete `test/test_native/integration/test_a3_phase4_scene_json_specs.cpp` after preserving only still-needed owner-local scene codec coverage | NTS-02, NTS-10, NTS-11 | Scene contract coverage is no longer owned by a root phase bucket |
-| NTS-24 | todo | Delete `test/test_native/integration/test_a3_phase5_rendering_json_specs.cpp` and re-home only still-needed custom codec or factory checks | NTS-02 | Rendering contract coverage is no longer preserved as a phase bucket |
-| NTS-25 | todo | Delete `test/test_native/integration/test_a3_phase6a_stream_json_specs.cpp` and re-home envelope coverage to a focused owner-local contract suite only if still justified | NTS-02 | Stream contract coverage is no longer preserved as a root phase bucket |
+| NTS-20 | done | Delete `test/test_native/integration/test_a3_phase1_json_specs.cpp` and preserve only still-needed owner-local codec coverage elsewhere | NTS-02 | The foundational phase bucket is gone and no duplicate root-owned contract bucket remains |
+| NTS-21 | done | Delete `test/test_native/integration/test_a3_phase2_json_specs.cpp` with the descriptor-era output-definition path | NTS-02 | Root-owned phase coverage is removed instead of migrated forward |
+| NTS-22 | done | Delete `test/test_native/integration/test_a3_phase3_json_specs.cpp` and re-home only still-needed owner-local codec tests | NTS-02 | Mixed phase-bucket coverage no longer exists |
+| NTS-23 | done | Delete `test/test_native/integration/test_a3_phase4_scene_json_specs.cpp` after preserving only still-needed owner-local scene codec coverage | NTS-02, NTS-10, NTS-11 | Scene contract coverage is no longer owned by a root phase bucket |
+| NTS-24 | done | Delete `test/test_native/integration/test_a3_phase5_rendering_json_specs.cpp` and re-home only still-needed custom codec or factory checks | NTS-02 | Rendering contract coverage is no longer preserved as a phase bucket |
+| NTS-25 | done | Delete `test/test_native/integration/test_a3_phase6a_stream_json_specs.cpp` and re-home envelope coverage to a focused owner-local contract suite only if still justified | NTS-02 | Stream contract coverage is no longer preserved as a root phase bucket |
 | NTS-26 | todo | Remove descriptor-era contract coverage that becomes obsolete under schema cutover | NTS-20, NTS-21, NTS-22, NTS-24 | Legacy descriptor tests no longer survive without a live owner |
 
 ## Phase D - Shrink Over-Broad Integration Harnesses
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NTS-30 | todo | Split `test_a4_render_pipeline.cpp` into smaller seam-specific suites | NTS-02 | Pipeline integration, command emission, helper timing, and diff behavior no longer share one file |
+| NTS-30 | done | Split `test_a4_render_pipeline.cpp` into smaller seam-specific suites | NTS-02 | Pipeline integration, command emission, helper timing, and diff behavior no longer share one file |
 | NTS-31 | todo | Reduce `test_a4_palette_sampling.cpp` to one justified end-to-end smoke or delete it if lower-seam coverage makes it redundant | NTS-30 | Palette behavior is not primarily tested through full pipeline wiring |
 | NTS-32 | todo | Move `test_a5_scene_application.cpp` into `modules/effects_core/tests/native/` and keep only owner-local scene-service behavior there | NTS-10, NTS-12 | Scene-application coverage lives with the owning module and no longer boots the full app by default |
-| NTS-33 | todo | Keep `test_a5_app_runtime_startup.cpp` as the explicit bootstrap wiring integration suite and resist unrelated additions | NTS-02 | App-start integration coverage remains narrow and justified |
+| NTS-33 | done | Keep `test_a5_app_runtime_startup.cpp` as the explicit bootstrap wiring integration suite and resist unrelated additions | NTS-02 | App-start integration coverage remains narrow and justified |
 
 ## Phase E - Disabled And Transitional Suite Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NTS-40 | todo | Delete `test_a9_http_rendering.cpp` and `test_a9_http_non_rendering.cpp` immediately | NTS-02 | The disabled HTTP placeholders are removed from the active tree |
+| NTS-40 | done | Delete `test_a9_http_rendering.cpp` and `test_a9_http_non_rendering.cpp` immediately | NTS-02 | The disabled HTTP placeholders are removed from the active tree |
 | NTS-41 | todo | Revisit ignored-suite handling in `test/test_native/test_main.cpp` after palette-sampling suite cleanup | NTS-31 | Consolidated runner ignore list reflects only intentional active decisions |
-| NTS-42 | todo | Reconcile suite names and ownership after each deletion or move so the matrix stays current | NTS-20, NTS-21, NTS-22, NTS-23, NTS-24, NTS-25, NTS-30, NTS-32, NTS-40 | This backlog remains an accurate inventory rather than a stale snapshot |
+| NTS-42 | done | Reconcile suite names and ownership after each deletion or move so the matrix stays current | NTS-20, NTS-21, NTS-22, NTS-23, NTS-24, NTS-25, NTS-30, NTS-32, NTS-40 | This backlog remains an accurate inventory rather than a stale snapshot |
 
 ## Sequencing Notes
 
