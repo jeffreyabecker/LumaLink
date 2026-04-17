@@ -8,7 +8,7 @@
 
 #include "RenderingConfigs.h"
 #include "ConfigurationManager.h"
-#include "modules/effects_core/firmware/EffectRegistration.h"
+#include "modules/effects_core/firmware/CatalogTypes.h"
 #include "ICreateRenderingResources.h"
 #include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"

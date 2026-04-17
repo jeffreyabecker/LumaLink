@@ -8,11 +8,11 @@
 #include <vector>
 
 #include "ConfigurationManager.h"
-#include "modules/effects_core/firmware/CatalogManager.h"
+#include "modules/effects_core/firmware/CatalogSpecs.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 
-namespace lumalink
+namespace lumalink::effects
 {
 
 namespace
@@ -44,7 +44,7 @@ RuntimePaletteHandle buildDefaultPalette()
     return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(stops.c_str());
 }
 
-bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
+bool paletteLess(const PaletteRegistration& left, const PaletteRegistration& right)
 {
     if (left.displayName != right.displayName)
     {
@@ -54,9 +54,29 @@ bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& rig
     return left.id < right.id;
 }
 
-void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
+void sortPalettes(std::vector<PaletteRegistration>& palettes)
 {
     std::sort(palettes.begin(), palettes.end(), paletteLess);
+}
+
+PaletteRegistration makeStoppedPaletteRegistration(PaletteRegistration registration)
+{
+    registration.kind = PaletteKind::Stopped;
+    registration.parameters = makeEmptyEffectParameterSchema();
+    registration.validateParameters = makeObjectParameterValidator();
+
+    if (registration.stops.has_value())
+    {
+        const std::string stopSource = *registration.stops;
+        registration.factory = [stopSource]() -> RuntimePaletteHandle
+        { return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(stopSource.c_str()); };
+    }
+    else
+    {
+        registration.factory = {};
+    }
+
+    return registration;
 }
 
 } // namespace
@@ -70,7 +90,7 @@ CatalogManager::CatalogManager(ConfigurationManager& configManager) : configMana
 
 CatalogManager::~CatalogManager() = default;
 
-bool CatalogManager::registerEffect(render::EffectRegistration registration)
+bool CatalogManager::registerEffect(EffectRegistration registration)
 {
     if (!registration.isValid() || findEffect(registration.id) != nullptr)
     {
@@ -81,9 +101,9 @@ bool CatalogManager::registerEffect(render::EffectRegistration registration)
     return true;
 }
 
-const render::EffectRegistration* CatalogManager::findEffect(std::string_view effectId) const
+const EffectRegistration* CatalogManager::findEffect(std::string_view effectId) const
 {
-    for (const render::EffectRegistration& registration : registrations_)
+    for (const EffectRegistration& registration : registrations_)
     {
         if (registration.id == effectId)
         {
@@ -94,14 +114,14 @@ const render::EffectRegistration* CatalogManager::findEffect(std::string_view ef
     return nullptr;
 }
 
-std::span<const render::EffectRegistration> CatalogManager::effects() const
+std::span<const EffectRegistration> CatalogManager::effects() const
 {
-    return std::span<const render::EffectRegistration>(registrations_.data(), registrations_.size());
+    return std::span<const EffectRegistration>(registrations_.data(), registrations_.size());
 }
 
-render::BaseEffectPtr CatalogManager::createEffect(std::string_view effectId) const
+lumalink::render::BaseEffectPtr CatalogManager::createEffect(std::string_view effectId) const
 {
-    const render::EffectRegistration* registration = findEffect(effectId);
+    const EffectRegistration* registration = findEffect(effectId);
     if (registration)
     {
         return registration->factory();
@@ -110,30 +130,24 @@ render::BaseEffectPtr CatalogManager::createEffect(std::string_view effectId) co
 }
 
 // CatalogManager - Palette Catalog Store implementation
-std::vector<PaletteCatalogEntry> CatalogManager::palettes() const
+std::vector<PaletteRegistration> CatalogManager::palettes() const
 {
     ensureStoppedPalettesLoaded();
 
-    std::vector<PaletteCatalogEntry> entries;
-    entries.reserve(registeredPaletteEntries_.size());
-    for (const PaletteRecord& record : registeredPaletteEntries_)
-    {
-        entries.push_back(record.entry);
-    }
-
+    std::vector<PaletteRegistration> entries = registeredPaletteEntries_;
     sortPalettes(entries);
     return entries;
 }
 
-std::optional<PaletteCatalogEntry> CatalogManager::findPalette(const std::string_view paletteId) const
+std::optional<PaletteRegistration> CatalogManager::findPalette(const std::string_view paletteId) const
 {
     ensureStoppedPalettesLoaded();
 
-    for (const PaletteRecord& registeredPalette : registeredPaletteEntries_)
+    for (const PaletteRegistration& registeredPalette : registeredPaletteEntries_)
     {
-        if (registeredPalette.entry.id == paletteId)
+        if (registeredPalette.id == paletteId)
         {
-            return registeredPalette.entry;
+            return registeredPalette;
         }
     }
 
@@ -162,8 +176,8 @@ RuntimePaletteHandle CatalogManager::createPalette(const std::string_view source
     ensureStoppedPalettesLoaded();
 
     auto ptr = std::find_if(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-                            [source](const PaletteRecord& record)
-                            { return record.entry.id == source && record.factory != nullptr; });
+                            [source](const PaletteRegistration& registration)
+                            { return registration.id == source && registration.factory != nullptr; });
     if (ptr != registeredPaletteEntries_.end())
     {
         RuntimePaletteHandle registeredPaletteInstance = ptr->factory();
@@ -177,8 +191,7 @@ RuntimePaletteHandle CatalogManager::createPalette(const std::string_view source
 }
 
 bool CatalogManager::registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
-                                     RuntimePaletteFactory factory,
-                                     render::ParameterValidationCallback validateParameters)
+                                     RuntimePaletteFactory factory, ParameterValidationCallback validateParameters)
 {
     if (id.empty() || displayName.empty() || !isValidIdPattern(id) || !factory ||
         !static_cast<bool>(validateParameters))
@@ -197,25 +210,23 @@ bool CatalogManager::registerPalette(std::string id, std::string displayName, Js
         return false;
     }
 
-    PaletteRecord palette;
-    palette.entry.kind = PaletteKind::Generator;
-    palette.entry.id = std::move(id);
-    palette.entry.displayName = std::move(displayName);
+    PaletteRegistration palette;
+    palette.kind = PaletteKind::Generator;
+    palette.id = std::move(id);
+    palette.displayName = std::move(displayName);
     if (parameterSchema.as<JsonVariantConst>().is<JsonObjectConst>())
     {
-        palette.entry.parameters = std::move(parameterSchema);
+        palette.parameters = std::move(parameterSchema);
     }
     else
     {
-        palette.entry.parameters = render::makeEmptyEffectParameterSchema();
+        palette.parameters = makeEmptyEffectParameterSchema();
     }
     palette.validateParameters = std::move(validateParameters);
     palette.factory = std::move(factory);
 
     registeredPaletteEntries_.push_back(std::move(palette));
-    std::sort(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right)
-              { return paletteLess(left.entry, right.entry); });
+    sortPalettes(registeredPaletteEntries_);
     return true;
 }
 
@@ -228,21 +239,21 @@ bool CatalogManager::upsertPalette(std::string id, std::string displayName, std:
 
     ensureStoppedPalettesLoaded();
 
-    PaletteCatalogEntry record;
+    PaletteRegistration record;
     record.kind = PaletteKind::Stopped;
     record.id = std::move(id);
     record.displayName = std::move(displayName);
     record.stops = std::move(stops);
-    record.parameters = render::makeEmptyEffectParameterSchema();
+    record.parameters = makeEmptyEffectParameterSchema();
 
     auto existing = std::find_if(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-                                 [&record](const PaletteRecord& entry) { return entry.entry.id == record.id; });
-    if (existing != registeredPaletteEntries_.end() && existing->entry.kind != PaletteKind::Stopped)
+                                 [&record](const PaletteRegistration& entry) { return entry.id == record.id; });
+    if (existing != registeredPaletteEntries_.end() && existing->kind != PaletteKind::Stopped)
     {
         return false;
     }
 
-    if (existing != registeredPaletteEntries_.end() && existing->entry == record)
+    if (existing != registeredPaletteEntries_.end() && *existing == record)
     {
         return true;
     }
@@ -252,13 +263,7 @@ bool CatalogManager::upsertPalette(std::string id, std::string displayName, std:
         return false;
     }
 
-    PaletteRecord stoppedRecord;
-    stoppedRecord.entry = record;
-    stoppedRecord.entry.parameters = render::makeEmptyEffectParameterSchema();
-    stoppedRecord.validateParameters = render::makeObjectParameterValidator();
-    const std::string stopSource = *stoppedRecord.entry.stops;
-    stoppedRecord.factory = [stopSource]() -> RuntimePaletteHandle
-    { return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(stopSource.c_str()); };
+    PaletteRegistration stoppedRecord = makeStoppedPaletteRegistration(std::move(record));
 
     if (existing != registeredPaletteEntries_.end())
     {
@@ -269,9 +274,7 @@ bool CatalogManager::upsertPalette(std::string id, std::string displayName, std:
         registeredPaletteEntries_.push_back(std::move(stoppedRecord));
     }
 
-    std::sort(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right)
-              { return paletteLess(left.entry, right.entry); });
+    sortPalettes(registeredPaletteEntries_);
 
     return true;
 }
@@ -286,8 +289,8 @@ bool CatalogManager::removePalette(const std::string_view paletteId)
     ensureStoppedPalettesLoaded();
 
     auto existing = std::find_if(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-                                 [paletteId](const PaletteRecord& entry) { return entry.entry.id == paletteId; });
-    if (existing == registeredPaletteEntries_.end() || existing->entry.kind != PaletteKind::Stopped)
+                                 [paletteId](const PaletteRegistration& entry) { return entry.id == paletteId; });
+    if (existing == registeredPaletteEntries_.end() || existing->kind != PaletteKind::Stopped)
     {
         return true;
     }
@@ -347,8 +350,8 @@ void CatalogManager::ensureStoppedPalettesLoaded() const
     registeredPaletteEntries_.reserve(registeredPaletteEntries_.size() + keys.size());
     for (const std::string& key : keys)
     {
-        const std::optional<PaletteCatalogEntry> record =
-            configManager_->readDocumentModel<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(
+        const std::optional<PaletteRegistration> record =
+            configManager_->readDocumentModel<PaletteRegistration, StoppedPaletteRegistrationSpec>(
                 paletteDocumentKey(key));
         if (!record.has_value() || record->id != key)
         {
@@ -357,26 +360,14 @@ void CatalogManager::ensureStoppedPalettesLoaded() const
 
         const bool duplicateId =
             std::any_of(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-                        [&record](const PaletteRecord& entry) { return entry.entry.id == record->id; });
+                        [&record](const PaletteRegistration& entry) { return entry.id == record->id; });
         if (!duplicateId)
         {
-            PaletteRecord stoppedRecord;
-            stoppedRecord.entry = *record;
-            stoppedRecord.entry.parameters = render::makeEmptyEffectParameterSchema();
-            stoppedRecord.validateParameters = render::makeObjectParameterValidator();
-            if (stoppedRecord.entry.stops.has_value())
-            {
-                const std::string stopSource = *stoppedRecord.entry.stops;
-                stoppedRecord.factory = [stopSource]() -> RuntimePaletteHandle
-                { return ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(stopSource.c_str()); };
-            }
-            registeredPaletteEntries_.push_back(std::move(stoppedRecord));
+            registeredPaletteEntries_.push_back(makeStoppedPaletteRegistration(*record));
         }
     }
 
-    std::sort(registeredPaletteEntries_.begin(), registeredPaletteEntries_.end(),
-              [](const PaletteRecord& left, const PaletteRecord& right)
-              { return paletteLess(left.entry, right.entry); });
+    sortPalettes(registeredPaletteEntries_);
 }
 
 std::vector<std::string> CatalogManager::loadHomepageCuration() const
@@ -400,14 +391,14 @@ std::vector<std::string> CatalogManager::loadHomepageCuration() const
     return paletteIds;
 }
 
-bool CatalogManager::writeStoppedPaletteEntry(const PaletteCatalogEntry& record) const
+bool CatalogManager::writeStoppedPaletteEntry(const PaletteRegistration& record) const
 {
     if (configManager_ == nullptr)
     {
         return false;
     }
 
-    return configManager_->writeDocumentModel<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(
+    return configManager_->writeDocumentModel<PaletteRegistration, StoppedPaletteRegistrationSpec>(
         paletteDocumentKey(record.id), record);
 }
 
@@ -444,9 +435,9 @@ bool CatalogManager::paletteIdExists(const std::string_view paletteId) const
 {
     ensureStoppedPalettesLoaded();
 
-    for (const PaletteRecord& registeredPalette : registeredPaletteEntries_)
+    for (const PaletteRegistration& registeredPalette : registeredPaletteEntries_)
     {
-        if (registeredPalette.entry.id == paletteId)
+        if (registeredPalette.id == paletteId)
         {
             return true;
         }
@@ -455,4 +446,4 @@ bool CatalogManager::paletteIdExists(const std::string_view paletteId) const
     return false;
 }
 
-} // namespace lumalink
+} // namespace lumalink::effects

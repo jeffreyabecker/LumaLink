@@ -25,7 +25,7 @@ inline bool initializeModules(ModuleManager& moduleManager, Logger& logger)
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::EffectsCoreModule>(logger)))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::effects::EffectsCoreModule>(logger)))
     {
         return false;
     }

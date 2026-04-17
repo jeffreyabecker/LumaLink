@@ -3,6 +3,8 @@
 #include "modules/http/firmware/HttpBuild.h"
 #include "modules/http/firmware/Common.h"
 
+#include "modules/effects_core/firmware/CatalogSpecs.h"
+
 namespace lumalink::module::http
 {
 
@@ -18,18 +20,19 @@ constexpr const char* HomepagePaletteCurationRequestComponentName = "HomepagePal
 
 } // namespace
 
-CatalogController::CatalogController(CatalogManager& catalogManager) : catalogManager_(catalogManager)
+CatalogController::CatalogController(lumalink::effects::CatalogManager& catalogManager)
+    : catalogManager_(catalogManager)
 {
 }
 
 HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 {
     (void)context;
-    const std::span<const render::EffectRegistration> effects = catalogManager_.effects();
-    std::vector<render::EffectRegistration> responseView(effects.begin(), effects.end());
+    const std::span<const lumalink::effects::EffectRegistration> effects = catalogManager_.effects();
+    std::vector<lumalink::effects::EffectRegistration> responseView(effects.begin(), effects.end());
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<render::EffectCatalogSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<lumalink::effects::EffectCatalogSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Effect catalog response could not be serialized");
@@ -41,10 +44,10 @@ HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 HandlerResult CatalogController::getPalettes(HttpRequestContext& context) const
 {
     (void)context;
-    const std::vector<PaletteCatalogEntry> responseView = catalogManager_.palettes();
+    const std::vector<lumalink::effects::PaletteRegistration> responseView = catalogManager_.palettes();
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PaletteCatalogSpec>(responseView, response);
+    const auto encoded = lumalink::json::serialize<lumalink::effects::PaletteCatalogSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict", "Palette catalog response could not be serialized");
@@ -64,13 +67,14 @@ HandlerResult CatalogController::upsertPalette(HttpRequestContext& context, Rout
     }
 
     const auto request =
-        lumalink::json::deserialize<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(body.as<JsonVariantConst>());
+        lumalink::json::deserialize<lumalink::effects::PaletteRegistration,
+                                    lumalink::effects::StoppedPaletteRegistrationSpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return parserErrorResponse(request.error());
     }
 
-    if (request->kind != PaletteKind::Stopped)
+    if (request->kind != lumalink::effects::PaletteKind::Stopped)
     {
         return problemResponse(HttpStatus::BadRequest(), "invalid_request", "Field 'kind' must be 'stopped'");
     }
@@ -87,7 +91,7 @@ HandlerResult CatalogController::upsertPalette(HttpRequestContext& context, Rout
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PaletteIdSpec>(*paletteId, response);
+    const auto encoded = lumalink::json::serialize<lumalink::effects::PaletteIdSpec>(*paletteId, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict",
@@ -106,8 +110,8 @@ HandlerResult CatalogController::removePalette(HttpRequestContext& context, Rout
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const std::optional<PaletteCatalogEntry> palette = catalogManager_.findPalette(*paletteId);
-    if (!palette.has_value() || palette->kind != PaletteKind::Stopped)
+    const std::optional<lumalink::effects::PaletteRegistration> palette = catalogManager_.findPalette(*paletteId);
+    if (!palette.has_value() || palette->kind != lumalink::effects::PaletteKind::Stopped)
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
     }
@@ -118,7 +122,7 @@ HandlerResult CatalogController::removePalette(HttpRequestContext& context, Rout
     }
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<PaletteIdSpec>(*paletteId, response);
+    const auto encoded = lumalink::json::serialize<lumalink::effects::PaletteIdSpec>(*paletteId, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict",
@@ -134,7 +138,8 @@ HandlerResult CatalogController::getHomepagePaletteIds(HttpRequestContext& conte
     const std::vector<std::string> responseView = catalogManager_.homepagePaletteIds();
 
     JsonDocument response;
-    const auto encoded = lumalink::json::serialize<HomepagePaletteCurationSpec>(responseView, response);
+    const auto encoded =
+        lumalink::json::serialize<lumalink::effects::HomepagePaletteCurationSpec>(responseView, response);
     if (!encoded.has_value())
     {
         return problemResponse(HttpStatus::Conflict(), "conflict",
@@ -214,11 +219,13 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
         return true;
     }
 
-    if (!accessor->registerSchemaComponent<render::EffectCatalogSpec>(EffectCatalogComponentName) ||
-        !accessor->registerSchemaComponent<PaletteCatalogEntrySpec>(PaletteCatalogEntryComponentName) ||
-        !accessor->registerSchemaComponent<PaletteCatalogSpec>(PaletteCatalogComponentName) ||
-        !accessor->registerSchemaComponent<PaletteIdSpec>(PaletteIdComponentName) ||
-        !accessor->registerSchemaComponent<HomepagePaletteCurationSpec>(HomepagePaletteCurationComponentName) ||
+    if (!accessor->registerSchemaComponent<lumalink::effects::EffectCatalogSpec>(EffectCatalogComponentName) ||
+        !accessor->registerSchemaComponent<lumalink::effects::PaletteRegistrationSpec>(
+            PaletteCatalogEntryComponentName) ||
+        !accessor->registerSchemaComponent<lumalink::effects::PaletteCatalogSpec>(PaletteCatalogComponentName) ||
+        !accessor->registerSchemaComponent<lumalink::effects::PaletteIdSpec>(PaletteIdComponentName) ||
+        !accessor->registerSchemaComponent<lumalink::effects::HomepagePaletteCurationSpec>(
+            HomepagePaletteCurationComponentName) ||
         !accessor->registerSchemaComponent<HomepagePaletteCurationRequestSpec>(
             HomepagePaletteCurationRequestComponentName))
     {

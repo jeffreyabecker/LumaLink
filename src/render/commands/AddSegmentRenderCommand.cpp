@@ -31,7 +31,7 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
     if (configured.effectStages.empty())
     {
         runtimeSegment.effectStages.push_back(render::commands::makeEffectStageRuntime(
-            dependencies, makeConfiguredRenderEffectStage(std::string(EffectsCoreModule::DefaultEffectId))));
+            dependencies, makeConfiguredRenderEffectStage(std::string(effects::EffectsCoreModule::DefaultEffectId))));
         dependencies.logger.trace("Segment {} had no configured stages; inserted default stage", configured.segmentKey);
     }
     else

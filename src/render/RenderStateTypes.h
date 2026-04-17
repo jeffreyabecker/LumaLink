@@ -5,12 +5,11 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <variant>
 #include <vector>
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "modules/effects_core/firmware/EffectRegistration.h"
+#include "modules/effects_core/firmware/CatalogTypes.h"
 #include <LumaLinkJson.h>
 #include "IdSpec.h"
 #include "render/BaseEffect.h"
@@ -56,20 +55,6 @@ enum class SegmentRenderMode : uint8_t
     External,
 };
 
-using RenderEffectParameterValue = render::EffectParameterValue;
-
-struct RenderEffectParameterDto
-{
-    std::string id;
-    RenderEffectParameterValue value;
-
-    bool operator==(const RenderEffectParameterDto& other) const = default;
-};
-
-using RenderEffectParameterDtoSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"id", IdSpec>,
-                                 lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
-
 struct ConfiguredRenderEffectStage
 {
     std::string requestedEffectId{};
@@ -111,28 +96,6 @@ makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
     stage.parameterValues = std::move(parameterValues);
     stage.enabled = enabled;
     return stage;
-}
-
-inline JsonDocument makeEffectParameterObjectDocument(const std::span<const RenderEffectParameterDto> parameters)
-{
-    JsonDocument document = render::makeEmptyJsonObjectDocument();
-    JsonObject object = document.as<JsonObject>();
-
-    for (const RenderEffectParameterDto& parameter : parameters)
-    {
-        std::visit([&object, &parameter](const auto& concreteValue) { object[parameter.id] = concreteValue; },
-                   parameter.value);
-    }
-
-    return document;
-}
-
-inline ConfiguredRenderEffectStage
-makeConfiguredRenderEffectStage(std::string requestedEffectId, std::vector<RenderEffectParameterDto> parameterValues,
-                                const bool enabled = true)
-{
-    return makeConfiguredRenderEffectStage(std::move(requestedEffectId),
-                                           makeEffectParameterObjectDocument(parameterValues), enabled);
 }
 
 } // namespace lumalink

@@ -11,7 +11,7 @@ namespace lumalink::render::commands
 namespace
 {
 
-static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
+static constexpr std::string_view FallbackEffectId = effects::EffectsCoreModule::DefaultEffectId;
 
 bool rangesOverlap(const uint32_t firstStart, const uint32_t firstLength, const uint32_t secondStart,
                    const uint32_t secondLength)

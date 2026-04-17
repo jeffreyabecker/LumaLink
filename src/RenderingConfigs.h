@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-#include "modules/effects_core/firmware/EffectRegistration.h"
+#include "modules/effects_core/firmware/CatalogTypes.h"
 #include "IdSpec.h"
 #include "module/OutputTypeSpecs.h"
 #include "render/BaseEffect.h"
@@ -166,20 +166,6 @@ class SegmentDefinitionConfigCodec
 
 using SegmentConfigDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<SegmentDefinitionConfigSpec>>>;
-
-using RenderStateConfigParameterValue = render::EffectParameterValue;
-
-struct RenderEffectParameterConfig
-{
-    std::string id;
-    RenderStateConfigParameterValue value = int32_t{0};
-
-    bool operator==(const RenderEffectParameterConfig& other) const = default;
-};
-
-using RenderEffectParameterConfigSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"id", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"value", render::EffectParameterValueSpec>>;
 
 struct RenderPaletteParameterConfig
 {

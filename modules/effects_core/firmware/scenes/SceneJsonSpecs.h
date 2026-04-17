@@ -8,7 +8,7 @@
 #include <LumaLinkJson.h>
 #include "IdSpec.h"
 #include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
-#include "modules/effects_core/firmware/scenes/SceneManager.h"
+#include "modules/effects_core/firmware/scenes/SceneTypes.h"
 
 namespace lumalink
 {

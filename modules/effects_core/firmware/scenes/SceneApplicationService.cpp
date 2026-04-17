@@ -231,52 +231,56 @@ bool resolveAbstractParameters(const SceneDefinitionRecord& scene,
     return true;
 }
 
-render::EffectParameterValue
-clampResolvedValue(const SceneStageParameterValue& rawValue,
-                   const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
-                   const std::unordered_map<std::string, double>& constants, bool& ok)
+bool tryWriteResolvedValue(JsonObject object, const std::string_view parameterId,
+                           const SceneStageParameterValue& rawValue,
+                           const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
+                           const std::unordered_map<std::string, double>& constants)
 {
-    ok = true;
-
     if (std::holds_alternative<SceneScalarValue>(rawValue))
     {
         const SceneScalarValue& scalar = std::get<SceneScalarValue>(rawValue);
         if (std::holds_alternative<int32_t>(scalar))
         {
-            return std::get<int32_t>(scalar);
+            object[parameterId] = std::get<int32_t>(scalar);
+            return true;
         }
         if (std::holds_alternative<double>(scalar))
         {
-            return static_cast<float>(std::get<double>(scalar));
+            object[parameterId] = std::get<double>(scalar);
+            return true;
         }
         if (std::holds_alternative<bool>(scalar))
         {
-            return std::get<bool>(scalar);
+            object[parameterId] = std::get<bool>(scalar);
+            return true;
         }
-        return std::get<std::string>(scalar);
+        object[parameterId] = std::get<std::string>(scalar);
+        return true;
     }
 
     if (std::holds_alternative<SceneReferenceValue>(rawValue))
     {
-        const std::string& parameterId = std::get<SceneReferenceValue>(rawValue).parameterId;
-        const auto iterator = resolvedParameters.find(parameterId);
+        const std::string& referencedParameterId = std::get<SceneReferenceValue>(rawValue).parameterId;
+        const auto iterator = resolvedParameters.find(referencedParameterId);
         if (iterator == resolvedParameters.end() ||
             !std::holds_alternative<SceneLookupChoiceValue>(iterator->second.value))
         {
-            ok = false;
-            return int32_t{0};
+            return false;
         }
 
         const SceneLookupChoiceValue& lookup = std::get<SceneLookupChoiceValue>(iterator->second.value);
         if (std::holds_alternative<int32_t>(lookup))
         {
-            return std::get<int32_t>(lookup);
+            object[parameterId] = std::get<int32_t>(lookup);
+            return true;
         }
         if (std::holds_alternative<double>(lookup))
         {
-            return static_cast<float>(std::get<double>(lookup));
+            object[parameterId] = std::get<double>(lookup);
+            return true;
         }
-        return std::get<std::string>(lookup);
+        object[parameterId] = std::get<std::string>(lookup);
+        return true;
     }
 
     const auto resolveSymbol = [&resolvedParameters, &constants](const std::string_view identifier,
@@ -314,25 +318,23 @@ clampResolvedValue(const SceneStageParameterValue& rawValue,
     const auto compiledExpression = SceneExpressionParser::parse(std::get<SceneExpressionValue>(rawValue).expression);
     if (!compiledExpression.has_value())
     {
-        ok = false;
-        return int32_t{0};
+        return false;
     }
 
     const auto evaluatedValue = (*compiledExpression)(resolveSymbol);
     if (!evaluatedValue.has_value())
     {
-        ok = false;
-        return int32_t{0};
+        return false;
     }
 
     const double roundedValue = std::round(*evaluatedValue);
     if (!std::isfinite(roundedValue))
     {
-        ok = false;
-        return int32_t{0};
+        return false;
     }
 
-    return static_cast<int32_t>(roundedValue);
+    object[parameterId] = static_cast<int32_t>(roundedValue);
+    return true;
 }
 
 bool resolveSceneStages(const SceneDefinitionRecord& scene, const ICreateRenderingResources& renderingResources,
@@ -348,20 +350,16 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const ICreateRenderi
 
     for (const SceneStageRecord& stage : scene.stages)
     {
-        std::vector<RenderEffectParameterDto> parameterValues;
-        parameterValues.reserve(stage.parameters.size());
+        JsonDocument parameterValues = render::makeEmptyJsonObjectDocument();
+        JsonObject parameterObject = parameterValues.as<JsonObject>();
 
         for (const SceneStageParameter& parameter : stage.parameters)
         {
-            bool ok = false;
-            render::EffectParameterValue resolvedValue =
-                clampResolvedValue(parameter.value, resolvedParameters, constants, ok);
-            if (!ok)
+            if (!tryWriteResolvedValue(parameterObject, parameter.parameterId, parameter.value, resolvedParameters,
+                                       constants))
             {
                 return false;
             }
-
-            parameterValues.push_back(RenderEffectParameterDto{parameter.parameterId, std::move(resolvedValue)});
         }
 
         resolvedStages.push_back(makeConfiguredRenderEffectStage(stage.effectId, std::move(parameterValues), true));

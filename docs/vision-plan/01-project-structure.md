@@ -112,7 +112,7 @@ lumalink/
 │   │   ├── Segment.cpp
 │   ├── kernel/
 │   │   ├── CatalogManager.h    # Startup catalog registration and runtime palette resolution
-│   │   ├── PaletteCatalogStore.cpp
+│   │   ├── CatalogManager.cpp
 │   │   ├── RenderPipeline.h    # Minimal runtime entry surface; primarily loop()
 │   │   ├── RenderPipeline.cpp
 │   │   ├── Color.h             # Blend, fade, gamma utilities

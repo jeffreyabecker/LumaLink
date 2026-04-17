@@ -42,26 +42,26 @@ struct FireHeatFieldPaletteParameters
     int32_t hotspot_threshold = 0;
 };
 
-render::EffectRegistration makeFireBrightnessOverlayRegistration()
+lumalink::effects::EffectRegistration makeFireBrightnessOverlayRegistration()
 {
-    render::EffectRegistration registration;
+    lumalink::effects::EffectRegistration registration;
     registration.id = std::string(FireModule::FireBrightnessOverlayEffectId);
     registration.displayName = std::string(FireModule::FireBrightnessOverlayEffectDisplayName);
     registration.description = "Fire-aware brightness overlay that consumes encoded hotspot metadata and falls back "
                                "to derived warm-brightness estimates when requested";
     registration.tags = std::string(FireModule::FireBrightnessOverlayEffectTags);
-    registration.stageKind = render::EffectStageKind::Filter;
+    registration.stageKind = lumalink::effects::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return render::generateEffectParameterSchemaDocument<render::FireBrightnessOverlaySettingsPublicSpec>(); };
+    { return lumalink::effects::generateEffectParameterSchemaDocument<render::FireBrightnessOverlaySettingsPublicSpec>(); };
     registration.validateParameters =
-        render::makeTypedParameterValidator<render::FireBrightnessOverlaySettingsPublic,
-                                            render::FireBrightnessOverlaySettingsPublicSpec>();
+        lumalink::effects::makeTypedParameterValidator<render::FireBrightnessOverlaySettingsPublic,
+                                                       render::FireBrightnessOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FireBrightnessOverlay>(); };
     return registration;
 }
 
-bool registerModuleEffect(CatalogManager& catalogManager, const std::string_view sourceModule,
-                          render::EffectRegistration registration)
+bool registerModuleEffect(lumalink::effects::CatalogManager& catalogManager, const std::string_view sourceModule,
+                          lumalink::effects::EffectRegistration registration)
 {
     registration.sourceModule = std::string(sourceModule);
     return catalogManager.registerEffect(std::move(registration));
@@ -76,7 +76,7 @@ FireModule::FireModule(lumalink::Logger& logger) : Module(ModuleName, false), lo
 
 bool FireModule::configure(ServiceRegistry& services)
 {
-    CatalogManager* catalogManager = services.find<CatalogManager>(ServiceRegistry::CatalogManagerServiceTag);
+    auto* catalogManager = services.find<lumalink::effects::CatalogManager>(ServiceRegistry::CatalogManagerServiceTag);
 
     if (catalogManager == nullptr)
     {
@@ -86,10 +86,10 @@ bool FireModule::configure(ServiceRegistry& services)
     return registerModuleEffect(*catalogManager, name(), makeFireBrightnessOverlayRegistration()) &&
            catalogManager->registerPalette(
                std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName),
-               render::generateEffectParameterSchemaDocument<FireHeatFieldPaletteParameterSpec>(),
+               lumalink::effects::generateEffectParameterSchemaDocument<FireHeatFieldPaletteParameterSpec>(),
                []() -> RuntimePaletteHandle { return std::make_unique<fire::FireHeatFieldPalette>(); },
-               render::makeTypedParameterValidator<FireHeatFieldPaletteParameters,
-                                                   FireHeatFieldPaletteParameterSpec>());
+               lumalink::effects::makeTypedParameterValidator<FireHeatFieldPaletteParameters,
+                                                              FireHeatFieldPaletteParameterSpec>());
 }
 
 } // namespace lumalink::fire

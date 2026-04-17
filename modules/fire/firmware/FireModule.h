@@ -7,7 +7,6 @@ namespace lumalink
 
 class EffectManager;
 class Logger;
-class PaletteCatalogStore;
 } // namespace lumalink
 
 namespace lumalink::fire

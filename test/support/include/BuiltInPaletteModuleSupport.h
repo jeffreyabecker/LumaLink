@@ -9,8 +9,8 @@
 namespace lumalink::test
 {
 
- inline bool beginPaletteCatalogWithBuiltIns(CatalogManager& catalogManager,
-                                              ICreateRenderingResources& renderingResources)
+inline bool beginPaletteCatalogWithBuiltIns(lumalink::effects::CatalogManager& catalogManager,
+                                            ICreateRenderingResources& renderingResources)
 {
     ServiceRegistry services;
     services.set(ServiceRegistry::CatalogManagerServiceTag, catalogManager);
@@ -21,7 +21,7 @@ namespace lumalink::test
     return outputsModule.initialize(services);
 }
 
- inline bool beginPaletteCatalogWithBuiltIns(CatalogManager& catalogManager)
+inline bool beginPaletteCatalogWithBuiltIns(lumalink::effects::CatalogManager& catalogManager)
 {
     return beginPaletteCatalogWithBuiltIns(catalogManager, catalogManager);
 }

@@ -5,10 +5,10 @@ This document defines the current palette model used by LumaLink after the palet
 ## Design Summary
 
 - LumaLink keeps generator-backed startup registrations and a persisted stopped-palette library as distinct layers.
-- `PaletteCatalogStore` is the current owner for both the startup-visible palette catalog and the filesystem-backed stopped-palette library.
-- `PaletteCatalogStore` performs palette-library filesystem I/O directly against its managed document roots rather than routing those records through `PresetValueStore`.
+- `CatalogManager` is the current owner for both the startup-visible palette catalog and the filesystem-backed stopped-palette library.
+- `CatalogManager` performs palette-library filesystem I/O directly against its managed document roots rather than routing those records through `PresetValueStore`.
 - The startup catalog is seeded by built-in registrations, optional module registrations during kernel startup, and lightweight stopped-palette summaries loaded from the filesystem.
-- Runtime palette creation is centralized in `PaletteCatalogStore::createPalette(...)`.
+- Runtime palette creation is centralized in `CatalogManager::createPalette(...)`.
 - `PaletteSourceConfig` supports only two shapes: inline `stops` or catalog `paletteId`.
 - Homepage palette curation is stored separately from individual palette records as an ordered document of palette ids.
 
@@ -19,7 +19,7 @@ The adapter-facing catalog still exposes lightweight palette entries:
 - `id`
 - `displayName`
 
-Those entries are exposed through `PaletteCatalogStore::palettes()` and used by palette query handlers, tests, and startup composition work. The catalog may contain two distinct palette families:
+Those entries are exposed through `CatalogManager::palettes()` and used by palette query handlers, tests, and startup composition work. The catalog may contain two distinct palette families:
 
 - generator-backed startup registrations contributed by built-ins and modules,
 - stopped-palette library records loaded from persisted documents under the palette library root.
@@ -52,8 +52,8 @@ Field rules:
 
 Ownership rules:
 
-- `PaletteCatalogStore` owns loading, validation, normalization, migration, caching, insert, update, and delete behavior for these records.
-- Adapters and tools may author candidate payloads for `PaletteCatalogStore`, but they do not own the persisted document contract.
+- `CatalogManager` owns loading, validation, normalization, migration, caching, insert, update, and delete behavior for these records.
+- Adapters and tools may author candidate payloads for `CatalogManager`, but they do not own the persisted document contract.
 - Module-contributed generator registrations do not persist through this format and are never mutated through stopped-palette CRUD.
 
 ## Homepage Curation State
@@ -112,7 +112,7 @@ Generator ids and free-form parameter maps are no longer part of `PaletteSourceC
 
 ## Runtime Resolution
 
-`PaletteCatalogStore::createPalette(...)` is the single runtime palette materialization seam.
+`CatalogManager::createPalette(...)` is the single runtime palette materialization seam.
 
 Behavior:
 
@@ -242,14 +242,14 @@ Current runtime behavior:
 - App data may seed stopped-palette library records through `data/config/palettes/`.
 - The current repo seeds WLED-derived gradient stopped palettes into app data using `tools/seed_wled_stopped_palettes.py`, which writes one stopped-palette record per seeded palette.
 
-1. `PaletteCatalogStore::begin()` registers the built-in generator-backed palettes in RAM.
+1. `CatalogManager` registers the built-in generator-backed palettes in RAM.
 2. Optional modules may contribute additional palette factories during startup.
-3. `PaletteCatalogStore::begin()` also loads persisted stopped-palette library records and homepage curation state from the filesystem.
+3. `CatalogManager` also loads persisted stopped-palette library records and homepage curation state from the filesystem.
 4. Runtime palette creation resolves either inline stop strings or a registered palette id.
 
 Implication:
 
-- The authoritative palette-library behavior now lives in `PaletteCatalogStore` as a manager-owned combination of startup registrations, persisted stopped-palette records, and curation state.
+- The authoritative palette-library behavior now lives in `CatalogManager` as a manager-owned combination of startup registrations, persisted stopped-palette records, and curation state.
 - Each parameterized palette should publish one schema-backed settings contract rather than a descriptor array.
 - Palette settings-schema publication should use the same `lumalink::json` authoring path as effects, including explicit `schema_meta` helpers only for approved vendor keys.
 - The initial retained vendor-extension vocabulary stays field-local and minimal, with `x-ui-icon` as the only approved first-pass key.
@@ -273,7 +273,7 @@ Suggested conceptual layers:
   - resolves `generatorId`
 - `ResolvedPaletteSource`
   - static stop palette or live generator instance
-- `PaletteCatalogStore`
+- `CatalogManager`
   - owns persisted stopped-palette records, homepage curation state, and exposes active catalog entries to rendering, UI, and control APIs
 
 This separation keeps the file format stable even if internal C++ construction paths evolve.
@@ -305,8 +305,8 @@ Current guidance:
 2. Keep built-in and module-contributed generator registration centralized in startup code.
 3. Store manager-owned stopped-palette records under `palettes/` as one MessagePack document per palette.
 4. Store homepage curation under `palettes/homepage` as one ordered MessagePack document of palette ids.
-5. Treat `PaletteCatalogStore` as the sole owner of palette-library validation, migration, and persisted writes.
-6. Treat non-MessagePack palette-library documents as invalid input; `PaletteCatalogStore` reads and writes MessagePack only.
+5. Treat `CatalogManager` as the sole owner of palette-library validation, migration, and persisted writes.
+6. Treat non-MessagePack palette-library documents as invalid input; `CatalogManager` reads and writes MessagePack only.
 
 ---
 

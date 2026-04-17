@@ -1,0 +1,119 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include <LumaLinkJson.h>
+
+#include "IdSpec.h"
+
+namespace lumalink
+{
+
+enum class SceneAbstractParameterType : uint8_t
+{
+    Slider,
+    Toggle,
+    Select,
+    Lookup,
+};
+
+using SceneLookupChoiceValue = std::variant<int32_t, double, std::string>;
+
+struct SceneLookupChoice
+{
+    std::string displayName;
+    SceneLookupChoiceValue value;
+
+    bool operator==(const SceneLookupChoice& other) const = default;
+};
+
+struct SceneBuiltInLookupDefinition
+{
+    std::string builtInType;
+    std::vector<SceneLookupChoice> choices;
+
+    bool operator==(const SceneBuiltInLookupDefinition& other) const = default;
+};
+
+struct SceneAbstractParameterDescriptor
+{
+    std::string id;
+    std::string displayName;
+    SceneAbstractParameterType type = SceneAbstractParameterType::Slider;
+    std::optional<int32_t> minValue;
+    std::optional<int32_t> maxValue;
+    std::optional<int32_t> defaultValue;
+    std::vector<SceneLookupChoice> choices;
+    std::optional<uint32_t> defaultChoice;
+    std::optional<std::string> builtInType;
+    std::optional<std::string> unit;
+    std::optional<std::string> icon;
+
+    bool operator==(const SceneAbstractParameterDescriptor& other) const = default;
+};
+
+using SceneScalarValue = std::variant<int32_t, double, bool, std::string>;
+
+struct SceneExpressionValue
+{
+    std::string expression;
+
+    bool operator==(const SceneExpressionValue& other) const = default;
+};
+
+struct SceneReferenceValue
+{
+    std::string parameterId;
+
+    bool operator==(const SceneReferenceValue& other) const = default;
+};
+
+using SceneStageParameterValue = std::variant<SceneScalarValue, SceneExpressionValue, SceneReferenceValue>;
+
+struct SceneStageParameter
+{
+    std::string parameterId;
+    SceneStageParameterValue value;
+
+    bool operator==(const SceneStageParameter& other) const = default;
+};
+
+struct SceneStageRecord
+{
+    uint32_t stageIndex = 0;
+    std::string effectId;
+    std::vector<SceneStageParameter> parameters;
+
+    bool operator==(const SceneStageRecord& other) const = default;
+};
+
+struct SceneDefinitionRecord
+{
+    std::string kind = "scene-definition";
+    std::string id;
+    std::string displayName;
+    std::string description;
+    std::vector<std::string> tags;
+    std::vector<SceneAbstractParameterDescriptor> abstractParameters;
+    std::vector<SceneStageRecord> stages;
+
+    bool operator==(const SceneDefinitionRecord& other) const = default;
+};
+
+struct HomepageSceneCurationDocument
+{
+    std::string kind = "scene-homepage-curation";
+    std::vector<std::string> sceneIds;
+
+    bool operator==(const HomepageSceneCurationDocument& other) const = default;
+};
+
+using HomepageSceneCurationDocumentSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"sceneIds", lumalink::json::spec::array_of<IdSpec>>>;
+
+} // namespace lumalink

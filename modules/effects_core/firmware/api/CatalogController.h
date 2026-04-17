@@ -8,6 +8,7 @@
 #include <LumaLinkJson.h>
 
 #include "modules/effects_core/firmware/CatalogManager.h"
+#include "modules/effects_core/firmware/CatalogSpecs.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 
@@ -22,12 +23,12 @@ struct HomepagePaletteCurationRequest
 };
 
 using HomepagePaletteCurationRequestSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<"paletteIds", lumalink::PaletteIdListSpec>>;
+    lumalink::json::spec::object<lumalink::json::spec::field<"paletteIds", lumalink::effects::PaletteIdListSpec>>;
 
 class CatalogController
 {
   public:
-    explicit CatalogController(CatalogManager& catalogManager);
+    explicit CatalogController(lumalink::effects::CatalogManager& catalogManager);
 
     [[nodiscard]] HandlerResult getEffects(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult getPalettes(HttpRequestContext& context) const;
@@ -40,7 +41,7 @@ class CatalogController
     [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
 
   private:
-    CatalogManager& catalogManager_;
+    lumalink::effects::CatalogManager& catalogManager_;
 };
 
 } // namespace lumalink::module::http

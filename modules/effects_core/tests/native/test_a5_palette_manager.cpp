@@ -9,7 +9,6 @@
 #include "modules/effects_core/firmware/CatalogManager.h"
 #include "TestPaletteFactories.h"
 
-using lumalink::CatalogManager;
 using lumalink::ConfigurationManager;
 using lumalink::RuntimePaletteHandle;
 using lumalink::test::HostFsFixture;
@@ -38,7 +37,7 @@ static void localTearDown()
 
 void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 {
-    CatalogManager paletteManager;
+    lumalink::effects::CatalogManager paletteManager;
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
@@ -60,7 +59,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 
 void test_palette_manager_accepts_inline_stop_sources_without_registration()
 {
-    CatalogManager paletteManager;
+    lumalink::effects::CatalogManager paletteManager;
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
@@ -82,7 +81,7 @@ void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palet
 {
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
-    CatalogManager paletteManager(configManager);
+    lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.registerPalette("test.generator", "Generator Test",
@@ -90,13 +89,15 @@ void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palet
                                                     lumalink::test::makeRainbowPaletteFactory()));
     TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
 
-    const std::optional<lumalink::PaletteCatalogEntry> generatorPalette = paletteManager.findPalette("test.generator");
+    const std::optional<lumalink::effects::PaletteRegistration> generatorPalette =
+        paletteManager.findPalette("test.generator");
     TEST_ASSERT_TRUE(generatorPalette.has_value());
     TEST_ASSERT_TRUE(generatorPalette->parameters.as<JsonVariantConst>().is<JsonObjectConst>());
     TEST_ASSERT_EQUAL_STRING("object", generatorPalette->parameters.as<JsonObjectConst>()["type"] | "");
     TEST_ASSERT_FALSE(generatorPalette->parameters.as<JsonObjectConst>()["additionalProperties"] | true);
 
-    const std::optional<lumalink::PaletteCatalogEntry> stoppedPalette = paletteManager.findPalette("custom-dawn");
+    const std::optional<lumalink::effects::PaletteRegistration> stoppedPalette =
+        paletteManager.findPalette("custom-dawn");
     TEST_ASSERT_TRUE(stoppedPalette.has_value());
     TEST_ASSERT_TRUE(stoppedPalette->parameters.as<JsonVariantConst>().is<JsonObjectConst>());
     TEST_ASSERT_EQUAL_STRING("object", stoppedPalette->parameters.as<JsonObjectConst>()["type"] | "");
@@ -107,20 +108,21 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 {
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
-    CatalogManager paletteManager(configManager);
+    lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
 
-    const std::optional<lumalink::PaletteCatalogEntry> persistedPalette = paletteManager.findPalette("custom-dawn");
+    const std::optional<lumalink::effects::PaletteRegistration> persistedPalette =
+        paletteManager.findPalette("custom-dawn");
     TEST_ASSERT_TRUE(persistedPalette.has_value());
-    TEST_ASSERT_TRUE(persistedPalette->kind == lumalink::PaletteKind::Stopped);
+    TEST_ASSERT_TRUE(persistedPalette->kind == lumalink::effects::PaletteKind::Stopped);
 
     ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
-    CatalogManager reloadedManager(reloadedConfigManager);
-    const std::optional<lumalink::PaletteCatalogEntry> record = reloadedManager.findPalette("custom-dawn");
+    lumalink::effects::CatalogManager reloadedManager(reloadedConfigManager);
+    const std::optional<lumalink::effects::PaletteRegistration> record = reloadedManager.findPalette("custom-dawn");
     TEST_ASSERT_TRUE(record.has_value());
-    TEST_ASSERT_TRUE(record->kind == lumalink::PaletteKind::Stopped);
+    TEST_ASSERT_TRUE(record->kind == lumalink::effects::PaletteKind::Stopped);
     TEST_ASSERT_TRUE(record->stops.has_value());
     TEST_ASSERT_EQUAL_STRING("Custom Dawn", record->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", record->stops->c_str());
@@ -130,7 +132,7 @@ void test_palette_manager_rejects_invalid_stopped_palette_contracts()
 {
     HostFsFixture fixture;
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
-    CatalogManager paletteManager(configManager);
+    lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_FALSE(paletteManager.upsertPalette("Homepage Palette", "Homepage", "0,010203|255,FDFCFB"));

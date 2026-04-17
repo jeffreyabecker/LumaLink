@@ -18,8 +18,9 @@ App tests reviewed for this plan:
 App production seams reviewed for migration context:
 
 - `src/util/Json.h`
-- `src/kernel/EffectRegistration.h`
-- `src/kernel/PaletteCatalogStore.cpp`
+- `modules/effects_core/firmware/CatalogTypes.h`
+- `modules/effects_core/firmware/CatalogSpecs.h`
+- `src/kernel/CatalogManager.cpp`
 - `src/kernel/RenderingManager.cpp`
 - `src/kernel/SceneManager.cpp`
 - `src/render/OutputFactory.cpp`
@@ -230,7 +231,7 @@ These are important invariants, but they should not be pushed into `lumalink-jso
 These gaps matter because they weaken the migration safety net even if the shared library is ready.
 
 - There are no strong direct round-trip tests for persisted rendering documents (`outputs.msgpack`, `segments.msgpack`, `render-state.msgpack`). Most current coverage is indirect through managers or HTTP flows.
-- There are no dedicated direct tests for `EffectParameterOption` and `EffectParameterDescriptor` JSON codecs even though `EffectRegistration.h` still carries member-owned helper patterns.
+- There are no dedicated direct tests for effect metadata JSON codecs even though catalog metadata and codecs still carry app-owned helper patterns.
 - There is no explicit app test that proves encode-time omission of disengaged optional fields as a stable contract.
 - There is no legacy-vs-spec golden comparison harness yet for high-risk migrations such as scenes and rendering.
 - There is no direct app test for how library error details will be translated into current owner-facing `bool` or fallback APIs.
@@ -254,5 +255,5 @@ These gaps matter because they weaken the migration safety net even if the share
 - [../../../test/test_native/test_a5_scene_manager.cpp](../../../test/test_native/test_a5_scene_manager.cpp)
 - [../../../test/test_native/test_a9_http_non_rendering.cpp](../../../test/test_native/test_a9_http_non_rendering.cpp)
 - [../../../src/kernel/SceneManager.cpp](../../../src/kernel/SceneManager.cpp)
-- [../../../src/kernel/PaletteCatalogStore.cpp](../../../src/kernel/PaletteCatalogStore.cpp)
+- [../../../src/kernel/CatalogManager.cpp](../../../src/kernel/CatalogManager.cpp)
 - [../../../src/kernel/RenderingManager.cpp](../../../src/kernel/RenderingManager.cpp)

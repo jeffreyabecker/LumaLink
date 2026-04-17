@@ -13,10 +13,18 @@ class SceneController;
 } // namespace module::http
 
 class ConfigurationManager;
-class CatalogManager;
 class Logger;
+namespace effects
+{
+class CatalogManager;
+}
 
-class EffectsCoreModule : public Module
+} // namespace lumalink
+
+namespace lumalink::effects
+{
+
+class EffectsCoreModule : public lumalink::Module
 {
   public:
     static constexpr std::string_view ModuleName = "effects.core";
@@ -47,7 +55,7 @@ class EffectsCoreModule : public Module
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 
-    explicit EffectsCoreModule(Logger& logger);
+    explicit EffectsCoreModule(lumalink::Logger& logger);
     ~EffectsCoreModule() override;
 
     bool initialize(ServiceRegistry& services) override;
@@ -57,11 +65,11 @@ class EffectsCoreModule : public Module
   private:
     void publishOwnedServices(ServiceRegistry& services) const;
 
-    Logger& logger_;
+    lumalink::Logger& logger_;
     std::unique_ptr<CatalogManager> catalogManager_{};
     std::unique_ptr<module::http::CatalogController> catalogController_{};
     std::unique_ptr<module::http::SceneController> sceneController_{};
     bool routesRegistered_ = false;
 };
 
-} // namespace lumalink
+  } // namespace lumalink::effects

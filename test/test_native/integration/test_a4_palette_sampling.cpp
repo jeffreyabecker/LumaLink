@@ -6,13 +6,11 @@
 #include <unity.h>
 
 #include "ConfigurationManager.h"
-#include "modules/effects_core/firmware/EffectManager.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
 #include "Logger.h"
 #include "RenderingManager.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/FillEffect.h"
-#include "modules/effects_core/firmware/CatalogManager.h"
 #include "NativeThreadSafeQueue.h"
 #include "render/RenderPipeline.h"
 #include "BuiltInPaletteModuleSupport.h"
@@ -22,10 +20,8 @@
 
 using lumalink::ConfigurationManager;
 using lumalink::ConfiguredRenderSegmentState;
-using lumalink::EffectManager;
 using lumalink::Logger;
 using lumalink::NativeThreadSafeQueue;
-using lumalink::PaletteCatalogStore;
 using lumalink::RenderingManager;
 using lumalink::RenderPipeline;
 using lumalink::test::HostFsFixture;
@@ -126,8 +122,8 @@ namespace
 
 //     HostFsFixture hostFs;
 //     ConfigurationManager configurationManager;
-//     PaletteCatalogStore paletteManager;
-//     EffectManager effectManager;
+//     CatalogManager catalogManager;
+//     CatalogManager effectCatalogManager;
 //     RenderingManager renderingManager;
 //     NativeThreadSafeQueue<lumalink::RenderCommandBatch> renderCommandQueue{};
 //     OutputFactory outputFactory;

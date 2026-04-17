@@ -8,7 +8,10 @@ namespace lumalink
 {
 
 class ConfigurationManager;
+namespace effects
+{
 class CatalogManager;
+}
 class HardwareManager;
 class Logger;
 class PresetValueStore;

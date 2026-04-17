@@ -9,8 +9,8 @@
 #include "modules/effects_core/firmware/EffectManager.h"
 
 using lumalink::EffectManager;
+using lumalink::effects::EffectRegistration;
 using lumalink::render::BaseEffect;
-using lumalink::render::EffectRegistration;
 
 namespace
 {
@@ -101,7 +101,7 @@ EffectRegistration makeRegistration()
 
         return schema;
     };
-    registration.validateParameters = lumalink::render::makeTypedParameterValidator<TestSettings, TestSettingsSpec>();
+    registration.validateParameters = lumalink::effects::makeTypedParameterValidator<TestSettings, TestSettingsSpec>();
     registration.factory = []() -> lumalink::render::BaseEffectPtr { return std::make_unique<TestEffect>(17); };
     return registration;
 }
@@ -166,7 +166,7 @@ void test_effect_registration_validates_typed_parameter_payloads()
 
 void test_default_object_validator_rejects_non_object_payloads()
 {
-    const auto validator = lumalink::render::makeObjectParameterValidator();
+    const auto validator = lumalink::effects::makeObjectParameterValidator();
 
     JsonDocument validParameters;
     validParameters.to<JsonObject>();

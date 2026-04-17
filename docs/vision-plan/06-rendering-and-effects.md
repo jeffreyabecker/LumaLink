@@ -25,7 +25,7 @@ Surface simplification rule:
 - `RenderingManager` is responsible for validating control-side changes, persisting them, and planning the ordered `RenderCommand` sequence needed to realize those changes on Core 1.
 - `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, applied-state truth, and frame execution.
 - `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation of applied render state.
-- `PaletteCatalogStore` owns startup palette registration and runtime palette creation for both catalog-backed selections and inline stop sources.
+- `CatalogManager` owns startup palette registration and runtime palette creation for both catalog-backed selections and inline stop sources.
 - Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
 - Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
 
@@ -95,8 +95,8 @@ Interface color policy:
 
 Palette ownership split:
 
-- `PaletteCatalogStore` owns the startup-time palette catalog visible to control/query surfaces.
-- `PaletteCatalogStore` also creates runtime palette instances from `PaletteSourceConfig`, either by resolving a registered catalog id or by parsing inline stop strings.
+- `CatalogManager` owns the startup-time palette catalog visible to control/query surfaces.
+- `CatalogManager` also creates runtime palette instances from `PaletteSourceConfig`, either by resolving a registered catalog id or by parsing inline stop strings.
 - Modules may contribute additional palettes only during kernel initialization through the `PaletteModule` seam; adapters continue to see a query-only palette surface after startup completes.
 
 ### RenderingManager
@@ -259,8 +259,8 @@ Target ownership note:
 Palette definitions and runtime palette instances are intentionally simpler than the effect split.
 
 - `PaletteSourceConfig` supports two shapes: inline `stops` or catalog `paletteId`.
-- `PaletteCatalogStore::palettes()` exposes lightweight catalog entries (`id`, `displayName`) for control/query surfaces.
-- `PaletteCatalogStore::createPalette(...)` is the single runtime materialization seam for render code and tests.
+- `CatalogManager::palettes()` exposes lightweight catalog entries (`id`, `displayName`) for control/query surfaces.
+- `CatalogManager::createPalette(...)` is the single runtime materialization seam for render code and tests.
 - Inline stop palettes do not need prior registration.
 - Missing catalog ids resolve to the registered fallback palette.
 
@@ -662,19 +662,18 @@ static const Palette PaletteLava({
 });
 ```
 
-### PaletteCatalogStore
+### CatalogManager Palette Surface
 
 ```cpp
-class PaletteCatalogStore
+class CatalogManager
 {
 public:
-    explicit PaletteCatalogStore(ConfigurationManager& config);
+    explicit CatalogManager(ConfigurationManager& config);
 
-    bool begin();
-     bool ready() const;
-     std::span<const PaletteDefinitionConfig> palettes() const;
-    bool registerPalette(PaletteDefinitionConfig palette, RuntimePaletteFactory factory);
-     RuntimePaletteHandle createPalette(std::string_view paletteId) const;
+    std::vector<PaletteCatalogEntry> palettes() const;
+    bool registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
+                         RuntimePaletteFactory factory);
+    RuntimePaletteHandle createPalette(std::string_view source) const;
 };
 ```
 
@@ -689,7 +688,7 @@ Same rich set as WLED: Rainbow, Forest, Ocean, Lava, Party, Heat, Cloud, plus WL
 
 ### Custom Palettes
 
-No shipped palette-definition file exists today. The startup catalog is registered in RAM by `PaletteCatalogStore`, modules may contribute additional palettes during startup, and future palette editing/persistence work requires explicit control and storage design.
+No shipped palette-definition file exists today. The startup catalog is registered in RAM by `CatalogManager`, modules may contribute additional palettes during startup, and future palette editing/persistence work requires explicit control and storage design.
 
 ### Effect ↔ Palette Interaction Contract
 
@@ -737,7 +736,7 @@ class RenderPipeline
 {
 public:
     RenderPipeline(OutputManager& outputs, EffectManager& effects,
-                   PaletteCatalogStore& palettes, ModuleManager& modules,
+                   CatalogManager& palettes, ModuleManager& modules,
                    IRenderCommandQueue& commandQueue);
 
     /// The main render loop — called continuously from the render FreeRTOS task.
@@ -757,7 +756,7 @@ private:
 
     OutputManager& outputs_;
     EffectManager& effects_;
-    PaletteCatalogStore& palettes_;
+    CatalogManager& palettes_;
     ModuleManager& modules_;
     IRenderCommandQueue& commandQueue_;
 
@@ -852,7 +851,7 @@ struct Color
 | **Effect/palette interaction** | Often implicit and effect-specific with shared global assumptions | Explicit contract that every effect uses the segment-owned palette, with per-effect blend semantics when needed |
 | **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
-| **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteCatalogStore` plus registry-backed palette metadata |
+| **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `CatalogManager` plus registry-backed palette metadata |
 | **Power limiting** | Inline in `show()` | LumaWave shader stage (`CurrentLimiterShader`) in output composition |
 | **Output abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<Color>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |

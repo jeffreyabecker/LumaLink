@@ -43,7 +43,7 @@ Where the current architecture assumes certain capabilities are always present (
 ### Three Layers of Change
 
 1. **Module-level selection** — exclude feature modules, include receiver modules.
-2. **Kernel service floor contracts** — define what it means for `EffectManager`, `PaletteCatalogStore`, and `RenderingManager` to operate with no feature modules populating them.
+2. **Kernel service floor contracts** — define what it means for `EffectManager`, `CatalogManager`, and `RenderingManager` to operate with no feature modules populating them.
 3. **New receiver-specific modules** — DDP frame receiver, minimal network-config UI.
 
 ### Explicit Modularization Direction
@@ -127,11 +127,11 @@ No modules call `registerEffect()`. The registry is empty.
 
 **Modularization implication:** If the cast-target profile still pulls in significant effect-domain code after excluding `effects_core` and peer effect modules, that is a sign the core/effects boundary is still too broad. The intended end state is that omitting effect modules removes nearly all concrete effect behavior from the build.
 
-### PaletteCatalogStore — Minimal Catalog
+### CatalogManager — Minimal Catalog
 
 No modules register palettes. The catalog is empty except for one built-in entry.
 
-**Fallback palette:** `PaletteCatalogStore::begin()` (or the passthrough bootstrap module) should register a single **identity gradient** (linear black-to-white) under a well-known ID (e.g., `system.identity`). This serves the same defensive-resolution purpose as the passthrough effect — code that requires a valid palette handle will get one, but it is never sampled during `External` frame rendering.
+**Fallback palette:** `CatalogManager` (or the passthrough bootstrap module) should register a single **identity gradient** (linear black-to-white) under a well-known ID (e.g., `system.identity`). This serves the same defensive-resolution purpose as the passthrough effect — code that requires a valid palette handle will get one, but it is never sampled during `External` frame rendering.
 
 **Required invariant:** `createPalette(source)` with an unresolvable source must still return a valid `RuntimePaletteHandle` (the existing fallback gradient). No change needed if the fallback path already returns a default palette.
 

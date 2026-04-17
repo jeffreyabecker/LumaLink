@@ -3,6 +3,7 @@
 #include <unity.h>
 
 #include "modules/effects_core/firmware/CatalogManager.h"
+#include "modules/effects_core/firmware/CatalogSpecs.h"
 
 void test_palette_source_roundtrip_supports_inline_stops()
 {
@@ -13,7 +14,9 @@ void test_palette_source_roundtrip_supports_inline_stops()
 
     const std::string parsed = json["paletteSource"] | "";
     TEST_ASSERT_EQUAL_STRING(source.c_str(), parsed.c_str());
-    TEST_ASSERT_TRUE(lumalink::paletteSourceLooksLikeStops(parsed));
+    const auto parsedStops = lumalink::json::deserialize<std::string, lumalink::effects::PaletteStopsSpec>(
+        json["paletteSource"].as<JsonVariantConst>());
+    TEST_ASSERT_TRUE(parsedStops.has_value());
 }
 
 void test_palette_source_roundtrip_supports_catalog_selection()
@@ -24,7 +27,9 @@ void test_palette_source_roundtrip_supports_catalog_selection()
 
     const std::string parsed = json["paletteSource"] | "";
     TEST_ASSERT_EQUAL_STRING("aurora", parsed.c_str());
-    TEST_ASSERT_FALSE(lumalink::paletteSourceLooksLikeStops(parsed));
+    const auto parsedStops = lumalink::json::deserialize<std::string, lumalink::effects::PaletteStopsSpec>(
+        json["paletteSource"].as<JsonVariantConst>());
+    TEST_ASSERT_FALSE(parsedStops.has_value());
 }
 
 static int runUnitySuite()
