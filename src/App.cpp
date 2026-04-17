@@ -169,7 +169,7 @@ bool App::start()
     }
 
     // Instantiate the render pipeline after module startup so modules have maximum opportunity to register services.
-    renderPipeline_.emplace(*renderCommandQueue_, outputFactory_, *effectRegistrations, *paletteCreator, serviceLogger);
+    renderPipeline_.emplace(*renderCommandQueue_, outputFactory_, *effectRegistrations, *paletteCreator, *serviceLogger);
     renderingManager_.bindRenderCommandQueue(*renderCommandQueue_);
     refreshServices(*services_);
 

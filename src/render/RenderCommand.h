@@ -7,13 +7,14 @@
 #include <vector>
 
 #include "colors/Color.h"
-#include "core/PixelView.h"
 #include "RenderingConfigs.h"
 #include "render/RenderStateTypes.h"
 
-
 namespace lumalink
 {
+
+class RenderPipelineState;
+struct RenderPipelineDependencies;
 
 enum class RenderCommandType : uint8_t
 {
@@ -36,7 +37,8 @@ class RenderCommand
   public:
     virtual ~RenderCommand() = 0;
 
-     RenderCommandType typeCode() const { return typeCode_; }
+    RenderCommandType typeCode() const { return typeCode_; }
+    virtual bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const = 0;
 
   protected:
     explicit RenderCommand(const RenderCommandType typeCode) : typeCode_(typeCode) {}
@@ -61,6 +63,8 @@ class AddOutputRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     std::string outputKey{};
     JsonDocument outputConfig{};
 };
@@ -74,6 +78,8 @@ class DeleteOutputRenderCommand final : public RenderCommand
         : RenderCommand(RenderCommandType::DeleteOutput), outputKey(std::move(outputKey))
     {
     }
+
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
 
     std::string outputKey{};
 };
@@ -90,6 +96,8 @@ class AddSegmentRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     ConfiguredRenderSegmentState configuredSegment{};
     std::optional<SegmentDefinitionConfig> segmentDefinition{};
 };
@@ -104,6 +112,8 @@ class DeleteSegmentRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     std::string segmentKey{};
 };
 
@@ -117,6 +127,8 @@ class SetGlobalLightStateRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     bool enabled = true;
 };
 
@@ -129,6 +141,8 @@ class SetGlobalBrightnessRenderCommand final : public RenderCommand
         : RenderCommand(RenderCommandType::SetGlobalBrightness), brightness(brightness)
     {
     }
+
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
 
     lw::Color::ComponentType brightness = lw::Color::MaxComponent;
 };
@@ -144,6 +158,8 @@ class SetSegmentRenderModeRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     std::string segmentKey{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
 };
@@ -157,6 +173,8 @@ class SetSegmentEnabledRenderCommand final : public RenderCommand
         : RenderCommand(RenderCommandType::SetSegmentEnabled), segmentKey(std::move(segmentKey)), enabled(enabled)
     {
     }
+
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
 
     std::string segmentKey{};
     bool enabled = true;
@@ -173,6 +191,8 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
           paletteSource(std::move(paletteSource)), paletteParameters(std::move(paletteParameters))
     {
     }
+
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
 
     std::string segmentKey{};
     std::string paletteSource{};
@@ -191,6 +211,8 @@ class SetSegmentEffectStageRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     std::string segmentKey{};
     uint32_t stageIndex = 0;
     ConfiguredRenderEffectStage effectStage{};
@@ -207,6 +229,8 @@ class DeleteSegmentEffectStageRenderCommand final : public RenderCommand
     {
     }
 
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
+
     std::string segmentKey{};
     uint32_t stageIndex = 0;
 };
@@ -221,6 +245,8 @@ class SetSegmentDisplayRenderCommand final : public RenderCommand
           colors(std::move(colors))
     {
     }
+
+    bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const override;
 
     std::string segmentKey{};
     std::vector<lw::Color> colors{};

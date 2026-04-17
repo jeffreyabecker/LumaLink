@@ -4,29 +4,20 @@
 #include <functional>
 #include <map>
 #include <memory>
-#include <optional>
-#include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
-#include "RenderingConfigs.h"
-#include "core/IPixelBus.h"
-#include "IFindEffectRegistrations.h"
-#include "ICreatePalettes.h"
-#include "Logger.h"
 #include "render/RenderCommandQueueDrainer.h"
-#include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderFrameRenderer.h"
+#include "render/RenderPipelineDependencies.h"
 #include "render/RenderPipelineState.h"
 #include "render/RenderStateTypes.h"
+#include "ThreadSafeQueue.h"
 
 namespace lumalink
 {
-
-class ICreateOutputBusses;
 
 class RenderPipeline
 {
@@ -35,7 +26,7 @@ class RenderPipeline
 
     RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ICreateOutputBusses& outputFactory,
                    const IFindEffectRegistrations& effectManager, const ICreatePalettes& paletteCatalogStore,
-                   Logger* logger = nullptr);
+                   Logger& logger);
 
     bool loop();
     bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
@@ -52,10 +43,7 @@ class RenderPipeline
     };
 
     ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
-    ICreateOutputBusses& outputFactory_;
-    const IFindEffectRegistrations* effectManager_ = nullptr;
-    const ICreatePalettes* paletteCatalogStore_ = nullptr;
-    Logger* logger_ = nullptr;
+    RenderPipelineDependencies dependencies_;
     RenderPipelineState state_{};
     std::vector<PostRenderCallbackRegistration> postRenderCallbacks_{};
 
@@ -64,38 +52,10 @@ class RenderPipeline
     RenderCommandQueueDrainer commandQueueDrainer_;
     RenderFrameRenderer frameRenderer_;
 
-    bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<lw::Color>> bus);
-    const lw::IPixelBus<lw::Color>* findOutputBus(std::string_view key) const;
-    RenderSegmentState* findRuntimeSegment(std::string_view key);
     bool applyCommand(const RenderCommand& command);
-    bool addOrUpdateOutput(const AddOutputRenderCommand& command);
-    bool deleteOutput(const DeleteOutputRenderCommand& command);
-    bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
-    bool deleteSegment(const DeleteSegmentRenderCommand& command);
-    bool setGlobalLightState(const SetGlobalLightStateRenderCommand& command);
-    bool setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command);
-    bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
-    bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
-    bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
-    bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);
-    bool deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command);
-    bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
-    bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment,
-                              const std::optional<SegmentDefinitionConfig>& segmentDefinition);
-    bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,
-                              const std::optional<SegmentDefinitionConfig>& segmentDefinition);
-    RuntimePaletteHandle resolvePalette(std::string_view paletteSource) const;
-    void applyPaletteParameters(RuntimePaletteInterface* palette, const JsonDocument& paletteParameters) const;
-    render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
-    render::BaseEffectPtr makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const;
-    void buildEffectStages(RenderSegmentState& runtimeSegment,
-                           std::span<const ConfiguredRenderEffectStage> configuredStages) const;
-    void applyEffectParameters(render::BaseEffect* effect, const JsonDocument& effectParameters) const;
-    void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     bool showOutputs();
     void clearOutputPixels(lw::PixelView<lw::Color>& pixels) const;
     void notifyPostRenderCallbacks() const;
-    void copyDisplayBufferToPixels(std::span<const lw::Color> colors, lw::PixelView<lw::Color>& pixels) const;
 };
 
 } // namespace lumalink

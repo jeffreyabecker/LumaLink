@@ -421,20 +421,20 @@ The behavioral change should land before the header-splitting cleanup so failure
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-30 | todo | Add `virtual bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const = 0` to `RenderCommand` | RPCO-20, RPCO-23 | All concrete commands implement a polymorphic apply seam over explicit runtime data plus explicit dependencies |
-| RPCO-31 | todo | Migrate `AddOutputRenderCommand` and `DeleteOutputRenderCommand` so the command owns the apply sequence and directly mutates state fields, using explicit dependencies and only truly shared helpers | RPCO-30 | Output lifecycle commands no longer collapse into thin wrappers over same-named state methods |
-| RPCO-32 | todo | Migrate `AddSegmentRenderCommand` and `DeleteSegmentRenderCommand` so the command owns the apply sequence and directly mutates state fields, using explicit dependencies and only truly shared helpers | RPCO-30 | Segment topology commands contain their own behavior rather than forwarding intent into the state object |
-| RPCO-33 | todo | Migrate global-state commands for global light and global brightness so the command directly mutates state storage and performs any required fan-out work itself | RPCO-30, RPCO-21 | Global render-state commands apply without pipeline-owned switch dispatch and without state mutator methods |
-| RPCO-34 | todo | Migrate segment mutation commands for enabled state, render mode, palette, effect stages, and external display so the command owns the mutation sequence and directly mutates state wherever explicit dependencies are unnecessary | RPCO-30 | Segment mutation commands apply through command-owned logic rather than command-to-state forwarding |
-| RPCO-35 | todo | Collapse `RenderPipeline::applyCommand(...)` to logging plus `command.applyTo(state_, dependencies_)` | RPCO-31, RPCO-32, RPCO-33, RPCO-34 | The pipeline no longer switches on concrete command types for mutation |
+| RPCO-30 | done | Add `virtual bool applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const = 0` to `RenderCommand` | RPCO-20, RPCO-23 | All concrete commands implement a polymorphic apply seam over explicit runtime data plus explicit dependencies |
+| RPCO-31 | done | Migrate `AddOutputRenderCommand` and `DeleteOutputRenderCommand` so the command owns the apply sequence and directly mutates state fields, using explicit dependencies and only truly shared helpers | RPCO-30 | Output lifecycle commands no longer collapse into thin wrappers over same-named state methods |
+| RPCO-32 | done | Migrate `AddSegmentRenderCommand` and `DeleteSegmentRenderCommand` so the command owns the apply sequence and directly mutates state fields, using explicit dependencies and only truly shared helpers | RPCO-30 | Segment topology commands contain their own behavior rather than forwarding intent into the state object |
+| RPCO-33 | done | Migrate global-state commands for global light and global brightness so the command directly mutates state storage and performs any required fan-out work itself | RPCO-30, RPCO-21 | Global render-state commands apply without pipeline-owned switch dispatch and without state mutator methods |
+| RPCO-34 | done | Migrate segment mutation commands for enabled state, render mode, palette, effect stages, and external display so the command owns the mutation sequence and directly mutates state wherever explicit dependencies are unnecessary | RPCO-30 | Segment mutation commands apply through command-owned logic rather than command-to-state forwarding |
+| RPCO-35 | done | Collapse `RenderPipeline::applyCommand(...)` to logging plus `command.applyTo(state_, dependencies_)` | RPCO-31, RPCO-32, RPCO-33, RPCO-34 | The pipeline no longer switches on concrete command types for mutation |
 
 ## Phase D - Command File Layout Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-40 | todo | Create `src/render/commands/` as the canonical home for render commands | RPCO-12, RPCO-35 | The repo has one explicit, stable home for render commands |
-| RPCO-41 | todo | Split concrete commands into one file per command under `src/render/commands/` once behavioral migration is stable | RPCO-40 | Each concrete command owns its own header or translation unit surface without changing behavior |
-| RPCO-42 | todo | Trim includes and forward declarations across render command, dependency, and state headers after the split | RPCO-41 | Include surfaces are minimal and public dependencies remain narrow |
+| RPCO-40 | done | Create `src/render/commands/` as the canonical home for render commands | RPCO-12, RPCO-35 | The repo has one explicit, stable home for render commands |
+| RPCO-41 | done | Split concrete commands into one file per command under `src/render/commands/` once behavioral migration is stable | RPCO-40 | Each concrete command owns its own header or translation unit surface without changing behavior |
+| RPCO-42 | done | Trim includes and forward declarations across render command, dependency, and state headers after the split | RPCO-41 | Include surfaces are minimal and public dependencies remain narrow |
 
 ## Phase E - Tests And Cleanup
 
