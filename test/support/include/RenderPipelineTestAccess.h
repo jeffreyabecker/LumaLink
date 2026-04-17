@@ -19,11 +19,6 @@ struct RenderPipelineTestAccess
         return pipeline.state_.runtimeSegments_;
     }
 
-    static bool applyCommand(RenderPipeline& pipeline, const RenderCommand& command)
-    {
-        return pipeline.applyCommand(command);
-    }
-
     static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex_; }
 };
 

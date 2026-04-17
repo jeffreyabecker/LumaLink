@@ -440,11 +440,11 @@ The behavioral change should land before the header-splitting cleanup so failure
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RPCO-50 | todo | Add direct command-application tests that target `RenderPipelineState` without entering the full render loop | RPCO-35 | Commands are unit-testable in isolation through the new state seam |
-| RPCO-51 | todo | Keep or add integration tests that still prove queue drain ordering and frame-boundary application through `RenderPipeline` | RPCO-35 | Pipeline integration coverage remains focused on orchestration rather than per-command mutation details |
-| RPCO-52 | todo | Refactor `RenderPipelineTestAccess` or replace it with dedicated state fixtures suited to command-level tests | RPCO-50 | Tests no longer depend on pipeline-private mutation helpers to validate command semantics |
-| RPCO-53 | todo | Remove obsolete pipeline-private command helper declarations and tests that only exist to support switch-dispatch behavior | RPCO-35, RPCO-50, RPCO-51 | No dead dispatch helpers or helper-specific tests remain |
-| RPCO-54 | todo | Update ownership and render-runtime docs if implemented seams differ from the current documented boundaries | RPCO-25, RPCO-35 | Docs reflect the final split between pipeline orchestration, render-state data, and reference-based dependencies |
+| RPCO-50 | done | Add direct command-application tests that target `RenderPipelineState` without entering the full render loop | RPCO-35 | Commands are unit-testable in isolation through the new state seam |
+| RPCO-51 | done | Keep or add integration tests that still prove queue drain ordering and frame-boundary application through `RenderPipeline` | RPCO-35 | Pipeline integration coverage remains focused on orchestration rather than per-command mutation details |
+| RPCO-52 | done | Refactor `RenderPipelineTestAccess` or replace it with dedicated state fixtures suited to command-level tests | RPCO-50 | Tests no longer depend on pipeline-private mutation helpers to validate command semantics |
+| RPCO-53 | done | Remove obsolete pipeline-private command helper declarations and tests that only exist to support switch-dispatch behavior | RPCO-35, RPCO-50, RPCO-51 | No dead dispatch helpers or helper-specific tests remain |
+| RPCO-54 | done | Update ownership and render-runtime docs if implemented seams differ from the current documented boundaries | RPCO-25, RPCO-35 | Docs reflect the final split between pipeline orchestration, render-state data, and reference-based dependencies |
 
 ## Test Matrix
 
