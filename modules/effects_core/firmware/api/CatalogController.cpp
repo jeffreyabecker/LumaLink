@@ -1,5 +1,4 @@
 #include "modules/effects_core/firmware/api/CatalogController.h"
-#include "modules/effects_core/firmware/api/EffectCatalogEntry.h"
 
 #include "modules/http/firmware/HttpBuild.h"
 #include "modules/http/firmware/Common.h"
@@ -27,20 +26,7 @@ HandlerResult CatalogController::getEffects(HttpRequestContext& context) const
 {
     (void)context;
     const std::span<const render::EffectRegistration> effects = catalogManager_.effects();
-    std::vector<render::EffectCatalogEntry> responseView;
-    responseView.reserve(effects.size());
-
-    for (const render::EffectRegistration& registration : effects)
-    {
-        responseView.push_back(render::EffectCatalogEntry{
-            .id = registration.id,
-            .displayName = registration.displayName,
-            .sourceModule = registration.sourceModule,
-            .description = registration.description,
-            .tags = registration.tags,
-            .parameters = registration.getJsonSchema(),
-        });
-    }
+    std::vector<render::EffectRegistration> responseView(effects.begin(), effects.end());
 
     JsonDocument response;
     const auto encoded = lumalink::json::serialize<render::EffectCatalogSpec>(responseView, response);
