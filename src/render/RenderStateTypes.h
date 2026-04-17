@@ -96,11 +96,12 @@ struct ConfiguredRenderSegmentState
     {
         return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
                paletteSource == other.paletteSource &&
-               render::jsonDocumentEquals(paletteParameters, other.paletteParameters) && effectStages == other.effectStages;
+               render::jsonDocumentEquals(paletteParameters, other.paletteParameters) &&
+               effectStages == other.effectStages;
     }
 };
 
- inline ConfiguredRenderEffectStage
+inline ConfiguredRenderEffectStage
 makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
                                 JsonDocument parameterValues = render::makeEmptyJsonObjectDocument(),
                                 const bool enabled = true)
@@ -119,20 +120,16 @@ inline JsonDocument makeEffectParameterObjectDocument(const std::span<const Rend
 
     for (const RenderEffectParameterDto& parameter : parameters)
     {
-        std::visit(
-            [&object, &parameter](const auto& concreteValue)
-            {
-                object[parameter.id] = concreteValue;
-            },
-            parameter.value);
+        std::visit([&object, &parameter](const auto& concreteValue) { object[parameter.id] = concreteValue; },
+                   parameter.value);
     }
 
     return document;
 }
 
-inline ConfiguredRenderEffectStage makeConfiguredRenderEffectStage(std::string requestedEffectId,
-                                                                   std::vector<RenderEffectParameterDto> parameterValues,
-                                                                   const bool enabled = true)
+inline ConfiguredRenderEffectStage
+makeConfiguredRenderEffectStage(std::string requestedEffectId, std::vector<RenderEffectParameterDto> parameterValues,
+                                const bool enabled = true)
 {
     return makeConfiguredRenderEffectStage(std::move(requestedEffectId),
                                            makeEffectParameterObjectDocument(parameterValues), enabled);

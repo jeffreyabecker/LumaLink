@@ -25,11 +25,12 @@ class TrackingPalette final : public lumalink::RuntimePaletteInterface
   public:
     TrackingPalette()
         : lumalink::RuntimePaletteInterface(0x54524143u),
-          palette_(lumalink::RuntimePalette::parse(lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
+          palette_(
+              lumalink::RuntimePalette::parse(lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
     {
     }
 
-     StopsView stops() const override { return palette_.stops(); }
+    StopsView stops() const override { return palette_.stops(); }
 
     void update(const uint32_t step) override
     {
@@ -111,8 +112,8 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
     const uint32_t positionUnits = static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex);
     const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = lumalink::effects::computeTickPalettePhaseIndex(
-        timingContext, lumalink::effects::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset =
+        lumalink::effects::computeTickPalettePhaseIndex(timingContext, lumalink::effects::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -198,8 +199,8 @@ void test_fill_effect_explicit_settings_updates_preserve_sampling_settings()
     const uint32_t positionUnits = 128U;
     const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = lumalink::effects::computeTickPalettePhaseIndex(
-        timingContext, lumalink::effects::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset =
+        lumalink::effects::computeTickPalettePhaseIndex(timingContext, lumalink::effects::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -228,8 +229,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     const uint32_t positionUnits = static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex);
     const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = lumalink::effects::computeTickPalettePhaseIndex(
-        timingContext, lumalink::effects::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset =
+        lumalink::effects::computeTickPalettePhaseIndex(timingContext, lumalink::effects::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -259,14 +260,10 @@ void test_fill_effect_palette_step_controls_palette_advancement()
     TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);
 }
 inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> WrapModeMapping[] = {
-    {"clamp", lw::colors::palettes::WrapMode::Clamp},
-    {"circular", lw::colors::palettes::WrapMode::Circular},
-    {"mirror", lw::colors::palettes::WrapMode::Mirror},
-    {"hold_first", lw::colors::palettes::WrapMode::HoldFirst},
-    {"hold_last", lw::colors::palettes::WrapMode::HoldLast},
-    {"blackout", lw::colors::palettes::WrapMode::Blackout},
+    {"clamp", lw::colors::palettes::WrapMode::Clamp},        {"circular", lw::colors::palettes::WrapMode::Circular},
+    {"mirror", lw::colors::palettes::WrapMode::Mirror},      {"hold_first", lw::colors::palettes::WrapMode::HoldFirst},
+    {"hold_last", lw::colors::palettes::WrapMode::HoldLast}, {"blackout", lw::colors::palettes::WrapMode::Blackout},
 };
-
 
 void test_fill_effect_applies_all_wrap_mode_options()
 {
@@ -295,7 +292,8 @@ void test_fill_effect_applies_all_wrap_mode_options()
         lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
         sampleOptions.wrapMode = option.second;
         sampleOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
-        const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected, sampleOptions);
+        const size_t written =
+            lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected, sampleOptions);
         TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(written));
         assertPixelsEqual(surface.pixels(), expected);
     }
@@ -334,15 +332,16 @@ void test_fill_effect_applies_all_blend_mode_options()
 
         const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(37U, 37U);
         (void)effect.render(surface.view(), palette, timingContext);
-        const size_t expectedPhaseOffset = lumalink::effects::computeTickPalettePhaseIndex(
-            timingContext, lumalink::effects::rateFromWholeUnits(256));
+        const size_t expectedPhaseOffset =
+            lumalink::effects::computeTickPalettePhaseIndex(timingContext, lumalink::effects::rateFromWholeUnits(256));
 
         std::vector<lw::Color> expected(9);
         lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
         sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
         sampleOptions.blendMode = option.second;
         sampleOptions.scaledSampleCount = expected.size();
-        const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
+        const size_t written =
+            lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
         TEST_ASSERT_EQUAL_UINT32(9, static_cast<uint32_t>(written));
         assertPixelsEqual(surface.pixels(), expected);
     }
@@ -367,8 +366,8 @@ void test_fill_effect_scale_palette_false_leaves_scaled_sample_count_disabled()
     const uint32_t positionUnits = static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex);
     const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = lumalink::effects::computeTickPalettePhaseIndex(
-        timingContext, lumalink::effects::rateFromWholeUnits(256));
+    const size_t expectedPhaseOffset =
+        lumalink::effects::computeTickPalettePhaseIndex(timingContext, lumalink::effects::rateFromWholeUnits(256));
 
     std::vector<lw::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> sampleOptions;
@@ -459,13 +458,11 @@ void test_fill_effect_zero_scroll_rate_default_sampling_is_motionless()
     PixelSurface laterSurface(8);
 
     (void)effect.render(firstSurface.view(), palette, makeTimingContext(0U, 0U));
-    for(uint32_t tick = 0; tick < 4096U; tick += 37U)
+    for (uint32_t tick = 0; tick < 4096U; tick += 37U)
     {
         (void)effect.render(laterSurface.view(), palette, makeTimingContext(tick, tick));
         assertPixelsEqual(laterSurface.pixels(), firstSurface.pixels());
     }
-
-    
 }
 
 void test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks()

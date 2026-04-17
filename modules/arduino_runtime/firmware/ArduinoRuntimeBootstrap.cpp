@@ -56,9 +56,7 @@ lumalink::ServiceRegistry DefaultServices = []()
 namespace lumalink
 {
 
-App app(AppDependencies{.logger = DefaultLogger,
-                        .services = DefaultServices,
-                        .configPath = "/config"});
+App app(AppDependencies{.logger = DefaultLogger, .services = DefaultServices, .configPath = "/config"});
 
 } // namespace lumalink
 

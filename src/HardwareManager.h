@@ -21,7 +21,7 @@ struct HardwareResourcePool
     uint16_t availableCount = 0;
     bool individuallyAddressable;
 
-     bool operator==(const HardwareResourcePool& other) const = default;
+    bool operator==(const HardwareResourcePool& other) const = default;
 };
 
 struct HardwareAllocation
@@ -32,7 +32,7 @@ struct HardwareAllocation
     std::string ownerKey;
     std::string purpose;
 
-     bool operator==(const HardwareAllocation& other) const = default;
+    bool operator==(const HardwareAllocation& other) const = default;
 };
 using HardwareResourcePoolSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"resourceType", lumalink::json::spec::string<>>,
@@ -120,20 +120,19 @@ class HardwareManager
     HardwareManager() = default;
     bool registerPool(HardwareResourcePool pool);
     bool begin();
-     bool ready() const;
+    bool ready() const;
 
-     std::span<const HardwareResourcePool> resourcePools() const;
-     std::span<const HardwareAllocation> allocations() const;
-     uint16_t totalCount(HardwareResourceType resourceType) const;
-     uint16_t allocatedCount(HardwareResourceType resourceType) const;
-     uint16_t availableCount(HardwareResourceType resourceType) const;
-     std::size_t allocationCountFor(std::string_view owner, std::string_view ownerKey) const;
-     std::size_t allocationsFor(std::string_view owner, std::string_view ownerKey,
-                                             std::span<HardwareAllocation> destination) const;
-     bool isAllocated(HardwareResourceType resourceType, uint16_t index) const;
-     bool allocate(const HardwareClaimRequest& request);
-     bool release(HardwareResourceType resourceType, uint16_t index, std::string_view owner,
-                               std::string_view ownerKey);
+    std::span<const HardwareResourcePool> resourcePools() const;
+    std::span<const HardwareAllocation> allocations() const;
+    uint16_t totalCount(HardwareResourceType resourceType) const;
+    uint16_t allocatedCount(HardwareResourceType resourceType) const;
+    uint16_t availableCount(HardwareResourceType resourceType) const;
+    std::size_t allocationCountFor(std::string_view owner, std::string_view ownerKey) const;
+    std::size_t allocationsFor(std::string_view owner, std::string_view ownerKey,
+                               std::span<HardwareAllocation> destination) const;
+    bool isAllocated(HardwareResourceType resourceType, uint16_t index) const;
+    bool allocate(const HardwareClaimRequest& request);
+    bool release(HardwareResourceType resourceType, uint16_t index, std::string_view owner, std::string_view ownerKey);
     void releaseAll(std::string_view owner, std::string_view ownerKey);
 
   private:
@@ -142,10 +141,9 @@ class HardwareManager
 
     void reservePlatformResources();
     void refreshResourcePoolAvailability();
-     bool isOwnedBy(const HardwareAllocation& allocation, std::string_view owner,
-                                 std::string_view ownerKey) const;
-     bool supports(HardwareResourceType resourceType, uint16_t index) const;
-     int findAllocation(HardwareResourceType resourceType, uint16_t index) const;
+    bool isOwnedBy(const HardwareAllocation& allocation, std::string_view owner, std::string_view ownerKey) const;
+    bool supports(HardwareResourceType resourceType, uint16_t index) const;
+    int findAllocation(HardwareResourceType resourceType, uint16_t index) const;
     static void copyLabel(std::string& destination, std::string_view source);
 
     bool initialized_ = false;

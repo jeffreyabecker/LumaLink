@@ -26,10 +26,9 @@ const ConfiguredRenderSegmentState* findConfiguredSegment(const RenderingManager
                                                           const std::string_view segmentKey)
 {
     const std::span<const ConfiguredRenderSegmentState> configuredSegments = renderingManager.configuredSegments();
-    const auto iterator =
-        std::find_if(configuredSegments.begin(), configuredSegments.end(),
-                     [segmentKey](const ConfiguredRenderSegmentState& segment)
-                     { return segment.segmentKey == segmentKey; });
+    const auto iterator = std::find_if(configuredSegments.begin(), configuredSegments.end(),
+                                       [segmentKey](const ConfiguredRenderSegmentState& segment)
+                                       { return segment.segmentKey == segmentKey; });
 
     return iterator == configuredSegments.end() ? nullptr : &(*iterator);
 }
@@ -62,8 +61,7 @@ bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::st
 }
 
 bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
-                            const SceneAbstractParameterInputValue& inputValue,
-                            SceneLookupChoiceValue& resolvedValue)
+                            const SceneAbstractParameterInputValue& inputValue, SceneLookupChoiceValue& resolvedValue)
 {
     const std::span<const SceneLookupChoice> choices =
         descriptor.choices.empty() && descriptor.builtInType.has_value()
@@ -111,9 +109,9 @@ bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
     return false;
 }
 
-bool
-resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<SceneAbstractParameterInput>& inputs,
-                          std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters)
+bool resolveAbstractParameters(const SceneDefinitionRecord& scene,
+                               const std::vector<SceneAbstractParameterInput>& inputs,
+                               std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters)
 {
     resolvedParameters.clear();
 
@@ -236,8 +234,7 @@ resolveAbstractParameters(const SceneDefinitionRecord& scene, const std::vector<
 render::EffectParameterValue
 clampResolvedValue(const SceneStageParameterValue& rawValue,
                    const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
-                   const std::unordered_map<std::string, double>& constants,
-                   bool& ok)
+                   const std::unordered_map<std::string, double>& constants, bool& ok)
 {
     ok = true;
 
@@ -283,7 +280,7 @@ clampResolvedValue(const SceneStageParameterValue& rawValue,
     }
 
     const auto resolveSymbol = [&resolvedParameters, &constants](const std::string_view identifier,
-                                                                  double& value) -> bool
+                                                                 double& value) -> bool
     {
         const auto constantIterator = constants.find(std::string(identifier));
         if (constantIterator != constants.end())
@@ -377,10 +374,9 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const ICreateRenderi
 
 SceneApplicationService::SceneApplicationService(const SceneManager& sceneManager,
                                                  const ICreateRenderingResources& renderingResources,
-                                                 RenderingManager& renderingManager,
-                                 IRuntime* runtime)
+                                                 RenderingManager& renderingManager, IRuntime* runtime)
     : sceneManager_(sceneManager), renderingResources_(&renderingResources), renderingManager_(renderingManager),
-    runtime_(runtime)
+      runtime_(runtime)
 {
 }
 

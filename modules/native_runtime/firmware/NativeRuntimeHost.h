@@ -92,92 +92,45 @@ struct NativeRuntimeReport
 using NativeLifecycleStateSpec = json::spec::enum_string<
     NativeLifecycleState,
     json::spec::enum_values<
-        json::spec::enum_value<
-            NativeLifecycleState::Constructed,
-            "Constructed",
-            json::schema_meta::title<"Constructed">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Configuring,
-            "Configuring",
-            json::schema_meta::title<"Configuring">>,
-        json::spec::enum_value<
-            NativeLifecycleState::SettingUp,
-            "SettingUp",
-            json::schema_meta::title<"Setting Up">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Starting,
-            "Starting",
-            json::schema_meta::title<"Starting">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Running,
-            "Running",
-            json::schema_meta::title<"Running">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Degraded,
-            "Degraded",
-            json::schema_meta::title<"Degraded">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Stopping,
-            "Stopping",
-            json::schema_meta::title<"Stopping">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Stopped,
-            "Stopped",
-            json::schema_meta::title<"Stopped">>,
-        json::spec::enum_value<
-            NativeLifecycleState::Faulted,
-            "Faulted",
-            json::schema_meta::title<"Faulted">>>>;
+        json::spec::enum_value<NativeLifecycleState::Constructed, "Constructed",
+                               json::schema_meta::title<"Constructed">>,
+        json::spec::enum_value<NativeLifecycleState::Configuring, "Configuring",
+                               json::schema_meta::title<"Configuring">>,
+        json::spec::enum_value<NativeLifecycleState::SettingUp, "SettingUp", json::schema_meta::title<"Setting Up">>,
+        json::spec::enum_value<NativeLifecycleState::Starting, "Starting", json::schema_meta::title<"Starting">>,
+        json::spec::enum_value<NativeLifecycleState::Running, "Running", json::schema_meta::title<"Running">>,
+        json::spec::enum_value<NativeLifecycleState::Degraded, "Degraded", json::schema_meta::title<"Degraded">>,
+        json::spec::enum_value<NativeLifecycleState::Stopping, "Stopping", json::schema_meta::title<"Stopping">>,
+        json::spec::enum_value<NativeLifecycleState::Stopped, "Stopped", json::schema_meta::title<"Stopped">>,
+        json::spec::enum_value<NativeLifecycleState::Faulted, "Faulted", json::schema_meta::title<"Faulted">>>>;
 
 using NativeRuntimeOutcomeSpec = json::spec::enum_string<
     NativeRuntimeOutcome,
     json::spec::enum_values<
-        json::spec::enum_value<
-            NativeRuntimeOutcome::InvalidCli,
-            "invalid-cli",
-            json::schema_meta::title<"Invalid CLI">>,
-        json::spec::enum_value<
-            NativeRuntimeOutcome::BootstrapPathFailure,
-            "bootstrap-path-failure",
-            json::schema_meta::title<"Bootstrap Path Failure">>,
-        json::spec::enum_value<
-            NativeRuntimeOutcome::StartupDependencyFailure,
-            "startup-dependency-failure",
-            json::schema_meta::title<"Startup Dependency Failure">>,
-        json::spec::enum_value<
-            NativeRuntimeOutcome::DegradedButRunning,
-            "degraded-but-running",
-            json::schema_meta::title<"Degraded But Running">>,
-        json::spec::enum_value<
-            NativeRuntimeOutcome::Running,
-            "running",
-            json::schema_meta::title<"Running">>,
-        json::spec::enum_value<
-            NativeRuntimeOutcome::RuntimeFatalFault,
-            "runtime-fatal-fault",
-            json::schema_meta::title<"Runtime Fatal Fault">>,
-        json::spec::enum_value<
-            NativeRuntimeOutcome::CleanStop,
-            "clean-stop",
-            json::schema_meta::title<"Clean Stop">>>>;
+        json::spec::enum_value<NativeRuntimeOutcome::InvalidCli, "invalid-cli",
+                               json::schema_meta::title<"Invalid CLI">>,
+        json::spec::enum_value<NativeRuntimeOutcome::BootstrapPathFailure, "bootstrap-path-failure",
+                               json::schema_meta::title<"Bootstrap Path Failure">>,
+        json::spec::enum_value<NativeRuntimeOutcome::StartupDependencyFailure, "startup-dependency-failure",
+                               json::schema_meta::title<"Startup Dependency Failure">>,
+        json::spec::enum_value<NativeRuntimeOutcome::DegradedButRunning, "degraded-but-running",
+                               json::schema_meta::title<"Degraded But Running">>,
+        json::spec::enum_value<NativeRuntimeOutcome::Running, "running", json::schema_meta::title<"Running">>,
+        json::spec::enum_value<NativeRuntimeOutcome::RuntimeFatalFault, "runtime-fatal-fault",
+                               json::schema_meta::title<"Runtime Fatal Fault">>,
+        json::spec::enum_value<NativeRuntimeOutcome::CleanStop, "clean-stop", json::schema_meta::title<"Clean Stop">>>>;
 
 using NativeExitCodeSpec = json::spec::enum_string<
     NativeExitCode,
     json::spec::enum_values<
         json::spec::enum_value<NativeExitCode::Success, "success", json::schema_meta::title<"Success">>,
         json::spec::enum_value<NativeExitCode::InvalidCli, "invalid-cli", json::schema_meta::title<"Invalid CLI">>,
-        json::spec::enum_value<
-            NativeExitCode::BootstrapPathFailure,
-            "bootstrap-path-failure",
-            json::schema_meta::title<"Bootstrap Path Failure">>,
-        json::spec::enum_value<
-            NativeExitCode::StartupDependencyFailure,
-            "startup-dependency-failure",
-            json::schema_meta::title<"Startup Dependency Failure">>,
-        json::spec::enum_value<
-            NativeExitCode::RuntimeFatalFault,
-            "runtime-fatal-fault",
-            json::schema_meta::title<"Runtime Fatal Fault">>>>;
+        json::spec::enum_value<NativeExitCode::BootstrapPathFailure, "bootstrap-path-failure",
+                               json::schema_meta::title<"Bootstrap Path Failure">>,
+        json::spec::enum_value<NativeExitCode::StartupDependencyFailure, "startup-dependency-failure",
+                               json::schema_meta::title<"Startup Dependency Failure">>,
+        json::spec::enum_value<NativeExitCode::RuntimeFatalFault, "runtime-fatal-fault",
+                               json::schema_meta::title<"Runtime Fatal Fault">>>>;
 
 inline constexpr std::string_view nativeLifecycleStateToken(const NativeLifecycleState value)
 {

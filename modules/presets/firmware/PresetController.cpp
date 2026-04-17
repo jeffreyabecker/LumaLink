@@ -201,12 +201,12 @@ bool PresetController::setup(lumalink::http::server::WebServerConfig& httpConfig
                 operation.jsonResponse<ProblemResponseSpec>(HttpStatus::BadRequest(), "Preset key was invalid.")
                     .jsonResponse<ProblemResponseSpec>(HttpStatus::NotFound(), "Preset value was not found.");
 
-                auto putOperation = builder.put()
-                                        .operationId("setPresetValue")
-                                        .summary("Store a preset value")
-                                        .description(
-                                            "Stores the entire JSON request body as the value for the provided preset key.")
-                                        .parameter("key", "path", "string", true, "Preset key.");
+                auto putOperation =
+                    builder.put()
+                        .operationId("setPresetValue")
+                        .summary("Store a preset value")
+                        .description("Stores the entire JSON request body as the value for the provided preset key.")
+                        .parameter("key", "path", "string", true, "Preset key.");
 
                 JsonDocument requestSchemaDocument;
                 JsonObject requestSchema = requestSchemaDocument.to<JsonObject>();
@@ -214,8 +214,7 @@ bool PresetController::setup(lumalink::http::server::WebServerConfig& httpConfig
 
                 static_cast<lumalink::http::openapi::OperationBuilder&>(putOperation).jsonRequestBody(requestSchema);
 
-                putOperation
-                    .jsonComponentResponse(HttpStatus::Ok(), PresetKeyComponentName, "Stored preset key.")
+                putOperation.jsonComponentResponse(HttpStatus::Ok(), PresetKeyComponentName, "Stored preset key.")
                     .jsonResponse<ProblemResponseSpec>(HttpStatus::BadRequest(), "Preset key or value was invalid.")
                     .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(), "Preset value could not be persisted.");
 

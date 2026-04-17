@@ -25,14 +25,13 @@ struct ComplementOverlaySettings
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using ComplementOverlaySettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"blendAmount", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using ComplementOverlaySettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"blendAmount", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using ComplementOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::passthrough<bool>,
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>,
     lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using ComplementOverlayBase = TypedEffect<ComplementOverlaySettingsPublic, ComplementOverlaySettingsPublicSpec,
@@ -96,4 +95,4 @@ class ComplementOverlay : public ComplementOverlayBase
     }
 };
 
-    } // namespace lumalink::effects
+} // namespace lumalink::effects

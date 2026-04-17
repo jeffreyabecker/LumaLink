@@ -30,20 +30,19 @@ struct Settings
     waveform_value_t maximumLevel = UnitIntervalMax;
 };
 
- inline float unitIntervalToFloat(const waveform_value_t value)
+inline float unitIntervalToFloat(const waveform_value_t value)
 {
     return static_cast<float>(value) / static_cast<float>(UnitIntervalMax);
 }
 
- inline waveform_value_t sampleEnvelopeLut(const std::array<waveform_value_t, 257>& lut,
-                                                        const waveform_value_t phase)
+inline waveform_value_t sampleEnvelopeLut(const std::array<waveform_value_t, 257>& lut, const waveform_value_t phase)
 {
     const waveform_value_t segmentIndex = static_cast<waveform_value_t>(phase >> 8U);
     const waveform_value_t fraction = static_cast<waveform_value_t>(static_cast<uint32_t>(phase & 0x00FFU) * 257U);
     return lumalink::effects::interpolateUnitU16(lut[segmentIndex], lut[segmentIndex + 1U], fraction);
 }
 
- inline const std::array<waveform_value_t, 257>& sineEnvelopeLut()
+inline const std::array<waveform_value_t, 257>& sineEnvelopeLut()
 {
     static const std::array<waveform_value_t, 257> lut = []()
     {
@@ -61,7 +60,7 @@ struct Settings
     return lut;
 }
 
- inline const std::array<waveform_value_t, 257>& easedBreatheEnvelopeLut()
+inline const std::array<waveform_value_t, 257>& easedBreatheEnvelopeLut()
 {
     static const std::array<waveform_value_t, 257> lut = []()
     {
@@ -70,8 +69,8 @@ struct Settings
         {
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
             const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
-            values[index] = lumalink::effects::sanitizeUnitIntervalU16(triangle * triangle * triangle *
-                                                                    (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
+            values[index] = lumalink::effects::sanitizeUnitIntervalU16(
+                triangle * triangle * triangle * (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
         }
 
         return values;
@@ -80,7 +79,7 @@ struct Settings
     return lut;
 }
 
- inline waveform_value_t computeEnvelope(const waveform_value_t phase, const Waveform waveform)
+inline waveform_value_t computeEnvelope(const waveform_value_t phase, const Waveform waveform)
 {
     switch (waveform)
     {
@@ -106,12 +105,12 @@ struct Settings
     }
 }
 
- inline waveform_value_t applyPhaseSkew(const waveform_value_t phase, const waveform_value_t phaseSkew)
+inline waveform_value_t applyPhaseSkew(const waveform_value_t phase, const waveform_value_t phaseSkew)
 {
     if (phaseSkew == 0U)
     {
         return phase == 0U ? 0U
-                   : lumalink::effects::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, phase);
+                           : lumalink::effects::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, phase);
     }
 
     if (phaseSkew == UnitIntervalMax)
@@ -131,7 +130,7 @@ struct Settings
     return lumalink::effects::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, normalizedPhase);
 }
 
- inline waveform_value_t computeLevelForPhase(const waveform_value_t phase, const Settings& settings)
+inline waveform_value_t computeLevelForPhase(const waveform_value_t phase, const Settings& settings)
 {
     const waveform_value_t lowerLevel = std::min(settings.minimumLevel, settings.maximumLevel);
     const waveform_value_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
@@ -141,8 +140,7 @@ struct Settings
     return lumalink::effects::interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
- inline waveform_value_t computeLevel(const render::EffectRenderingContext& timingContext,
-                                                   const Settings& settings)
+inline waveform_value_t computeLevel(const render::EffectRenderingContext& timingContext, const Settings& settings)
 {
     const waveform_value_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
 

@@ -18,9 +18,9 @@ class Module
     Module(const Module&) = delete;
     Module& operator=(const Module&) = delete;
 
-     std::string_view name() const { return name_; }
+    std::string_view name() const { return name_; }
 
-     bool isCritical() const { return critical_; }
+    bool isCritical() const { return critical_; }
 
     virtual bool initialize(ServiceRegistry& services)
     {

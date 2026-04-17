@@ -38,7 +38,7 @@ struct HardwareSnapshot
     std::vector<HardwareResourcePool> resourcePools;
     std::vector<HardwareAllocation> allocations;
 
-     bool operator==(const HardwareSnapshot& other) const = default;
+    bool operator==(const HardwareSnapshot& other) const = default;
 };
 
 using HardwareSnapshotSpec = lumalink::json::spec::object<
@@ -56,50 +56,41 @@ enum class SystemControlMutationOutcome
 using SystemControlMutationOutcomeSpec = lumalink::json::spec::enum_string<
     SystemControlMutationOutcome,
     lumalink::json::spec::enum_values<
-        lumalink::json::spec::enum_value<
-            SystemControlMutationOutcome::Updated,
-            "updated",
-            lumalink::json::schema_meta::title<"Updated">>,
-        lumalink::json::spec::enum_value<
-            SystemControlMutationOutcome::Accepted,
-            "accepted",
-            lumalink::json::schema_meta::title<"Accepted">>,
-        lumalink::json::spec::enum_value<
-            SystemControlMutationOutcome::InvalidRequest,
-            "invalid_request",
-            lumalink::json::schema_meta::title<"Invalid Request">>,
-        lumalink::json::spec::enum_value<
-            SystemControlMutationOutcome::Conflict,
-            "conflict",
-            lumalink::json::schema_meta::title<"Conflict">>>>;
+        lumalink::json::spec::enum_value<SystemControlMutationOutcome::Updated, "updated",
+                                         lumalink::json::schema_meta::title<"Updated">>,
+        lumalink::json::spec::enum_value<SystemControlMutationOutcome::Accepted, "accepted",
+                                         lumalink::json::schema_meta::title<"Accepted">>,
+        lumalink::json::spec::enum_value<SystemControlMutationOutcome::InvalidRequest, "invalid_request",
+                                         lumalink::json::schema_meta::title<"Invalid Request">>,
+        lumalink::json::spec::enum_value<SystemControlMutationOutcome::Conflict, "conflict",
+                                         lumalink::json::schema_meta::title<"Conflict">>>>;
 
 struct SystemControlMutationResult
 {
     SystemControlMutationOutcome outcome = SystemControlMutationOutcome::Conflict;
 };
 
-using SystemControlMutationResultSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"outcome", SystemControlMutationOutcomeSpec>>;
+using SystemControlMutationResultSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"outcome", SystemControlMutationOutcomeSpec>>;
 
 class SystemControlService
 {
   public:
-    SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
-                                                 IRuntime* runtime);
-     SystemStatus getSystemStatus() const;
-     std::span<const HardwareResourcePool> resourcePools() const;
-     std::span<const HardwareAllocation> allocations() const;
-     uint16_t allocatedCount(const HardwareResourceType& resourceType) const;
-     uint16_t availableCount(const HardwareResourceType& resourceType) const;
-     SystemControlMutationResult setGlobalLightPower(bool enabled) const;
-     SystemControlMutationResult setGlobalBrightness(uint32_t brightness) const;
-     SystemControlMutationResult requestShutdown() const;
-     SystemControlMutationResult requestReboot() const;
+    SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager, IRuntime* runtime);
+    SystemStatus getSystemStatus() const;
+    std::span<const HardwareResourcePool> resourcePools() const;
+    std::span<const HardwareAllocation> allocations() const;
+    uint16_t allocatedCount(const HardwareResourceType& resourceType) const;
+    uint16_t availableCount(const HardwareResourceType& resourceType) const;
+    SystemControlMutationResult setGlobalLightPower(bool enabled) const;
+    SystemControlMutationResult setGlobalBrightness(uint32_t brightness) const;
+    SystemControlMutationResult requestShutdown() const;
+    SystemControlMutationResult requestReboot() const;
 
   private:
     RenderingManager& renderingManager_;
     const HardwareManager& hardwareManager_;
-        IRuntime* runtime_ = nullptr;
+    IRuntime* runtime_ = nullptr;
 };
 
 } // namespace lumalink

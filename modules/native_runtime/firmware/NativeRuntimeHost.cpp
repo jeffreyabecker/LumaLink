@@ -61,9 +61,7 @@ std::filesystem::path defaultDataRoot()
 {
 #if defined(_WIN32)
     const char* localAppData = std::getenv("LOCALAPPDATA");
-    const std::string base = (localAppData && *localAppData)
-                                 ? localAppData
-                                 : "C:/Users/Default/AppData/Local";
+    const std::string base = (localAppData && *localAppData) ? localAppData : "C:/Users/Default/AppData/Local";
     return std::filesystem::path(base) / AppRuntimeDataDir;
 #else
     const char* home = std::getenv("HOME");
@@ -139,8 +137,8 @@ std::string NativeRuntimeHost::helpText(const char* programName)
     stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
            << " [--data-root <path>] [--http-port <1-65535>] [--help]\n";
     stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
-    stream << "               If omitted: defaults to %LOCALAPPDATA%/" << AppRuntimeDataDir
-           << " on Windows or ~/" << AppRuntimeDataDir << " on macOS/Linux.\n";
+    stream << "               If omitted: defaults to %LOCALAPPDATA%/" << AppRuntimeDataDir << " on Windows or ~/"
+           << AppRuntimeDataDir << " on macOS/Linux.\n";
     stream << "  --http-port  HTTP listen port for the hosted control surface. Default: " << DefaultHttpListenPort
            << "\n";
     stream << "  --help       Print this usage text and exit\n";
@@ -149,8 +147,8 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
-      filesystem_(paths_.dataRoot.generic_string()),
-      logger_([this]() { return monotonicClock_.monotonicNow(); }), configPath_("/config"),
+      filesystem_(paths_.dataRoot.generic_string()), logger_([this]() { return monotonicClock_.monotonicNow(); }),
+      configPath_("/config"),
       services_(
           [this]()
           {

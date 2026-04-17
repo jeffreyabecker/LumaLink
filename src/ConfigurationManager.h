@@ -103,10 +103,9 @@ class ConfigurationManager
         }
 
         std::vector<uint8_t> content;
-        const DocumentFormat format = endsWith(documentKey, JsonExtension)
-                                          ? DocumentFormat::Json
-                                          : endsWith(documentKey, MessagePackExtension) ? DocumentFormat::MessagePack
-                                                                                        : PreferredDocumentFormat;
+        const DocumentFormat format = endsWith(documentKey, JsonExtension)          ? DocumentFormat::Json
+                                      : endsWith(documentKey, MessagePackExtension) ? DocumentFormat::MessagePack
+                                                                                    : PreferredDocumentFormat;
         if (format == DocumentFormat::Json)
         {
             content.reserve(measureJson(jsonDocument) + 1);
@@ -160,11 +159,11 @@ class ConfigurationManager
     std::string configPath_;
 };
 
-
 template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
 {
-    private:
-    struct Keys{
+  private:
+    struct Keys
+    {
         std::string typedDocumentKey;
         std::string alternateDocumentKey;
         std::string baseDocumentKey;
@@ -173,20 +172,21 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
     {
         const std::string baseDocumentKey(ConfigurationManager::stripExtension(documentKey));
         const std::string typedDocumentKey = ConfigurationManager::withExtension(baseDocumentKey, format);
-        const std::string alternateDocumentKey =
-            ConfigurationManager::withExtension(baseDocumentKey, ConfigurationManager::alternateDocumentFormatForFormat(format));
+        const std::string alternateDocumentKey = ConfigurationManager::withExtension(
+            baseDocumentKey, ConfigurationManager::alternateDocumentFormatForFormat(format));
         return {typedDocumentKey, alternateDocumentKey, baseDocumentKey};
     }
+
   public:
     TypedConfigManager(ConfigurationManager& configurationManager,
-                ConfigurationManager::DocumentFormat format = ConfigurationManager::PreferredDocumentFormat)
-        : configurationManager_(configurationManager), documentFormat_(format)    
+                       ConfigurationManager::DocumentFormat format = ConfigurationManager::PreferredDocumentFormat)
+        : configurationManager_(configurationManager), documentFormat_(format)
     {
     }
 
     std::optional<TDocument> read(std::string_view documentKey) const
     {
-            const auto keys = generateKeys(documentKey, documentFormat_);
+        const auto keys = generateKeys(documentKey, documentFormat_);
 
         std::optional<std::vector<uint8_t>> documentData = std::nullopt;
         if (configurationManager_.exists(keys.typedDocumentKey))
@@ -234,7 +234,8 @@ template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
         result = removedTyped || removedAlternate || removedBase;
         return result;
     }
-    std::vector<std::string> listDocuments(std::string_view directoryKey){
+    std::vector<std::string> listDocuments(std::string_view directoryKey)
+    {
         auto keys = configurationManager_.listDocuments(directoryKey);
 
         for (std::string& key : keys)

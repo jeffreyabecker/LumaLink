@@ -41,30 +41,27 @@ struct IntensityInTimeOverlaySettingsNormalized
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using IntensityInTimeOverlaySettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"cycleDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"waveform", WaveformSpec>,
-    lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using IntensityInTimeOverlaySettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"cycleDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"waveform", WaveformSpec>,
+                                 lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using IntensityInTimeOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::passthrough<Waveform>,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::passthrough<Waveform>, lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::passthrough<BackgroundMode>,
     lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
-using IntensityInTimeOverlayBase = TypedEffect<IntensityInTimeOverlaySettingsPublic,
-                                               IntensityInTimeOverlaySettingsPublicSpec,
-                                               IntensityInTimeOverlaySettingsNormalized,
-                                               IntensityInTimeOverlaySettingsNormalizationSpec>;
+using IntensityInTimeOverlayBase =
+    TypedEffect<IntensityInTimeOverlaySettingsPublic, IntensityInTimeOverlaySettingsPublicSpec,
+                IntensityInTimeOverlaySettingsNormalized, IntensityInTimeOverlaySettingsNormalizationSpec>;
 
 class IntensityInTimeOverlay : public IntensityInTimeOverlayBase
 {
@@ -98,11 +95,9 @@ class IntensityInTimeOverlay : public IntensityInTimeOverlayBase
         const waveform_engine::waveform_value_t progress =
             waveform_engine::computeLevel(timingContext, makeWaveformSettings());
         const auto sampler =
-            lw::colors::palettes::TransitionSampler<lw::Color, PixelViewSampler,
-                                                    BackgroundColorSampler,
+            lw::colors::palettes::TransitionSampler<lw::Color, PixelViewSampler, BackgroundColorSampler,
                                                     lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
-                PixelViewSampler(pixels),
-                BackgroundColorSampler(palette, settings_.backgroundMode, options),
+                PixelViewSampler(pixels), BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 lw::colors::palettes::ConstantSampler<uint16_t>(progress));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
@@ -128,4 +123,3 @@ class IntensityInTimeOverlay : public IntensityInTimeOverlayBase
 };
 
 } // namespace lumalink::effects
-

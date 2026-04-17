@@ -52,8 +52,6 @@ class BaseEffect
     }
     virtual void setParameters(JsonVariantConst parameters, EffectRenderingContext& context) {}
 
-
-
     void render(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                 const EffectRenderingContext& timingContext)
     {
@@ -99,8 +97,6 @@ class NilEffect : public BaseEffect
   protected:
     void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}
 };
-
-
 
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;
 

@@ -119,8 +119,7 @@ HandlerResult RenderingController::upsertOutput(HttpRequestContext& context, Jso
         return parserErrorResponse(decoded.error());
     }
 
-    return serviceMutationResponse(service_.upsertOutput(*decoded),
-                                   "Requested output definition was not found",
+    return serviceMutationResponse(service_.upsertOutput(*decoded), "Requested output definition was not found",
                                    "Output definition was rejected by the rendering manager");
 }
 
@@ -150,8 +149,7 @@ HandlerResult RenderingController::getSegmentDefinition(HttpRequestContext& cont
     return jsonResponse(HttpStatus::Ok(), std::move(response));
 }
 
-HandlerResult RenderingController::deleteSegmentDefinition(HttpRequestContext& context,
-                                                           RouteParameters&& params) const
+HandlerResult RenderingController::deleteSegmentDefinition(HttpRequestContext& context, RouteParameters&& params) const
 {
     (void)context;
     const auto segmentKey = routeParam(params, "segmentKey");
@@ -316,7 +314,8 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                            builder.get()
                                .operationId("getRenderingOutputCapabilities")
                                .summary("List rendering output capabilities")
-                               .description("Returns output types, descriptions, and config schemas for output editing.");
+                               .description(
+                                   "Returns output types, descriptions, and config schemas for output editing.");
                        });
 
     accessor->addRoute(

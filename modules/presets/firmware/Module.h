@@ -10,7 +10,7 @@ namespace lumalink
 {
 class Logger;
 class PresetValueStore;
-}
+} // namespace lumalink
 
 namespace lumalink::module::http
 {

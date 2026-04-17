@@ -13,7 +13,7 @@ namespace
 using lumalink::SceneExpressionParser;
 
 bool evaluateExpression(const std::string_view expression, const std::unordered_map<std::string, double>& symbols,
-                       double& value)
+                        double& value)
 {
     const auto compiledExpression = SceneExpressionParser::parse(expression);
     if (!compiledExpression.has_value())
@@ -21,17 +21,18 @@ bool evaluateExpression(const std::string_view expression, const std::unordered_
         return false;
     }
 
-    const auto result = (*compiledExpression)([&symbols](const std::string_view identifier, double& resolvedValue)
-    {
-        const auto iterator = symbols.find(std::string(identifier));
-        if (iterator == symbols.end())
+    const auto result = (*compiledExpression)(
+        [&symbols](const std::string_view identifier, double& resolvedValue)
         {
-            return false;
-        }
+            const auto iterator = symbols.find(std::string(identifier));
+            if (iterator == symbols.end())
+            {
+                return false;
+            }
 
-        resolvedValue = iterator->second;
-        return true;
-    });
+            resolvedValue = iterator->second;
+            return true;
+        });
     if (!result.has_value())
     {
         return false;

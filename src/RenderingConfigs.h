@@ -27,7 +27,7 @@ struct SegmentRunConfig
     uint32_t physicalStart = 0;
     uint32_t physicalLength = 0;
 
-     bool operator==(const SegmentRunConfig& other) const = default;
+    bool operator==(const SegmentRunConfig& other) const = default;
 };
 
 struct SegmentDefinitionConfig
@@ -37,14 +37,14 @@ struct SegmentDefinitionConfig
     bool curated = false;
     std::vector<SegmentRunConfig> runs;
 
-     bool operator==(const SegmentDefinitionConfig& other) const = default;
+    bool operator==(const SegmentDefinitionConfig& other) const = default;
 };
 
 struct SegmentConfig
 {
     std::vector<SegmentDefinitionConfig> segments;
 
-     bool operator==(const SegmentConfig& other) const = default;
+    bool operator==(const SegmentConfig& other) const = default;
 };
 
 namespace
@@ -74,9 +74,8 @@ inline json::expected_void validateSegmentDefinitionShape(const SegmentDefinitio
             if (segmentRunRangesOverlap(previous.physicalStart, previous.physicalLength, run.physicalStart,
                                         run.physicalLength))
             {
-                return std::unexpected(json::error{json::error_code::validation_failed,
-                                                   {},
-                                                   "segment runs on the same output must not overlap"});
+                return std::unexpected(json::error{
+                    json::error_code::validation_failed, {}, "segment runs on the same output must not overlap"});
             }
         }
     }
@@ -90,39 +89,34 @@ using SegmentRenderModeSpec = lumalink::json::spec::enum_string<
     SegmentRenderMode,
     lumalink::json::spec::enum_values<
         lumalink::json::spec::enum_value<SegmentRenderMode::Off, "off", lumalink::json::schema_meta::title<"Off">>,
-        lumalink::json::spec::enum_value<SegmentRenderMode::Effect, "effect", lumalink::json::schema_meta::title<"Effect">>,
-        lumalink::json::spec::enum_value<SegmentRenderMode::External, "external", lumalink::json::schema_meta::title<"External">>>>;
+        lumalink::json::spec::enum_value<SegmentRenderMode::Effect, "effect",
+                                         lumalink::json::schema_meta::title<"Effect">>,
+        lumalink::json::spec::enum_value<SegmentRenderMode::External, "external",
+                                         lumalink::json::schema_meta::title<"External">>>>;
 
 struct OutputsConfig
 {
     std::vector<OutputDefinition> outputs;
 
-     bool operator==(const OutputsConfig& other) const = default;
+    bool operator==(const OutputsConfig& other) const = default;
 };
 
 using OutputsConfigDocumentSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"outputs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
 
-using SegmentRunConfigSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<
-                                     "outputKey",
-                                     IdSpec>,
-                                 lumalink::json::spec::field<"physicalStart", lumalink::json::spec::integer<>>,
-                                 lumalink::json::spec::field<
-                                     "physicalLength",
-                                     lumalink::json::spec::integer<lumalink::json::opts::min_max_value<
-                                         1,
-                                         std::numeric_limits<uint32_t>::max(),
-                                         "segment run physicalLength must be greater than zero">>>>;
+using SegmentRunConfigSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"outputKey", IdSpec>,
+    lumalink::json::spec::field<"physicalStart", lumalink::json::spec::integer<>>,
+    lumalink::json::spec::field<"physicalLength", lumalink::json::spec::integer<lumalink::json::opts::min_max_value<
+                                                      1, std::numeric_limits<uint32_t>::max(),
+                                                      "segment run physicalLength must be greater than zero">>>>;
 
 class SegmentDefinitionConfigCodec;
 
 using SegmentDefinitionConfigSchemaSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<
-        "title",
-        lumalink::json::spec::string<lumalink::json::opts::not_empty<"segment title is required">>>,
-    lumalink::json::spec::field<"key", IdSpec>,
-    lumalink::json::spec::field<"curated", lumalink::json::spec::boolean<>>,
+        "title", lumalink::json::spec::string<lumalink::json::opts::not_empty<"segment title is required">>>,
+    lumalink::json::spec::field<"key", IdSpec>, lumalink::json::spec::field<"curated", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"runs", lumalink::json::spec::array_of<SegmentRunConfigSpec>>>;
 
 using SegmentDefinitionConfigSpec =
@@ -146,8 +140,7 @@ class SegmentDefinitionConfigCodec
         const auto validation = validateSegmentDefinitionShape(*decoded);
         if (!validation.has_value())
         {
-            return std::unexpected(json::detail::make_error<InnerSpec>(validation.error().code,
-                                                                       state.context,
+            return std::unexpected(json::detail::make_error<InnerSpec>(validation.error().code, state.context,
                                                                        validation.error().message));
         }
 
@@ -163,8 +156,7 @@ class SegmentDefinitionConfigCodec
         const auto validation = validateSegmentDefinitionShape(value);
         if (!validation.has_value())
         {
-            return std::unexpected(json::detail::make_error<InnerSpec>(validation.error().code,
-                                                                       state.context,
+            return std::unexpected(json::detail::make_error<InnerSpec>(validation.error().code, state.context,
                                                                        validation.error().message));
         }
 
@@ -182,7 +174,7 @@ struct RenderEffectParameterConfig
     std::string id;
     RenderStateConfigParameterValue value = int32_t{0};
 
-     bool operator==(const RenderEffectParameterConfig& other) const = default;
+    bool operator==(const RenderEffectParameterConfig& other) const = default;
 };
 
 using RenderEffectParameterConfigSpec =
@@ -216,8 +208,8 @@ class RenderPaletteParameterConfigCodec
 
         if (!source.is<JsonObjectConst>())
         {
-            return std::unexpected(json::error{.code = json::error_code::unexpected_type,
-                                               .message = "expected paletteParameters object"});
+            return std::unexpected(
+                json::error{.code = json::error_code::unexpected_type, .message = "expected paletteParameters object"});
         }
 
         entry.values = render::cloneJsonObjectDocument(source.as<JsonObjectConst>());
@@ -268,10 +260,10 @@ struct RenderEffectStageConfig
     }
 };
 
-using RenderEffectStageConfigSchemaSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>,
-    lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>>;
+using RenderEffectStageConfigSchemaSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>,
+                                 lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>>;
 
 class RenderEffectStageConfigCodec
 {
@@ -284,7 +276,8 @@ class RenderEffectStageConfigCodec
 
         if (!source.is<JsonObjectConst>())
         {
-            return std::unexpected(json::error{.code = json::error_code::unexpected_type, .message = "expected object"});
+            return std::unexpected(
+                json::error{.code = json::error_code::unexpected_type, .message = "expected object"});
         }
 
         const JsonObjectConst object = source.as<JsonObjectConst>();
@@ -297,8 +290,8 @@ class RenderEffectStageConfigCodec
         {
             if (!parameters.is<JsonObjectConst>())
             {
-                return std::unexpected(json::error{.code = json::error_code::unexpected_type,
-                                                   .message = "expected parameters object"});
+                return std::unexpected(
+                    json::error{.code = json::error_code::unexpected_type, .message = "expected parameters object"});
             }
 
             entry.parameters = render::cloneJsonObjectDocument(parameters.as<JsonObjectConst>());
@@ -348,7 +341,7 @@ struct SegmentRenderStateConfig
     RenderPaletteParameterConfig paletteParameters;
     std::vector<RenderEffectStageConfig> effectStages;
 
-     bool operator==(const SegmentRenderStateConfig& other) const
+    bool operator==(const SegmentRenderStateConfig& other) const
     {
         return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
                paletteSource == other.paletteSource && paletteParameters == other.paletteParameters &&
@@ -368,7 +361,7 @@ struct RenderStateConfig
 {
     std::vector<SegmentRenderStateConfig> segments;
 
-     bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
+    bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
 };
 
 using RenderStateConfigDocumentSpec = lumalink::json::spec::object<

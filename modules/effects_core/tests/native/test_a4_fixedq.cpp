@@ -35,7 +35,7 @@ void test_fixedq_magnitude_and_negative()
 void test_fixedq_conversion_to_int_and_float()
 {
     using R = FixedQ<27, 5, int32_t>;
-    const R r = R::fromFloat(1.5f); // raw = 48
+    const R r = R::fromFloat(1.5f);   // raw = 48
     const int32_t asInt = (int32_t)r; // truncates fractional -> 1
     const float asFloat = (float)r;
     TEST_ASSERT_EQUAL_INT32(1, asInt);
@@ -47,7 +47,7 @@ void test_fixedq_mul_by_integral_and_truncate()
     using R = FixedQ<27, 5, int32_t>;
     const R rate = R::fromFloat(0.5f); // raw=16
     const int32_t ticks = 3;
-    const R product = rate * ticks; // raw = 48
+    const R product = rate * ticks;          // raw = 48
     const int32_t offset = (int32_t)product; // 48 >> 5 = 1
     TEST_ASSERT_EQUAL_INT32(1, offset);
 }

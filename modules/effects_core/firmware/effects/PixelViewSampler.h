@@ -12,7 +12,7 @@ class PixelViewSampler
   public:
     PixelViewSampler(lw::PixelView<lw::Color>& pixels) : pixels_(pixels) {}
 
-     lw::Color operator()(const size_t index) const { return pixels_[index]; }
+    lw::Color operator()(const size_t index) const { return pixels_[index]; }
 
   private:
     lw::PixelView<lw::Color>& pixels_;

@@ -26,19 +26,19 @@ struct ProblemResponse
     std::string code;
     std::string message;
 
-     bool operator==(const ProblemResponse& other) const = default;
+    bool operator==(const ProblemResponse& other) const = default;
 };
 
 static constexpr uint32_t ApiSchemaVersion = 1;
 
- inline std::string queryValue(const HttpRequestContext& context, const std::string_view key)
+inline std::string queryValue(const HttpRequestContext& context, const std::string_view key)
 {
     const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
     return value.value_or(std::string{});
 }
 
- inline std::expected<std::string, std::pair<HttpStatus, ProblemResponse>>
-routeParam(const RouteParameters& params, const std::string_view key)
+inline std::expected<std::string, std::pair<HttpStatus, ProblemResponse>> routeParam(const RouteParameters& params,
+                                                                                     const std::string_view key)
 {
     const auto iterator = params.find(std::string(key));
     if (iterator != params.end())
@@ -54,13 +54,14 @@ routeParam(const RouteParameters& params, const std::string_view key)
     }
 }
 
- HandlerResult jsonResponse(HttpStatus status, JsonDocument&& body);
- HandlerResult problemResponse(HttpStatus status, std::string code, std::string message);
- HandlerResult problemResponse(HttpStatus status, const ProblemResponse& problem);
- HandlerResult internalServerErrorResponse(std::string message = "An internal server error occurred");
- HandlerResult parserErrorResponse(const lumalink::json::error& error, std::string_view message = "Failed to parse request body");
- HandlerResult acceptedResponse();
- HandlerResult mutationResponse(std::string_view outcome);
+HandlerResult jsonResponse(HttpStatus status, JsonDocument&& body);
+HandlerResult problemResponse(HttpStatus status, std::string code, std::string message);
+HandlerResult problemResponse(HttpStatus status, const ProblemResponse& problem);
+HandlerResult internalServerErrorResponse(std::string message = "An internal server error occurred");
+HandlerResult parserErrorResponse(const lumalink::json::error& error,
+                                  std::string_view message = "Failed to parse request body");
+HandlerResult acceptedResponse();
+HandlerResult mutationResponse(std::string_view outcome);
 using ProblemResponseSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"code", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"message", lumalink::json::spec::string<>>>;

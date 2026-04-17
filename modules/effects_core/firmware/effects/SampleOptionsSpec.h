@@ -30,48 +30,36 @@ using PaletteSampleOptionsColor = lw::colors::palettes::PaletteSampleOptions<lw:
 
 using TieBreakPolicySpec = spec::enum_string<
     lw::colors::palettes::TieBreakPolicy,
-    spec::enum_values<spec::enum_value<lw::colors::palettes::TieBreakPolicy::Stable, "stable",
-                                        schema_meta::title<"Stable">>,
-                      spec::enum_value<lw::colors::palettes::TieBreakPolicy::Left, "left",
-                                        schema_meta::title<"Left">>,
-                      spec::enum_value<lw::colors::palettes::TieBreakPolicy::Right, "right",
-                                        schema_meta::title<"Right">>>>;
+    spec::enum_values<
+        spec::enum_value<lw::colors::palettes::TieBreakPolicy::Stable, "stable", schema_meta::title<"Stable">>,
+        spec::enum_value<lw::colors::palettes::TieBreakPolicy::Left, "left", schema_meta::title<"Left">>,
+        spec::enum_value<lw::colors::palettes::TieBreakPolicy::Right, "right", schema_meta::title<"Right">>>>;
 
 using PaletteSampleWrapModeSpec = spec::enum_string<
     lw::colors::palettes::WrapMode,
-    spec::enum_values<spec::enum_value<lw::colors::palettes::WrapMode::Clamp, "clamp",
-                                        schema_meta::title<"Clamp">>,
-                      spec::enum_value<lw::colors::palettes::WrapMode::Circular, "circular",
-                                        schema_meta::title<"Circular">>,
-                      spec::enum_value<lw::colors::palettes::WrapMode::Mirror, "mirror",
-                                        schema_meta::title<"Mirror">>,
-                      spec::enum_value<lw::colors::palettes::WrapMode::HoldFirst, "hold_first",
-                                        schema_meta::title<"Hold First">>,
-                      spec::enum_value<lw::colors::palettes::WrapMode::HoldLast, "hold_last",
-                                        schema_meta::title<"Hold Last">>,
-                      spec::enum_value<lw::colors::palettes::WrapMode::Blackout, "blackout",
-                                        schema_meta::title<"Blackout">>>>;
+    spec::enum_values<
+        spec::enum_value<lw::colors::palettes::WrapMode::Clamp, "clamp", schema_meta::title<"Clamp">>,
+        spec::enum_value<lw::colors::palettes::WrapMode::Circular, "circular", schema_meta::title<"Circular">>,
+        spec::enum_value<lw::colors::palettes::WrapMode::Mirror, "mirror", schema_meta::title<"Mirror">>,
+        spec::enum_value<lw::colors::palettes::WrapMode::HoldFirst, "hold_first", schema_meta::title<"Hold First">>,
+        spec::enum_value<lw::colors::palettes::WrapMode::HoldLast, "hold_last", schema_meta::title<"Hold Last">>,
+        spec::enum_value<lw::colors::palettes::WrapMode::Blackout, "blackout", schema_meta::title<"Blackout">>>>;
 
 using PaletteSampleBlendModeSpec = spec::enum_string<
     lw::colors::palettes::BlendMode,
-    spec::enum_values<spec::enum_value<lw::colors::palettes::BlendMode::Linear, "linear",
-                                        schema_meta::title<"Linear">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::Nearest, "nearest",
-                                        schema_meta::title<"Nearest">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::Step, "step",
-                                        schema_meta::title<"Step">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::HoldMidpoint, "hold_midpoint",
-                                        schema_meta::title<"Hold Midpoint">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::Smoothstep, "smoothstep",
-                                        schema_meta::title<"Smoothstep">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::Cubic, "cubic",
-                                        schema_meta::title<"Cubic">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::Cosine, "cosine",
-                                        schema_meta::title<"Cosine">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::GammaLinear, "gamma_linear",
-                                        schema_meta::title<"Gamma Linear">>,
-                      spec::enum_value<lw::colors::palettes::BlendMode::DitheredLinear, "dithered_linear",
-                                        schema_meta::title<"Dithered Linear">>>>;
+    spec::enum_values<
+        spec::enum_value<lw::colors::palettes::BlendMode::Linear, "linear", schema_meta::title<"Linear">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::Nearest, "nearest", schema_meta::title<"Nearest">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::Step, "step", schema_meta::title<"Step">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::HoldMidpoint, "hold_midpoint",
+                         schema_meta::title<"Hold Midpoint">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::Smoothstep, "smoothstep", schema_meta::title<"Smoothstep">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::Cubic, "cubic", schema_meta::title<"Cubic">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::Cosine, "cosine", schema_meta::title<"Cosine">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::GammaLinear, "gamma_linear",
+                         schema_meta::title<"Gamma Linear">>,
+        spec::enum_value<lw::colors::palettes::BlendMode::DitheredLinear, "dithered_linear",
+                         schema_meta::title<"Dithered Linear">>>>;
 
 using ColorComponentSpec =
     json::spec::integer<json::opts::min_max_value<0, static_cast<uint32_t>(lw::Color::MaxComponent),
@@ -146,11 +134,11 @@ class Rgb8ColorCodec
 
 using Rgb8ColorSpec = json::spec::with_codec<Rgb8StringSpec, Rgb8ColorCodec>;
 
-using PaletteSampleOptionsObjectSpec = json::spec::object<
-    field<"brightnessScale", ColorComponentSpec>, field<"outOfRangeColor", Rgb8ColorSpec>,
-    field<"wrapMode", PaletteSampleWrapModeSpec>, field<"blendMode", PaletteSampleBlendModeSpec>,
-    field<"tieBreakPolicy", TieBreakPolicySpec>, field<"quantizedLevels", QuantizedLevelsSpec>,
-    field<"scaledSampleCount", json::spec::integer<>>>;
+using PaletteSampleOptionsObjectSpec =
+    json::spec::object<field<"brightnessScale", ColorComponentSpec>, field<"outOfRangeColor", Rgb8ColorSpec>,
+                       field<"wrapMode", PaletteSampleWrapModeSpec>, field<"blendMode", PaletteSampleBlendModeSpec>,
+                       field<"tieBreakPolicy", TieBreakPolicySpec>, field<"quantizedLevels", QuantizedLevelsSpec>,
+                       field<"scaledSampleCount", json::spec::integer<>>>;
 
 struct PaletteSampleOptionsBinding
 {

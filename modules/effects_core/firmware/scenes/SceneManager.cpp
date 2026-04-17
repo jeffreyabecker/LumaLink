@@ -22,14 +22,13 @@ namespace
 static constexpr std::string_view SceneLibraryRoot = "scenes/library";
 static constexpr std::string_view HomepageSceneCurationDocumentKey = "scenes/curation/homepage";
 
- std::string sceneDocumentKey(std::string_view id)
+std::string sceneDocumentKey(std::string_view id)
 {
     std::string key(SceneLibraryRoot.begin(), SceneLibraryRoot.end());
     key += '/';
     key.append(id.begin(), id.end());
     return key;
 }
-
 
 const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
 {
@@ -54,7 +53,7 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
     return definitions;
 }
 
- bool sceneLess(const SceneDefinitionRecord& left, const SceneDefinitionRecord& right)
+bool sceneLess(const SceneDefinitionRecord& left, const SceneDefinitionRecord& right)
 {
     if (left.displayName != right.displayName)
     {
@@ -73,8 +72,7 @@ void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
 
 SceneManager::SceneManager() = default;
 
-SceneManager::SceneManager(ConfigurationManager& configManager)
-    : configManager_(&configManager)
+SceneManager::SceneManager(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
 
@@ -237,7 +235,9 @@ std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::
         return std::nullopt;
     }
 
-    const std::optional<SceneDefinitionRecord> record = configManager_->readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(sceneDocumentKey(sceneId));
+    const std::optional<SceneDefinitionRecord> record =
+        configManager_->readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
+            sceneDocumentKey(sceneId));
     if (!record.has_value() || record->id != sceneId)
     {
         return std::nullopt;
@@ -255,7 +255,8 @@ std::vector<std::string> SceneManager::loadHomepageCuration() const
     }
 
     const std::optional<HomepageSceneCurationDocument> homepageDocument =
-        configManager_->readDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(HomepageSceneCurationDocumentKey);
+        configManager_->readDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
+            HomepageSceneCurationDocumentKey);
     if (!homepageDocument.has_value())
     {
         return sceneIds;
@@ -273,7 +274,8 @@ bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
         return false;
     }
 
-    return configManager_->writeDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(sceneDocumentKey(record.id), record);
+    return configManager_->writeDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
+        sceneDocumentKey(record.id), record);
 }
 
 bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const
@@ -284,7 +286,8 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
     }
 
     const HomepageSceneCurationDocument homepageDocument{"scene-homepage-curation", sceneIds};
-    return configManager_->writeDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(HomepageSceneCurationDocumentKey, homepageDocument);
+    return configManager_->writeDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
+        HomepageSceneCurationDocumentKey, homepageDocument);
 }
 
 void SceneManager::normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const

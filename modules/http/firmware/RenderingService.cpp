@@ -21,8 +21,6 @@ const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager
     return &(*iterator);
 }
 
-
-
 bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
                                              const SegmentDefinitionConfig& definition)
 {
@@ -49,7 +47,7 @@ bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
         }
 
         const uint64_t runEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
-        if (run.physicalLength == 0U || runEnd >(*output).info.length)
+        if (run.physicalLength == 0U || runEnd > (*output).info.length)
         {
             return false;
         }
@@ -120,18 +118,16 @@ const SegmentDefinitionConfig* RenderingService::findSegmentDefinitionConfig(std
 RenderingLookupResult<OutputDefinition> RenderingService::findOutput(std::string_view outputKey) const
 {
     const OutputDefinition* output = findOutputDefinition(outputKey);
-    return RenderingLookupResult<OutputDefinition>{output == nullptr ? RenderingLookupOutcome::NotFound
-                                                                     : RenderingLookupOutcome::Ok,
-                                                   output};
+    return RenderingLookupResult<OutputDefinition>{
+        output == nullptr ? RenderingLookupOutcome::NotFound : RenderingLookupOutcome::Ok, output};
 }
 
 RenderingLookupResult<SegmentDefinitionConfig>
 RenderingService::findSegmentDefinition(std::string_view segmentKey) const
 {
     const SegmentDefinitionConfig* definition = findSegmentDefinitionConfig(segmentKey);
-    return RenderingLookupResult<SegmentDefinitionConfig>{definition == nullptr ? RenderingLookupOutcome::NotFound
-                                                                                : RenderingLookupOutcome::Ok,
-                                                          definition};
+    return RenderingLookupResult<SegmentDefinitionConfig>{
+        definition == nullptr ? RenderingLookupOutcome::NotFound : RenderingLookupOutcome::Ok, definition};
 }
 
 RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const

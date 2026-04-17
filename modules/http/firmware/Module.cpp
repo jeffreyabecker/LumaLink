@@ -103,8 +103,8 @@ bool Module::start(ServiceRegistry& services)
 
     publishServices(services);
 
-    logger_.info("HTTP server bootstrap ready on port {} (module:{})", hasListenPort_ ? listenPort_ : 0U, std::string(ModuleName));
-    
+    logger_.info("HTTP server bootstrap ready on port {} (module:{})", hasListenPort_ ? listenPort_ : 0U,
+                 std::string(ModuleName));
 
     return true;
 }
@@ -258,7 +258,6 @@ bool Module::ensureServerTask()
 
 void Module::captureDependencies(ServiceRegistry& services)
 {
-
 
     if (transportFactory_ == nullptr)
     {

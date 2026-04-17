@@ -3,14 +3,12 @@
 namespace lumalink
 {
 
-
 void nilLogSink(const LogEvent& event)
 {
     (void)event;
 }
 
-Logger::Logger(TimestampProvider timestampProvider)
-    : timestampProvider_(timestampProvider)
+Logger::Logger(TimestampProvider timestampProvider) : timestampProvider_(timestampProvider)
 {
 }
 

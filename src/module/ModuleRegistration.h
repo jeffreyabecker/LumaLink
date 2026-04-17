@@ -19,7 +19,7 @@ struct ModuleRegistration
     template <typename TModule> using ConfigureFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using StartFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using ShutdownFunction = std::function<void(TModule*, ServiceRegistry&)>;
-     Module* get() const { return module_.get(); }
+    Module* get() const { return module_.get(); }
 
     template <typename TModule>
         requires std::derived_from<TModule, Module> && std::default_initializable<TModule>
@@ -55,8 +55,7 @@ struct ModuleRegistration
     void bindLifecycleCallbacks(InitializeFunction<TModule> onInitialize, ConfigureFunction<TModule> onConfigure,
                                 StartFunction<TModule> onStart, ShutdownFunction<TModule> onShutdown)
     {
-        onInitialize_ =
-            [onInitialize = std::move(onInitialize)](Module* moduleInstance, ServiceRegistry& services)
+        onInitialize_ = [onInitialize = std::move(onInitialize)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
             {
@@ -68,8 +67,7 @@ struct ModuleRegistration
             const bool extended = onInitialize == nullptr ? true : onInitialize(&typedModule, services);
             return dispatched && extended;
         };
-        onConfigure_ =
-            [onConfigure = std::move(onConfigure)](Module* moduleInstance, ServiceRegistry& services)
+        onConfigure_ = [onConfigure = std::move(onConfigure)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
             {
@@ -93,8 +91,7 @@ struct ModuleRegistration
             const bool extended = onStart == nullptr ? true : onStart(&typedModule, services);
             return dispatched && extended;
         };
-        onShutdown_ =
-            [onShutdown = std::move(onShutdown)](Module* moduleInstance, ServiceRegistry& services)
+        onShutdown_ = [onShutdown = std::move(onShutdown)](Module* moduleInstance, ServiceRegistry& services)
         {
             if (moduleInstance == nullptr)
             {
@@ -121,17 +118,17 @@ struct ModuleRegistration
     StartCallback onStart_{};
     ShutdownCallback onShutdown_{};
 
-     bool initialize(ServiceRegistry& services) const
+    bool initialize(ServiceRegistry& services) const
     {
         return onInitialize_ == nullptr ? true : onInitialize_(module_.get(), services);
     }
 
-     bool configure(ServiceRegistry& services) const
+    bool configure(ServiceRegistry& services) const
     {
         return onConfigure_ == nullptr ? true : onConfigure_(module_.get(), services);
     }
 
-     bool start(ServiceRegistry& services) const
+    bool start(ServiceRegistry& services) const
     {
         return onStart_ == nullptr ? true : onStart_(module_.get(), services);
     }
@@ -144,17 +141,17 @@ struct ModuleRegistration
         }
     }
 
-    template <typename TModule>  static bool dispatchInitialize(TModule& module, ServiceRegistry& services)
+    template <typename TModule> static bool dispatchInitialize(TModule& module, ServiceRegistry& services)
     {
         return module.initialize(services);
     }
 
-    template <typename TModule>  static bool dispatchConfigure(TModule& module, ServiceRegistry& services)
+    template <typename TModule> static bool dispatchConfigure(TModule& module, ServiceRegistry& services)
     {
         return module.configure(services);
     }
 
-    template <typename TModule>  static bool dispatchStart(TModule& module, ServiceRegistry& services)
+    template <typename TModule> static bool dispatchStart(TModule& module, ServiceRegistry& services)
     {
         return module.start(services);
     }

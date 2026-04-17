@@ -27,12 +27,11 @@ using WaveformSpec = lumalink::json::spec::enum_string<
     Waveform,
     lumalink::json::spec::enum_values<
         lumalink::json::spec::enum_value<Waveform::Sine, "sine", lumalink::json::schema_meta::title<"Sine">>,
-        lumalink::json::spec::enum_value<Waveform::Triangle, "triangle", lumalink::json::schema_meta::title<"Triangle">>,
+        lumalink::json::spec::enum_value<Waveform::Triangle, "triangle",
+                                         lumalink::json::schema_meta::title<"Triangle">>,
         lumalink::json::spec::enum_value<Waveform::Saw, "saw", lumalink::json::schema_meta::title<"Saw">>,
         lumalink::json::spec::enum_value<Waveform::Pulse, "pulse", lumalink::json::schema_meta::title<"Pulse">>,
-        lumalink::json::spec::enum_value<
-            Waveform::EasedBreathe,
-            "eased_breathe",
-            lumalink::json::schema_meta::title<"Eased Breathe">>>>;
+        lumalink::json::spec::enum_value<Waveform::EasedBreathe, "eased_breathe",
+                                         lumalink::json::schema_meta::title<"Eased Breathe">>>>;
 
 } // namespace lumalink::effects

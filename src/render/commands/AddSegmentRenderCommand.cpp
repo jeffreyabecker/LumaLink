@@ -31,8 +31,7 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
     if (configured.effectStages.empty())
     {
         runtimeSegment.effectStages.push_back(render::commands::makeEffectStageRuntime(
-            dependencies,
-            makeConfiguredRenderEffectStage(std::string(EffectsCoreModule::DefaultEffectId))));
+            dependencies, makeConfiguredRenderEffectStage(std::string(EffectsCoreModule::DefaultEffectId))));
         dependencies.logger.trace("Segment {} had no configured stages; inserted default stage", configured.segmentKey);
     }
     else
@@ -45,8 +44,7 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
 
     dependencies.logger.trace(
         "Upserting runtime segment {}: enabled={} mode={} paletteSource={} paletteParams={} stages={}",
-        configured.segmentKey, configured.enabled,
-        std::string(render::commands::renderModeName(configured.renderMode)),
+        configured.segmentKey, configured.enabled, std::string(render::commands::renderModeName(configured.renderMode)),
         configured.paletteSource, configured.paletteParameters.size(), configured.effectStages.size());
 
     std::vector<std::string_view> outputKeys;
@@ -65,8 +63,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
                     std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run))
             {
                 dependencies.logger.trace(
-                    "Segment {} run[{}] invalid: outputKey='{}' length={} overlapping={}",
-                    configured.segmentKey, index, run.outputKey, run.physicalLength,
+                    "Segment {} run[{}] invalid: outputKey='{}' length={} overlapping={}", configured.segmentKey, index,
+                    run.outputKey, run.physicalLength,
                     render::commands::hasOverlappingRunWithinSegment(
                         std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run));
                 dependencies.logger.warn("Failed to resolve pixels for segment: {}", configured.segmentKey);
@@ -76,8 +74,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
             auto outputIterator = state.outputs_.find(run.outputKey);
             if (outputIterator == state.outputs_.end() || outputIterator->second.bus == nullptr)
             {
-                dependencies.logger.trace("Segment {} run[{}] could not bind output '{}'",
-                                          configured.segmentKey, index, run.outputKey);
+                dependencies.logger.trace("Segment {} run[{}] could not bind output '{}'", configured.segmentKey, index,
+                                          run.outputKey);
                 dependencies.logger.warn("Failed to resolve pixels for segment: {}", configured.segmentKey);
                 return false;
             }
@@ -86,9 +84,9 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
             const uint64_t physicalEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
             if (physicalEnd > pixels.size())
             {
-                dependencies.logger.trace(
-                    "Segment {} run[{}] out of range: start={} length={} outputPixels={}",
-                    configured.segmentKey, index, run.physicalStart, run.physicalLength, pixels.size());
+                dependencies.logger.trace("Segment {} run[{}] out of range: start={} length={} outputPixels={}",
+                                          configured.segmentKey, index, run.physicalStart, run.physicalLength,
+                                          pixels.size());
                 dependencies.logger.warn("Failed to resolve pixels for segment: {}", configured.segmentKey);
                 return false;
             }
@@ -123,8 +121,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
     if (slices.size() == 1U)
     {
         runtimeSegment.pixels = slices.front();
-        dependencies.logger.trace("Segment {} bound single pixel slice with {} pixels",
-                                  configured.segmentKey, runtimeSegment.pixels.size());
+        dependencies.logger.trace("Segment {} bound single pixel slice with {} pixels", configured.segmentKey,
+                                  runtimeSegment.pixels.size());
     }
     else
     {
@@ -135,21 +133,19 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipeline
             sliceReferences.emplace_back(slice);
         }
 
-        runtimeSegment.pixels = lw::PixelView<lw::Color>::concatenate(
-            std::span<const std::reference_wrapper<lw::PixelView<lw::Color>>>{
+        runtimeSegment.pixels =
+            lw::PixelView<lw::Color>::concatenate(std::span<const std::reference_wrapper<lw::PixelView<lw::Color>>>{
                 sliceReferences.data(), sliceReferences.size()});
-        dependencies.logger.trace("Segment {} concatenated {} slices into {} pixels",
-                                  configured.segmentKey, slices.size(), runtimeSegment.pixels.size());
+        dependencies.logger.trace("Segment {} concatenated {} slices into {} pixels", configured.segmentKey,
+                                  slices.size(), runtimeSegment.pixels.size());
     }
 
     render::commands::resetSegmentRuntime(runtimeSegment);
     const bool wasExisting = state.runtimeSegments_.count(configured.segmentKey) > 0;
     state.runtimeSegments_[runtimeSegment.segmentKey] = std::move(runtimeSegment);
 
-    dependencies.logger.info("{} runtime segment: {} (definition={})",
-                             wasExisting ? "Updated" : "Added",
-                             configured.segmentKey,
-                             segmentDefinition.has_value() ? segmentDefinition->key : "none");
+    dependencies.logger.info("{} runtime segment: {} (definition={})", wasExisting ? "Updated" : "Added",
+                             configured.segmentKey, segmentDefinition.has_value() ? segmentDefinition->key : "none");
 
     return true;
 }

@@ -24,19 +24,19 @@ enum class KernelTaskCore : int8_t
 class TaskContext
 {
   public:
-        using TickCount = IRuntime::TickCount;
+    using TickCount = IRuntime::TickCount;
 
-        explicit TaskContext(IRuntime* runtime = nullptr) : runtime_(runtime) {}
+    explicit TaskContext(IRuntime* runtime = nullptr) : runtime_(runtime) {}
 
-        void setRuntime(IRuntime* runtime) { runtime_ = runtime; }
+    void setRuntime(IRuntime* runtime) { runtime_ = runtime; }
 
     void requestStop() { stopRequested_.store(true); }
 
-     bool stopRequested() const { return stopRequested_.load(); }
+    bool stopRequested() const { return stopRequested_.load(); }
 
-     TickCount currentTickCount() const { return runtime_ == nullptr ? 0 : runtime_->currentTickCount(); }
+    TickCount currentTickCount() const { return runtime_ == nullptr ? 0 : runtime_->currentTickCount(); }
 
-     TickCount millisecondsToTicks(const uint32_t milliseconds) const
+    TickCount millisecondsToTicks(const uint32_t milliseconds) const
     {
         return runtime_ == nullptr ? 0 : runtime_->millisecondsToTicks(milliseconds);
     }
@@ -68,7 +68,7 @@ class TaskContext
     }
 
   private:
-        IRuntime* runtime_ = nullptr;
+    IRuntime* runtime_ = nullptr;
     std::atomic<bool> stopRequested_ = false;
 };
 
@@ -88,30 +88,30 @@ struct KernelTaskRegistration
     bool started = false;
     void* nativeHandle = nullptr;
 
-     bool hasEntryPoint() const { return entryPoint != nullptr; }
-     bool hasTaskFunction() const { return taskFunction != nullptr && static_cast<bool>(*taskFunction); }
+    bool hasEntryPoint() const { return entryPoint != nullptr; }
+    bool hasTaskFunction() const { return taskFunction != nullptr && static_cast<bool>(*taskFunction); }
 };
 class Tasks
 {
   public:
-        explicit Tasks(IRuntime* runtime = nullptr);
+    explicit Tasks(IRuntime* runtime = nullptr);
 
-        void setRuntime(IRuntime* runtime);
-     bool registerTask(KernelTaskRegistration task);
-     bool registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
-                                    uint32_t stackSizeWords = 2048, uint32_t priority = 1,
-                                    KernelTaskCore coreAffinity = KernelTaskCore::Any);
-     std::span<const KernelTaskRegistration> registrations() const;
-     bool hasTask(std::string_view name) const;
-     bool isTaskStarted(std::string_view name) const;
-     bool startAll();
+    void setRuntime(IRuntime* runtime);
+    bool registerTask(KernelTaskRegistration task);
+    bool registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
+                      uint32_t stackSizeWords = 2048, uint32_t priority = 1,
+                      KernelTaskCore coreAffinity = KernelTaskCore::Any);
+    std::span<const KernelTaskRegistration> registrations() const;
+    bool hasTask(std::string_view name) const;
+    bool isTaskStarted(std::string_view name) const;
+    bool startAll();
     void requestStop();
     void join();
-     bool unregisterPendingByOwner(std::string_view owner);
+    bool unregisterPendingByOwner(std::string_view owner);
 
   private:
-     KernelTaskRegistration* findTask(std::string_view name);
-     const KernelTaskRegistration* findTask(std::string_view name) const;
+    KernelTaskRegistration* findTask(std::string_view name);
+    const KernelTaskRegistration* findTask(std::string_view name) const;
 
     IRuntime* runtime_ = nullptr;
     bool started_ = false;

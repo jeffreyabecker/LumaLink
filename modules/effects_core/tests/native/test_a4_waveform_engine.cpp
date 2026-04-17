@@ -64,7 +64,8 @@ void test_waveform_engine_phase_skew_moves_triangle_low_point()
 
     const waveform_value_t symmetricLevel =
         lumalink::effects::waveform_engine::computeLevelForPhase(16384U, symmetricSettings);
-    const waveform_value_t skewedLevel = lumalink::effects::waveform_engine::computeLevelForPhase(16384U, skewedSettings);
+    const waveform_value_t skewedLevel =
+        lumalink::effects::waveform_engine::computeLevelForPhase(16384U, skewedSettings);
 
     TEST_ASSERT_TRUE(skewedLevel < symmetricLevel);
     TEST_ASSERT_TRUE(skewedLevel <= 2U);
@@ -89,7 +90,8 @@ void test_waveform_engine_full_phase_skew_collapse_keeps_only_final_pulse_sample
     settings.waveform = Waveform::Pulse;
     settings.phaseSkew = lumalink::effects::waveform_engine::UnitIntervalMax;
 
-    const waveform_value_t penultimateLevel = lumalink::effects::waveform_engine::computeLevelForPhase(65534U, settings);
+    const waveform_value_t penultimateLevel =
+        lumalink::effects::waveform_engine::computeLevelForPhase(65534U, settings);
     const waveform_value_t finalLevel = lumalink::effects::waveform_engine::computeLevelForPhase(65535U, settings);
 
     TEST_ASSERT_EQUAL_UINT16(65535U, penultimateLevel);

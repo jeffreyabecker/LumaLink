@@ -4,8 +4,6 @@
 
 #include "modules/effects_core/firmware/CatalogManager.h"
 
-
-
 void test_palette_source_roundtrip_supports_inline_stops()
 {
     JsonDocument document;

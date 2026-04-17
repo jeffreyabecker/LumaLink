@@ -35,10 +35,8 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
 lw::Color scaledColor(const lw::Color& color, const uint16_t intensity)
 {
     return lw::Color{
-        lumalink::effects::scaleUnitU16(color['R'], intensity),
-        lumalink::effects::scaleUnitU16(color['G'], intensity),
-        lumalink::effects::scaleUnitU16(color['B'], intensity),
-        lumalink::effects::scaleUnitU16(color['C'], intensity),
+        lumalink::effects::scaleUnitU16(color['R'], intensity), lumalink::effects::scaleUnitU16(color['G'], intensity),
+        lumalink::effects::scaleUnitU16(color['B'], intensity), lumalink::effects::scaleUnitU16(color['C'], intensity),
         lumalink::effects::scaleUnitU16(color['W'], intensity),
     };
 }
@@ -63,8 +61,8 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
     };
 }
 
-uint16_t computeTimeOverlayLevel(const lumalink::render::EffectRenderingContext& timingContext, const uint32_t cycleRate,
-                                 const lumalink::effects::waveform_engine::Waveform waveform,
+uint16_t computeTimeOverlayLevel(const lumalink::render::EffectRenderingContext& timingContext,
+                                 const uint32_t cycleRate, const lumalink::effects::waveform_engine::Waveform waveform,
                                  const float phaseOffsetFraction = 0.0f, const float phaseSkew = 0.5f,
                                  const float minimumLevel = 0.0f, const float maximumLevel = 1.0f)
 {
@@ -253,12 +251,10 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
     (void)effect.render(highSurface.view(), palette, makeTimingContext(0U, 0U));
     (void)effect.render(lowSurface.view(), palette, makeTimingContext(500U, 500U));
 
-    TEST_ASSERT_TRUE(highSurface.pixels()[0] ==
-                     blendColor(lw::Color{8000, 0, 0, 0, 0}, lw::Color{},
-                                lumalink::effects::sanitizeUnitIntervalU16(0.75f)));
-    TEST_ASSERT_TRUE(lowSurface.pixels()[0] ==
-                     blendColor(lw::Color{8000, 0, 0, 0, 0}, lw::Color{},
-                                lumalink::effects::sanitizeUnitIntervalU16(0.25f)));
+    TEST_ASSERT_TRUE(highSurface.pixels()[0] == blendColor(lw::Color{8000, 0, 0, 0, 0}, lw::Color{},
+                                                           lumalink::effects::sanitizeUnitIntervalU16(0.75f)));
+    TEST_ASSERT_TRUE(lowSurface.pixels()[0] == blendColor(lw::Color{8000, 0, 0, 0, 0}, lw::Color{},
+                                                          lumalink::effects::sanitizeUnitIntervalU16(0.25f)));
 }
 
 void test_time_overlay_uses_background_mode_for_high_phase_output()
@@ -304,8 +300,8 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
     const lw::Color background = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), 0U, {});
-    const lw::Color expected = blendColor(lw::Color{6000, 0, 0, 0, 0}, background,
-                                          lumalink::effects::sanitizeUnitIntervalU16(0.5f));
+    const lw::Color expected =
+        blendColor(lw::Color{6000, 0, 0, 0, 0}, background, lumalink::effects::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

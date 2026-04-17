@@ -8,8 +8,7 @@
 namespace lumalink
 {
 
-bool SetSegmentDisplayRenderCommand::applyTo(RenderPipelineState& state,
-                                             RenderPipelineDependencies& dependencies) const
+bool SetSegmentDisplayRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const
 {
     const auto iterator = state.runtimeSegments_.find(segmentKey);
     if (iterator == state.runtimeSegments_.end())

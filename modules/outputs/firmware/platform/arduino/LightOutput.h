@@ -35,7 +35,7 @@ class PwmLightOutputVariant : public OutputDefinitionVariant
     std::optional<int32_t> w = std::nullopt;
     std::optional<int32_t> c = std::nullopt;
 
-     bool operator==(const PwmLightOutputVariant& other) const = default;
+    bool operator==(const PwmLightOutputVariant& other) const = default;
 };
 using PwmLightOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"r", lumalink::json::spec::optional<lumalink::json::spec::integer<>>>,
@@ -48,11 +48,9 @@ struct PwmLightOutputVariantBinding
 {
     using model_type = PwmLightOutputVariant;
 
-    static constexpr auto members = std::make_tuple(&PwmLightOutputVariant::r,
-                                                    &PwmLightOutputVariant::g,
-                                                    &PwmLightOutputVariant::b,
-                                                    &PwmLightOutputVariant::w,
-                                                    &PwmLightOutputVariant::c);
+    static constexpr auto members =
+        std::make_tuple(&PwmLightOutputVariant::r, &PwmLightOutputVariant::g, &PwmLightOutputVariant::b,
+                        &PwmLightOutputVariant::w, &PwmLightOutputVariant::c);
 };
 
 class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
@@ -60,8 +58,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
   public:
     PwmLightOutputTypeDescriptor() : OutputTypeDescriptor("pwm", "Built-in PWM light output") {}
 
-     json::expected<std::any> decode(const OutputDefinition& definition,
-                                                  JsonObjectConst config) const override
+    json::expected<std::any> decode(const OutputDefinition& definition, JsonObjectConst config) const override
     {
         if (definition.info.type != type())
         {
@@ -86,12 +83,11 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
 
-        return lumalink::json::serialize<PwmLightOutputVariantSpec,
-                         PwmLightOutputVariant,
-                         PwmLightOutputVariantBinding>(*parsed, destination);
+        return lumalink::json::serialize<PwmLightOutputVariantSpec, PwmLightOutputVariant,
+                                         PwmLightOutputVariantBinding>(*parsed, destination);
     }
 
-     json::expected_void emitSchema(JsonVariant destination) const override
+    json::expected_void emitSchema(JsonVariant destination) const override
     {
         return lumalink::json::generate_schema<PwmLightOutputVariantSpec>(destination);
     }
@@ -134,6 +130,4 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
     }
 };
 
-
 } // namespace lumalink
-

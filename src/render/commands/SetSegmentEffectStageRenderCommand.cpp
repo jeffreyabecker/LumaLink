@@ -15,8 +15,8 @@ bool SetSegmentEffectStageRenderCommand::applyTo(RenderPipelineState& state,
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-    dependencies.logger.debug("Segment {} effect stage[{}]: effectId={} enabled={}",
-                              segmentKey, stageIndex, effectStage.requestedEffectId, effectStage.enabled);
+    dependencies.logger.debug("Segment {} effect stage[{}]: effectId={} enabled={}", segmentKey, stageIndex,
+                              effectStage.requestedEffectId, effectStage.enabled);
 
     while (runtimeSegment.effectStages.size() <= stageIndex)
     {

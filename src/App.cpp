@@ -26,10 +26,10 @@ static constexpr uint32_t RenderTaskPriority = LUMALINK_RENDER_TASK_PRIORITY;
 static constexpr std::string_view RenderTaskName = "render.loop";
 static constexpr std::string_view RenderTaskOwner = "App";
 
-
 lumalink::platform::filesystem::IFileSystem& requireFilesystem(ServiceRegistry& services)
 {
-    auto* filesystem = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
+    auto* filesystem =
+        services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     assert(filesystem != nullptr);
     return *filesystem;
 }
@@ -52,20 +52,15 @@ uint16_t readHttpListenPort(ServiceRegistry& services)
 } // namespace
 
 App::App(const AppDependencies& dependencies)
-        : logger_(dependencies.logger),
-            services_(&dependencies.services),
-            filesystem_(&requireFilesystem(dependencies.services)),
-            runtime_(findRuntime(dependencies.services)),
+    : logger_(dependencies.logger), services_(&dependencies.services),
+      filesystem_(&requireFilesystem(dependencies.services)), runtime_(findRuntime(dependencies.services)),
       httpListenPort_(readHttpListenPort(dependencies.services)),
-            configurationManager_(*filesystem_, dependencies.configPath),
-            hardwareManager_(),
-            sceneManager_(configurationManager_),
-            presetValueStore_(configurationManager_),
+      configurationManager_(*filesystem_, dependencies.configPath), hardwareManager_(),
+      sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
       renderingManager_(configurationManager_),
-            sceneApplicationService_(sceneManager_, renderingResourcesProvider_, renderingManager_, runtime_),
-            systemControlService_(renderingManager_, hardwareManager_, runtime_),
-            renderCommandQueue_(runtime_ != nullptr ? runtime_->createRenderCommandQueue() : nullptr),
-            tasks_(runtime_),
+      sceneApplicationService_(sceneManager_, renderingResourcesProvider_, renderingManager_, runtime_),
+      systemControlService_(renderingManager_, hardwareManager_, runtime_),
+      renderCommandQueue_(runtime_ != nullptr ? runtime_->createRenderCommandQueue() : nullptr), tasks_(runtime_),
       moduleManager_()
 {
     renderingManager_.bindEffectManager(renderingResourcesProvider_);
@@ -102,7 +97,6 @@ void App::setUp()
     bindDefaultRenderDependencies(*services_);
     refreshServices(*services_);
     (void)moduleManager_.initialize(*services_);
-
 
     (void)hardwareManager_.begin();
     (void)renderingManager_.begin();
@@ -141,14 +135,14 @@ bool App::start()
         return false;
     }
 
-    const auto * renderingResources = services_->find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
+    const auto* renderingResources =
+        services_->find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
     auto* serviceLogger = services_->find<Logger>(ServiceRegistry::LoggerServiceTag);
 
     if (renderingResources == nullptr || serviceLogger == nullptr)
     {
-        logger_.error(
-            "Missing required render dependencies at pipeline construction: renderingResources={} logger={}",
-            renderingResources != nullptr, serviceLogger != nullptr);
+        logger_.error("Missing required render dependencies at pipeline construction: renderingResources={} logger={}",
+                      renderingResources != nullptr, serviceLogger != nullptr);
 
         tasks_.requestStop();
         tasks_.join();

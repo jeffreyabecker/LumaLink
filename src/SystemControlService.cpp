@@ -6,7 +6,7 @@ namespace lumalink
 namespace
 {
 
- SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome)
+SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome)
 {
     return SystemControlMutationResult{outcome};
 }

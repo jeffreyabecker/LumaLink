@@ -28,16 +28,15 @@ struct ColorLoopSettingsNormalized
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using ColorLoopSettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using ColorLoopSettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using ColorLoopSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::passthrough<bool>,
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>,
     lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
 using ColorLoopEffectBase = TypedEffect<ColorLoopSettingsPublic, ColorLoopSettingsPublicSpec,
@@ -77,15 +76,14 @@ class ColorLoopEffect : public ColorLoopEffectBase
     }
 
   private:
-    lw::Color sampleSolidColor(RuntimePaletteInterface& palette,
-                               const render::EffectRenderingContext& timingContext,
+    lw::Color sampleSolidColor(RuntimePaletteInterface& palette, const render::EffectRenderingContext& timingContext,
                                size_t pixelCount) const
     {
         auto options = makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
 
-        const size_t phaseIndex = computeTickPalettePhaseIndex(
-            timingContext, settings_.scrollRate, settings_.phaseOffsetFraction);
+        const size_t phaseIndex =
+            computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, settings_.phaseOffsetFraction);
         return lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), phaseIndex, options);
     }
 };

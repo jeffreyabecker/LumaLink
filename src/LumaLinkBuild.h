@@ -51,4 +51,3 @@
 #if (LUMALINK_ENTRY_ARDUINO + LUMALINK_ENTRY_NATIVE_APP + LUMALINK_ENTRY_NATIVE_TESTS) != 1
 #error "Exactly one LumaLink entry macro must be enabled."
 #endif
-

@@ -35,17 +35,16 @@ struct FlickerOverlaySettingsNormalized
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using FlickerOverlaySettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"cycleDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"flickerDepth", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using FlickerOverlaySettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"cycleDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"flickerDepth", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using FlickerOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::passthrough<BackgroundMode>,
     lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
@@ -263,7 +262,7 @@ class FlickerOverlay : public FlickerOverlayBase
         const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
         const uint16_t activeTargetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
 
-            envelope.currentLevel = interpolateUnitU16(startLevel, activeTargetLevel, elapsedU16);
+        envelope.currentLevel = interpolateUnitU16(startLevel, activeTargetLevel, elapsedU16);
         envelope.targetLevel = activeTargetLevel;
         envelope.targetSequenceIndex = segmentIndex + 2U;
 
@@ -368,8 +367,8 @@ class FlickerOverlay : public FlickerOverlayBase
 
         const uint32_t remainder = numerator % denominator;
         const uint16_t fraction = scaleRatioToU16(remainder, denominator);
-        return interpolateUnitU16(
-            envelopes_[leftIndex].currentLevel, envelopes_[leftIndex + 1U].currentLevel, fraction);
+        return interpolateUnitU16(envelopes_[leftIndex].currentLevel, envelopes_[leftIndex + 1U].currentLevel,
+                                  fraction);
     }
 
     static lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, uint16_t progress)

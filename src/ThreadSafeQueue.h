@@ -5,8 +5,7 @@
 namespace lumalink
 {
 
-template<typename TValue>
-class ThreadSafeQueue
+template <typename TValue> class ThreadSafeQueue
 {
   public:
     virtual ~ThreadSafeQueue() = default;

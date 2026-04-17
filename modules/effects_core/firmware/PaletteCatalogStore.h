@@ -6,5 +6,3 @@
 // Include CatalogManager.h for palette catalog functionality, or PaletteRegistration.h for palette types alone.
 
 #include "modules/effects_core/firmware/PaletteRegistration.h"
-
-

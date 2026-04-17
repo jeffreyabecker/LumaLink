@@ -40,14 +40,14 @@ struct WipeTravelEffectSettingsNormalized
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using WipeTravelEffectSettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"travelDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"edgeSoftness", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-    lumalink::json::spec::field<"travelMode", TravelModeSpec>,
-    lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
-    lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using WipeTravelEffectSettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"travelDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"edgeSoftness", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
+                                 lumalink::json::spec::field<"travelMode", TravelModeSpec>,
+                                 lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
+                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using WipeTravelEffectSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
@@ -98,14 +98,14 @@ class WipeTravelEffect : public WipeTravelEffectBase
     class WipeTravelSampler
     {
       public:
-                WipeTravelSampler(RuntimePaletteInterface& palette, size_t pixelCount,
-                                                    const render::EffectRenderingContext& timingContext,
+        WipeTravelSampler(RuntimePaletteInterface& palette, size_t pixelCount,
+                          const render::EffectRenderingContext& timingContext,
                           const WipeTravelEffectSettingsNormalized& settings,
                           const lw::colors::palettes::PaletteSampleOptions<lw::Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount),
-                            seamPosition_(computeTickTravelBlendState(timingContext, settings.travelRate,
-                                                                                                                settings.travelMode == TravelMode::BounceRefill)
+              seamPosition_(computeTickTravelBlendState(timingContext, settings.travelRate,
+                                                        settings.travelMode == TravelMode::BounceRefill)
                                 .seamPosition),
               halfSoftness_(static_cast<uint16_t>(settings.edgeSoftness >> 1U))
         {
@@ -161,8 +161,8 @@ class WipeTravelEffect : public WipeTravelEffectBase
                 return pixelPosition >= seamPosition_ ? 65535U : 0U;
             }
 
-            const uint16_t normalized = scaleRatioToU16(
-                static_cast<uint32_t>(pixelPosition - lowerBound), static_cast<uint32_t>(upperBound - lowerBound));
+            const uint16_t normalized = scaleRatioToU16(static_cast<uint32_t>(pixelPosition - lowerBound),
+                                                        static_cast<uint32_t>(upperBound - lowerBound));
             return smoothstepUnitU16(normalized);
         }
 
@@ -186,4 +186,3 @@ class WipeTravelEffect : public WipeTravelEffectBase
 };
 
 } // namespace lumalink::effects
-

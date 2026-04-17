@@ -63,8 +63,7 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineD
             continue;
         }
 
-        if (runtimeSegment.outputKeys.size() == 1U &&
-            runtimeSegment.outputKeys.front() == runtimeSegment.segmentKey &&
+        if (runtimeSegment.outputKeys.size() == 1U && runtimeSegment.outputKeys.front() == runtimeSegment.segmentKey &&
             runtimeSegment.segmentKey == key)
         {
             runtimeSegment.outputKeys = std::vector<std::string_view>{outputIterator->first};
@@ -81,8 +80,8 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineD
     }
 
     dependencies.logger.info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
-    dependencies.logger.trace("Render output {} now bound; outputs={} invalidatedSegments={}",
-                              std::string(key), state.outputs_.size(), invalidSegments.size());
+    dependencies.logger.trace("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
+                              state.outputs_.size(), invalidSegments.size());
 
     return true;
 }

@@ -15,14 +15,10 @@
 namespace lumalink
 {
 
-template<typename TValue>
-class FreeRTOSThreadSafeQueue final : public ThreadSafeQueue<TValue>
+template <typename TValue> class FreeRTOSThreadSafeQueue final : public ThreadSafeQueue<TValue>
 {
   public:
-    explicit FreeRTOSThreadSafeQueue(UBaseType_t capacity)
-        : queueHandle_(xQueueCreate(capacity, sizeof(TValue*)))
-    {
-    }
+    explicit FreeRTOSThreadSafeQueue(UBaseType_t capacity) : queueHandle_(xQueueCreate(capacity, sizeof(TValue*))) {}
 
     FreeRTOSThreadSafeQueue(const FreeRTOSThreadSafeQueue&) = delete;
     FreeRTOSThreadSafeQueue& operator=(const FreeRTOSThreadSafeQueue&) = delete;
@@ -105,15 +101,9 @@ class FreeRTOSThreadSafeQueue final : public ThreadSafeQueue<TValue>
         xQueueReset(queueHandle_);
     }
 
-    void shutdown() override
-    {
-        shutdown_ = true;
-    }
+    void shutdown() override { shutdown_ = true; }
 
-    bool isShutdown() const override
-    {
-        return shutdown_;
-    }
+    bool isShutdown() const override { return shutdown_; }
 
   private:
     QueueHandle_t queueHandle_ = nullptr;

@@ -231,9 +231,7 @@ SceneExpressionParser::EvaluationResult evaluateProgram(const SceneExpressionPro
 class ParseState
 {
   public:
-    explicit ParseState(const std::string_view expression) : expression_(expression)
-    {
-    }
+    explicit ParseState(const std::string_view expression) : expression_(expression) {}
 
     std::expected<SceneExpressionProgram, std::string> parse()
     {
@@ -587,8 +585,8 @@ class ParseState
 
 } // namespace
 
-std::expected<SceneExpressionParser::CompiledExpression, std::string> SceneExpressionParser::parse(
-    const std::string_view expression)
+std::expected<SceneExpressionParser::CompiledExpression, std::string>
+SceneExpressionParser::parse(const std::string_view expression)
 {
     auto program = ParseState(expression).parse();
     if (!program.has_value())
@@ -597,9 +595,7 @@ std::expected<SceneExpressionParser::CompiledExpression, std::string> SceneExpre
     }
 
     return [instructions = std::move(*program)](SymbolResolver resolver) -> EvaluationResult
-    {
-        return evaluateProgram(instructions, resolver);
-    };
+    { return evaluateProgram(instructions, resolver); };
 }
 
 } // namespace lumalink

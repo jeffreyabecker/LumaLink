@@ -29,11 +29,11 @@ struct FillEffectSettings
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using FillEffectSettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
-    lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using FillEffectSettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
+                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using FillEffectSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
@@ -73,8 +73,7 @@ class FillEffect : public FillEffectBase
             return;
         }
 
-        const size_t phaseOffset =
-            computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, uint16_t{0U});
+        const size_t phaseOffset = computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, uint16_t{0U});
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   samplingOptionsForRender(settings_, pixels.size()));
     }

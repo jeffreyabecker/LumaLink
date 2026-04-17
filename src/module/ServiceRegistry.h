@@ -53,7 +53,7 @@ struct ServiceRegistry
 
     template <typename T> void set(const std::string_view tag, T& service) { set(tag, &service); }
 
-    template <typename T>  T* find(const std::string_view tag) const
+    template <typename T> T* find(const std::string_view tag) const
     {
         for (const ServiceEntry& entry : services)
         {

@@ -49,8 +49,7 @@ inline bool isValidIdPattern(const std::string_view id)
 
 using IdSpec = lumalink::json::spec::string<
     lumalink::json::opts::not_empty<"id is required">,
-    lumalink::json::opts::pattern<isValidIdPattern,
-                                  "^[a-z0-9]+(?:[-._][a-z0-9]+)*$",
+    lumalink::json::opts::pattern<isValidIdPattern, "^[a-z0-9]+(?:[-._][a-z0-9]+)*$",
                                   "id must contain only lowercase letters, digits, and single separators">>;
 
 } // namespace lumalink

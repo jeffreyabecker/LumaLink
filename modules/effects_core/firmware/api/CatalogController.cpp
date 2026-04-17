@@ -19,8 +19,7 @@ constexpr const char* HomepagePaletteCurationRequestComponentName = "HomepagePal
 
 } // namespace
 
-CatalogController::CatalogController(CatalogManager& catalogManager)
-    : catalogManager_(catalogManager)
+CatalogController::CatalogController(CatalogManager& catalogManager) : catalogManager_(catalogManager)
 {
 }
 
@@ -78,8 +77,8 @@ HandlerResult CatalogController::upsertPalette(HttpRequestContext& context, Rout
         return problemResponse(paletteId.error().first, paletteId.error().second);
     }
 
-    const auto request = lumalink::json::deserialize<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(
-        body.as<JsonVariantConst>());
+    const auto request =
+        lumalink::json::deserialize<PaletteCatalogEntry, StoppedPaletteCatalogEntrySpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return parserErrorResponse(request.error());

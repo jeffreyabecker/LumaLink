@@ -15,7 +15,7 @@ class RenderCommandQueueDrainer
 
     RenderCommandQueueDrainer(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue, ApplyCommandFn applyCommand);
 
-     bool drain();
+    bool drain();
 
   private:
     ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;

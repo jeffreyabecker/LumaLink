@@ -37,12 +37,10 @@ struct SceneApplyRequest
     bool operator==(const SceneApplyRequest& other) const = default;
 };
 
-using SceneAbstractParameterInputSpec =
-    lumalink::json::spec::object<lumalink::json::spec::field<
-                                     "id",
-                                     lumalink::json::spec::string<
-                                         lumalink::json::opts::not_empty<"scene abstract parameter id is required">>>,
-                                 lumalink::json::spec::field<"value", SceneAbstractParameterInputValueSpec>>;
+using SceneAbstractParameterInputSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<
+        "id", lumalink::json::spec::string<lumalink::json::opts::not_empty<"scene abstract parameter id is required">>>,
+    lumalink::json::spec::field<"value", SceneAbstractParameterInputValueSpec>>;
 
 using SceneApplyRequestSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"sceneId", IdSpec>,
@@ -50,8 +48,7 @@ using SceneApplyRequestSpec = lumalink::json::spec::object<
         "segmentKeys",
         lumalink::json::spec::array_of<
             lumalink::json::spec::string<lumalink::json::opts::not_empty<"segmentKeys must not contain empty keys">>,
-            lumalink::json::opts::min_max_elements<1,
-                                                   2147483647,
+            lumalink::json::opts::min_max_elements<1, 2147483647,
                                                    "segmentKeys must contain at least one target segment">>>,
     lumalink::json::spec::field<"abstractParameters", lumalink::json::spec::array_of<SceneAbstractParameterInputSpec>>>;
 
@@ -73,7 +70,7 @@ class SceneApplicationService
 {
   public:
     SceneApplicationService(const SceneManager& sceneManager, const ICreateRenderingResources& renderingResources,
-                                                        RenderingManager& renderingManager, IRuntime* runtime);
+                            RenderingManager& renderingManager, IRuntime* runtime);
 
     void bindEffectManager(const ICreateRenderingResources& renderingResources);
 
@@ -83,7 +80,7 @@ class SceneApplicationService
     const SceneManager& sceneManager_;
     const ICreateRenderingResources* renderingResources_ = nullptr;
     RenderingManager& renderingManager_;
-        IRuntime* runtime_ = nullptr;
+    IRuntime* runtime_ = nullptr;
 };
 
 } // namespace lumalink

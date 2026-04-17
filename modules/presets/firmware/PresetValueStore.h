@@ -92,8 +92,7 @@ class PresetValueStore
 
 using PresetKeySpec = lumalink::json::spec::string<
     lumalink::json::opts::not_empty<"preset key is required">,
-    lumalink::json::opts::pattern<isValidPresetKeyPattern,
-                                  "^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$",
+    lumalink::json::opts::pattern<isValidPresetKeyPattern, "^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$",
                                   "preset key must use slash-delimited path segments">>;
 using PresetKeysSpec = lumalink::json::spec::array_of<PresetKeySpec>;
 using PresetValueSpec = lumalink::json::spec::string<>;

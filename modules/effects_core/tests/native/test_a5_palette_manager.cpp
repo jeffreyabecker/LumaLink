@@ -9,8 +9,8 @@
 #include "modules/effects_core/firmware/CatalogManager.h"
 #include "TestPaletteFactories.h"
 
-using lumalink::ConfigurationManager;
 using lumalink::CatalogManager;
+using lumalink::ConfigurationManager;
 using lumalink::RuntimePaletteHandle;
 using lumalink::test::HostFsFixture;
 
@@ -85,9 +85,9 @@ void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palet
     CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
-    TEST_ASSERT_TRUE(
-        paletteManager.registerPalette("test.generator", "Generator Test", lumalink::render::makeEmptyEffectParameterSchema(),
-                                       lumalink::test::makeRainbowPaletteFactory()));
+    TEST_ASSERT_TRUE(paletteManager.registerPalette("test.generator", "Generator Test",
+                                                    lumalink::render::makeEmptyEffectParameterSchema(),
+                                                    lumalink::test::makeRainbowPaletteFactory()));
     TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
 
     const std::optional<lumalink::PaletteCatalogEntry> generatorPalette = paletteManager.findPalette("test.generator");

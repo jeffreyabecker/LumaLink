@@ -46,12 +46,9 @@ std::string_view renderCommandTypeName(const RenderCommandType type)
 } // namespace
 
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
-                                                             const ICreateRenderingResources& renderingResources,
-                               Logger& logger)
-    : renderCommandQueue_(renderCommandQueue),
-            dependencies_{renderingResources, logger},
-      commandQueueDrainer_(renderCommandQueue_,
-                           [this](const RenderCommand& command) { return applyCommand(command); }),
+                               const ICreateRenderingResources& renderingResources, Logger& logger)
+    : renderCommandQueue_(renderCommandQueue), dependencies_{renderingResources, logger},
+      commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(state_, [this]() { return showOutputs(); }, dependencies_.logger)
 {
 }
@@ -80,8 +77,7 @@ const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments
 
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
-    dependencies_.logger.trace("Applying render command: {}",
-                               std::string(renderCommandTypeName(command.typeCode())));
+    dependencies_.logger.trace("Applying render command: {}", std::string(renderCommandTypeName(command.typeCode())));
     return command.applyTo(state_, dependencies_);
 }
 
@@ -109,17 +105,16 @@ bool RenderPipeline::showOutputs()
         }
         if (output.busySkipCount >= BusySkipWarningThreshold)
         {
-            dependencies_.logger.info("Render output resumed after skipped updates: {} (skipped={})",
-                                      std::string(key), output.busySkipCount);
+            dependencies_.logger.info("Render output resumed after skipped updates: {} (skipped={})", std::string(key),
+                                      output.busySkipCount);
         }
         if (!state_.globalLightEnabled_)
         {
             clearOutputPixels(output.bus->pixels());
         }
-        dependencies_.logger.trace(
-            "Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
-            std::string(key), state_.globalBrightness_, output.bus->pixels().size(),
-            state_.globalLightEnabled_);
+        dependencies_.logger.trace("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
+                                   std::string(key), state_.globalBrightness_, output.bus->pixels().size(),
+                                   state_.globalLightEnabled_);
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;

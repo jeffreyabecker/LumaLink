@@ -27,11 +27,11 @@ using BuiltinStripTransport = lw::transports::NilTransport;
 using BuiltinStripTransportSettings = typename BuiltinStripTransport::TransportSettingsType;
 
 inline constexpr std::array<const char*, 6> OneWireRgbOrders = {"GRB", "RGB", "BRG", "RBG", "BGR", "GBR"};
-inline constexpr std::array<const char*, 7> OneWireRgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW",
-                                                                 "GBRW", "WRGB"};
+inline constexpr std::array<const char*, 7> OneWireRgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW",
+                                                                 "BGRW", "GBRW", "WRGB"};
 inline constexpr std::array<const char*, 3> OneWireRgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
 
- inline std::string normalizeOneWireColorOrder(std::optional<std::string> value)
+inline std::string normalizeOneWireColorOrder(std::optional<std::string> value)
 {
     std::string normalized = value.value_or("GRB");
     if (normalized.empty())
@@ -47,7 +47,7 @@ inline constexpr std::array<const char*, 3> OneWireRgbcwOrders = {"RGBCW", "GRBC
     return normalized;
 }
 
- inline bool isValidOneWireColorOrder(const std::string_view value)
+inline bool isValidOneWireColorOrder(const std::string_view value)
 {
     for (const char* candidate : OneWireRgbOrders)
     {
@@ -85,7 +85,7 @@ struct TimingSettings
     uint32_t resetNs = 50000;
     uint8_t cadence = 3;
 
-     bool operator==(const TimingSettings& other) const = default;
+    bool operator==(const TimingSettings& other) const = default;
 };
 using TimingSettingsSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"t0HNs", lumalink::json::spec::integer<>>,
@@ -106,7 +106,7 @@ struct OneWireOutputVariant : OutputDefinitionVariant
     std::optional<uint8_t> pioUnit = 0;
     std::optional<uint32_t> frequencyKHz = std::nullopt;
 
-     bool operator==(const OneWireOutputVariant& other) const = default;
+    bool operator==(const OneWireOutputVariant& other) const = default;
 };
 using OneWireOutputVariantSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"invertedOutput", lumalink::json::spec::optional<lumalink::json::spec::boolean<>>>,
@@ -121,13 +121,10 @@ struct OneWireOutputVariantBinding
 {
     using model_type = OneWireOutputVariant;
 
-    static constexpr auto members = std::make_tuple(&OneWireOutputVariant::invertedOutput,
-                                                    &OneWireOutputVariant::colorOrder,
-                                                    &OneWireOutputVariant::timing,
-                                                    &OneWireOutputVariant::idleHigh,
-                                                    &OneWireOutputVariant::pin,
-                                                    &OneWireOutputVariant::pioUnit,
-                                                    &OneWireOutputVariant::frequencyKHz);
+    static constexpr auto members =
+        std::make_tuple(&OneWireOutputVariant::invertedOutput, &OneWireOutputVariant::colorOrder,
+                        &OneWireOutputVariant::timing, &OneWireOutputVariant::idleHigh, &OneWireOutputVariant::pin,
+                        &OneWireOutputVariant::pioUnit, &OneWireOutputVariant::frequencyKHz);
 };
 
 class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
@@ -139,8 +136,7 @@ class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
     }
 
   public:
-     json::expected<std::any> decode(const OutputDefinition& definition,
-                                                  JsonObjectConst config) const override
+    json::expected<std::any> decode(const OutputDefinition& definition, JsonObjectConst config) const override
     {
         if (definition.info.type != type())
         {
@@ -169,12 +165,11 @@ class OneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
-        return lumalink::json::serialize<OneWireOutputVariantSpec,
-                         OneWireOutputVariant,
-                         OneWireOutputVariantBinding>(*parsed, destination);
+        return lumalink::json::serialize<OneWireOutputVariantSpec, OneWireOutputVariant, OneWireOutputVariantBinding>(
+            *parsed, destination);
     }
 
-     json::expected_void emitSchema(JsonVariant destination) const override
+    json::expected_void emitSchema(JsonVariant destination) const override
     {
         return lumalink::json::generate_schema<OneWireOutputVariantSpec>(destination);
     }
@@ -341,4 +336,3 @@ class Tm1814OutputTypeDescriptor final : public OneWireStripOutputTypeDescriptor
 };
 
 } // namespace lumalink
-

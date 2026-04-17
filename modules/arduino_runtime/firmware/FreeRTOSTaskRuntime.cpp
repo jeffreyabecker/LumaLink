@@ -94,8 +94,7 @@ void FreeRTOSTaskRuntime::delay(const TickCount ticks) const
 
 void FreeRTOSTaskRuntime::yield() const
 {
-    vTaskDelay(static_cast<TickType_t>(
-        1));
+    vTaskDelay(static_cast<TickType_t>(1));
 }
 
 void FreeRTOSTaskRuntime::delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
@@ -134,7 +133,8 @@ bool FreeRTOSTaskRuntime::requestReboot()
 
 std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> FreeRTOSTaskRuntime::createRenderCommandQueue()
 {
-    return std::make_unique<FreeRTOSThreadSafeQueue<RenderCommandBatch>>(static_cast<UBaseType_t>(RenderCommandQueueDepth));
+    return std::make_unique<FreeRTOSThreadSafeQueue<RenderCommandBatch>>(
+        static_cast<UBaseType_t>(RenderCommandQueueDepth));
 }
 
 } // namespace lumalink

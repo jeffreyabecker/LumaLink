@@ -70,14 +70,13 @@ RenderCommandBatch ConfiguredRenderSegmentStateDiff::diff(const ConfiguredRender
 
     if (startWith.renderMode != moveTo.renderMode)
     {
-        commands.push_back(
-            std::make_unique<SetSegmentRenderModeRenderCommand>(moveTo.segmentKey, moveTo.renderMode));
+        commands.push_back(std::make_unique<SetSegmentRenderModeRenderCommand>(moveTo.segmentKey, moveTo.renderMode));
     }
 
     if (startWith.paletteSource != moveTo.paletteSource || startWith.paletteParameters != moveTo.paletteParameters)
     {
-        commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(
-            moveTo.segmentKey, moveTo.paletteSource, moveTo.paletteParameters));
+        commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(moveTo.segmentKey, moveTo.paletteSource,
+                                                                            moveTo.paletteParameters));
     }
 
     if (startWith.effectStages != moveTo.effectStages)

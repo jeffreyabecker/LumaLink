@@ -31,7 +31,7 @@ struct SceneLookupChoice
     std::string displayName;
     SceneLookupChoiceValue value;
 
-     bool operator==(const SceneLookupChoice& other) const = default;
+    bool operator==(const SceneLookupChoice& other) const = default;
 };
 
 struct SceneBuiltInLookupDefinition
@@ -39,7 +39,7 @@ struct SceneBuiltInLookupDefinition
     std::string builtInType;
     std::vector<SceneLookupChoice> choices;
 
-     bool operator==(const SceneBuiltInLookupDefinition& other) const = default;
+    bool operator==(const SceneBuiltInLookupDefinition& other) const = default;
 };
 
 struct SceneAbstractParameterDescriptor
@@ -56,7 +56,7 @@ struct SceneAbstractParameterDescriptor
     std::optional<std::string> unit;
     std::optional<std::string> icon;
 
-     bool operator==(const SceneAbstractParameterDescriptor& other) const = default;
+    bool operator==(const SceneAbstractParameterDescriptor& other) const = default;
 };
 
 using SceneScalarValue = std::variant<int32_t, double, bool, std::string>;
@@ -65,14 +65,14 @@ struct SceneExpressionValue
 {
     std::string expression;
 
-     bool operator==(const SceneExpressionValue& other) const = default;
+    bool operator==(const SceneExpressionValue& other) const = default;
 };
 
 struct SceneReferenceValue
 {
     std::string parameterId;
 
-     bool operator==(const SceneReferenceValue& other) const = default;
+    bool operator==(const SceneReferenceValue& other) const = default;
 };
 
 using SceneStageParameterValue = std::variant<SceneScalarValue, SceneExpressionValue, SceneReferenceValue>;
@@ -82,7 +82,7 @@ struct SceneStageParameter
     std::string parameterId;
     SceneStageParameterValue value;
 
-     bool operator==(const SceneStageParameter& other) const = default;
+    bool operator==(const SceneStageParameter& other) const = default;
 };
 
 struct SceneStageRecord
@@ -91,7 +91,7 @@ struct SceneStageRecord
     std::string effectId;
     std::vector<SceneStageParameter> parameters;
 
-     bool operator==(const SceneStageRecord& other) const = default;
+    bool operator==(const SceneStageRecord& other) const = default;
 };
 
 struct SceneDefinitionRecord
@@ -104,7 +104,7 @@ struct SceneDefinitionRecord
     std::vector<SceneAbstractParameterDescriptor> abstractParameters;
     std::vector<SceneStageRecord> stages;
 
-     bool operator==(const SceneDefinitionRecord& other) const = default;
+    bool operator==(const SceneDefinitionRecord& other) const = default;
 };
 
 struct HomepageSceneCurationDocument
@@ -112,13 +112,12 @@ struct HomepageSceneCurationDocument
     std::string kind = "scene-homepage-curation";
     std::vector<std::string> sceneIds;
 
-     bool operator==(const HomepageSceneCurationDocument& other) const = default;
+    bool operator==(const HomepageSceneCurationDocument& other) const = default;
 };
 
 using HomepageSceneCurationDocumentSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"sceneIds",
-                                                             lumalink::json::spec::array_of<IdSpec>>>;
+                                 lumalink::json::spec::field<"sceneIds", lumalink::json::spec::array_of<IdSpec>>>;
 
 class SceneManager
 {
@@ -127,26 +126,25 @@ class SceneManager
     explicit SceneManager(ConfigurationManager& configManager);
     ~SceneManager();
 
-     std::vector<SceneDefinitionRecord> scenes() const;
-     std::optional<SceneDefinitionRecord> findScene(std::string_view sceneId) const;
-     std::vector<std::string> homepageSceneIds() const;
-     static std::span<const SceneBuiltInLookupDefinition> builtInLookups();
-     static std::span<const SceneLookupChoice> builtInLookupChoices(std::string_view builtInType);
+    std::vector<SceneDefinitionRecord> scenes() const;
+    std::optional<SceneDefinitionRecord> findScene(std::string_view sceneId) const;
+    std::vector<std::string> homepageSceneIds() const;
+    static std::span<const SceneBuiltInLookupDefinition> builtInLookups();
+    static std::span<const SceneLookupChoice> builtInLookupChoices(std::string_view builtInType);
     bool upsertScene(SceneDefinitionRecord scene);
     bool removeScene(std::string_view sceneId);
     bool setHomepageSceneIds(std::vector<std::string> sceneIds);
 
   private:
-        std::vector<std::string> loadSceneDocuments() const;
-        std::optional<SceneDefinitionRecord> loadSceneDocument(std::string_view sceneId) const;
-        std::vector<std::string> loadHomepageCuration() const;
-        bool writeSceneDocument(const SceneDefinitionRecord& record) const;
-        bool writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const;
+    std::vector<std::string> loadSceneDocuments() const;
+    std::optional<SceneDefinitionRecord> loadSceneDocument(std::string_view sceneId) const;
+    std::vector<std::string> loadHomepageCuration() const;
+    bool writeSceneDocument(const SceneDefinitionRecord& record) const;
+    bool writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const;
     void normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const;
-        bool sceneIdExists(std::string_view sceneId) const;
+    bool sceneIdExists(std::string_view sceneId) const;
 
     ConfigurationManager* configManager_ = nullptr;
 };
 
 } // namespace lumalink
-

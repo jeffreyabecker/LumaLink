@@ -44,13 +44,13 @@ void pauseBroadcastLoop()
 #endif
 }
 
- uint64_t packRgb16(const lw::Color& color)
+uint64_t packRgb16(const lw::Color& color)
 {
     return (static_cast<uint64_t>(color['R']) << 32U) | (static_cast<uint64_t>(color['G']) << 16U) |
            static_cast<uint64_t>(color['B']);
 }
 
- std::string toRenderModeName(const SegmentRenderMode renderMode)
+std::string toRenderModeName(const SegmentRenderMode renderMode)
 {
     switch (renderMode)
     {
@@ -118,7 +118,8 @@ void RenderStreamModule::captureDependencies(ServiceRegistry& services)
 {
     if (httpConfig_ == nullptr)
     {
-        httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+        httpConfig_ =
+            services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
     }
 
     if (renderPipeline_ == nullptr)
@@ -130,7 +131,6 @@ void RenderStreamModule::captureDependencies(ServiceRegistry& services)
     {
         tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     }
-
 }
 
 bool RenderStreamModule::registerRoutes()

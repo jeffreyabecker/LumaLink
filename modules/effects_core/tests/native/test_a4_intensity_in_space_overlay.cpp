@@ -35,10 +35,8 @@ float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t milli
 lw::Color scaledColor(const lw::Color& color, const uint16_t intensity)
 {
     return lw::Color{
-        lumalink::effects::scaleUnitU16(color['R'], intensity),
-        lumalink::effects::scaleUnitU16(color['G'], intensity),
-        lumalink::effects::scaleUnitU16(color['B'], intensity),
-        lumalink::effects::scaleUnitU16(color['C'], intensity),
+        lumalink::effects::scaleUnitU16(color['R'], intensity), lumalink::effects::scaleUnitU16(color['G'], intensity),
+        lumalink::effects::scaleUnitU16(color['B'], intensity), lumalink::effects::scaleUnitU16(color['C'], intensity),
         lumalink::effects::scaleUnitU16(color['W'], intensity),
     };
 }
@@ -78,14 +76,13 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
                                   const float maximumLevel = 1.0f)
 {
     const uint16_t spatialPhase =
-        pixelCount <= 1U ? 0U
-                         : lumalink::effects::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
-                                                                           static_cast<uint32_t>(pixelCount));
-    const uint16_t animatedPhase =
-        phaseRate == 0U
+        pixelCount <= 1U
             ? 0U
-            : lumalink::effects::computeTickCyclePhaseU16(
-                timingContext, lumalink::effects::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
+            : lumalink::effects::scaleRatioToU16(static_cast<uint32_t>(pixelIndex), static_cast<uint32_t>(pixelCount));
+    const uint16_t animatedPhase =
+        phaseRate == 0U ? 0U
+                        : lumalink::effects::computeTickCyclePhaseU16(
+                              timingContext, lumalink::effects::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
     const lumalink::effects::waveform_engine::Settings settings{
         .cycleRate = lumalink::effects::rendering_rate_t::fromRaw(65536),
@@ -253,8 +250,8 @@ void test_space_overlay_interpolates_against_fill_background()
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
     const lw::Color background = lw::colors::palettes::samplePaletteAt<lw::Color>(palette.stops(), 0U, {});
-    const lw::Color expected = blendColor(lw::Color{4000, 0, 0, 0, 0}, background,
-                                          lumalink::effects::sanitizeUnitIntervalU16(0.5f));
+    const lw::Color expected =
+        blendColor(lw::Color{4000, 0, 0, 0, 0}, background, lumalink::effects::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

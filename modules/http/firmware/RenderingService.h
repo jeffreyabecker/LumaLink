@@ -65,7 +65,7 @@ struct RenderingOutputCapabilitiesView
 class RenderingService
 {
   public:
-        RenderingService(RenderingManager& renderingManager, const ICreateRenderingResources& renderingResources);
+    RenderingService(RenderingManager& renderingManager, const ICreateRenderingResources& renderingResources);
 
     [[nodiscard]] RenderingOutputsView listOutputs() const;
     [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;

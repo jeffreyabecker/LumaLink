@@ -42,7 +42,7 @@ struct HotspotDecodeResult
     bool usedDerived = false;
 };
 
- inline HotspotSourceMode parseHotspotSourceMode(const std::string_view value)
+inline HotspotSourceMode parseHotspotSourceMode(const std::string_view value)
 {
     if (value == HotspotSourceEncodedOnly)
     {
@@ -57,12 +57,12 @@ struct HotspotDecodeResult
     return HotspotSourceMode::Auto;
 }
 
- inline uint8_t sanitizeByteParameter(const int32_t value)
+inline uint8_t sanitizeByteParameter(const int32_t value)
 {
     return static_cast<uint8_t>(std::clamp<int32_t>(value, 0, 255));
 }
 
- inline uint16_t encodeHotspotLevelFromHeat(const uint8_t heat, const uint8_t threshold)
+inline uint16_t encodeHotspotLevelFromHeat(const uint8_t heat, const uint8_t threshold)
 {
     if (heat <= threshold || threshold >= 255U)
     {
@@ -70,26 +70,26 @@ struct HotspotDecodeResult
     }
 
     return effects::scaleClosedRatioToU16(static_cast<uint32_t>(heat - threshold),
-                                                        static_cast<uint32_t>(255U - threshold));
+                                          static_cast<uint32_t>(255U - threshold));
 }
 
- inline lw::Color writeEncodedHotspot(lw::Color color, const uint16_t hotspot)
+inline lw::Color writeEncodedHotspot(lw::Color color, const uint16_t hotspot)
 {
     color['C'] = static_cast<lw::Color::ComponentType>(hotspot);
     return color;
 }
 
- inline bool hasEncodedHotspot(const lw::Color& color)
+inline bool hasEncodedHotspot(const lw::Color& color)
 {
     return color['C'] != 0U;
 }
 
- inline uint16_t readEncodedHotspotLevel(const lw::Color& color)
+inline uint16_t readEncodedHotspotLevel(const lw::Color& color)
 {
     return static_cast<uint16_t>(color['C']);
 }
 
- inline uint16_t deriveHotspotLevel(const lw::Color& color)
+inline uint16_t deriveHotspotLevel(const lw::Color& color)
 {
     const uint16_t red = color['R'];
     const uint16_t green = color['G'];
@@ -113,7 +113,7 @@ struct HotspotDecodeResult
     return effects::scaleUnitU16(brightness, warmBias);
 }
 
- inline HotspotDecodeResult resolveHotspot(const lw::Color& color, const HotspotSourceMode mode)
+inline HotspotDecodeResult resolveHotspot(const lw::Color& color, const HotspotSourceMode mode)
 {
     if (mode != HotspotSourceMode::DerivedOnly && hasEncodedHotspot(color))
     {

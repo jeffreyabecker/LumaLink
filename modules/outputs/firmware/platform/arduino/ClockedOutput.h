@@ -43,7 +43,7 @@ struct ClockedOutputVariant : public OutputDefinitionVariant
     std::optional<std::string> colorOrder = std::nullopt;
     std::optional<std::string> protocolColorModel = std::nullopt;
 
-     bool operator==(const ClockedOutputVariant& other) const = default;
+    bool operator==(const ClockedOutputVariant& other) const = default;
 };
 
 using ClockedOutputVariantSpec = lumalink::json::spec::object<
@@ -59,13 +59,10 @@ struct ClockedOutputVariantBinding
 {
     using model_type = ClockedOutputVariant;
 
-    static constexpr auto members = std::make_tuple(&ClockedOutputVariant::clockPin,
-                                                    &ClockedOutputVariant::dataPin,
-                                                    &ClockedOutputVariant::pioUnit,
-                                                    &ClockedOutputVariant::frequencyKHz,
-                                                    &ClockedOutputVariant::invertedOutput,
-                                                    &ClockedOutputVariant::colorOrder,
-                                                    &ClockedOutputVariant::protocolColorModel);
+    static constexpr auto members =
+        std::make_tuple(&ClockedOutputVariant::clockPin, &ClockedOutputVariant::dataPin, &ClockedOutputVariant::pioUnit,
+                        &ClockedOutputVariant::frequencyKHz, &ClockedOutputVariant::invertedOutput,
+                        &ClockedOutputVariant::colorOrder, &ClockedOutputVariant::protocolColorModel);
 };
 
 class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
@@ -76,17 +73,15 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
     {
     }
 
-     json::expected<std::any> decode(const OutputDefinition& definition,
-                                                  JsonObjectConst config) const override
+    json::expected<std::any> decode(const OutputDefinition& definition, JsonObjectConst config) const override
     {
         if (definition.info.type != type())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output type"});
         }
 
-        auto result =
-            json::deserialize<ClockedOutputVariant, ClockedOutputVariantSpec, ClockedOutputVariantBinding>(
-                JsonVariantConst(config));
+        auto result = json::deserialize<ClockedOutputVariant, ClockedOutputVariantSpec, ClockedOutputVariantBinding>(
+            JsonVariantConst(config));
         if (!result.has_value())
         {
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "invalid output config"});
@@ -103,12 +98,11 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
             return std::unexpected(json::error{json::error_code::validation_failed, {}, "unexpected output payload"});
         }
 
-        return lumalink::json::serialize<ClockedOutputVariantSpec,
-                         ClockedOutputVariant,
-                         ClockedOutputVariantBinding>(*parsed, destination);
+        return lumalink::json::serialize<ClockedOutputVariantSpec, ClockedOutputVariant, ClockedOutputVariantBinding>(
+            *parsed, destination);
     }
 
-     json::expected_void emitSchema(JsonVariant destination) const override
+    json::expected_void emitSchema(JsonVariant destination) const override
     {
         return lumalink::json::generate_schema<ClockedOutputVariantSpec>(destination);
     }

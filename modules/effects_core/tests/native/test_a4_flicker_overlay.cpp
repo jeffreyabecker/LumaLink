@@ -130,9 +130,9 @@ void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, 
 }
 
 lumalink::render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
-                                                          const uint32_t renderSequence = 0U,
-                                                          const uint32_t tickQuantum = 1U,
-                                                          const uint32_t tickDelta = 0U)
+                                                           const uint32_t renderSequence = 0U,
+                                                           const uint32_t tickQuantum = 1U,
+                                                           const uint32_t tickDelta = 0U)
 {
     const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return lumalink::render::EffectRenderingContext{
@@ -238,7 +238,7 @@ uint16_t computePixelBlendLevel(const std::size_t pixelIndex, const std::size_t 
     const uint32_t remainder = numerator % denominator;
     const uint16_t fraction = lumalink::effects::scaleRatioToU16(remainder, denominator);
     return lumalink::effects::interpolateUnitU16(envelopes[leftIndex].currentLevel,
-                                                              envelopes[leftIndex + 1U].currentLevel, fraction);
+                                                 envelopes[leftIndex + 1U].currentLevel, fraction);
 }
 
 lw::Color blendColor(const lw::Color& foreground, const lw::Color& background, const uint16_t progress)

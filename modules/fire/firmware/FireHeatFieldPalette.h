@@ -28,7 +28,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
 
     FireHeatFieldPalette() : ::lw::colors::palettes::IPalette<lw::Color>(TypeCode) { rebuild(); }
 
-     StopsView stops() const override { return StopsView(stops_.data(), stops_.size()); }
+    StopsView stops() const override { return StopsView(stops_.data(), stops_.size()); }
 
     void update(uint32_t step = 0) override
     {
@@ -126,26 +126,22 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         uint8_t hotspotThreshold = fire::DefaultHotspotThreshold;
     };
 
-     uint32_t computePhaseAdvance(const uint32_t updateStep) const
+    uint32_t computePhaseAdvance(const uint32_t updateStep) const
     {
         const uint32_t updateTicks = updateStep == 0U ? 1U : updateStep;
         return 1U + lumalink::effects::computeRateIncrement(
-                updateTicks, lumalink::effects::rateFromWholeUnits(
-                                         static_cast<int32_t>(settings_.phaseRate))) /
+                        updateTicks, lumalink::effects::rateFromWholeUnits(static_cast<int32_t>(settings_.phaseRate))) /
                         255U;
     }
 
-     std::size_t computeSimulationPassCount() const
+    std::size_t computeSimulationPassCount() const
     {
         return std::max<std::size_t>(2U, settings_.paletteResolution / 6U);
     }
 
-     std::size_t computeHotCoreZoneSize() const
-    {
-        return std::max<std::size_t>(3U, settings_.paletteResolution / 4U);
-    }
+    std::size_t computeHotCoreZoneSize() const { return std::max<std::size_t>(3U, settings_.paletteResolution / 4U); }
 
-     static uint32_t hash32(uint32_t value)
+    static uint32_t hash32(uint32_t value)
     {
         value += 0x9E3779B9u;
         value = (value ^ (value >> 16U)) * 0x85EBCA6Bu;
@@ -153,7 +149,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         return value ^ (value >> 16U);
     }
 
-     static int32_t parseInt(const std::string_view value, const int32_t fallback)
+    static int32_t parseInt(const std::string_view value, const int32_t fallback)
     {
         int32_t parsed = 0;
         const auto result = std::from_chars(value.data(), value.data() + value.size(), parsed);
@@ -165,7 +161,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         return parsed;
     }
 
-     static std::size_t parseSizeT(const std::string_view value, const std::size_t fallback)
+    static std::size_t parseSizeT(const std::string_view value, const std::size_t fallback)
     {
         uint32_t parsed = 0;
         const auto result = std::from_chars(value.data(), value.data() + value.size(), parsed);
@@ -177,7 +173,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         return static_cast<std::size_t>(parsed);
     }
 
-     uint8_t computeBaseHeat(const std::size_t stopIndex) const
+    uint8_t computeBaseHeat(const std::size_t stopIndex) const
     {
         if (settings_.paletteResolution <= 1U)
         {
@@ -327,7 +323,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         heatProfile.back() = 255U;
     }
 
-     std::vector<uint8_t> buildHeatProfile() const
+    std::vector<uint8_t> buildHeatProfile() const
     {
         std::vector<uint8_t> heatProfile(std::max<std::size_t>(2U, settings_.paletteResolution), 0U);
         for (std::size_t index = 0; index < heatProfile.size(); ++index)
@@ -351,8 +347,7 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<lw::Color>
         return heatProfile;
     }
 
-     lw::Color makeColorFromHeat(const uint8_t heat, const uint8_t hotspotThreshold,
-                                              const std::size_t stopIndex) const
+    lw::Color makeColorFromHeat(const uint8_t heat, const uint8_t hotspotThreshold, const std::size_t stopIndex) const
     {
         uint8_t red = 0U;
         uint8_t green = 0U;

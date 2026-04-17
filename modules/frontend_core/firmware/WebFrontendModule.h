@@ -23,7 +23,7 @@ class WebFrontendModule : public Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
-     bool configureStaticServing();
+    bool configureStaticServing();
 
     Logger& logger_;
     lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;

@@ -68,8 +68,7 @@ class DebugOnlyOutputTypeDescriptor final : public OutputTypeDescriptor
         }
 
         lumalink::json::serialize<DebugOnlyOutputVariantSpec, DebugOnlyOutputVariant, DebugOnlyOutputVariantBinding>(
-            *parsed,
-            destination);
+            *parsed, destination);
         return {};
     }
 

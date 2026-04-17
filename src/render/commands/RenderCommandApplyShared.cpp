@@ -13,8 +13,8 @@ namespace
 
 static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
 
-bool rangesOverlap(const uint32_t firstStart, const uint32_t firstLength,
-                   const uint32_t secondStart, const uint32_t secondLength)
+bool rangesOverlap(const uint32_t firstStart, const uint32_t firstLength, const uint32_t secondStart,
+                   const uint32_t secondLength)
 {
     const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
     const uint64_t secondEnd = static_cast<uint64_t>(secondStart) + secondLength;
@@ -68,8 +68,7 @@ std::string_view renderModeName(const SegmentRenderMode mode)
     return "unknown";
 }
 
-std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
-                                           const std::string_view endColorHex)
+std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex, const std::string_view endColorHex)
 {
     return "0," + std::string(startColorHex) + "|" +
            std::to_string(static_cast<unsigned long long>(PaletteDomainMaxIndex)) + "," + std::string(endColorHex);
@@ -193,7 +192,7 @@ render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineDependencies& depende
     dependencies.logger.trace("Built effect stage runtime: effectId={} enabled={} params={}",
                               configuredStage.requestedEffectId, configuredStage.enabled,
                               effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size()
-                                                                      : 0U);
+                                                                     : 0U);
     return instance;
 }
 

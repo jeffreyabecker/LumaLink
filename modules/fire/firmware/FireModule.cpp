@@ -22,7 +22,8 @@ template <json::fixed_string Key, typename ValueSpec, typename... Options>
 using field = spec::field<Key, ValueSpec, Options...>;
 
 template <int64_t MinValue, int64_t MaxValue>
-using PaletteIntegerSpec = spec::integer<json::opts::min_max_value<MinValue, MaxValue, "palette parameter is out of range">>;
+using PaletteIntegerSpec =
+    spec::integer<json::opts::min_max_value<MinValue, MaxValue, "palette parameter is out of range">>;
 
 using FireHeatFieldPaletteParameterSpec = spec::object<
     field<"palette_resolution", PaletteIntegerSpec<2, static_cast<int64_t>(lumalink::PaletteDomainMaxIndex)>,
@@ -52,14 +53,15 @@ render::EffectRegistration makeFireBrightnessOverlayRegistration()
     registration.stageKind = render::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
     { return render::generateEffectParameterSchemaDocument<render::FireBrightnessOverlaySettingsPublicSpec>(); };
-    registration.validateParameters = render::makeTypedParameterValidator<render::FireBrightnessOverlaySettingsPublic,
-                                                                          render::FireBrightnessOverlaySettingsPublicSpec>();
+    registration.validateParameters =
+        render::makeTypedParameterValidator<render::FireBrightnessOverlaySettingsPublic,
+                                            render::FireBrightnessOverlaySettingsPublicSpec>();
     registration.factory = []() -> render::BaseEffectPtr { return std::make_unique<render::FireBrightnessOverlay>(); };
     return registration;
 }
 
- bool registerModuleEffect(CatalogManager& catalogManager, const std::string_view sourceModule,
-                                        render::EffectRegistration registration)
+bool registerModuleEffect(CatalogManager& catalogManager, const std::string_view sourceModule,
+                          render::EffectRegistration registration)
 {
     registration.sourceModule = std::string(sourceModule);
     return catalogManager.registerEffect(std::move(registration));
@@ -86,7 +88,8 @@ bool FireModule::configure(ServiceRegistry& services)
                std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName),
                render::generateEffectParameterSchemaDocument<FireHeatFieldPaletteParameterSpec>(),
                []() -> RuntimePaletteHandle { return std::make_unique<fire::FireHeatFieldPalette>(); },
-               render::makeTypedParameterValidator<FireHeatFieldPaletteParameters, FireHeatFieldPaletteParameterSpec>());
+               render::makeTypedParameterValidator<FireHeatFieldPaletteParameters,
+                                                   FireHeatFieldPaletteParameterSpec>());
 }
 
 } // namespace lumalink::fire

@@ -21,8 +21,8 @@ struct HomepagePaletteCurationRequest
     bool operator==(const HomepagePaletteCurationRequest& other) const = default;
 };
 
-using HomepagePaletteCurationRequestSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"paletteIds", lumalink::PaletteIdListSpec>>;
+using HomepagePaletteCurationRequestSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"paletteIds", lumalink::PaletteIdListSpec>>;
 
 class CatalogController
 {

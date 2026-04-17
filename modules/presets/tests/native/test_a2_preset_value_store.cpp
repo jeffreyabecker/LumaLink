@@ -23,7 +23,7 @@ static void localTearDown()
 {
 }
 
- static std::vector<uint8_t> bytes(std::initializer_list<uint8_t> values)
+static std::vector<uint8_t> bytes(std::initializer_list<uint8_t> values)
 {
     return std::vector<uint8_t>(values);
 }
@@ -54,7 +54,6 @@ void test_preset_value_store_roundtrips_hierarchical_json_payloads()
 
     const std::vector<std::string> missingPrefixKeys = store.keys("rooms/office");
     TEST_ASSERT_TRUE(missingPrefixKeys.empty());
-
 }
 
 void test_preset_value_store_rejects_invalid_keys()

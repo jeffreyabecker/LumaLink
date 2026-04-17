@@ -18,7 +18,7 @@ namespace lumalink
 {
 
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
- inline bool initializeModules(ModuleManager& moduleManager, Logger& logger)
+inline bool initializeModules(ModuleManager& moduleManager, Logger& logger)
 {
     if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>(logger)))
     {

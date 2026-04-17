@@ -49,12 +49,13 @@ void test_effect_settings_normalization_maps_colorloop_public_values_to_runtime_
         .millisecondsPerTick = 20U,
     };
 
-    const auto normalized = lumalink::effects::normalization::normalize<
-        lumalink::effects::ColorLoopSettingsNormalized,
-        lumalink::effects::ColorLoopSettingsNormalizationSpec>(publicSettings, context);
+    const auto normalized =
+        lumalink::effects::normalization::normalize<lumalink::effects::ColorLoopSettingsNormalized,
+                                                    lumalink::effects::ColorLoopSettingsNormalizationSpec>(
+            publicSettings, context);
 
-    const auto expectedRate = lumalink::effects::rateFromCycleDurationSeconds(
-        publicSettings.scrollDurationSeconds, context);
+    const auto expectedRate =
+        lumalink::effects::rateFromCycleDurationSeconds(publicSettings.scrollDurationSeconds, context);
 
     TEST_ASSERT_EQUAL_INT32(expectedRate.rawValue(), normalized.scrollRate.rawValue());
     TEST_ASSERT_EQUAL_UINT16(65535U, normalized.phaseOffsetFraction);
@@ -71,9 +72,10 @@ void test_effect_settings_normalization_clamps_unit_interval_values_below_zero()
         .paletteStep = 0U,
     };
 
-    const auto normalized = lumalink::effects::normalization::normalize<
-        lumalink::effects::ColorLoopSettingsNormalized,
-        lumalink::effects::ColorLoopSettingsNormalizationSpec>(publicSettings);
+    const auto normalized =
+        lumalink::effects::normalization::normalize<lumalink::effects::ColorLoopSettingsNormalized,
+                                                    lumalink::effects::ColorLoopSettingsNormalizationSpec>(
+            publicSettings);
 
     TEST_ASSERT_TRUE(normalized.scrollRate.isZero());
     TEST_ASSERT_EQUAL_UINT16(0U, normalized.phaseOffsetFraction);
@@ -111,12 +113,13 @@ void test_effect_settings_normalization_maps_intensity_in_time_public_values_to_
         .millisecondsPerTick = 25U,
     };
 
-    const auto normalized = lumalink::effects::normalization::normalize<
-        lumalink::effects::IntensityInTimeOverlaySettingsNormalized,
-        lumalink::effects::IntensityInTimeOverlaySettingsNormalizationSpec>(publicSettings, context);
+    const auto normalized =
+        lumalink::effects::normalization::normalize<lumalink::effects::IntensityInTimeOverlaySettingsNormalized,
+                                                    lumalink::effects::IntensityInTimeOverlaySettingsNormalizationSpec>(
+            publicSettings, context);
 
-    const auto expectedRate = lumalink::effects::rateFromCycleDurationSeconds(
-        publicSettings.cycleDurationSeconds, context);
+    const auto expectedRate =
+        lumalink::effects::rateFromCycleDurationSeconds(publicSettings.cycleDurationSeconds, context);
 
     TEST_ASSERT_EQUAL_INT32(expectedRate.rawValue(), normalized.cycleRate.rawValue());
     TEST_ASSERT_TRUE(normalized.waveform == lumalink::effects::Waveform::Saw);
@@ -135,15 +138,16 @@ void test_effect_settings_normalization_maps_wipe_travel_public_values_to_runtim
         .edgeSoftness = 0.6f,
         .backgroundMode = lumalink::effects::BackgroundMode::Brightest,
         .travelMode = lumalink::effects::TravelMode::BounceRefill,
-        .samplingOptions = {
-            .brightnessScale = 22222U,
-            .outOfRangeColor = lw::Color{100, 200, 300, 0, 0},
-            .wrapMode = lw::colors::palettes::WrapMode::HoldLast,
-            .blendMode = lw::colors::palettes::BlendMode::Cosine,
-            .tieBreakPolicy = lw::colors::palettes::TieBreakPolicy::Right,
-            .quantizedLevels = 11U,
-            .scaledSampleCount = 9U,
-        },
+        .samplingOptions =
+            {
+                .brightnessScale = 22222U,
+                .outOfRangeColor = lw::Color{100, 200, 300, 0, 0},
+                .wrapMode = lw::colors::palettes::WrapMode::HoldLast,
+                .blendMode = lw::colors::palettes::BlendMode::Cosine,
+                .tieBreakPolicy = lw::colors::palettes::TieBreakPolicy::Right,
+                .quantizedLevels = 11U,
+                .scaledSampleCount = 9U,
+            },
         .scalePalette = true,
         .paletteStep = 99U,
     };
@@ -151,12 +155,13 @@ void test_effect_settings_normalization_maps_wipe_travel_public_values_to_runtim
         .millisecondsPerTick = 20U,
     };
 
-    const auto normalized = lumalink::effects::normalization::normalize<
-        lumalink::effects::WipeTravelEffectSettingsNormalized,
-        lumalink::effects::WipeTravelEffectSettingsNormalizationSpec>(publicSettings, context);
+    const auto normalized =
+        lumalink::effects::normalization::normalize<lumalink::effects::WipeTravelEffectSettingsNormalized,
+                                                    lumalink::effects::WipeTravelEffectSettingsNormalizationSpec>(
+            publicSettings, context);
 
-    const auto expectedRate = lumalink::effects::rateFromCycleDurationSeconds(
-        publicSettings.travelDurationSeconds, context);
+    const auto expectedRate =
+        lumalink::effects::rateFromCycleDurationSeconds(publicSettings.travelDurationSeconds, context);
 
     TEST_ASSERT_EQUAL_INT32(expectedRate.rawValue(), normalized.travelRate.rawValue());
     TEST_ASSERT_EQUAL_UINT16(39321U, normalized.edgeSoftness);

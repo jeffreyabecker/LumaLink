@@ -32,7 +32,7 @@ std::string formatSegmentPixels(const std::string_view segmentKey, const uint32_
 
         const lw::Color& pixel = runtimeSegment.pixels[index];
         std::format_to(std::back_inserter(formatted), "{:04X}{:04X}{:04X}{:04X}{:04X}",
-                   static_cast<unsigned>(pixel['R']), static_cast<unsigned>(pixel['G']),
+                       static_cast<unsigned>(pixel['R']), static_cast<unsigned>(pixel['G']),
                        static_cast<unsigned>(pixel['B']), static_cast<unsigned>(pixel['C']),
                        static_cast<unsigned>(pixel['W']));
     }
@@ -45,7 +45,7 @@ std::string formatSegmentPixels(const std::string_view segmentKey, const uint32_
 } // namespace
 
 RenderFrameRenderer::RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger& logger)
-        : state_(state), showOutputs_(std::move(showOutputs)), logger_(logger)
+    : state_(state), showOutputs_(std::move(showOutputs)), logger_(logger)
 {
 }
 

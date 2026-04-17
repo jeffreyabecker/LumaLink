@@ -14,17 +14,12 @@
 namespace lumalink
 {
 
-template<typename TValue>
-class NativeThreadSafeQueue final : public ThreadSafeQueue<TValue>
+template <typename TValue> class NativeThreadSafeQueue final : public ThreadSafeQueue<TValue>
 {
   public:
-        NativeThreadSafeQueue() : NativeThreadSafeQueue(16)
-        {
-        }
+    NativeThreadSafeQueue() : NativeThreadSafeQueue(16) {}
 
-    explicit NativeThreadSafeQueue(const std::size_t capacity) : capacity_(capacity)
-    {
-    }
+    explicit NativeThreadSafeQueue(const std::size_t capacity) : capacity_(capacity) {}
 
     NativeThreadSafeQueue(const NativeThreadSafeQueue&) = delete;
     NativeThreadSafeQueue& operator=(const NativeThreadSafeQueue&) = delete;

@@ -76,10 +76,8 @@ lw::Color scaleColor(const lw::Color& color, const float level)
 {
     const uint16_t factor = lumalink::effects::sanitizeUnitIntervalU16(level);
     return lw::Color{
-        lumalink::effects::scaleUnitU16(color['R'], factor),
-        lumalink::effects::scaleUnitU16(color['G'], factor),
-        lumalink::effects::scaleUnitU16(color['B'], factor),
-        lumalink::effects::scaleUnitU16(color['C'], factor),
+        lumalink::effects::scaleUnitU16(color['R'], factor), lumalink::effects::scaleUnitU16(color['G'], factor),
+        lumalink::effects::scaleUnitU16(color['B'], factor), lumalink::effects::scaleUnitU16(color['C'], factor),
         lumalink::effects::scaleUnitU16(color['W'], factor),
     };
 }

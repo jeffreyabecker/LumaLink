@@ -46,9 +46,10 @@ class CatalogManager : public DefaultRenderingResourcesProvider
     std::vector<PaletteCatalogEntry> palettes() const;
     std::optional<PaletteCatalogEntry> findPalette(std::string_view paletteId) const;
     std::vector<std::string> homepagePaletteIds() const;
-    bool registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
-                         RuntimePaletteFactory factory,
-                         render::ParameterValidationCallback validateParameters = render::makeObjectParameterValidator());
+    bool
+    registerPalette(std::string id, std::string displayName, JsonDocument parameterSchema,
+                    RuntimePaletteFactory factory,
+                    render::ParameterValidationCallback validateParameters = render::makeObjectParameterValidator());
     bool upsertPalette(std::string id, std::string displayName, std::string stops);
     bool removePalette(std::string_view paletteId);
     bool setHomepagePaletteIds(std::vector<std::string> paletteIds);

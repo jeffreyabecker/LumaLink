@@ -13,7 +13,7 @@ Tasks::Tasks(IRuntime* runtime) : runtime_(runtime)
 namespace
 {
 
- bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
+bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
 {
     switch (coreAffinity)
     {

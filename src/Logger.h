@@ -44,10 +44,8 @@ using LogLevelSpec = lumalink::json::spec::enum_string<
         lumalink::json::spec::enum_value<LogLevel::Info, "info", lumalink::json::schema_meta::title<"Info">>,
         lumalink::json::spec::enum_value<LogLevel::Warn, "warn", lumalink::json::schema_meta::title<"Warn">>,
         lumalink::json::spec::enum_value<LogLevel::Error, "error", lumalink::json::schema_meta::title<"Error">>,
-        lumalink::json::spec::enum_value<
-            LogLevel::Critical,
-            "critical",
-            lumalink::json::schema_meta::title<"Critical">>>>;
+        lumalink::json::spec::enum_value<LogLevel::Critical, "critical",
+                                         lumalink::json::schema_meta::title<"Critical">>>>;
 
 inline constexpr std::string_view logLevelToken(const LogLevel value)
 {
@@ -102,11 +100,10 @@ struct MonotonicMillisCodec
 
 using MonotonicMillisSpec = json::spec::with_codec<json::spec::integer<>, MonotonicMillisCodec>;
 
-using LogEventSpec = json::spec::object<json::spec::field<"level", LogLevelSpec>,
-                                        json::spec::field<"message", json::spec::string<>>,
-                                        json::spec::field<"scope", json::spec::array_of<json::spec::string<>>>,
-                                        json::spec::field<"tsMs", MonotonicMillisSpec>>;
-
+using LogEventSpec =
+    json::spec::object<json::spec::field<"level", LogLevelSpec>, json::spec::field<"message", json::spec::string<>>,
+                       json::spec::field<"scope", json::spec::array_of<json::spec::string<>>>,
+                       json::spec::field<"tsMs", MonotonicMillisSpec>>;
 
 void nilLogSink(const LogEvent& event);
 

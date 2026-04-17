@@ -46,27 +46,27 @@ class App
   public:
     explicit App(const AppDependencies& dependencies);
 
-     bool add(ModuleRegistration registration);
-     ModuleManager::ModuleRange modules() const;
-     Module* findModule(std::string_view name) const;
+    bool add(ModuleRegistration registration);
+    ModuleManager::ModuleRange modules() const;
+    Module* findModule(std::string_view name) const;
 
     void setUp();
-     bool start();
+    bool start();
     void requestStop();
     void join();
     void loop();
 
-     ConfigurationManager& configurationManager();
-     HardwareManager& hardwareManager();
-     SceneManager& scenes();
-     PresetValueStore& presetValueStore();
-     RenderingManager& renderingManager();
-     SceneApplicationService& sceneApplicationService();
-     SystemControlService& systemControlService();
+    ConfigurationManager& configurationManager();
+    HardwareManager& hardwareManager();
+    SceneManager& scenes();
+    PresetValueStore& presetValueStore();
+    RenderingManager& renderingManager();
+    SceneApplicationService& sceneApplicationService();
+    SystemControlService& systemControlService();
     ICreateRenderingResources& renderingResources();
-     RenderPipeline& renderPipeline();
-     Tasks& tasks();
-     Logger& logger();
+    RenderPipeline& renderPipeline();
+    Tasks& tasks();
+    Logger& logger();
 
   private:
     void runRenderIteration();
@@ -76,7 +76,7 @@ class App
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 
-    Logger& logger_ ;
+    Logger& logger_;
     ServiceRegistry* services_ = nullptr;
     lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
     IRuntime* runtime_ = nullptr;

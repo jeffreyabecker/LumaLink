@@ -34,19 +34,11 @@ class DefaultRenderingResourcesProvider : public ICreateRenderingResources
   private:
     std::map<std::string, std::reference_wrapper<OutputTypeDescriptor>> outputBuilders_{};
 
-    lw::colors::palettes::Palette<lw::Color> defaultPalette_
-    {
-        {0, lw::Color{0, 0, 0}},
-        {
-            PaletteDomainMaxIndex, lw::Color{255, 255, 255}
-        }
-    };
+    lw::colors::palettes::Palette<lw::Color> defaultPalette_{{0, lw::Color{0, 0, 0}},
+                                                             {PaletteDomainMaxIndex, lw::Color{255, 255, 255}}};
 
   public:
-    DefaultRenderingResourcesProvider()
-    {
-        OutputDefinitionCodec::bindOutputTypes(this);
-    }
+    DefaultRenderingResourcesProvider() { OutputDefinitionCodec::bindOutputTypes(this); }
 
     ~DefaultRenderingResourcesProvider() override
     {
@@ -69,10 +61,7 @@ class DefaultRenderingResourcesProvider : public ICreateRenderingResources
         return inserted;
     }
 
-    void clearOutputTypes() override
-    {
-        outputBuilders_.clear();
-    }
+    void clearOutputTypes() override { outputBuilders_.clear(); }
 
     const OutputTypeDescriptor* findOutputDescriptor(std::string_view type) const override
     {
@@ -109,12 +98,12 @@ class DefaultRenderingResourcesProvider : public ICreateRenderingResources
         return descriptor->build(config);
     }
 
-        render::BaseEffectPtr createEffect(std::string_view effectId) const override
+    render::BaseEffectPtr createEffect(std::string_view effectId) const override
     {
         return std::make_unique<render::NilEffect>();
     }
 
-        RuntimePaletteHandle createPalette(std::string_view source) const override
+    RuntimePaletteHandle createPalette(std::string_view source) const override
     {
         const std::string sourceText(source);
         auto result = ::lw::colors::palettes::Palette<lw::Color>::parseDynamic(sourceText.c_str());

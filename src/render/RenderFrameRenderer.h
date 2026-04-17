@@ -17,8 +17,8 @@ class RenderFrameRenderer
 
     RenderFrameRenderer(RenderPipelineState& state, ShowOutputsFn showOutputs, Logger& logger);
 
-     bool renderDueFrame(uint32_t tickIndex);
-     bool lastOutputShowed() const { return lastOutputShowed_; }
+    bool renderDueFrame(uint32_t tickIndex);
+    bool lastOutputShowed() const { return lastOutputShowed_; }
 
   private:
     RenderPipelineState& state_;

@@ -15,23 +15,14 @@ namespace lumalink
 
 using SceneAbstractParameterTypeSpec = lumalink::json::spec::enum_string<
     SceneAbstractParameterType,
-    lumalink::json::spec::enum_values<
-        lumalink::json::spec::enum_value<
-            SceneAbstractParameterType::Slider,
-            "Slider",
-            lumalink::json::schema_meta::title<"Slider">>,
-        lumalink::json::spec::enum_value<
-            SceneAbstractParameterType::Toggle,
-            "Toggle",
-            lumalink::json::schema_meta::title<"Toggle">>,
-        lumalink::json::spec::enum_value<
-            SceneAbstractParameterType::Select,
-            "Select",
-            lumalink::json::schema_meta::title<"Select">>,
-        lumalink::json::spec::enum_value<
-            SceneAbstractParameterType::Lookup,
-            "Lookup",
-            lumalink::json::schema_meta::title<"Lookup">>>>;
+    lumalink::json::spec::enum_values<lumalink::json::spec::enum_value<SceneAbstractParameterType::Slider, "Slider",
+                                                                       lumalink::json::schema_meta::title<"Slider">>,
+                                      lumalink::json::spec::enum_value<SceneAbstractParameterType::Toggle, "Toggle",
+                                                                       lumalink::json::schema_meta::title<"Toggle">>,
+                                      lumalink::json::spec::enum_value<SceneAbstractParameterType::Select, "Select",
+                                                                       lumalink::json::schema_meta::title<"Select">>,
+                                      lumalink::json::spec::enum_value<SceneAbstractParameterType::Lookup, "Lookup",
+                                                                       lumalink::json::schema_meta::title<"Lookup">>>>;
 using SceneLookupChoiceValueSpec =
     lumalink::json::spec::one_of<lumalink::json::spec::integer<>, lumalink::json::spec::number<>,
                                  lumalink::json::spec::string<>>;
@@ -71,8 +62,7 @@ using SceneStageRecordSpec =
                                  lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
                                  lumalink::json::spec::field<"parameters", SceneStageParametersSpec>>;
 using SceneDefinitionDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"id", IdSpec>,
+    lumalink::json::spec::field<"kind", lumalink::json::spec::string<>>, lumalink::json::spec::field<"id", IdSpec>,
     lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
     lumalink::json::spec::field<"tags", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>,

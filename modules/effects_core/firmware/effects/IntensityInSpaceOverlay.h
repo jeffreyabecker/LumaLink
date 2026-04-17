@@ -42,30 +42,27 @@ struct IntensityInSpaceOverlaySettingsNormalized
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using IntensityInSpaceOverlaySettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"driftDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"waveform", WaveformSpec>,
-    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using IntensityInSpaceOverlaySettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"driftDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"waveform", WaveformSpec>,
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using IntensityInSpaceOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::passthrough<Waveform>,
     lumalink::effects::normalization::passthrough<BackgroundMode>,
     lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
-using IntensityInSpaceOverlayBase = TypedEffect<IntensityInSpaceOverlaySettingsPublic,
-                                                IntensityInSpaceOverlaySettingsPublicSpec,
-                                                IntensityInSpaceOverlaySettingsNormalized,
-                                                IntensityInSpaceOverlaySettingsNormalizationSpec>;
+using IntensityInSpaceOverlayBase =
+    TypedEffect<IntensityInSpaceOverlaySettingsPublic, IntensityInSpaceOverlaySettingsPublicSpec,
+                IntensityInSpaceOverlaySettingsNormalized, IntensityInSpaceOverlaySettingsNormalizationSpec>;
 
 class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
 {
@@ -96,12 +93,10 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
         palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
-        const auto sampler =
-            lw::colors::palettes::TransitionSampler<lw::Color, PixelViewSampler,
-                                                    BackgroundColorSampler, ProgressSampler, uint16_t>(
-                PixelViewSampler(pixels),
-                BackgroundColorSampler(palette, settings_.backgroundMode, options),
-                ProgressSampler(makeWaveformSettings(), settings_.driftRate, pixels.size(), timingContext));
+        const auto sampler = lw::colors::palettes::TransitionSampler<lw::Color, PixelViewSampler,
+                                                                     BackgroundColorSampler, ProgressSampler, uint16_t>(
+            PixelViewSampler(pixels), BackgroundColorSampler(palette, settings_.backgroundMode, options),
+            ProgressSampler(makeWaveformSettings(), settings_.driftRate, pixels.size(), timingContext));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
     }
@@ -110,9 +105,10 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
     class ProgressSampler
     {
       public:
-        ProgressSampler(const waveform_engine::Settings& settings, rendering_rate_t driftRate,
-                std::size_t pixelCount, const render::EffectRenderingContext& timingContext)
-            : sampler_(settings), pixelCount_(pixelCount), animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
+        ProgressSampler(const waveform_engine::Settings& settings, rendering_rate_t driftRate, std::size_t pixelCount,
+                        const render::EffectRenderingContext& timingContext)
+            : sampler_(settings), pixelCount_(pixelCount),
+              animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
         {
         }
 
@@ -123,8 +119,8 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
         }
 
       private:
-        static waveform_engine::waveform_value_t computeAnimatedPhase(
-            const render::EffectRenderingContext& timingContext, rendering_rate_t driftRate)
+        static waveform_engine::waveform_value_t
+        computeAnimatedPhase(const render::EffectRenderingContext& timingContext, rendering_rate_t driftRate)
         {
             return driftRate == 0 ? 0U : computeTickCyclePhaseU16(timingContext, driftRate);
         }
@@ -161,4 +157,4 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
     }
 };
 
-    } // namespace lumalink::effects
+} // namespace lumalink::effects

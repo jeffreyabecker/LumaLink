@@ -15,20 +15,20 @@ class ModuleManager
   public:
     struct ModuleRegistrationView
     {
-         Module* operator()(const ModuleRegistration& registration) const { return registration.get(); }
+        Module* operator()(const ModuleRegistration& registration) const { return registration.get(); }
     };
 
     using ModuleRange = std::ranges::transform_view<std::ranges::ref_view<const std::vector<ModuleRegistration>>,
                                                     ModuleRegistrationView>;
 
-     bool add(ModuleRegistration registration);
+    bool add(ModuleRegistration registration);
 
-     ModuleRange modules() const;
-     Module* findModule(std::string_view name) const;
+    ModuleRange modules() const;
+    Module* findModule(std::string_view name) const;
 
-     bool initialize(ServiceRegistry& services);
-     bool configure(ServiceRegistry& services);
-     bool start(ServiceRegistry& services);
+    bool initialize(ServiceRegistry& services);
+    bool configure(ServiceRegistry& services);
+    bool start(ServiceRegistry& services);
     void shutdown(ServiceRegistry& services);
 
   private:

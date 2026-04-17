@@ -32,12 +32,12 @@ struct SparkleOverlaySettingsNormalized
     uint32_t paletteStep = DefaultPaletteStep;
 };
 
-using SparkleOverlaySettingsPublicSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"churnDurationSeconds", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-    lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>,
-    lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+using SparkleOverlaySettingsPublicSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"churnDurationSeconds", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
+                                 lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>,
+                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
 
 using SparkleOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
@@ -52,7 +52,7 @@ using SparkleOverlayBase = TypedEffect<SparkleOverlaySettingsPublic, SparkleOver
 class SparkleOverlay : public SparkleOverlayBase
 {
   public:
-        using SparkleOverlayBase::setParameters;
+    using SparkleOverlayBase::setParameters;
 
     static constexpr uint32_t SyncTypeCode = 0x53504B4Fu;
     static constexpr float DefaultChurnDurationSeconds = 0.15f;

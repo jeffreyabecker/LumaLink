@@ -20,13 +20,13 @@ struct EffectCatalogEntry
     JsonDocument parameters{};
 };
 
-using EffectCatalogEntrySchemaSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"id", IdSpec>,
-    lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"sourceModule", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"tags", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>>;
+using EffectCatalogEntrySchemaSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"id", IdSpec>,
+                                 lumalink::json::spec::field<"displayName", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"sourceModule", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"description", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"tags", lumalink::json::spec::string<>>,
+                                 lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>>;
 
 class EffectCatalogEntryCodec
 {
@@ -34,11 +34,13 @@ class EffectCatalogEntryCodec
     template <typename InnerSpec, typename T>
     static json::expected<T> decode(const JsonVariantConst source, const json::decode_state&)
     {
-        static_assert(std::is_same_v<T, EffectCatalogEntry>, "EffectCatalogEntryCodec only supports EffectCatalogEntry");
+        static_assert(std::is_same_v<T, EffectCatalogEntry>,
+                      "EffectCatalogEntryCodec only supports EffectCatalogEntry");
 
         if (!source.is<JsonObjectConst>())
         {
-            return std::unexpected(json::error{.code = json::error_code::unexpected_type, .message = "expected object"});
+            return std::unexpected(
+                json::error{.code = json::error_code::unexpected_type, .message = "expected object"});
         }
 
         const JsonObjectConst object = source.as<JsonObjectConst>();
@@ -55,7 +57,8 @@ class EffectCatalogEntryCodec
     template <typename InnerSpec, typename T>
     static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
     {
-        static_assert(std::is_same_v<T, EffectCatalogEntry>, "EffectCatalogEntryCodec only supports EffectCatalogEntry");
+        static_assert(std::is_same_v<T, EffectCatalogEntry>,
+                      "EffectCatalogEntryCodec only supports EffectCatalogEntry");
 
         JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
         object["id"] = value.id;

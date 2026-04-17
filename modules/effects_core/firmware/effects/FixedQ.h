@@ -7,8 +7,7 @@
 
 namespace lumalink::effects
 {
-template <size_t IntegerBits, size_t FractionalBits, typename TUnderlying = int32_t>
-struct FixedQ
+template <size_t IntegerBits, size_t FractionalBits, typename TUnderlying = int32_t> struct FixedQ
 {
     static_assert(IntegerBits + FractionalBits <= (sizeof(TUnderlying) * 8), "FixedQ size exceeds underlying type");
     static_assert(std::is_integral_v<TUnderlying>, "TUnderlying must be integral");
@@ -19,10 +18,7 @@ struct FixedQ
     static constexpr size_t kIntegerBits = IntegerBits;
     static constexpr TUnderlying kScale = (TUnderlying{1} << FractionalBits);
 
-    static constexpr FixedQ fromRaw(TUnderlying rawValue)
-    {
-        return FixedQ(rawValue, RawTag{});
-    }
+    static constexpr FixedQ fromRaw(TUnderlying rawValue) { return FixedQ(rawValue, RawTag{}); }
 
     static constexpr FixedQ fromInteger(TUnderlying integerValue)
     {
@@ -56,61 +52,38 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(rounded));
     }
 
-     constexpr TUnderlying rawValue() const
-    {
-        return raw_;
-    }
+    constexpr TUnderlying rawValue() const { return raw_; }
 
-     constexpr TUnderlying integerPart() const
-    {
-        return static_cast<TUnderlying>(raw_ >> kFractionalBits);
-    }
+    constexpr TUnderlying integerPart() const { return static_cast<TUnderlying>(raw_ >> kFractionalBits); }
 
-     constexpr TUnderlying fractionalPart() const
-    {
-        return static_cast<TUnderlying>(raw_ & (kScale - 1));
-    }
+    constexpr TUnderlying fractionalPart() const { return static_cast<TUnderlying>(raw_ & (kScale - 1)); }
 
-     constexpr int64_t magnitude() const
-    {
-        return raw_ < 0 ? -static_cast<int64_t>(raw_) : static_cast<int64_t>(raw_);
-    }
+    constexpr int64_t magnitude() const { return raw_ < 0 ? -static_cast<int64_t>(raw_) : static_cast<int64_t>(raw_); }
 
-     constexpr TUnderlying wholeUnitsMagnitude() const
+    constexpr TUnderlying wholeUnitsMagnitude() const
     {
         return static_cast<TUnderlying>(magnitude() >> kFractionalBits);
     }
 
-     constexpr bool isZero() const
-    {
-        return raw_ == 0;
-    }
+    constexpr bool isZero() const { return raw_ == 0; }
 
     constexpr auto operator<=>(const FixedQ&) const = default;
     constexpr bool operator==(const FixedQ&) const = default;
 
-    template <std::integral I>
-    constexpr bool operator==(I rhs) const
+    template <std::integral I> constexpr bool operator==(I rhs) const
     {
         return raw_ == static_cast<TUnderlying>(static_cast<long long>(rhs) << kFractionalBits);
     }
 
-    template <std::integral I>
-    constexpr auto operator<=>(I rhs) const
+    template <std::integral I> constexpr auto operator<=>(I rhs) const
     {
         const TUnderlying rhsRaw = static_cast<TUnderlying>(static_cast<long long>(rhs) << kFractionalBits);
         return raw_ <=> rhsRaw;
     }
 
-    bool operator==(float rhs) const
-    {
-        return raw_ == fromFloat(rhs).rawValue();
-    }
+    bool operator==(float rhs) const { return raw_ == fromFloat(rhs).rawValue(); }
 
-    auto operator<=>(float rhs) const
-    {
-        return raw_ <=> fromFloat(rhs).rawValue();
-    }
+    auto operator<=>(float rhs) const { return raw_ <=> fromFloat(rhs).rawValue(); }
 
     constexpr FixedQ operator+(FixedQ rhs) const
     {
@@ -149,8 +122,7 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(-raw_));
     }
 
-    template <std::integral I>
-    constexpr FixedQ operator*(I rhs) const
+    template <std::integral I> constexpr FixedQ operator*(I rhs) const
     {
         const long long value = static_cast<long long>(raw_) * static_cast<long long>(rhs);
         if (value > static_cast<long long>(std::numeric_limits<TUnderlying>::max()))
@@ -164,12 +136,12 @@ struct FixedQ
         return fromRaw(static_cast<TUnderlying>(value));
     }
 
-    template <std::integral I>
-    constexpr FixedQ operator/(I rhs) const
+    template <std::integral I> constexpr FixedQ operator/(I rhs) const
     {
         if (rhs == 0)
         {
-            return fromRaw(raw_ >= 0 ? std::numeric_limits<TUnderlying>::max() : std::numeric_limits<TUnderlying>::min());
+            return fromRaw(raw_ >= 0 ? std::numeric_limits<TUnderlying>::max()
+                                     : std::numeric_limits<TUnderlying>::min());
         }
         const long long value = static_cast<long long>(raw_) / static_cast<long long>(rhs);
         return fromRaw(static_cast<TUnderlying>(value));
@@ -187,34 +159,23 @@ struct FixedQ
         return *this;
     }
 
-    template <std::integral I>
-    constexpr FixedQ& operator*=(I rhs)
+    template <std::integral I> constexpr FixedQ& operator*=(I rhs)
     {
         *this = *this * rhs;
         return *this;
     }
 
-    template <std::integral I>
-    constexpr FixedQ& operator/=(I rhs)
+    template <std::integral I> constexpr FixedQ& operator/=(I rhs)
     {
         *this = *this / rhs;
         return *this;
     }
 
-    explicit constexpr operator TUnderlying() const
-    {
-        return integerPart();
-    }
+    explicit constexpr operator TUnderlying() const { return integerPart(); }
 
-    explicit constexpr operator float() const
-    {
-        return static_cast<float>(raw_) / static_cast<float>(kScale);
-    }
+    explicit constexpr operator float() const { return static_cast<float>(raw_) / static_cast<float>(kScale); }
 
-     static constexpr FixedQ zero()
-    {
-        return fromRaw(TUnderlying{0});
-    }
+    static constexpr FixedQ zero() { return fromRaw(TUnderlying{0}); }
 
   private:
     struct RawTag

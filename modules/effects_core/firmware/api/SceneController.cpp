@@ -123,7 +123,8 @@ HandlerResult SceneController::upsertScene(HttpRequestContext& context, RoutePar
     }
 
     SceneDefinitionRecord record;
-    auto decoded = lumalink::json::deserialize<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(body.as<JsonVariantConst>());
+    auto decoded =
+        lumalink::json::deserialize<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(body.as<JsonVariantConst>());
     if (!decoded.has_value())
     {
         return parserErrorResponse(decoded.error(), "Failed to parse scene definition document");

@@ -24,7 +24,7 @@ struct HomepageSceneCurationRequest
 };
 
 using HomepageSceneCurationRequestSpec = lumalink::json::spec::object<
-  lumalink::json::spec::field<"sceneIds", lumalink::json::spec::array_of<lumalink::IdSpec>>>;
+    lumalink::json::spec::field<"sceneIds", lumalink::json::spec::array_of<lumalink::IdSpec>>>;
 
 class SceneController
 {
