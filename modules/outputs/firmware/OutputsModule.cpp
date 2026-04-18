@@ -1,6 +1,7 @@
 #include "modules/outputs/firmware/OutputsModule.h"
 
 #include "ICreateRenderingResources.h"
+#include "IRuntime.h"
 #if LUMALINK_PLATFORM_ARDUINO
 #include "modules/outputs/firmware/platform/arduino/ClockedOutput.h"
 #include "modules/outputs/firmware/platform/arduino/LightOutput.h"
@@ -11,6 +12,23 @@ namespace lumalink
 
 namespace
 {
+
+bool abortForMissingDependency(ServiceRegistry& services,
+                               const std::string_view moduleName,
+                               const std::string_view dependency)
+{
+    auto* runtime = services.find<IRuntime>(service_tags::Runtime);
+    if (runtime != nullptr)
+    {
+        std::string reason = "Module ";
+        reason.append(moduleName.data(), moduleName.size());
+        reason += " missing required dependency: ";
+        reason.append(dependency.data(), dependency.size());
+        runtime->abort(reason);
+    }
+
+    return false;
+}
 
 } // namespace
 
@@ -43,10 +61,10 @@ bool OutputsModule::initialize(ServiceRegistry& services)
     }
 
     ICreateRenderingResources* renderingResources =
-        services.find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
+        services.find<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
     if (renderingResources == nullptr)
     {
-        return false;
+        return abortForMissingDependency(services, ModuleName, service_tags::ICreateRenderingResources);
     }
 
     registered_ = true;

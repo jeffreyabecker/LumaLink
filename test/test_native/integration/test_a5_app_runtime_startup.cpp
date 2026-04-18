@@ -18,7 +18,6 @@
 #include "NativeThreadSafeQueue.h"
 
 using lumalink::App;
-using lumalink::AppDependencies;
 using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;
 using lumalink::Logger;
@@ -146,6 +145,11 @@ class RuntimeStub final : public IRuntime
         joinCalled = true;
     }
 
+    void abort(std::string_view) override
+    {
+        abortCalled = true;
+    }
+
     RuntimeControlSnapshot getRuntimeControlSnapshot() const override
     {
         return snapshot_;
@@ -173,6 +177,7 @@ class RuntimeStub final : public IRuntime
     std::vector<std::string> startedTaskNames{};
     bool stopRequested = false;
     bool joinCalled = false;
+    bool abortCalled = false;
     RuntimeControlSnapshot snapshot_{};
     bool orderlyShutdownRequested = false;
     bool rebootRequested = false;
@@ -187,15 +192,17 @@ class AppStartupFixture
           services_([this]()
                     {
                         lumalink::ServiceRegistry services;
-                        services.set(lumalink::ServiceRegistry::FileSystemServiceTag, hostFs_.filesystem());
-                        services.set(lumalink::ServiceRegistry::RuntimeServiceTag,
+                        services.set(lumalink::service_tags::FileSystem, hostFs_.filesystem());
+                        services.set(lumalink::service_tags::Runtime,
                                      static_cast<lumalink::IRuntime*>(&runtime_));
-                        services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
+                        services.set(lumalink::service_tags::NetworkTransportFactory,
                                      static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
-                        services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, httpListenPort_);
+                        services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
+                        services.set(lumalink::service_tags::Logger, logger_);
+                        services.set(lumalink::service_tags::ConfigPath, hostFs_.configRoot());
                         return services;
                     }()),
-          app_(AppDependencies{.logger = logger_, .services = services_, .configPath = hostFs_.configRoot().c_str()})
+          app_(services_)
     {
         logger_.setSink(lumalink::nilLogSink);
         runtime_.snapshot_.millisecondsPerTick = 25;
@@ -238,15 +245,15 @@ static void localTearDown()
 void test_app_setup_uses_bootstrap_platform_services_without_globals()
 {
     auto* runtime = ActiveFixture->services_.find<lumalink::IRuntime>(
-        lumalink::ServiceRegistry::RuntimeServiceTag);
+        lumalink::service_tags::Runtime);
     auto* filesystem = ActiveFixture->services_.find<lumalink::platform::filesystem::IFileSystem>(
-        lumalink::ServiceRegistry::FileSystemServiceTag);
+        lumalink::service_tags::FileSystem);
     auto* transportFactory = ActiveFixture->services_.find<lumalink::platform::transport::ITransportFactory>(
-        lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag);
+        lumalink::service_tags::NetworkTransportFactory);
     auto* httpServer =
-        ActiveFixture->services_.find<lumalink::http::server::HttpServerBase>(lumalink::ServiceRegistry::HttpServerServiceTag);
+        ActiveFixture->services_.find<lumalink::http::server::HttpServerBase>(lumalink::service_tags::HttpServer);
     auto* httpConfig = ActiveFixture->services_.find<lumalink::http::server::WebServerConfig>(
-        lumalink::ServiceRegistry::HttpServerConfigServiceTag);
+        lumalink::service_tags::HttpServerConfig);
 
     TEST_ASSERT_EQUAL_PTR(&ActiveFixture->runtime_, runtime);
     TEST_ASSERT_EQUAL_PTR(&ActiveFixture->transportFactory_, transportFactory);
@@ -257,8 +264,10 @@ void test_app_setup_uses_bootstrap_platform_services_without_globals()
     TEST_ASSERT_NOT_NULL(ActiveFixture->transportFactory_.lastServer);
     TEST_ASSERT_EQUAL_INT(0, ActiveFixture->transportFactory_.lastServer->beginCount);
     TEST_ASSERT_EQUAL_INT(1, ActiveFixture->runtime_.queueCreateCount);
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().hasTask(RenderLoopTaskName));
-    TEST_ASSERT_FALSE(ActiveFixture->app_.tasks().isTaskStarted(RenderLoopTaskName));
+    auto* tasks = ActiveFixture->services_.find<lumalink::Tasks>(lumalink::service_tags::Tasks);
+    TEST_ASSERT_NOT_NULL(tasks);
+    TEST_ASSERT_TRUE(tasks->hasTask(RenderLoopTaskName));
+    TEST_ASSERT_FALSE(tasks->isTaskStarted(RenderLoopTaskName));
 }
 
 void test_app_start_registers_module_tasks_before_runtime_start_all()
@@ -266,15 +275,17 @@ void test_app_start_registers_module_tasks_before_runtime_start_all()
     TEST_ASSERT_TRUE(ActiveFixture->app_.start());
 
     auto* renderPipeline =
-        ActiveFixture->services_.find<lumalink::RenderPipeline>(lumalink::ServiceRegistry::RenderPipelineServiceTag);
+        ActiveFixture->services_.find<lumalink::RenderPipeline>(lumalink::service_tags::RenderPipeline);
+    auto* tasks = ActiveFixture->services_.find<lumalink::Tasks>(lumalink::service_tags::Tasks);
 
     TEST_ASSERT_NOT_NULL(renderPipeline);
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().hasTask(RenderLoopTaskName));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().hasTask(HttpServerTaskName));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().hasTask(RenderStreamTaskName));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().isTaskStarted(RenderLoopTaskName));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().isTaskStarted(HttpServerTaskName));
-    TEST_ASSERT_TRUE(ActiveFixture->app_.tasks().isTaskStarted(RenderStreamTaskName));
+    TEST_ASSERT_NOT_NULL(tasks);
+    TEST_ASSERT_TRUE(tasks->hasTask(RenderLoopTaskName));
+    TEST_ASSERT_TRUE(tasks->hasTask(HttpServerTaskName));
+    TEST_ASSERT_TRUE(tasks->hasTask(RenderStreamTaskName));
+    TEST_ASSERT_TRUE(tasks->isTaskStarted(RenderLoopTaskName));
+    TEST_ASSERT_TRUE(tasks->isTaskStarted(HttpServerTaskName));
+    TEST_ASSERT_TRUE(tasks->isTaskStarted(RenderStreamTaskName));
     TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->runtime_.startedTaskNames, RenderLoopTaskName));
     TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->runtime_.startedTaskNames, HttpServerTaskName));
     TEST_ASSERT_TRUE(containsTaskName(ActiveFixture->runtime_.startedTaskNames, RenderStreamTaskName));

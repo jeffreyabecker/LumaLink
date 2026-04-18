@@ -1,8 +1,10 @@
 #include "modules/fire/firmware/FireModule.h"
 
 #include <cstdint>
+#include <string>
 #include <utility>
 
+#include "IRuntime.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
@@ -13,6 +15,23 @@ namespace lumalink::fire
 
 namespace
 {
+
+bool abortForMissingDependency(ServiceRegistry& services,
+                               const std::string_view moduleName,
+                               const std::string_view dependency)
+{
+    auto* runtime = services.find<IRuntime>(service_tags::Runtime);
+    if (runtime != nullptr)
+    {
+        std::string reason = "Module ";
+        reason.append(moduleName.data(), moduleName.size());
+        reason += " missing required dependency: ";
+        reason.append(dependency.data(), dependency.size());
+        runtime->abort(reason);
+    }
+
+    return false;
+}
 
 namespace json = lumalink::json;
 namespace spec = json::spec;
@@ -76,11 +95,11 @@ FireModule::FireModule(lumalink::Logger& logger) : Module(ModuleName, false), lo
 
 bool FireModule::configure(ServiceRegistry& services)
 {
-    auto* catalogManager = services.find<lumalink::effects::CatalogManager>(ServiceRegistry::CatalogManagerServiceTag);
+    auto* catalogManager = services.find<lumalink::effects::CatalogManager>(service_tags::CatalogManager);
 
     if (catalogManager == nullptr)
     {
-        return true;
+        return abortForMissingDependency(services, ModuleName, service_tags::CatalogManager);
     }
 
     return registerModuleEffect(*catalogManager, name(), makeFireBrightnessOverlayRegistration()) &&

@@ -39,15 +39,18 @@ lumalink::Logger DefaultLogger([]() { return DefaultMonotonicClock.monotonicNow(
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 lumalink::platform::TransportFactory DefaultTransportFactory;
 uint16_t DefaultHttpListenPort = 80;
+std::string DefaultConfigPath = "/config";
 lumalink::ServiceRegistry DefaultServices = []()
 {
     lumalink::ServiceRegistry services;
-    services.set(lumalink::ServiceRegistry::FileSystemServiceTag,
+    services.set(lumalink::service_tags::FileSystem,
                  static_cast<lumalink::platform::filesystem::IFileSystem&>(DefaultFileSystem));
-    services.set(lumalink::ServiceRegistry::RuntimeServiceTag, static_cast<lumalink::IRuntime*>(&DefaultTaskRuntime));
-    services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
+    services.set(lumalink::service_tags::Runtime, static_cast<lumalink::IRuntime*>(&DefaultTaskRuntime));
+    services.set(lumalink::service_tags::NetworkTransportFactory,
                  static_cast<lumalink::platform::transport::ITransportFactory&>(DefaultTransportFactory));
-    services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, DefaultHttpListenPort);
+    services.set<uint16_t>(lumalink::service_tags::HttpListenPort, DefaultHttpListenPort);
+    services.set(lumalink::service_tags::Logger, DefaultLogger);
+    services.set(lumalink::service_tags::ConfigPath, DefaultConfigPath);
     return services;
 }();
 
@@ -56,7 +59,7 @@ lumalink::ServiceRegistry DefaultServices = []()
 namespace lumalink
 {
 
-App app(AppDependencies{.logger = DefaultLogger, .services = DefaultServices, .configPath = "/config"});
+App app(DefaultServices);
 
 } // namespace lumalink
 

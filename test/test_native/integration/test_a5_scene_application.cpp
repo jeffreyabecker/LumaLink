@@ -14,12 +14,10 @@
 #include "test/support/include/OutputTestBuilders.h"
 
 using lumalink::App;
-using lumalink::AppDependencies;
 using lumalink::ConfiguredRenderSegmentState;
 using lumalink::Logger;
 using lumalink::RuntimeControlSnapshot;
 using lumalink::SceneAbstractParameterDescriptor;
-using lumalink::SceneAbstractParameterInput;
 using lumalink::SceneApplyMutationOutcome;
 using lumalink::SceneApplyRequest;
 using lumalink::SceneDefinitionRecord;
@@ -67,12 +65,12 @@ namespace
 //                     services_([this]()
 //                                         {
 //                         lumalink::ServiceRegistry services;
-//                         services.set(lumalink::ServiceRegistry::FileSystemServiceTag, hostFs_.filesystem());
-//                         services.set(lumalink::ServiceRegistry::RuntimeServiceTag,
+//                         services.set(lumalink::service_tags::FileSystem, hostFs_.filesystem());
+//                         services.set(lumalink::service_tags::Runtime,
 //                                                                          static_cast<lumalink::IRuntime*>(&runtime_));
-//                         services.set(lumalink::ServiceRegistry::NetworkTransportFactoryServiceTag,
+//                         services.set(lumalink::service_tags::NetworkTransportFactory,
 //                                  static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
-//                         services.set<uint16_t>(lumalink::ServiceRegistry::HttpListenPortServiceTag, httpListenPort_);
+//                         services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
 //                                                 return services;
 //                                         }()),
 //                     app_(AppDependencies{.logger = logger_, .services = services_, .configPath = hostFs_.configRoot().c_str()})

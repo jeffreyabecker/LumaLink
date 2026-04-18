@@ -2,7 +2,20 @@
 
 #include "LumaLinkBuild.h"
 
+#include "ConfigurationManager.h"
 #include "DeviceConfig.h"
+#include "HardwareManager.h"
+#include "ICreateRenderingResources.h"
+#include "IRuntime.h"
+#include "RenderingManager.h"
+#include "SystemControlService.h"
+#include "Tasks.h"
+#include "ThreadSafeQueue.h"
+#include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
+#include "modules/effects_core/firmware/scenes/SceneManager.h"
+#include "modules/presets/firmware/PresetValueStore.h"
+#include "render/RenderCommand.h"
+#include "render/RenderPipeline.h"
 #include <cassert>
 #include <module/ModuleRegistry.h>
 #include "render/RenderTiming.h"
@@ -25,50 +38,21 @@ static constexpr uint32_t RenderTaskPriority = LUMALINK_RENDER_TASK_PRIORITY;
 
 static constexpr std::string_view RenderTaskName = "render.loop";
 static constexpr std::string_view RenderTaskOwner = "App";
+static constexpr std::string_view RenderCommandQueueTag = "app.render-command-queue";
 
-lumalink::platform::filesystem::IFileSystem& requireFilesystem(ServiceRegistry& services)
+template <typename T> T& requireService(ServiceRegistry& services, const std::string_view tag)
 {
-    auto* filesystem =
-        services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
-    assert(filesystem != nullptr);
-    return *filesystem;
-}
-
-IRuntime* findRuntime(ServiceRegistry& services)
-{
-    return services.find<IRuntime>(ServiceRegistry::RuntimeServiceTag);
-}
-
-uint16_t readHttpListenPort(ServiceRegistry& services)
-{
-    if (auto* listenPort = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag))
-    {
-        return *listenPort;
-    }
-
-    return 80;
+    return services.findRequired<T>(tag);
 }
 
 } // namespace
 
-App::App(const AppDependencies& dependencies)
-    : logger_(dependencies.logger), services_(&dependencies.services),
-      filesystem_(&requireFilesystem(dependencies.services)), runtime_(findRuntime(dependencies.services)),
-      httpListenPort_(readHttpListenPort(dependencies.services)),
-      configurationManager_(*filesystem_, dependencies.configPath), hardwareManager_(),
-      sceneManager_(configurationManager_), presetValueStore_(configurationManager_),
-      renderingManager_(configurationManager_),
-      sceneApplicationService_(sceneManager_, renderingResourcesProvider_, renderingManager_, runtime_),
-      systemControlService_(renderingManager_, hardwareManager_, runtime_),
-      renderCommandQueue_(runtime_ != nullptr ? runtime_->createRenderCommandQueue() : nullptr), tasks_(runtime_),
-      moduleManager_()
+App::App(ServiceRegistry& services) : logger_(services.findRequired<Logger>(service_tags::Logger)), services_(&services), moduleManager_()
 {
-    renderingManager_.bindEffectManager(renderingResourcesProvider_);
-
-    if (renderCommandQueue_ != nullptr)
-    {
-        renderingManager_.bindRenderCommandQueue(*renderCommandQueue_);
-    }
+    (void)services.findRequired<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
+    (void)services.findRequired<IRuntime>(service_tags::Runtime);
+    (void)services.findRequired<uint16_t>(service_tags::HttpListenPort);
+    (void)services.findRequired<std::string>(service_tags::ConfigPath);
 }
 
 bool App::add(ModuleRegistration registration)
@@ -88,20 +72,18 @@ Module* App::findModule(const std::string_view name) const
 
 void App::setUp()
 {
+    setupDependencies(*services_);
+
     (void)initializeModules(moduleManager_, logger_);
 
     (void)ensureRenderTaskRegistered();
     (void)registerKernelOutputTypes();
-    renderPipeline_.reset();
 
-    bindDefaultRenderDependencies(*services_);
-    refreshServices(*services_);
     (void)moduleManager_.initialize(*services_);
 
-    (void)hardwareManager_.begin();
-    (void)renderingManager_.begin();
+    (void)requireService<HardwareManager>(*services_, service_tags::HardwareManager).begin();
+    (void)requireService<RenderingManager>(*services_, service_tags::RenderingManager).begin();
 
-    refreshServices(*services_);
     (void)moduleManager_.configure(*services_);
 
     started_ = false;
@@ -120,49 +102,28 @@ bool App::start()
         return true;
     }
 
-    if (renderCommandQueue_ == nullptr)
-    {
-        return false;
-    }
+    (void)services_->findRequired<ThreadSafeQueue<RenderCommandBatch>>(RenderCommandQueueTag);
 
     if (!moduleManager_.start(*services_))
     {
-        renderPipeline_.reset();
-        refreshServices(*services_);
         modulesStarted_ = true;
         modulesShutdown_ = false;
         shutdownModules();
         return false;
     }
 
-    const auto* renderingResources =
-        services_->find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
-    auto* serviceLogger = services_->find<Logger>(ServiceRegistry::LoggerServiceTag);
+    (void)services_->findRequired<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
+    (void)services_->findRequired<Logger>(service_tags::Logger);
 
-    if (renderingResources == nullptr || serviceLogger == nullptr)
+    // Materialize the render pipeline after module startup so modules can override resources first.
+    (void)services_->find<RenderPipeline>(service_tags::RenderPipeline);
+    auto& commandQueue = services_->findRequired<ThreadSafeQueue<RenderCommandBatch>>(RenderCommandQueueTag);
+    requireService<RenderingManager>(*services_, service_tags::RenderingManager).bindRenderCommandQueue(commandQueue);
+
+    if (!requireService<Tasks>(*services_, service_tags::Tasks).startAll())
     {
-        logger_.error("Missing required render dependencies at pipeline construction: renderingResources={} logger={}",
-                      renderingResources != nullptr, serviceLogger != nullptr);
-
-        tasks_.requestStop();
-        tasks_.join();
-        modulesStarted_ = true;
-        modulesShutdown_ = false;
-        shutdownModules();
-        return false;
-    }
-
-    // Instantiate the render pipeline after module startup so modules have maximum opportunity to register services.
-    renderPipeline_.emplace(*renderCommandQueue_, *renderingResources, *serviceLogger);
-    renderingManager_.bindRenderCommandQueue(*renderCommandQueue_);
-    refreshServices(*services_);
-
-    if (!tasks_.startAll())
-    {
-        renderPipeline_.reset();
-        refreshServices(*services_);
-        tasks_.requestStop();
-        tasks_.join();
+        requireService<Tasks>(*services_, service_tags::Tasks).requestStop();
+        requireService<Tasks>(*services_, service_tags::Tasks).join();
         modulesStarted_ = true;
         modulesShutdown_ = false;
         shutdownModules();
@@ -177,20 +138,20 @@ bool App::start()
 
 void App::requestStop()
 {
-    tasks_.requestStop();
+    requireService<Tasks>(*services_, service_tags::Tasks).requestStop();
 }
 
 void App::join()
 {
-    tasks_.join();
+    requireService<Tasks>(*services_, service_tags::Tasks).join();
     shutdownModules();
 }
 
 void App::runRenderIteration()
 {
-    if (renderPipeline_.has_value())
+    if (auto* pipeline = services_->find<RenderPipeline>(service_tags::RenderPipeline))
     {
-        (void)renderPipeline_->loop();
+        (void)pipeline->loop();
     }
 }
 
@@ -199,14 +160,20 @@ void App::loop()
     (void)start();
 }
 
+ServiceRegistry& App::services()
+{
+    return *services_;
+}
+
 bool App::ensureRenderTaskRegistered()
 {
-    if (tasks_.hasTask(RenderTaskName))
+    auto& taskRegistry = requireService<Tasks>(*services_, service_tags::Tasks);
+    if (taskRegistry.hasTask(RenderTaskName))
     {
         return true;
     }
 
-    return tasks_.registerTask(
+    return taskRegistry.registerTask(
         std::string(RenderTaskName), std::string(RenderTaskOwner),
         [this](TaskContext& taskContext)
         {
@@ -224,94 +191,172 @@ bool App::ensureRenderTaskRegistered()
 
 bool App::registerKernelOutputTypes()
 {
-    if (renderingResourcesProvider_.findOutputDescriptor(debugOnlyOutputTypeDescriptor_.type()) != nullptr)
+    auto& renderingResources = services_->findRequired<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
+
+    if (renderingResources.findOutputDescriptor(debugOnlyOutputTypeDescriptor_.type()) != nullptr)
     {
         return true;
     }
 
-    return renderingResourcesProvider_.registerOutputType(debugOnlyOutputTypeDescriptor_);
+    return renderingResources.registerOutputType(debugOnlyOutputTypeDescriptor_);
 }
 
-ConfigurationManager& App::configurationManager()
+void App::setupDependencies(ServiceRegistry& services) const
 {
-    return configurationManager_;
-}
+    services.set(service_tags::ICreateRenderingResources,
+                 std::function<std::shared_ptr<DefaultRenderingResourcesProvider>(ServiceRegistry&)> {
+                     [](ServiceRegistry&) { return std::make_shared<DefaultRenderingResourcesProvider>(); }});
 
-HardwareManager& App::hardwareManager()
-{
-    return hardwareManager_;
-}
+    services.set(RenderCommandQueueTag,
+                 std::function<std::shared_ptr<ThreadSafeQueue<RenderCommandBatch>>(ServiceRegistry&)> {
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* runtime = registry.find<IRuntime>(service_tags::Runtime);
+                         if (runtime == nullptr)
+                         {
+                             return std::shared_ptr<ThreadSafeQueue<RenderCommandBatch>>{};
+                         }
 
-SceneManager& App::scenes()
-{
-    return sceneManager_;
-}
+                         auto queue = runtime->createRenderCommandQueue();
+                         return std::shared_ptr<ThreadSafeQueue<RenderCommandBatch>>(std::move(queue));
+                     }});
 
-PresetValueStore& App::presetValueStore()
-{
-    return presetValueStore_;
-}
+    services.set(service_tags::Logger, logger_);
 
-RenderingManager& App::renderingManager()
-{
-    return renderingManager_;
-}
+    services.set(service_tags::ConfigurationManager,
+                 std::function<std::shared_ptr<ConfigurationManager>(ServiceRegistry&)>{
+                     [this](ServiceRegistry& registry)
+                     {
+                         auto* filesystem = registry.find<lumalink::platform::filesystem::IFileSystem>(
+                             service_tags::FileSystem);
+                         if (filesystem == nullptr)
+                         {
+                             return std::shared_ptr<ConfigurationManager>{};
+                         }
 
-SceneApplicationService& App::sceneApplicationService()
-{
-    return sceneApplicationService_;
-}
+                         auto* configPath = registry.find<std::string>(service_tags::ConfigPath);
+                         if (configPath == nullptr)
+                         {
+                             return std::shared_ptr<ConfigurationManager>{};
+                         }
 
-SystemControlService& App::systemControlService()
-{
-    return systemControlService_;
-}
+                         return std::make_shared<ConfigurationManager>(*filesystem, configPath->c_str());
+                     }});
 
-ICreateRenderingResources& App::renderingResources()
-{
-    return renderingResourcesProvider_;
-}
+    services.set(service_tags::HardwareManager,
+                 std::function<std::shared_ptr<HardwareManager>(ServiceRegistry&)>{
+                     [](ServiceRegistry&) { return std::make_shared<HardwareManager>(); }});
 
-RenderPipeline& App::renderPipeline()
-{
-    return *renderPipeline_;
-}
+    services.set(service_tags::SceneManager,
+                 std::function<std::shared_ptr<SceneManager>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* config = registry.find<ConfigurationManager>(service_tags::ConfigurationManager);
+                         if (config == nullptr)
+                         {
+                             return std::shared_ptr<SceneManager>{};
+                         }
 
-Tasks& App::tasks()
-{
-    return tasks_;
-}
+                         return std::make_shared<SceneManager>(*config);
+                     }});
 
-Logger& App::logger()
-{
-    return logger_;
-}
+    services.set(service_tags::PresetValueStore,
+                 std::function<std::shared_ptr<PresetValueStore>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* config = registry.find<ConfigurationManager>(service_tags::ConfigurationManager);
+                         if (config == nullptr)
+                         {
+                             return std::shared_ptr<PresetValueStore>{};
+                         }
 
-void App::refreshServices(ServiceRegistry& services) const
-{
-    services.set(ServiceRegistry::ConfigurationManagerServiceTag,
-                 const_cast<ConfigurationManager*>(&configurationManager_));
-    services.set(ServiceRegistry::SceneManagerServiceTag, const_cast<SceneManager*>(&sceneManager_));
-    services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
-    services.set(ServiceRegistry::HardwareManagerServiceTag, const_cast<HardwareManager*>(&hardwareManager_));
-    services.set(ServiceRegistry::RenderingManagerServiceTag, const_cast<RenderingManager*>(&renderingManager_));
-    services.set(ServiceRegistry::SceneApplicationServiceTag,
-                 const_cast<SceneApplicationService*>(&sceneApplicationService_));
-    services.set(ServiceRegistry::SystemControlServiceTag, const_cast<SystemControlService*>(&systemControlService_));
-    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag,
-                 const_cast<DefaultRenderingResourcesProvider*>(&renderingResourcesProvider_));
-    services.set(ServiceRegistry::RenderPipelineServiceTag,
-                 renderPipeline_.has_value() ? const_cast<RenderPipeline*>(&*renderPipeline_) : nullptr);
-    services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
-    services.set(ServiceRegistry::LoggerServiceTag, logger_);
-}
+                         return std::make_shared<PresetValueStore>(*config);
+                     }});
 
-void App::bindDefaultRenderDependencies(ServiceRegistry& services) const
-{
-    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag,
-                 const_cast<DefaultRenderingResourcesProvider*>(&renderingResourcesProvider_));
+    services.set(service_tags::RenderingManager,
+                 std::function<std::shared_ptr<RenderingManager>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* config = registry.find<ConfigurationManager>(service_tags::ConfigurationManager);
+                         auto* renderingResources =
+                             registry.find<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
+                         if (config == nullptr || renderingResources == nullptr)
+                         {
+                             return std::shared_ptr<RenderingManager>{};
+                         }
 
-    services.set(ServiceRegistry::LoggerServiceTag, logger_);
+                         auto manager = std::make_shared<RenderingManager>(*config);
+                         manager->bindEffectManager(*renderingResources);
+
+                         if (auto* queue = registry.find<ThreadSafeQueue<RenderCommandBatch>>(RenderCommandQueueTag))
+                         {
+                             manager->bindRenderCommandQueue(*queue);
+                         }
+
+                         return manager;
+                     }});
+
+    services.set(service_tags::SceneApplication,
+                 std::function<std::shared_ptr<SceneApplicationService>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* sceneManager = registry.find<SceneManager>(service_tags::SceneManager);
+                         auto* renderingResources =
+                             registry.find<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
+                         auto* renderingManager = registry.find<RenderingManager>(service_tags::RenderingManager);
+                         auto* runtime = registry.find<IRuntime>(service_tags::Runtime);
+
+                         if (sceneManager == nullptr || renderingResources == nullptr || renderingManager == nullptr)
+                         {
+                             return std::shared_ptr<SceneApplicationService>{};
+                         }
+
+                         return std::make_shared<SceneApplicationService>(
+                             *sceneManager, *renderingResources, *renderingManager, runtime);
+                     }});
+
+    services.set(service_tags::SystemControl,
+                 std::function<std::shared_ptr<SystemControlService>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* renderingManager = registry.find<RenderingManager>(service_tags::RenderingManager);
+                         auto* hardwareManager = registry.find<HardwareManager>(service_tags::HardwareManager);
+                         auto* runtime = registry.find<IRuntime>(service_tags::Runtime);
+
+                         if (renderingManager == nullptr || hardwareManager == nullptr)
+                         {
+                             return std::shared_ptr<SystemControlService>{};
+                         }
+
+                         return std::make_shared<SystemControlService>(*renderingManager, *hardwareManager, runtime);
+                     }});
+
+    services.set(service_tags::Tasks,
+                 std::function<std::shared_ptr<Tasks>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* runtime = registry.find<IRuntime>(service_tags::Runtime);
+                         return std::make_shared<Tasks>(runtime);
+                     }});
+
+    services.set(service_tags::RenderPipeline,
+                 std::function<std::shared_ptr<RenderPipeline>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto* queue = registry.find<ThreadSafeQueue<RenderCommandBatch>>(RenderCommandQueueTag);
+                         auto* renderingResources =
+                             registry.find<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
+                         auto* logger = registry.find<Logger>(service_tags::Logger);
+
+                         if (queue == nullptr || renderingResources == nullptr || logger == nullptr)
+                         {
+                             return std::shared_ptr<RenderPipeline>{};
+                         }
+
+                         return std::make_shared<RenderPipeline>(*queue, *renderingResources, *logger);
+                     }});
+
+    services.set(service_tags::Logger, logger_);
 }
 
 void App::shutdownModules()
@@ -322,10 +367,7 @@ void App::shutdownModules()
         return;
     }
 
-    refreshServices(*services_);
     moduleManager_.shutdown(*services_);
-    renderPipeline_.reset();
-    refreshServices(*services_);
     modulesShutdown_ = true;
     modulesStarted_ = false;
     started_ = false;

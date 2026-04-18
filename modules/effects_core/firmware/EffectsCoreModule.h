@@ -1,23 +1,10 @@
 #pragma once
 
-#include <memory>
-
 #include "module/Module.h"
 
 namespace lumalink
 {
-namespace module::http
-{
-class CatalogController;
-class SceneController;
-} // namespace module::http
-
-class ConfigurationManager;
 class Logger;
-namespace effects
-{
-class CatalogManager;
-}
 
 } // namespace lumalink
 
@@ -63,13 +50,7 @@ class EffectsCoreModule : public lumalink::Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
-    void publishOwnedServices(ServiceRegistry& services) const;
-
-    lumalink::Logger& logger_;
-    std::unique_ptr<CatalogManager> catalogManager_{};
-    std::unique_ptr<module::http::CatalogController> catalogController_{};
-    std::unique_ptr<module::http::SceneController> sceneController_{};
-    bool routesRegistered_ = false;
+    void publishOwnedServices(ServiceRegistry& services);
 };
 
   } // namespace lumalink::effects

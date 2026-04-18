@@ -153,15 +153,17 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
           [this]()
           {
               ServiceRegistry services;
-              services.set(ServiceRegistry::FileSystemServiceTag,
+              services.set(service_tags::FileSystem,
                            static_cast<lumalink::platform::filesystem::IFileSystem&>(filesystem_));
-              services.set(ServiceRegistry::RuntimeServiceTag, static_cast<IRuntime*>(this));
-              services.set(ServiceRegistry::NetworkTransportFactoryServiceTag,
+              services.set(service_tags::Runtime, static_cast<IRuntime*>(this));
+              services.set(service_tags::NetworkTransportFactory,
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
-              services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, options_.httpListenPort);
+              services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
+              services.set(service_tags::Logger, logger_);
+              services.set(service_tags::ConfigPath, configPath_);
               return services;
           }()),
-      app_(AppDependencies{.logger = logger_, .services = services_, .configPath = configPath_.c_str()})
+      app_(services_)
 {
 }
 
@@ -285,6 +287,22 @@ void NativeRuntimeHost::requestStop()
 void NativeRuntimeHost::join()
 {
     taskRuntime_.join();
+}
+
+void NativeRuntimeHost::abort(const std::string_view reason)
+{
+    stopRequested_.store(true);
+    state_.store(NativeLifecycleState::Faulted);
+
+    std::vector<std::string> diagnostics;
+    diagnostics.emplace_back("Unrecoverable runtime abort requested: " + std::string(reason));
+    rememberDiagnostics(diagnostics);
+
+    NativeRuntimeReport report =
+        makeReport(NativeRuntimeOutcome::RuntimeFatalFault, NativeLifecycleState::Faulted, std::move(diagnostics));
+    emitReport(report, "abort");
+
+    std::abort();
 }
 
 RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const

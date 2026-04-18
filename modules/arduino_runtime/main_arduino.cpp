@@ -9,6 +9,7 @@
 #include "Logger.h"
 #include "LumaLinkConfig.h"
 #include "ArduinoBoardIndicator.h"
+#include "module/ServiceRegistry.h"
 
 namespace
 {
@@ -47,14 +48,20 @@ lumalink::ArduinoBoardIndicator DefaultBoardIndicator;
 static void setUp()
 {
     Serial.begin(115200);
+    auto* logger = lumalink::app.services().find<lumalink::Logger>(lumalink::service_tags::Logger);
+    if (logger == nullptr)
+    {
+        std::terminate();
+    }
+
     switch (static_cast<LogSinkKind>(BootLogSink))
     {
         case LogSinkKind::Nil:
-            lumalink::app.logger().setSink(lumalink::nilLogSink);
+            logger->setSink(lumalink::nilLogSink);
             break;
         case LogSinkKind::Serial:
         default:
-            lumalink::app.logger().setSink(serialBootLogSink);
+            logger->setSink(serialBootLogSink);
             break;
     }
 

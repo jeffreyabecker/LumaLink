@@ -33,10 +33,10 @@ void Module::shutdown(ServiceRegistry&)
 
 void Module::refreshDependencies(ServiceRegistry& services)
 {
-    presetValueStore_ = services.find<lumalink::PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
-    httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+    presetValueStore_ = services.find<lumalink::PresetValueStore>(service_tags::PresetValueStore);
+    httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
     openApiBuilder_ =
-        services.find<lumalink::module::http::openapi::OpenApiBuilder>(ServiceRegistry::HttpOpenApiAccessorServiceTag);
+        services.find<lumalink::module::http::openapi::OpenApiBuilder>(service_tags::HttpOpenApiAccessor);
 }
 
 bool Module::ensureRoutes()

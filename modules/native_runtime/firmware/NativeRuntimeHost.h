@@ -197,6 +197,7 @@ class NativeRuntimeHost : public IRuntime
     void yield() const override;
     void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override;
     void join() override;
+    void abort(std::string_view reason) override;
     RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
     bool requestReboot() override;

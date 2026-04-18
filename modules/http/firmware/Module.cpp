@@ -1,26 +1,25 @@
 #include "modules/http/firmware/Module.h"
 
-#include <chrono>
+#include <functional>
+#include <memory>
 #include <string>
-#include <thread>
 
-#include "modules/http/firmware/HttpBuild.h"
-#include "Tasks.h"
-#include "SystemControlService.h"
+#include <LumaLinkHttp.h>
+#include <LumaLinkPlatform.h>
+
 #include "ICreateRenderingResources.h"
+#include "Logger.h"
 #include "RenderingManager.h"
+#include "SystemControlService.h"
+#include "Tasks.h"
+#include "module/ServiceRegistry.h"
 #include "modules/http/firmware/Common.h"
+#include "modules/http/firmware/HttpBuild.h"
+#include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/RenderingController.h"
 #include "modules/http/firmware/RenderingService.h"
 #include "modules/http/firmware/SystemController.h"
-
-#include "Logger.h"
-
-#if LUMALINK_PLATFORM_ARDUINO
-#include <FreeRTOS.h>
-#include <task.h>
-#endif
-
+#include "modules/http/firmware/ServiceTags.h"
 namespace lumalink::module::http
 {
 
@@ -40,271 +39,220 @@ static constexpr uint32_t ServerTaskStackSize = LUMALINK_HTTP_SERVER_TASK_STACK_
 #endif
 static constexpr uint32_t ServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORITY;
 
+using ServerType = lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>;
+
+// struct HttpModuleState
+// {
+//     bool taskRegistered = false;
+//     bool serverStarted = false;
+// };
+
+// struct HttpRoutesBound
+// {
+// };
+
 } // namespace
 
-Module::Module(lumalink::Logger& logger) : lumalink::Module(ModuleName, false), logger_(logger)
+Module::Module(lumalink::Logger& logger) : lumalink::Module(ModuleName, false)
 {
+    (void)logger;
 }
 
 Module::~Module() = default;
 
 bool Module::initialize(ServiceRegistry& services)
 {
-    captureDependencies(services);
-    if (!ensureServer(services))
-    {
-        return false;
-    }
-
     publishServices(services);
+
     return true;
 }
 
 bool Module::configure(ServiceRegistry& services)
 {
-    captureDependencies(services);
-    if (!ensureServer(services))
-    {
-        return false;
-    }
 
-    if (!ensureRoutes(services))
-    {
-        return false;
-    }
+    auto& httpConfig = services.findRequired<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
+    auto& systemController = services.findRequired<SystemController>(service_tags::HttpSystemController);
+    auto& renderingController = services.findRequired<RenderingController>(service_tags::HttpRenderingController);
 
-    publishServices(services);
+    if constexpr (HttpOpenApiEnabled)
+    {
+        auto& openApiBuilder = services.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApiAccessor);
+        if (!systemController.setup(httpConfig, &openApiBuilder) ||
+            !renderingController.setup(httpConfig, &openApiBuilder))
+        {
+            return false;
+        }
+    }
     return true;
 }
 
 bool Module::start(ServiceRegistry& services)
 {
-    captureDependencies(services);
-    if (!ensureServer(services))
+
+    auto& tasks = services.findRequired<lumalink::Tasks>(service_tags::Tasks);
+
+    if (tasks.hasTask(ServerTaskName))
     {
-        return false;
+        return true;
     }
+    auto* server = &services.findRequired<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
 
-    if (!ensureRoutes(services))
+    return tasks.registerTask(
+        std::string(ServerTaskName), std::string(ServerTaskOwner), [this, server](lumalink::TaskContext& taskContext)
+        { serviceServer(taskContext, *server); }, ServerTaskStackSize, ServerTaskPriority, KernelTaskCore::Core0);
+
+    server->begin();
+
+    if (auto* logger = services.find<lumalink::Logger>(service_tags::Logger))
     {
-        return false;
+        logger->info("HTTP server bootstrap ready at {} on port {} (module:{})", server->localAddress(),
+                     server->localPort(), std::string(ModuleName));
     }
-
-    if (!ensureServerTask())
-    {
-        return false;
-    }
-
-    if (!serverStarted_)
-    {
-        server_->begin();
-        serverStarted_ = true;
-    }
-
-    publishServices(services);
-
-    logger_.info("HTTP server bootstrap ready on port {} (module:{})", hasListenPort_ ? listenPort_ : 0U,
-                 std::string(ModuleName));
 
     return true;
 }
 
 void Module::shutdown(ServiceRegistry& services)
 {
-    if (serverStarted_ && server_ != nullptr)
+
+    auto* server = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
+    if (server != nullptr)
     {
-        server_->end();
-        serverStarted_ = false;
-    }
-
-    renderingController_.reset();
-    renderingService_.reset();
-    systemController_.reset();
-
-    server_.reset();
-    routesRegistered_ = false;
-    publishServices(services);
-}
-
-bool Module::ensureServer(ServiceRegistry& services)
-{
-    if (server_ != nullptr)
-    {
-        publishServices(services);
-        return true;
-    }
-
-    if (transportFactory_ == nullptr || !hasListenPort_)
-    {
-        publishServices(services);
-        return false;
-    }
-
-    std::unique_ptr<lumalink::platform::transport::IServer> transport = transportFactory_->createServer(listenPort_);
-    if (transport == nullptr)
-    {
-        publishServices(services);
-        return false;
-    }
-
-    server_ = std::make_unique<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>>(
-        std::move(transport));
-    server_->setClock(serverClock_);
-    publishServices(services);
-    return true;
-}
-
-bool Module::ensureRoutes(ServiceRegistry& services)
-{
-    if (routesRegistered_)
-    {
-        return true;
-    }
-
-    captureDependencies(services);
-    if (server_ == nullptr || systemControlService_ == nullptr)
-    {
-        return false;
-    }
-
-    auto* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
-    auto* renderingResources =
-        services.find<ICreateRenderingResources>(ServiceRegistry::ICreateRenderingResourcesServiceTag);
-    if (renderingManager == nullptr || renderingResources == nullptr)
-    {
-        return false;
-    }
-
-    if (systemController_ == nullptr)
-    {
-        systemController_ = std::make_unique<SystemController>(*systemControlService_);
-    }
-
-    if (renderingService_ == nullptr)
-    {
-        renderingService_ = std::make_unique<RenderingService>(*renderingManager, *renderingResources);
-    }
-
-    if (renderingController_ == nullptr)
-    {
-        renderingController_ = std::make_unique<RenderingController>(*renderingService_);
-    }
-
-    openapi::OpenApiBuilder* openApiBuilder = nullptr;
-
-    if constexpr (HttpOpenApiEnabled)
-    {
-        if (openApiBuilder_ == nullptr)
-        {
-            openApiBuilder_ = std::make_unique<openapi::OpenApiBuilder>();
-            server_->cfg()
-                .on<lumalink::http::handlers::GetRequest>(
-                    "/api/openapi.json",
-                    WithoutParams{
-                        [this](HttpRequestContext& context) -> HandlerResult
-                        {
-                            (void)context;
-                            if (openApiBuilder_ == nullptr)
-                            {
-                                return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
-                                    lumalink::http::core::HttpStatus::NotFound(), std::string_view{"text/plain"},
-                                    std::string{"OpenAPI document not available"}));
-                            }
-
-                            const std::string_view document = openApiBuilder_->getOpenApiDocument();
-                            return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
-                                lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
-                                std::string(document)));
-                        }})
-                .allowMethods("GET");
-        }
-
-        openApiBuilder = openApiBuilder_.get();
-    }
-
-    if (!systemController_->setup(server_->cfg(), openApiBuilder) ||
-        !renderingController_->setup(server_->cfg(), openApiBuilder))
-    {
-        return false;
-    }
-
-    routesRegistered_ = true;
-    return true;
-}
-
-bool Module::ensureServerTask()
-{
-    if (taskRegistered_)
-    {
-        return true;
-    }
-
-    if (tasks_ == nullptr)
-    {
-        return false;
-    }
-
-    if (tasks_->hasTask(ServerTaskName))
-    {
-        taskRegistered_ = true;
-        return true;
-    }
-
-    taskRegistered_ = tasks_->registerTask(
-        std::string(ServerTaskName), std::string(ServerTaskOwner), [this](lumalink::TaskContext& taskContext)
-        { serviceServer(taskContext); }, ServerTaskStackSize, ServerTaskPriority, KernelTaskCore::Core0);
-    return taskRegistered_;
-}
-
-void Module::captureDependencies(ServiceRegistry& services)
-{
-
-    if (transportFactory_ == nullptr)
-    {
-        transportFactory_ = services.find<lumalink::platform::transport::ITransportFactory>(
-            ServiceRegistry::NetworkTransportFactoryServiceTag);
-    }
-
-    if (tasks_ == nullptr)
-    {
-        tasks_ = services.find<lumalink::Tasks>(ServiceRegistry::TasksServiceTag);
-    }
-
-    if (!hasListenPort_)
-    {
-        if (const auto* listenPort = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag))
-        {
-            listenPort_ = *listenPort;
-            hasListenPort_ = true;
-        }
-    }
-
-    if (systemControlService_ == nullptr)
-    {
-        systemControlService_ = services.find<SystemControlService>(ServiceRegistry::SystemControlServiceTag);
+        server->end();
     }
 }
 
 void Module::publishServices(ServiceRegistry& services)
 {
-    services.set(ServiceRegistry::HttpServerServiceTag,
-                 static_cast<lumalink::http::server::HttpServerBase*>(server_.get()));
-    services.set(ServiceRegistry::HttpServerConfigServiceTag,
-                 server_ == nullptr ? static_cast<lumalink::http::server::WebServerConfig*>(nullptr) : &server_->cfg());
-    // Publish OpenAPI accessor service if available
-    services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
-                 openApiBuilder_ == nullptr ? static_cast<openapi::OpenApiBuilder*>(nullptr) : openApiBuilder_.get());
+
+    services.set(service_tags::HttpClock,
+                 std::function<std::shared_ptr<lumalink::platform::MonotonicClock>(ServiceRegistry&)>{
+                     [](ServiceRegistry&) { return std::make_shared<lumalink::platform::MonotonicClock>(); }});
+
+    services.set(service_tags::HttpServer,
+                 std::function<std::shared_ptr<ServerType>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto& transportFactory =
+                             registry.findRequired<lumalink::platform::transport::ITransportFactory>(
+                                 service_tags::NetworkTransportFactory);
+                         const uint16_t listenPort = registry.findRequired<uint16_t>(service_tags::HttpListenPort);
+                         auto& clock =
+                             registry.findRequired<lumalink::platform::MonotonicClock>(service_tags::HttpClock);
+
+                         std::unique_ptr<lumalink::platform::transport::IServer> transport =
+                             transportFactory.createServer(listenPort);
+                         if (transport == nullptr)
+                         {
+                             return std::shared_ptr<ServerType>{};
+                         }
+
+                         auto server = std::make_shared<ServerType>(std::move(transport));
+                         server->setClock(clock);
+                         return server;
+                     }});
+
+    services.set(service_tags::HttpServer,
+                 std::function<lumalink::http::server::HttpServerBase*(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto& server = registry.findRequired<ServerType>(service_tags::HttpServer);
+                         return static_cast<lumalink::http::server::HttpServerBase*>(&server);
+                     }});
+
+    services.set(service_tags::HttpServerConfig,
+                 std::function<lumalink::http::server::WebServerConfig*(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto& server = registry.findRequired<ServerType>(service_tags::HttpServer);
+                         return &server.cfg();
+                     }});
+
+    services.set(service_tags::HttpSystemController,
+                 std::function<std::shared_ptr<SystemController>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto& systemControlService =
+                             registry.findRequired<SystemControlService>(service_tags::SystemControl);
+                         return std::make_shared<SystemController>(systemControlService);
+                     }});
+
+    services.set(service_tags::HttpRenderingService,
+                 std::function<std::shared_ptr<RenderingService>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto& renderingManager =
+                             registry.findRequired<RenderingManager>(service_tags::RenderingManager);
+                         auto& renderingResources =
+                             registry.findRequired<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
+
+                         return std::make_shared<RenderingService>(renderingManager, renderingResources);
+                     }});
+
+    services.set(service_tags::HttpRenderingController,
+                 std::function<std::shared_ptr<RenderingController>(ServiceRegistry&)>{
+                     [](ServiceRegistry& registry)
+                     {
+                         auto& renderingService =
+                             registry.findRequired<RenderingService>(service_tags::HttpRenderingService);
+                         return std::make_shared<RenderingController>(renderingService);
+                     }});
+    if constexpr (HttpOpenApiEnabled)
+    {
+        services.set(
+            service_tags::HttpOpenApi,
+            std::function<std::shared_ptr<openapi::OpenApiBuilder>(ServiceRegistry&)>{
+                [](ServiceRegistry& registry)
+                {
+                    if constexpr (!HttpOpenApiEnabled)
+                    {
+                        return std::shared_ptr<openapi::OpenApiBuilder>{};
+                    }
+
+                    auto& server = registry.findRequired<ServerType>(service_tags::HttpServer);
+
+                    auto openApiBuilder = std::make_shared<openapi::OpenApiBuilder>();
+                    server.cfg()
+                        .on<lumalink::http::handlers::GetRequest>(
+                            "/api/openapi.json",
+                            WithoutParams{[&registry](HttpRequestContext& context) -> HandlerResult
+                                          {
+                                              (void)context;
+
+                                              auto* builder =
+                                                  registry.find<openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
+                                              if (builder == nullptr)
+                                              {
+                                                  return HandlerResult::responseResult(
+                                                      lumalink::http::response::StringResponse::create(
+                                                          lumalink::http::core::HttpStatus::NotFound(),
+                                                          std::string_view{"text/plain"},
+                                                          std::string{"OpenAPI document not available"}));
+                                              }
+
+                                              const std::string_view document = builder->getOpenApiDocument();
+                                              return HandlerResult::responseResult(
+                                                  lumalink::http::response::StringResponse::create(
+                                                      lumalink::http::core::HttpStatus::Ok(),
+                                                      std::string_view{"application/json"}, std::string(document)));
+                                          }})
+                        .allowMethods("GET");
+
+                    return openApiBuilder;
+                }});
+
+        services.set(service_tags::HttpOpenApiAccessor,
+                     std::function<openapi::OpenApiBuilder*(ServiceRegistry&)>{
+                         [](ServiceRegistry& registry)
+                         { return &registry.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApi); }});
+    }
 }
 
-void Module::serviceServer(lumalink::TaskContext& taskContext)
+void Module::serviceServer(lumalink::TaskContext& taskContext, lumalink::http::server::HttpServerBase& server)
 {
     while (!taskContext.stopRequested())
     {
-        if (server_ != nullptr)
-        {
-            server_->handleClient();
-        }
-
+        server.handleClient();
         taskContext.yield();
     }
 }

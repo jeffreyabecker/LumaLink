@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "ThreadSafeQueue.h"
@@ -39,10 +40,12 @@ class IRuntime
     virtual void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const = 0;
     virtual void requestStop() = 0;
     virtual void join() = 0;
+    virtual void abort(std::string_view reason) = 0;
     virtual RuntimeControlSnapshot getRuntimeControlSnapshot() const = 0;
     virtual bool requestOrderlyShutdown() = 0;
     virtual bool requestReboot() = 0;
     virtual std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> createRenderCommandQueue() = 0;
+
 };
 
 } // namespace lumalink

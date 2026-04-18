@@ -13,8 +13,8 @@ inline bool beginPaletteCatalogWithBuiltIns(lumalink::effects::CatalogManager& c
                                             ICreateRenderingResources& renderingResources)
 {
     ServiceRegistry services;
-    services.set(ServiceRegistry::CatalogManagerServiceTag, catalogManager);
-    services.set(ServiceRegistry::ICreateRenderingResourcesServiceTag, renderingResources);
+    services.set(service_tags::CatalogManager, catalogManager);
+    services.set(service_tags::ICreateRenderingResources, renderingResources);
 
     Logger logger;
     OutputsModule outputsModule(logger);

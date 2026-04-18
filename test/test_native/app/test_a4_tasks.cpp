@@ -64,6 +64,11 @@ class FakeTaskRuntime final : public IRuntime
         ++joinCalls;
     }
 
+    void abort(std::string_view) override
+    {
+        ++abortCalls;
+    }
+
     lumalink::RuntimeControlSnapshot getRuntimeControlSnapshot() const override
     {
         return lumalink::RuntimeControlSnapshot{};
@@ -87,6 +92,7 @@ class FakeTaskRuntime final : public IRuntime
     std::vector<std::string> startedTasks{};
     int requestStopCalls = 0;
     int joinCalls = 0;
+    int abortCalls = 0;
 
   private:
     TickCount tickBase_ = 0;

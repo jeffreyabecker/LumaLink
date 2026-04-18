@@ -7,6 +7,8 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
+#include <cstdlib>
+
 #include "Tasks.h"
 #include "FreeRTOSThreadSafeQueue.h"
 
@@ -110,6 +112,12 @@ void FreeRTOSTaskRuntime::requestStop()
 
 void FreeRTOSTaskRuntime::join()
 {
+}
+
+void FreeRTOSTaskRuntime::abort(std::string_view)
+{
+    configASSERT(false);
+    std::abort();
 }
 
 RuntimeControlSnapshot FreeRTOSTaskRuntime::getRuntimeControlSnapshot() const

@@ -6,6 +6,8 @@
 
 #include <LumaLinkHttp.h>
 
+#include "IRuntime.h"
+
 namespace lumalink
 {
 
@@ -35,6 +37,23 @@ bool shouldServeSpaFallback(std::string_view requestPath)
     return lastDot == std::string_view::npos || (lastSlash != std::string_view::npos && lastDot < lastSlash);
 }
 
+bool abortForMissingDependency(ServiceRegistry& services,
+                               const std::string_view moduleName,
+                               const std::string_view dependency)
+{
+    auto* runtime = services.find<IRuntime>(service_tags::Runtime);
+    if (runtime != nullptr)
+    {
+        std::string reason = "Module ";
+        reason.append(moduleName.data(), moduleName.size());
+        reason += " missing required dependency: ";
+        reason.append(dependency.data(), dependency.size());
+        runtime->abort(reason);
+    }
+
+    return false;
+}
+
 } // namespace
 
 WebFrontendModule::WebFrontendModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
@@ -46,8 +65,8 @@ WebFrontendModule::~WebFrontendModule() = default;
 
 bool WebFrontendModule::initialize(ServiceRegistry& services)
 {
-    filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
-    server_ = services.find<lumalink::http::server::HttpServerBase>(ServiceRegistry::HttpServerServiceTag);
+    filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
+    server_ = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
     return true;
 }
 
@@ -60,12 +79,22 @@ bool WebFrontendModule::configure(ServiceRegistry& services)
 
     if (filesystem_ == nullptr)
     {
-        filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(ServiceRegistry::FileSystemServiceTag);
+        filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
     }
 
     if (server_ == nullptr)
     {
-        server_ = services.find<lumalink::http::server::HttpServerBase>(ServiceRegistry::HttpServerServiceTag);
+        server_ = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
+    }
+
+    if (filesystem_ == nullptr)
+    {
+        return abortForMissingDependency(services, ModuleName, service_tags::FileSystem);
+    }
+
+    if (server_ == nullptr)
+    {
+        return abortForMissingDependency(services, ModuleName, service_tags::HttpServer);
     }
 
     configured_ = configureStaticServing();

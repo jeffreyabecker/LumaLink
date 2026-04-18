@@ -119,17 +119,17 @@ void RenderStreamModule::captureDependencies(ServiceRegistry& services)
     if (httpConfig_ == nullptr)
     {
         httpConfig_ =
-            services.find<lumalink::http::server::WebServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+            services.find<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
     }
 
     if (renderPipeline_ == nullptr)
     {
-        renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
+        renderPipeline_ = services.find<RenderPipeline>(service_tags::RenderPipeline);
     }
 
     if (tasks_ == nullptr)
     {
-        tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+        tasks_ = services.find<Tasks>(service_tags::Tasks);
     }
 }
 
