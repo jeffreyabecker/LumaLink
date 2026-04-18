@@ -19,6 +19,7 @@
 #include <cstdlib>
 
 #include "NativeThreadSafeQueue.h"
+#include "modules/http/firmware/ServiceTags.h"
 
 namespace
 {

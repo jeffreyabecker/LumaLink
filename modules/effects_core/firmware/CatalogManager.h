@@ -32,7 +32,6 @@ namespace lumalink::effects
 class CatalogManager : public lumalink::DefaultRenderingResourcesProvider
 {
   public:
-    CatalogManager();
     explicit CatalogManager(ConfigurationManager& configManager);
     ~CatalogManager() override;
 
@@ -69,7 +68,7 @@ class CatalogManager : public lumalink::DefaultRenderingResourcesProvider
     std::vector<EffectRegistration> registrations_{};
 
     // Palette catalog store state
-    ConfigurationManager* configManager_ = nullptr;
+    ConfigurationManager& configManager_;
     mutable bool stoppedPalettesLoaded_ = false;
     mutable std::vector<PaletteRegistration> registeredPaletteEntries_{};
 };

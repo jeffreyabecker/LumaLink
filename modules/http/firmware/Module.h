@@ -12,6 +12,13 @@ class TaskContext;
 
 } // namespace lumalink
 
+namespace lumalink::http::server
+{
+
+class HttpServerBase;
+
+} // namespace lumalink::http::server
+
 namespace lumalink::module::http
 {
 

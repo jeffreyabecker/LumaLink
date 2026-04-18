@@ -167,7 +167,7 @@ HandlerResult CatalogController::setHomepagePaletteIds(HttpRequestContext& conte
     return getHomepagePaletteIds(context);
 }
 
-bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor)
+bool CatalogController::setupHttp(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
@@ -209,52 +209,52 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
                               { return this->setHomepagePaletteIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
+    return true;
+}
+
+bool CatalogController::setupOpenApi(openapi::OpenApiBuilder& accessor)
+{
     if constexpr (!HttpOpenApiEnabled)
     {
         return true;
     }
 
-    if (accessor == nullptr)
-    {
-        return true;
-    }
-
-    if (!accessor->registerSchemaComponent<lumalink::effects::EffectCatalogSpec>(EffectCatalogComponentName) ||
-        !accessor->registerSchemaComponent<lumalink::effects::PaletteRegistrationSpec>(
+    if (!accessor.registerSchemaComponent<lumalink::effects::EffectCatalogSpec>(EffectCatalogComponentName) ||
+        !accessor.registerSchemaComponent<lumalink::effects::PaletteRegistrationOpenApiSpec>(
             PaletteCatalogEntryComponentName) ||
-        !accessor->registerSchemaComponent<lumalink::effects::PaletteCatalogSpec>(PaletteCatalogComponentName) ||
-        !accessor->registerSchemaComponent<lumalink::effects::PaletteIdSpec>(PaletteIdComponentName) ||
-        !accessor->registerSchemaComponent<lumalink::effects::HomepagePaletteCurationSpec>(
+        !accessor.registerSchemaComponent<lumalink::effects::PaletteCatalogOpenApiSpec>(PaletteCatalogComponentName) ||
+        !accessor.registerSchemaComponent<lumalink::effects::PaletteIdSpec>(PaletteIdComponentName) ||
+        !accessor.registerSchemaComponent<lumalink::effects::HomepagePaletteCurationSpec>(
             HomepagePaletteCurationComponentName) ||
-        !accessor->registerSchemaComponent<HomepagePaletteCurationRequestSpec>(
+        !accessor.registerSchemaComponent<HomepagePaletteCurationRequestSpec>(
             HomepagePaletteCurationRequestComponentName))
     {
         return false;
     }
 
-    accessor->addRoute("/api/effects",
-                       [](openapi::RouteBuilder& builder)
-                       {
-                           builder.get()
-                               .operationId("getEffectCatalog")
-                               .summary("List effect catalog entries")
-                               .description("Returns the registered effect catalog exposed by the runtime.")
-                               .jsonComponentResponse(HttpStatus::Ok(), EffectCatalogComponentName,
-                                                      "Effect catalog entries.");
-                       });
+    accessor.addRoute("/api/effects",
+                      [](openapi::RouteBuilder& builder)
+                      {
+                          builder.get()
+                              .operationId("getEffectCatalog")
+                              .summary("List effect catalog entries")
+                              .description("Returns the registered effect catalog exposed by the runtime.")
+                              .jsonComponentResponse(HttpStatus::Ok(), EffectCatalogComponentName,
+                                                     "Effect catalog entries.");
+                      });
 
-    accessor->addRoute("/api/palettes",
-                       [](openapi::RouteBuilder& builder)
-                       {
-                           builder.get()
-                               .operationId("getPaletteCatalog")
-                               .summary("List palette catalog entries")
-                               .description("Returns the palette catalog exposed by the runtime.")
-                               .jsonComponentResponse(HttpStatus::Ok(), PaletteCatalogComponentName,
-                                                      "Palette catalog entries.");
-                       });
+    accessor.addRoute("/api/palettes",
+                      [](openapi::RouteBuilder& builder)
+                      {
+                          builder.get()
+                              .operationId("getPaletteCatalog")
+                              .summary("List palette catalog entries")
+                              .description("Returns the palette catalog exposed by the runtime.")
+                              .jsonComponentResponse(HttpStatus::Ok(), PaletteCatalogComponentName,
+                                                     "Palette catalog entries.");
+                      });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/palettes/{paletteId}",
         [](openapi::RouteBuilder& builder)
         {
@@ -277,7 +277,7 @@ bool CatalogController::setup(lumalink::http::server::WebServerConfig& httpConfi
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::NotFound(), "Saved palette was not found.");
         });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/palettes-homepage",
         [](openapi::RouteBuilder& builder)
         {

@@ -5,6 +5,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 #include <ArduinoJson.h>
@@ -22,6 +23,10 @@ class ConfigurationManager
 {
   public:
     explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem, const char* configPath);
+    explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem, std::string configPath)
+        : ConfigurationManager(filesystem, configPath.c_str())
+    {
+    }
 
     enum class DocumentFormat : uint8_t
     {
@@ -72,7 +77,28 @@ class ConfigurationManager
     template <typename TDocument, typename TDocumentSpec, typename TBinding = void>
     std::optional<TDocument> readDocumentModel(std::string_view documentKey) const
     {
-        const std::optional<std::vector<uint8_t>> document = readDocument(documentKey);
+        const std::string baseDocumentKey(stripExtension(documentKey));
+        const DocumentFormat format = endsWith(documentKey, JsonExtension)          ? DocumentFormat::Json
+                                      : endsWith(documentKey, MessagePackExtension) ? DocumentFormat::MessagePack
+                                                                                    : PreferredDocumentFormat;
+        const std::string typedDocumentKey = withExtension(baseDocumentKey, format);
+        const std::string alternateDocumentKey =
+            withExtension(baseDocumentKey, alternateDocumentFormatForFormat(format));
+
+        std::optional<std::vector<uint8_t>> document;
+        if (exists(typedDocumentKey))
+        {
+            document = readDocument(typedDocumentKey);
+        }
+        else if (exists(alternateDocumentKey))
+        {
+            document = readDocument(alternateDocumentKey);
+        }
+        else if (exists(baseDocumentKey))
+        {
+            document = readDocument(baseDocumentKey);
+        }
+
         if (!document.has_value() || document->empty())
         {
             return std::nullopt;
@@ -90,51 +116,103 @@ class ConfigurationManager
             return std::nullopt;
         }
 
-        return json::deserialize<TDocument, TDocumentSpec, TBinding>(jsonDocument.as<JsonVariantConst>());
+        const auto decoded = [&]() -> json::expected<TDocument>
+        {
+            if constexpr (std::is_void_v<TBinding>)
+            {
+                return json::deserialize<TDocument, TDocumentSpec>(jsonDocument.as<JsonVariantConst>());
+            }
+
+            return json::deserialize<TDocument, TDocumentSpec, TBinding>(jsonDocument.as<JsonVariantConst>());
+        }();
+
+        if (!decoded.has_value())
+        {
+            return std::nullopt;
+        }
+
+        return *decoded;
     }
 
     template <typename TDocument, typename TDocumentSpec, typename TBinding = void>
     bool writeDocumentModel(std::string_view documentKey, const TDocument& document) const
     {
         JsonDocument jsonDocument;
-        if (!json::serialize<TDocumentSpec, TBinding>(document, jsonDocument).has_value())
+        const bool serialized = [&]() -> bool
+        {
+            if constexpr (std::is_void_v<TBinding>)
+            {
+                return json::serialize<TDocumentSpec, TDocument>(document, jsonDocument).has_value();
+            }
+
+            return json::serialize<TDocumentSpec, TDocument, TBinding>(document, jsonDocument).has_value();
+        }();
+
+        if (!serialized)
         {
             return false;
         }
 
-        std::vector<uint8_t> content;
         const DocumentFormat format = endsWith(documentKey, JsonExtension)          ? DocumentFormat::Json
                                       : endsWith(documentKey, MessagePackExtension) ? DocumentFormat::MessagePack
                                                                                     : PreferredDocumentFormat;
+        const std::string baseDocumentKey(stripExtension(documentKey));
+        const std::string typedDocumentKey = withExtension(baseDocumentKey, format);
+        const std::string alternateDocumentKey =
+            withExtension(baseDocumentKey, alternateDocumentFormatForFormat(format));
+
+        std::vector<uint8_t> content;
         if (format == DocumentFormat::Json)
         {
-            content.reserve(measureJson(jsonDocument) + 1);
-            if (serializeJson(jsonDocument, content.data(), content.size()) == 0)
+            const size_t contentSize = measureJson(jsonDocument) + 1;
+            content.resize(contentSize);
+            const size_t written = serializeJson(jsonDocument, content.data(), contentSize);
+            if (written == 0)
             {
                 return false;
             }
+
+            content.resize(written);
         }
         else
         {
-            content.reserve(measureMsgPack(jsonDocument));
-            if (serializeMsgPack(jsonDocument, content.data(), content.size()) == 0)
+            const size_t contentSize = measureMsgPack(jsonDocument);
+            content.resize(contentSize);
+            const size_t written = serializeMsgPack(jsonDocument, content.data(), contentSize);
+            if (written == 0)
             {
                 return false;
             }
+
+            content.resize(written);
         }
 
-        return const_cast<ConfigurationManager&>(*this).writeDocument(documentKey, content);
+        ConfigurationManager& manager = const_cast<ConfigurationManager&>(*this);
+        if (!manager.writeDocument(typedDocumentKey, content))
+        {
+            return false;
+        }
+
+        manager.removeDocument(alternateDocumentKey);
+        manager.removeDocument(baseDocumentKey);
+        return true;
     }
 
     bool removeDocumentModel(std::string_view documentKey) const
     {
-        const std::string path = documentPath(documentKey);
-        if (!filesystem_.exists(path.c_str()))
-        {
-            return false;
-        }
+        const std::string baseDocumentKey(stripExtension(documentKey));
+        const DocumentFormat format = endsWith(documentKey, JsonExtension)          ? DocumentFormat::Json
+                                      : endsWith(documentKey, MessagePackExtension) ? DocumentFormat::MessagePack
+                                                                                    : PreferredDocumentFormat;
+        const std::string typedDocumentKey = withExtension(baseDocumentKey, format);
+        const std::string alternateDocumentKey =
+            withExtension(baseDocumentKey, alternateDocumentFormatForFormat(format));
 
-        return filesystem_.remove(path.c_str());
+        ConfigurationManager& manager = const_cast<ConfigurationManager&>(*this);
+        const bool removedTyped = manager.removeDocument(typedDocumentKey);
+        const bool removedAlternate = manager.removeDocument(alternateDocumentKey);
+        const bool removedBase = manager.removeDocument(baseDocumentKey);
+        return removedTyped || removedAlternate || removedBase;
     }
 
     std::optional<std::vector<uint8_t>> readDocument(std::string_view documentKey) const;

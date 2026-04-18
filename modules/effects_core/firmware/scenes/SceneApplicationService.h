@@ -70,17 +70,15 @@ class SceneApplicationService
 {
   public:
     SceneApplicationService(const SceneManager& sceneManager, const ICreateRenderingResources& renderingResources,
-                            RenderingManager& renderingManager, IRuntime* runtime);
-
-    void bindEffectManager(const ICreateRenderingResources& renderingResources);
+                                                        RenderingManager& renderingManager, IRuntime& runtime);
 
     SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
 
   private:
     const SceneManager& sceneManager_;
-    const ICreateRenderingResources* renderingResources_ = nullptr;
+        const ICreateRenderingResources& renderingResources_;
     RenderingManager& renderingManager_;
-    IRuntime* runtime_ = nullptr;
+    IRuntime& runtime_;
 };
 
 } // namespace lumalink

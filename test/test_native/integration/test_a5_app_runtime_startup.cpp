@@ -16,6 +16,9 @@
 #include "Logger.h"
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
+#include "Tasks.h"
+#include "modules/http/firmware/ServiceTags.h"
+#include "render/RenderPipeline.h"
 
 using lumalink::App;
 using lumalink::IRuntime;
@@ -189,6 +192,7 @@ class AppStartupFixture
   public:
     AppStartupFixture()
         : logger_(),
+                    configPath_(hostFs_.configRoot()),
           services_([this]()
                     {
                         lumalink::ServiceRegistry services;
@@ -199,7 +203,7 @@ class AppStartupFixture
                                      static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                         services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
                         services.set(lumalink::service_tags::Logger, logger_);
-                        services.set(lumalink::service_tags::ConfigPath, hostFs_.configRoot());
+                        services.set<std::string>(lumalink::service_tags::ConfigPath, configPath_);
                         return services;
                     }()),
           app_(services_)
@@ -216,6 +220,7 @@ class AppStartupFixture
 
     Logger logger_;
     HostFsFixture hostFs_;
+    std::string configPath_;
     FakeTransportFactory transportFactory_{};
     std::uint16_t httpListenPort_ = 18123;
     lumalink::ServiceRegistry services_{};

@@ -14,14 +14,14 @@ SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome)
 } // namespace
 
 SystemControlService::SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
-                                           IRuntime* runtime)
+                                           IRuntime& runtime)
     : renderingManager_(renderingManager), hardwareManager_(hardwareManager), runtime_(runtime)
 {
 }
 
 SystemStatus SystemControlService::getSystemStatus() const
 {
-    auto runtimeStatus = runtime_ == nullptr ? RuntimeControlSnapshot{} : runtime_->getRuntimeControlSnapshot();
+    auto runtimeStatus = runtime_.getRuntimeControlSnapshot();
     SystemStatus status{};
     status.power = renderingManager_.globalLightEnabled();
     status.brightness = renderingManager_.globalBrightness();
@@ -82,7 +82,7 @@ SystemControlMutationResult SystemControlService::setGlobalBrightness(const uint
 
 SystemControlMutationResult SystemControlService::requestShutdown() const
 {
-    if (runtime_ == nullptr || !runtime_->requestOrderlyShutdown())
+    if (!runtime_.requestOrderlyShutdown())
     {
         return mutationResult(SystemControlMutationOutcome::Conflict);
     }
@@ -92,7 +92,7 @@ SystemControlMutationResult SystemControlService::requestShutdown() const
 
 SystemControlMutationResult SystemControlService::requestReboot() const
 {
-    if (runtime_ == nullptr || !runtime_->requestReboot())
+    if (!runtime_.requestReboot())
     {
         return mutationResult(SystemControlMutationOutcome::Conflict);
     }

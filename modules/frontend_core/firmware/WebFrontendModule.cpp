@@ -7,6 +7,7 @@
 #include <LumaLinkHttp.h>
 
 #include "IRuntime.h"
+#include "modules/http/firmware/ServiceTags.h"
 
 namespace lumalink
 {

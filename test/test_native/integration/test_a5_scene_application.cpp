@@ -8,6 +8,8 @@
 #include "App.h"
 #include "HostFsFixture.h"
 #include "Logger.h"
+#include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
+#include "modules/effects_core/firmware/scenes/SceneTypes.h"
 #include <lumalink/platform/TransportFactory.h>
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"

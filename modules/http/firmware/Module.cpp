@@ -74,14 +74,34 @@ bool Module::configure(ServiceRegistry& services)
     auto& systemController = services.findRequired<SystemController>(service_tags::HttpSystemController);
     auto& renderingController = services.findRequired<RenderingController>(service_tags::HttpRenderingController);
 
+    if (!systemController.setupHttp(httpConfig) || !renderingController.setupHttp(httpConfig))
+    {
+        return false;
+    }
+
     if constexpr (HttpOpenApiEnabled)
     {
-        auto& openApiBuilder = services.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApiAccessor);
-        if (!systemController.setup(httpConfig, &openApiBuilder) ||
-            !renderingController.setup(httpConfig, &openApiBuilder))
+        auto& openApiBuilder = services.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
+        if (!systemController.setupOpenApi(openApiBuilder) || !renderingController.setupOpenApi(openApiBuilder))
         {
             return false;
         }
+
+        auto& server = services.findRequired<ServerType>(service_tags::HttpServer);
+
+        server.cfg()
+            .on<lumalink::http::handlers::GetRequest>(
+                "/api/openapi.json",
+                WithoutParams{
+                    [&openApiBuilder](HttpRequestContext& context) -> HandlerResult
+                    {
+                        (void)context;
+                        const std::string_view document = openApiBuilder.getOpenApiDocument();
+                        return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+                            lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
+                            std::string(document)));
+                    }})
+            .allowMethods("GET");
     }
     return true;
 }
@@ -199,52 +219,7 @@ void Module::publishServices(ServiceRegistry& services)
                      }});
     if constexpr (HttpOpenApiEnabled)
     {
-        services.set(
-            service_tags::HttpOpenApi,
-            std::function<std::shared_ptr<openapi::OpenApiBuilder>(ServiceRegistry&)>{
-                [](ServiceRegistry& registry)
-                {
-                    if constexpr (!HttpOpenApiEnabled)
-                    {
-                        return std::shared_ptr<openapi::OpenApiBuilder>{};
-                    }
-
-                    auto& server = registry.findRequired<ServerType>(service_tags::HttpServer);
-
-                    auto openApiBuilder = std::make_shared<openapi::OpenApiBuilder>();
-                    server.cfg()
-                        .on<lumalink::http::handlers::GetRequest>(
-                            "/api/openapi.json",
-                            WithoutParams{[&registry](HttpRequestContext& context) -> HandlerResult
-                                          {
-                                              (void)context;
-
-                                              auto* builder =
-                                                  registry.find<openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
-                                              if (builder == nullptr)
-                                              {
-                                                  return HandlerResult::responseResult(
-                                                      lumalink::http::response::StringResponse::create(
-                                                          lumalink::http::core::HttpStatus::NotFound(),
-                                                          std::string_view{"text/plain"},
-                                                          std::string{"OpenAPI document not available"}));
-                                              }
-
-                                              const std::string_view document = builder->getOpenApiDocument();
-                                              return HandlerResult::responseResult(
-                                                  lumalink::http::response::StringResponse::create(
-                                                      lumalink::http::core::HttpStatus::Ok(),
-                                                      std::string_view{"application/json"}, std::string(document)));
-                                          }})
-                        .allowMethods("GET");
-
-                    return openApiBuilder;
-                }});
-
-        services.set(service_tags::HttpOpenApiAccessor,
-                     std::function<openapi::OpenApiBuilder*(ServiceRegistry&)>{
-                         [](ServiceRegistry& registry)
-                         { return &registry.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApi); }});
+        services.registerService<openapi::OpenApiBuilder>(service_tags::HttpOpenApi, {});
     }
 }
 

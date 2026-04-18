@@ -9,7 +9,7 @@ void test_palette_source_roundtrip_supports_inline_stops()
 {
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
-    const std::string source = lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF");
+    const std::string source = lumalink::effects::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     json["paletteSource"] = source.c_str();
 
     const std::string parsed = json["paletteSource"] | "";

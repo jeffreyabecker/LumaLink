@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <LumaLinkHttp.h>
+#include "modules/http/firmware/ServiceTags.h"
 
 #include <algorithm>
 #include <array>

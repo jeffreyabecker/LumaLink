@@ -70,9 +70,7 @@ void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
 
 } // namespace
 
-SceneManager::SceneManager() = default;
-
-SceneManager::SceneManager(ConfigurationManager& configManager) : configManager_(&configManager)
+SceneManager::SceneManager(ConfigurationManager& configManager) : configManager_(configManager)
 {
 }
 
@@ -130,11 +128,6 @@ std::span<const SceneLookupChoice> SceneManager::builtInLookupChoices(const std:
 
 bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 {
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
     const bool alreadyIndexed = sceneIdExists(scene.id);
     const std::optional<SceneDefinitionRecord> existing = alreadyIndexed ? loadSceneDocument(scene.id) : std::nullopt;
     if (existing.has_value() && *existing == scene)
@@ -152,11 +145,6 @@ bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 
 bool SceneManager::removeScene(const std::string_view sceneId)
 {
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
     if (!loadSceneDocument(sceneId).has_value())
     {
         return true;
@@ -171,7 +159,7 @@ bool SceneManager::removeScene(const std::string_view sceneId)
         return false;
     }
 
-    if (!configManager_->removeDocumentModel(sceneDocumentKey(sceneId)))
+    if (!configManager_.removeDocumentModel(sceneDocumentKey(sceneId)))
     {
         return false;
     }
@@ -180,11 +168,6 @@ bool SceneManager::removeScene(const std::string_view sceneId)
 
 bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
 {
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
     normalizeHomepageSceneIds(sceneIds);
     if (loadHomepageCuration() == sceneIds)
     {
@@ -201,12 +184,7 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
 std::vector<std::string> SceneManager::loadSceneDocuments() const
 {
     std::vector<std::string> sceneIds;
-    if (configManager_ == nullptr)
-    {
-        return sceneIds;
-    }
-
-    const std::vector<std::string> keys = configManager_->listDocuments(SceneLibraryRoot);
+    const std::vector<std::string> keys = configManager_.listDocuments(SceneLibraryRoot);
     sceneIds.reserve(keys.size());
     for (const std::string& key : keys)
     {
@@ -230,13 +208,13 @@ std::vector<std::string> SceneManager::loadSceneDocuments() const
 
 std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::string_view sceneId) const
 {
-    if (configManager_ == nullptr || sceneId.empty())
+    if (sceneId.empty())
     {
         return std::nullopt;
     }
 
     const std::optional<SceneDefinitionRecord> record =
-        configManager_->readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
+        configManager_.readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
             sceneDocumentKey(sceneId));
     if (!record.has_value() || record->id != sceneId)
     {
@@ -249,13 +227,8 @@ std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::
 std::vector<std::string> SceneManager::loadHomepageCuration() const
 {
     std::vector<std::string> sceneIds;
-    if (configManager_ == nullptr)
-    {
-        return sceneIds;
-    }
-
     const std::optional<HomepageSceneCurationDocument> homepageDocument =
-        configManager_->readDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
+        configManager_.readDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
             HomepageSceneCurationDocumentKey);
     if (!homepageDocument.has_value())
     {
@@ -269,24 +242,14 @@ std::vector<std::string> SceneManager::loadHomepageCuration() const
 
 bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
 {
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
-    return configManager_->writeDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
+    return configManager_.writeDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
         sceneDocumentKey(record.id), record);
 }
 
 bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const
 {
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
     const HomepageSceneCurationDocument homepageDocument{"scene-homepage-curation", sceneIds};
-    return configManager_->writeDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
+    return configManager_.writeDocumentModel<HomepageSceneCurationDocument, HomepageSceneCurationDocumentSpec>(
         HomepageSceneCurationDocumentKey, homepageDocument);
 }
 

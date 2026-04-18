@@ -41,7 +41,8 @@ class SceneController
     [[nodiscard]] HandlerResult getHomepageSceneIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepageSceneIds(HttpRequestContext& context, JsonDocument&& body) const;
 
-    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
+    [[nodiscard]] bool setupHttp(lumalink::http::server::WebServerConfig& httpConfig);
+    [[nodiscard]] bool setupOpenApi(openapi::OpenApiBuilder& accessor);
 
   private:
     SceneManager& sceneManager_;

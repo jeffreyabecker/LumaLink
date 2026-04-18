@@ -6,11 +6,14 @@
 
 #include <memory>
 
-#include "modules/effects_core/firmware/EffectManager.h"
+#include "ConfigurationManager.h"
+#include "HostFsFixture.h"
+#include "modules/effects_core/firmware/CatalogManager.h"
 
-using lumalink::EffectManager;
+using lumalink::effects::CatalogManager;
 using lumalink::effects::EffectRegistration;
 using lumalink::render::BaseEffect;
+using lumalink::test::HostFsFixture;
 
 namespace
 {
@@ -110,13 +113,15 @@ EffectRegistration makeRegistration()
 
 void test_effect_manager_registers_effects_and_exposes_factories()
 {
-    EffectManager effectManager;
+    HostFsFixture fixture;
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    CatalogManager catalogManager(configurationManager);
 
     EffectRegistration registration = makeRegistration();
-    TEST_ASSERT_TRUE(effectManager.registerEffect(registration));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrations().size()));
+    TEST_ASSERT_TRUE(catalogManager.registerEffect(registration));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(catalogManager.effects().size()));
 
-    const EffectRegistration* stored = effectManager.find("effects.test.solid");
+    const EffectRegistration* stored = catalogManager.findEffect("effects.test.solid");
     TEST_ASSERT_NOT_NULL(stored);
     TEST_ASSERT_EQUAL_STRING("Test Solid", stored->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.test", stored->sourceModule.c_str());
@@ -179,21 +184,23 @@ void test_default_object_validator_rejects_non_object_payloads()
 
 void test_effect_manager_rejects_invalid_and_duplicate_registrations()
 {
-    EffectManager effectManager;
+    HostFsFixture fixture;
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    CatalogManager catalogManager(configurationManager);
 
     EffectRegistration invalid;
     invalid.id = "effects.invalid";
     invalid.displayName = "Invalid";
-    TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(invalid)));
+    TEST_ASSERT_FALSE(catalogManager.registerEffect(std::move(invalid)));
 
     EffectRegistration missingSourceModule = makeRegistration();
     missingSourceModule.sourceModule.clear();
-    TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(missingSourceModule)));
+    TEST_ASSERT_FALSE(catalogManager.registerEffect(std::move(missingSourceModule)));
 
     EffectRegistration registration = makeRegistration();
-    TEST_ASSERT_TRUE(effectManager.registerEffect(registration));
-    TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(registration)));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrations().size()));
+    TEST_ASSERT_TRUE(catalogManager.registerEffect(registration));
+    TEST_ASSERT_FALSE(catalogManager.registerEffect(std::move(registration)));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(catalogManager.effects().size()));
 }
 
 static int runUnitySuite()

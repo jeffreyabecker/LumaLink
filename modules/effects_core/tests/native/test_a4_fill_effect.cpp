@@ -26,7 +26,8 @@ class TrackingPalette final : public lumalink::RuntimePaletteInterface
     TrackingPalette()
         : lumalink::RuntimePaletteInterface(0x54524143u),
           palette_(
-              lumalink::RuntimePalette::parse(lumalink::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
+              lumalink::RuntimePalette::parse(
+                  lumalink::effects::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
     {
     }
 
@@ -80,7 +81,8 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 {
     lumalink::effects::FillEffect effect{};
     lumalink::RuntimePalette palette =
-        lumalink::RuntimePalette::parse(lumalink::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
+        lumalink::RuntimePalette::parse(
+            lumalink::effects::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
     const lumalink::render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);

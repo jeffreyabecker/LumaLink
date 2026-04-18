@@ -38,7 +38,8 @@ class CatalogController
     [[nodiscard]] HandlerResult getHomepagePaletteIds(HttpRequestContext& context) const;
     [[nodiscard]] HandlerResult setHomepagePaletteIds(HttpRequestContext& context, JsonDocument&& body) const;
 
-    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
+    [[nodiscard]] bool setupHttp(lumalink::http::server::WebServerConfig& httpConfig);
+    [[nodiscard]] bool setupOpenApi(openapi::OpenApiBuilder& accessor);
 
   private:
     lumalink::effects::CatalogManager& catalogManager_;

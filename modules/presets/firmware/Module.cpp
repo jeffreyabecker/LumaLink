@@ -1,5 +1,7 @@
 #include "modules/presets/firmware/Module.h"
 
+#include "modules/effects_core/firmware/ServiceTags.h"
+#include "modules/http/firmware/ServiceTags.h"
 #include "modules/presets/firmware/PresetController.h"
 #include "modules/presets/firmware/PresetValueStore.h"
 
@@ -36,7 +38,7 @@ void Module::refreshDependencies(ServiceRegistry& services)
     presetValueStore_ = services.find<lumalink::PresetValueStore>(service_tags::PresetValueStore);
     httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
     openApiBuilder_ =
-        services.find<lumalink::module::http::openapi::OpenApiBuilder>(service_tags::HttpOpenApiAccessor);
+        services.find<lumalink::module::http::openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
 }
 
 bool Module::ensureRoutes()

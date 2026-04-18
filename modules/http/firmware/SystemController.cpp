@@ -88,7 +88,7 @@ HandlerResult SystemController::mutationResultResponse(const SystemControlMutati
     return jsonResponse<SystemControlMutationResult, SystemControlMutationResultSpec>(status, result);
 }
 
-bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* openApi)
+bool SystemController::setupHttp(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
@@ -101,71 +101,67 @@ bool SystemController::setup(lumalink::http::server::WebServerConfig& httpConfig
             "/api/system/", BodyWithoutParams{[this](HttpRequestContext& context, JsonDocument&& body) -> HandlerResult
                                               { return setSystemState(context, std::move(body)); }})
         .allowMethods("POST");
-    if constexpr (HttpOpenApiEnabled)
-    {
-        if (openApi != nullptr)
-        {
-            if (!openApi->registerSchemaComponent<SystemStatusSpec>(SystemStatusComponentName) ||
-                !openApi->registerSchemaComponent<SystemControlMutationResultSpec>(
-                    SystemControlMutationResultComponentName) ||
-                !openApi->registerSchemaComponent<HardwareSnapshotSpec>(HardwareSnapshotComponentName) ||
-                !openApi->registerSchemaComponent<SystemRequestSpec>(SystemRequestComponentName))
-            {
-                return false;
-            }
-
-            openApi->addRoute(
-                "/api/system/",
-                [](openapi::RouteBuilder& builder)
-                {
-                    builder.get()
-                        .operationId("getSystemStatus")
-                        .summary("Get current system status")
-                        .description("Retrieves the current runtime lifecycle and global light state.")
-                        .jsonComponentResponse(HttpStatus::Ok(), SystemStatusComponentName, "Current system status.");
-
-                    builder.post()
-                        .operationId("setSystemState")
-                        .summary("Apply a system control request")
-                        .description("Adjusts global brightness or requests shutdown or reboot.")
-                        .jsonComponentRequestBody(SystemRequestComponentName)
-                        .jsonComponentResponse(HttpStatus::Ok(), SystemControlMutationResultComponentName,
-                                               "System state updated.")
-                        .jsonComponentResponse(HttpStatus::Accepted(), SystemControlMutationResultComponentName,
-                                               "System request accepted.")
-                        .jsonComponentResponse(HttpStatus::Forbidden(), SystemControlMutationResultComponentName,
-                                               "System request rejected.")
-                        .jsonComponentResponse(HttpStatus::Conflict(), SystemControlMutationResultComponentName,
-                                               "System request conflicted.")
-                        // this should be oneof<error,ProblemResponseSpec> but copilot removed that for some reason
-                        .jsonResponse<lumalink::json::spec::error>(HttpStatus::BadRequest(),
-                                                                   "System request body could not be parsed.")
-                        .internalServerErrorResponse(
-                            "An unexpected error occurred while processing the system request.");
-                });
-        }
-    }
 
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
             "/api/system/hardware",
             WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getHardware(context); }})
         .allowMethods("GET");
+
+    return true;
+}
+
+bool SystemController::setupOpenApi(openapi::OpenApiBuilder& openApi)
+{
     if constexpr (HttpOpenApiEnabled)
     {
-        if (openApi != nullptr)
+        if (!openApi.registerSchemaComponent<SystemStatusSpec>(SystemStatusComponentName) ||
+            !openApi.registerSchemaComponent<SystemControlMutationResultSpec>(SystemControlMutationResultComponentName) ||
+            !openApi.registerSchemaComponent<HardwareSnapshotSpec>(HardwareSnapshotComponentName) ||
+            !openApi.registerSchemaComponent<SystemRequestSpec>(SystemRequestComponentName))
         {
-            openApi->addRoute("/api/system/hardware",
-                              [](openapi::RouteBuilder& builder)
-                              {
-                                  builder.get()
-                                      .operationId("getHardwareSnapshot")
-                                      .summary("Get current hardware allocation state")
-                                      .description("Returns hardware resource pools and their current allocations.")
-                                      .jsonComponentResponse(HttpStatus::Ok(), HardwareSnapshotComponentName,
-                                                             "Current hardware allocation snapshot.");
-                              });
+            return false;
         }
+
+        openApi.addRoute(
+            "/api/system/",
+            [](openapi::RouteBuilder& builder)
+            {
+                builder.get()
+                    .operationId("getSystemStatus")
+                    .summary("Get current system status")
+                    .description("Retrieves the current runtime lifecycle and global light state.")
+                    .jsonComponentResponse(HttpStatus::Ok(), SystemStatusComponentName, "Current system status.");
+
+                builder.post()
+                    .operationId("setSystemState")
+                    .summary("Apply a system control request")
+                    .description("Adjusts global brightness or requests shutdown or reboot.")
+                    .jsonComponentRequestBody(SystemRequestComponentName)
+                    .jsonComponentResponse(HttpStatus::Ok(), SystemControlMutationResultComponentName,
+                                           "System state updated.")
+                    .jsonComponentResponse(HttpStatus::Accepted(), SystemControlMutationResultComponentName,
+                                           "System request accepted.")
+                    .jsonComponentResponse(HttpStatus::Forbidden(), SystemControlMutationResultComponentName,
+                                           "System request rejected.")
+                    .jsonComponentResponse(HttpStatus::Conflict(), SystemControlMutationResultComponentName,
+                                           "System request conflicted.")
+                    .jsonResponse<lumalink::json::spec::error>(HttpStatus::BadRequest(),
+                                                               "System request body could not be parsed.")
+                    .internalServerErrorResponse(
+                        "An unexpected error occurred while processing the system request.");
+            });
+
+        openApi.addRoute("/api/system/hardware",
+                         [](openapi::RouteBuilder& builder)
+                         {
+                             builder.get()
+                                 .operationId("getHardwareSnapshot")
+                                 .summary("Get current hardware allocation state")
+                                 .description("Returns hardware resource pools and their current allocations.")
+                                 .jsonComponentResponse(HttpStatus::Ok(), HardwareSnapshotComponentName,
+                                                        "Current hardware allocation snapshot.");
+                         });
     }
 
     return true;

@@ -26,49 +26,34 @@ class TaskContext
   public:
     using TickCount = IRuntime::TickCount;
 
-    explicit TaskContext(IRuntime* runtime = nullptr) : runtime_(runtime) {}
+        explicit TaskContext(IRuntime& runtime) : runtime_(runtime) {}
 
-    void setRuntime(IRuntime* runtime) { runtime_ = runtime; }
+        void setRuntime(IRuntime& runtime) { runtime_ = runtime; }
 
     void requestStop() { stopRequested_.store(true); }
 
     bool stopRequested() const { return stopRequested_.load(); }
 
-    TickCount currentTickCount() const { return runtime_ == nullptr ? 0 : runtime_->currentTickCount(); }
+    TickCount currentTickCount() const { return runtime_.get().currentTickCount(); }
 
     TickCount millisecondsToTicks(const uint32_t milliseconds) const
     {
-        return runtime_ == nullptr ? 0 : runtime_->millisecondsToTicks(milliseconds);
+      return runtime_.get().millisecondsToTicks(milliseconds);
     }
 
-    void delay(const TickCount ticks) const
-    {
-        if (runtime_ != nullptr)
-        {
-            runtime_->delay(ticks);
-        }
-    }
+    void delay(const TickCount ticks) const { runtime_.get().delay(ticks); }
 
-    void yield() const
-    {
-        if (runtime_ != nullptr)
-        {
-            runtime_->yield();
-        }
-    }
+    void yield() const { runtime_.get().yield(); }
 
     void delayMs(const uint32_t milliseconds) const { delay(millisecondsToTicks(milliseconds)); }
 
     void delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
     {
-        if (runtime_ != nullptr)
-        {
-            runtime_->delayUntil(lastWakeTime, periodTicks);
-        }
+      runtime_.get().delayUntil(lastWakeTime, periodTicks);
     }
 
   private:
-    IRuntime* runtime_ = nullptr;
+    std::reference_wrapper<IRuntime> runtime_;
     std::atomic<bool> stopRequested_ = false;
 };
 
@@ -94,9 +79,9 @@ struct KernelTaskRegistration
 class Tasks
 {
   public:
-    explicit Tasks(IRuntime* runtime = nullptr);
+        explicit Tasks(IRuntime& runtime);
 
-    void setRuntime(IRuntime* runtime);
+        void setRuntime(IRuntime& runtime);
     bool registerTask(KernelTaskRegistration task);
     bool registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
                       uint32_t stackSizeWords = 2048, uint32_t priority = 1,
@@ -113,7 +98,7 @@ class Tasks
     KernelTaskRegistration* findTask(std::string_view name);
     const KernelTaskRegistration* findTask(std::string_view name) const;
 
-    IRuntime* runtime_ = nullptr;
+    std::reference_wrapper<IRuntime> runtime_;
     bool started_ = false;
     std::vector<KernelTaskRegistration> registrations_{};
 };

@@ -21,10 +21,9 @@ class RenderingManager;
 class RenderingManager
 {
   public:
-    explicit RenderingManager(ConfigurationManager& configurationManager);
+    explicit RenderingManager(ConfigurationManager& configurationManager,
+                              ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue);
 
-    void bindEffectManager(const ICreateRenderingResources& renderingResources);
-    void bindRenderCommandQueue(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue);
     bool begin();
     bool ready() const;
 
@@ -63,8 +62,7 @@ class RenderingManager
     SegmentRenderStateConfig toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
 
     ConfigurationManager& configurationManager_;
-    const ICreateRenderingResources* renderingResources_ = nullptr;
-    ThreadSafeQueue<RenderCommandBatch>* renderCommandQueue_ = nullptr;
+    ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     std::vector<ConfiguredRenderSegmentState> configuredSegments_{};

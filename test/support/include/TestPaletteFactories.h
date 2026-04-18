@@ -32,7 +32,7 @@ inline RuntimePalette makeSolidPalette(const lw::Color& color)
 
 inline std::string makeFullRangeStopPaletteSource(std::string_view startColorHex, std::string_view endColorHex)
 {
-    return lumalink::makeFullRangeStopPaletteSource(startColorHex, endColorHex);
+    return lumalink::effects::makeFullRangeStopPaletteSource(startColorHex, endColorHex);
 }
 
 inline RuntimePaletteFactory makeStopPaletteFactory(std::string_view stops)

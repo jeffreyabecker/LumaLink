@@ -15,7 +15,6 @@ namespace lumalink
 class SceneManager
 {
   public:
-    SceneManager();
     explicit SceneManager(ConfigurationManager& configManager);
     ~SceneManager();
 
@@ -37,7 +36,7 @@ class SceneManager
     void normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const;
     bool sceneIdExists(std::string_view sceneId) const;
 
-    ConfigurationManager* configManager_ = nullptr;
+    ConfigurationManager& configManager_;
 };
 
 } // namespace lumalink

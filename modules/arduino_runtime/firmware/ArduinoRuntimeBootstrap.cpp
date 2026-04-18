@@ -9,6 +9,8 @@
 #include <lumalink/platform/buffers/Availability.h>
 #include <lumalink/platform/filesystem/FileSystem.h>
 
+#include "modules/http/firmware/ServiceTags.h"
+
 namespace lumalink::platform::arduino
 {
 using lumalink::platform::buffers::AvailableBytes;

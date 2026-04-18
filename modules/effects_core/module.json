@@ -7,6 +7,6 @@
   "firmware": {
     "header": "EffectsCoreModule.h",
     "className": "EffectsCoreModule",
-    "namespace": "lumalink"
+    "namespace": "lumalink::effects"
   }
 }

@@ -37,7 +37,9 @@ static void localTearDown()
 
 void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 {
-    lumalink::effects::CatalogManager paletteManager;
+    HostFsFixture fixture;
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
@@ -59,7 +61,9 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 
 void test_palette_manager_accepts_inline_stop_sources_without_registration()
 {
-    lumalink::effects::CatalogManager paletteManager;
+    HostFsFixture fixture;
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
 
@@ -85,7 +89,7 @@ void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palet
 
     TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.registerPalette("test.generator", "Generator Test",
-                                                    lumalink::render::makeEmptyEffectParameterSchema(),
+                                                    lumalink::effects::makeEmptyEffectParameterSchema(),
                                                     lumalink::test::makeRainbowPaletteFactory()));
     TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
 

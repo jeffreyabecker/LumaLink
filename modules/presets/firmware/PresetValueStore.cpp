@@ -27,19 +27,14 @@ lumalink::json::expected_void validatePresetKeySpec(const std::string_view key)
 
 } // namespace
 
-PresetValueStore::PresetValueStore(ConfigurationManager& configManager) : configManager_(&configManager)
+PresetValueStore::PresetValueStore(ConfigurationManager& configManager) : configManager_(configManager)
 {
 }
 
 std::vector<std::string> PresetValueStore::keys(const std::string_view startsWith) const
 {
     std::vector<std::string> storedKeys;
-    if (configManager_ == nullptr)
-    {
-        return storedKeys;
-    }
-
-    storedKeys = configManager_->listDocuments(StoreRoot);
+    storedKeys = configManager_.listDocuments(StoreRoot);
 
     for (auto iterator = storedKeys.begin(); iterator != storedKeys.end();)
     {
@@ -63,12 +58,7 @@ std::optional<std::vector<uint8_t>> PresetValueStore::getValue(std::string_view 
         return std::nullopt;
     }
 
-    if (configManager_ == nullptr)
-    {
-        return std::nullopt;
-    }
-
-    std::optional<std::vector<uint8_t>> document = configManager_->readDocument(presetDocumentKey(key));
+    std::optional<std::vector<uint8_t>> document = configManager_.readDocument(presetDocumentKey(key));
     if (!document.has_value())
     {
         return std::nullopt;
@@ -84,12 +74,7 @@ bool PresetValueStore::setValue(std::string_view key, const std::vector<uint8_t>
         return false;
     }
 
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
-    if (!configManager_->writeDocument(presetDocumentKey(key), value))
+    if (!configManager_.writeDocument(presetDocumentKey(key), value))
     {
         return false;
     }
@@ -104,13 +89,8 @@ bool PresetValueStore::removeValue(std::string_view key)
         return false;
     }
 
-    if (configManager_ == nullptr)
-    {
-        return false;
-    }
-
     const bool existed = getValue(key).has_value();
-    if (existed && !configManager_->removeDocument(presetDocumentKey(key)))
+    if (existed && !configManager_.removeDocument(presetDocumentKey(key)))
     {
         return false;
     }

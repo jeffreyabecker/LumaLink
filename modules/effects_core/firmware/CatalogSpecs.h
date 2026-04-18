@@ -216,11 +216,15 @@ using PaletteRegistrationBoundObjectSpec =
 
 using PaletteRegistrationSpec = PaletteRegistrationBoundObjectSpec;
 
+using PaletteRegistrationOpenApiSpec = PaletteRegistrationSchemaSpec;
+using StoppedPaletteRegistrationOpenApiSpec = StoppedPaletteRegistrationSchemaSpec;
+
 using StoppedPaletteRegistrationSpec = lumalink::json::spec::with_codec<
     lumalink::json::spec::with_object_binding<StoppedPaletteRegistrationSchemaSpec, detail::PaletteRegistrationBinding>,
     detail::StoppedPaletteRegistrationCodec>;
 
 using PaletteCatalogSpec = lumalink::json::spec::array_of<PaletteRegistrationSpec>;
+using PaletteCatalogOpenApiSpec = lumalink::json::spec::array_of<PaletteRegistrationOpenApiSpec>;
 
 using PaletteIdListSpec = lumalink::json::spec::array_of<PaletteIdSpec>;
 

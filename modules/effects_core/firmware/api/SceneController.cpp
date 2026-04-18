@@ -221,7 +221,7 @@ HandlerResult SceneController::setHomepageSceneIds(HttpRequestContext& context, 
     return getHomepageSceneIds(context);
 }
 
-bool SceneController::setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor)
+bool SceneController::setupHttp(lumalink::http::server::WebServerConfig& httpConfig)
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
@@ -277,36 +277,36 @@ bool SceneController::setup(lumalink::http::server::WebServerConfig& httpConfig,
                               { return setHomepageSceneIds(context, std::move(body)); }})
         .allowMethods("PUT");
 
+    return true;
+}
+
+bool SceneController::setupOpenApi(openapi::OpenApiBuilder& accessor)
+{
     if constexpr (!HttpOpenApiEnabled)
     {
         return true;
     }
 
-    if (accessor == nullptr)
-    {
-        return true;
-    }
-
-    if (!accessor->registerSchemaComponent<SceneLibrarySpec>(SceneLibraryComponentName) ||
-        !accessor->registerSchemaComponent<SceneDefinitionDocumentSpec>(SceneDefinitionDocumentComponentName) ||
-        !accessor->registerSchemaComponent<IdSpec>(SceneIdComponentName) ||
-        !accessor->registerSchemaComponent<HomepageSceneCurationSpec>(HomepageSceneCurationComponentName) ||
-        !accessor->registerSchemaComponent<HomepageSceneCurationRequestSpec>(HomepageSceneCurationRequestComponentName))
+    if (!accessor.registerSchemaComponent<SceneLibrarySpec>(SceneLibraryComponentName) ||
+        !accessor.registerSchemaComponent<SceneDefinitionDocumentSpec>(SceneDefinitionDocumentComponentName) ||
+        !accessor.registerSchemaComponent<IdSpec>(SceneIdComponentName) ||
+        !accessor.registerSchemaComponent<HomepageSceneCurationSpec>(HomepageSceneCurationComponentName) ||
+        !accessor.registerSchemaComponent<HomepageSceneCurationRequestSpec>(HomepageSceneCurationRequestComponentName))
     {
         return false;
     }
 
-    accessor->addRoute("/api/scenes/saved",
-                       [](openapi::RouteBuilder& builder)
-                       {
-                           builder.get()
-                               .operationId("listScenes")
-                               .summary("List saved scenes")
-                               .description("Lists persisted scene-definition records.")
-                               .jsonComponentResponse(HttpStatus::Ok(), SceneLibraryComponentName, "Saved scenes.");
-                       });
+    accessor.addRoute("/api/scenes/saved",
+                      [](openapi::RouteBuilder& builder)
+                      {
+                          builder.get()
+                              .operationId("listScenes")
+                              .summary("List saved scenes")
+                              .description("Lists persisted scene-definition records.")
+                              .jsonComponentResponse(HttpStatus::Ok(), SceneLibraryComponentName, "Saved scenes.");
+                      });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/scenes/saved/{sceneId}",
         [](openapi::RouteBuilder& builder)
         {
@@ -337,7 +337,7 @@ bool SceneController::setup(lumalink::http::server::WebServerConfig& httpConfig,
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::NotFound(), "Saved scene was not found.");
         });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/scenes/homepage",
         [](openapi::RouteBuilder& builder)
         {

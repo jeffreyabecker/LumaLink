@@ -3,6 +3,7 @@
 #include "ICreateRenderingResources.h"
 #include "Logger.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
+#include "modules/effects_core/firmware/ServiceTags.h"
 #include "module/ServiceRegistry.h"
 #include "modules/outputs/firmware/OutputsModule.h"
 

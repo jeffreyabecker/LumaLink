@@ -49,7 +49,8 @@ class SystemController
     HandlerResult setSystemState(HttpRequestContext& context, JsonDocument&& body) const;
     HandlerResult getHardware(HttpRequestContext& context) const;
 
-    bool setup(lumalink::http::server::WebServerConfig& httpConfig, openapi::OpenApiBuilder* accessor);
+    bool setupHttp(lumalink::http::server::WebServerConfig& httpConfig);
+    bool setupOpenApi(openapi::OpenApiBuilder& accessor);
 
   private:
     static HandlerResult mutationResultResponse(const SystemControlMutationResult& result);

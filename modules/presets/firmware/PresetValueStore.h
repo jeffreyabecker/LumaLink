@@ -87,7 +87,7 @@ class PresetValueStore
   private:
     static constexpr std::string_view StoreRoot = LUMALINK_PRESET_VALUE_STORE_ROOT;
 
-    ConfigurationManager* configManager_ = nullptr;
+        ConfigurationManager& configManager_;
 };
 
 using PresetKeySpec = lumalink::json::spec::string<

@@ -6,7 +6,7 @@
 namespace lumalink
 {
 
-Tasks::Tasks(IRuntime* runtime) : runtime_(runtime)
+Tasks::Tasks(IRuntime& runtime) : runtime_(runtime)
 {
 }
 
@@ -28,7 +28,7 @@ bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
 
 } // namespace
 
-void Tasks::setRuntime(IRuntime* runtime)
+void Tasks::setRuntime(IRuntime& runtime)
 {
     if (started_)
     {
@@ -41,7 +41,7 @@ void Tasks::setRuntime(IRuntime* runtime)
     {
         if (task.taskContext != nullptr)
         {
-            task.taskContext->setRuntime(runtime_);
+            task.taskContext->setRuntime(runtime_.get());
         }
     }
 }
@@ -60,11 +60,11 @@ bool Tasks::registerTask(KernelTaskRegistration task)
 
     if (task.hasTaskFunction() && task.taskContext == nullptr)
     {
-        task.taskContext = std::make_unique<TaskContext>(runtime_);
+        task.taskContext = std::make_unique<TaskContext>(runtime_.get());
     }
     else if (task.taskContext != nullptr)
     {
-        task.taskContext->setRuntime(runtime_);
+        task.taskContext->setRuntime(runtime_.get());
     }
 
     if (!isValidTaskCoreAffinity(task.coreAffinity) || findTask(task.name) != nullptr)
@@ -91,7 +91,7 @@ bool Tasks::registerTask(std::string name, std::string owner, std::function<void
     task.priority = priority;
     task.coreAffinity = coreAffinity;
     task.taskFunction = std::make_unique<KernelTaskRegistration::TaskFunction>(std::move(taskFunction));
-    task.taskContext = std::make_unique<TaskContext>(runtime_);
+    task.taskContext = std::make_unique<TaskContext>(runtime_.get());
     return registerTask(std::move(task));
 }
 
@@ -125,7 +125,7 @@ bool Tasks::startAll()
             continue;
         }
 
-        if (runtime_ == nullptr || !runtime_->start(task))
+        if (!runtime_.get().start(task))
         {
             return false;
         }
@@ -145,18 +145,12 @@ void Tasks::requestStop()
         }
     }
 
-    if (runtime_ != nullptr)
-    {
-        runtime_->requestStop();
-    }
+    runtime_.get().requestStop();
 }
 
 void Tasks::join()
 {
-    if (runtime_ != nullptr)
-    {
-        runtime_->join();
-    }
+    runtime_.get().join();
 }
 
 bool Tasks::unregisterPendingByOwner(const std::string_view owner)

@@ -34,8 +34,8 @@ class RenderingController
     [[nodiscard]] HandlerResult upsertSegmentDefinition(HttpRequestContext& context, JsonDocument&& body) const;
     [[nodiscard]] HandlerResult getSegmentsOverview(HttpRequestContext& context) const;
 
-    [[nodiscard]] bool setup(lumalink::http::server::WebServerConfig& httpConfig,
-                             openapi::OpenApiBuilder* accessor) const;
+    [[nodiscard]] bool setupHttp(lumalink::http::server::WebServerConfig& httpConfig) const;
+    [[nodiscard]] bool setupOpenApi(openapi::OpenApiBuilder& accessor) const;
 
   private:
     [[nodiscard]] static HandlerResult serviceMutationResponse(const RenderingMutationResult& result,

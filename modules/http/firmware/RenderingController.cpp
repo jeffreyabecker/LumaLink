@@ -226,8 +226,7 @@ HandlerResult RenderingController::serviceMutationResponse(const RenderingMutati
     return problemResponse(HttpStatus::Conflict(), "conflict", std::string(conflictMessage));
 }
 
-bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpConfig,
-                                openapi::OpenApiBuilder* accessor) const
+bool RenderingController::setupHttp(lumalink::http::server::WebServerConfig& httpConfig) const
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>("/api/rendering/output-capabilities",
@@ -289,36 +288,36 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                                                                 { return getSegmentsOverview(context); }})
         .allowMethods("GET");
 
+    return true;
+}
+
+bool RenderingController::setupOpenApi(openapi::OpenApiBuilder& accessor) const
+{
     if constexpr (!HttpOpenApiEnabled)
     {
         return true;
     }
 
-    if (accessor == nullptr)
-    {
-        return true;
-    }
-
-    if (!accessor->registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName) ||
-        !accessor->registerSchemaComponent<OutputDefinitionSpec>(OutputDefinitionComponentName) ||
-        !accessor->registerSchemaComponent<MutationOutcomeSpec>(MutationOutcomeComponentName) ||
-        !accessor->registerSchemaComponent<SegmentDefinitionConfigSpec>(SegmentDefinitionComponentName) ||
-        !accessor->registerSchemaComponent<SegmentsOverviewSpec>(SegmentsOverviewComponentName))
+    if (!accessor.registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName) ||
+        !accessor.registerSchemaComponent<OutputDefinitionSpec>(OutputDefinitionComponentName) ||
+        !accessor.registerSchemaComponent<MutationOutcomeSpec>(MutationOutcomeComponentName) ||
+        !accessor.registerSchemaComponent<SegmentDefinitionConfigSpec>(SegmentDefinitionComponentName) ||
+        !accessor.registerSchemaComponent<SegmentsOverviewSpec>(SegmentsOverviewComponentName))
     {
         return false;
     }
 
-    accessor->addRoute("/api/rendering/output-capabilities",
-                       [](openapi::RouteBuilder& builder)
-                       {
-                           builder.get()
-                               .operationId("getRenderingOutputCapabilities")
-                               .summary("List rendering output capabilities")
-                               .description(
-                                   "Returns output types, descriptions, and config schemas for output editing.");
-                       });
+    accessor.addRoute("/api/rendering/output-capabilities",
+                      [](openapi::RouteBuilder& builder)
+                      {
+                          builder.get()
+                              .operationId("getRenderingOutputCapabilities")
+                              .summary("List rendering output capabilities")
+                              .description(
+                                  "Returns output types, descriptions, and config schemas for output editing.");
+                      });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/rendering/outputs",
         [](openapi::RouteBuilder& builder)
         {
@@ -341,7 +340,7 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(), "Rendering output could not be persisted.");
         });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/rendering/outputs/{outputKey}",
         [](openapi::RouteBuilder& builder)
         {
@@ -364,7 +363,7 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(), "Rendering output could not be removed.");
         });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/rendering/segment-definitions/{segmentKey}",
         [](openapi::RouteBuilder& builder)
         {
@@ -387,25 +386,25 @@ bool RenderingController::setup(lumalink::http::server::WebServerConfig& httpCon
                 .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(), "Segment definition could not be removed.");
         });
 
-    accessor->addRoute("/api/rendering/segment-definitions",
-                       [](openapi::RouteBuilder& builder)
-                       {
-                           builder.post()
-                               .operationId("addRenderingSegmentDefinition")
-                               .summary("Store a segment definition")
-                               .description("Creates or updates a configured segment definition.")
-                               .jsonComponentRequestBody(SegmentDefinitionComponentName)
-                               .jsonComponentResponse(HttpStatus::Ok(), MutationOutcomeComponentName,
-                                                      "Segment definition was created, updated, or deleted.")
-                               .jsonResponse<ProblemResponseSpec>(HttpStatus::BadRequest(),
-                                                                  "Segment definition request was invalid.")
-                               .jsonResponse<ProblemResponseSpec>(HttpStatus::NotFound(),
-                                                                  "Segment definition dependency was not found.")
-                               .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(),
-                                                                  "Segment definition could not be persisted.");
-                       });
+    accessor.addRoute("/api/rendering/segment-definitions",
+                      [](openapi::RouteBuilder& builder)
+                      {
+                          builder.post()
+                              .operationId("addRenderingSegmentDefinition")
+                              .summary("Store a segment definition")
+                              .description("Creates or updates a configured segment definition.")
+                              .jsonComponentRequestBody(SegmentDefinitionComponentName)
+                              .jsonComponentResponse(HttpStatus::Ok(), MutationOutcomeComponentName,
+                                                     "Segment definition was created, updated, or deleted.")
+                              .jsonResponse<ProblemResponseSpec>(HttpStatus::BadRequest(),
+                                                                 "Segment definition request was invalid.")
+                              .jsonResponse<ProblemResponseSpec>(HttpStatus::NotFound(),
+                                                                 "Segment definition dependency was not found.")
+                              .jsonResponse<ProblemResponseSpec>(HttpStatus::Conflict(),
+                                                                 "Segment definition could not be persisted.");
+                      });
 
-    accessor->addRoute(
+    accessor.addRoute(
         "/api/rendering/segments/overview",
         [](openapi::RouteBuilder& builder)
         {

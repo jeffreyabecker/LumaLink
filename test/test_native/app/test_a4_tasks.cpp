@@ -101,7 +101,7 @@ class FakeTaskRuntime final : public IRuntime
 void test_tasks_registers_before_start_and_starts_registered_tasks()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
     TEST_ASSERT_TRUE(tasks.registerTask("beta", "owner", [](TaskContext&) {}));
@@ -116,7 +116,7 @@ void test_tasks_registers_before_start_and_starts_registered_tasks()
 void test_tasks_rejects_registration_after_start_all()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
     TEST_ASSERT_TRUE(tasks.startAll());
@@ -129,7 +129,7 @@ void test_tasks_rejects_registration_after_start_all()
 void test_tasks_rejects_duplicate_names_before_start()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
     TEST_ASSERT_FALSE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
@@ -139,7 +139,7 @@ void test_tasks_rejects_duplicate_names_before_start()
 void test_tasks_unregister_pending_by_owner_before_start_removes_owned_tasks()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner-a", [](TaskContext&) {}));
     TEST_ASSERT_TRUE(tasks.registerTask("beta", "owner-b", [](TaskContext&) {}));
@@ -152,7 +152,7 @@ void test_tasks_unregister_pending_by_owner_before_start_removes_owned_tasks()
 void test_tasks_rejects_unregister_pending_by_owner_after_start()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner-a", [](TaskContext&) {}));
     TEST_ASSERT_TRUE(tasks.registerTask("beta", "owner-b", [](TaskContext&) {}));
@@ -166,7 +166,7 @@ void test_tasks_rejects_unregister_pending_by_owner_after_start()
 void test_tasks_request_stop_sets_task_context_flag_and_calls_runtime()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
     TEST_ASSERT_TRUE(tasks.startAll());
@@ -180,7 +180,7 @@ void test_tasks_request_stop_sets_task_context_flag_and_calls_runtime()
 void test_tasks_join_delegates_to_active_runtime()
 {
     FakeTaskRuntime runtime;
-    Tasks tasks(&runtime);
+    Tasks tasks(runtime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
     TEST_ASSERT_TRUE(tasks.startAll());
@@ -194,13 +194,13 @@ void test_tasks_ignores_runtime_rebinding_after_start()
 {
     FakeTaskRuntime firstRuntime(17);
     FakeTaskRuntime secondRuntime(99);
-    Tasks tasks(&firstRuntime);
+    Tasks tasks(firstRuntime);
 
     TEST_ASSERT_TRUE(tasks.registerTask("alpha", "owner", [](TaskContext&) {}));
     TEST_ASSERT_EQUAL_UINT32(17, tasks.registrations()[0].taskContext->currentTickCount());
     TEST_ASSERT_TRUE(tasks.startAll());
 
-    tasks.setRuntime(&secondRuntime);
+    tasks.setRuntime(secondRuntime);
     tasks.requestStop();
     tasks.join();
 
