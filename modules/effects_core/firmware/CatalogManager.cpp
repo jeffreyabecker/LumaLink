@@ -9,7 +9,7 @@
 
 #include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/CatalogSpecs.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "colors/palette/Sampling.h"
 
 namespace lumalink::effects

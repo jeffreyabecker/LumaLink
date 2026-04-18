@@ -9,7 +9,7 @@
 #include "modules/effects_core/firmware/ServiceTags.h"
 #include "modules/fire/firmware/FireBrightnessOverlay.h"
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
-#include "render/RuntimePaletteTypes.h"
+#include "render/Palettes.h"
 
 namespace lumalink::fire
 {

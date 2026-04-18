@@ -11,7 +11,7 @@
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/WipeTravelEffect.h"
 #include "PixelSurface.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "TestPaletteFactories.h"
 
 namespace

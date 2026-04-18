@@ -19,7 +19,6 @@
 #include "render/RenderPipeline.h"
 #include <cassert>
 #include <module/ModuleRegistry.h>
-#include "render/RenderTiming.h"
 #include "AppModule.h"
 namespace lumalink
 {

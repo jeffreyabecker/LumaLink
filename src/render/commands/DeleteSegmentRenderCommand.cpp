@@ -7,7 +7,7 @@
 namespace lumalink
 {
 
-bool DeleteSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const
+bool DeleteSegmentRenderCommand::applyTo(RenderPipelineState& state) const
 {
     const auto runtimeSegmentIterator = state.runtimeSegments_.find(segmentKey);
     if (runtimeSegmentIterator == state.runtimeSegments_.end())
@@ -26,7 +26,10 @@ bool DeleteSegmentRenderCommand::applyTo(RenderPipelineState& state, RenderPipel
     }
 
     state.runtimeSegments_.erase(runtimeSegmentIterator);
-    dependencies.logger.info("Deleted runtime segment: {}", segmentKey);
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->info("Deleted runtime segment: {}", segmentKey);
+    }
     return true;
 }
 

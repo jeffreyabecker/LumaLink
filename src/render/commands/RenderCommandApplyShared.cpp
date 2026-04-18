@@ -93,22 +93,30 @@ bool hasOverlappingRunWithinSegment(const std::span<const SegmentRunConfig> exis
     return false;
 }
 
-RuntimePaletteHandle resolvePalette(RenderPipelineDependencies& dependencies, const std::string_view paletteSource)
+RuntimePaletteHandle resolvePalette(RenderPipelineState& state, const std::string_view paletteSource)
 {
-    dependencies.logger.trace("Resolving palette for source '{}'", std::string(paletteSource));
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->trace("Resolving palette for source '{}'", std::string(paletteSource));
+    }
 
-    RuntimePaletteHandle palette = dependencies.renderingResources.createPalette(paletteSource);
+    RuntimePaletteHandle palette = state.renderingResources_ != nullptr
+                                      ? state.renderingResources_->createPalette(paletteSource)
+                                      : RuntimePaletteHandle{};
     if (palette)
     {
         return palette;
     }
 
-    dependencies.logger.trace("Palette not found in catalog; using fallback for {}", std::string(paletteSource));
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->trace("Palette not found in catalog; using fallback for {}", std::string(paletteSource));
+    }
     const std::string fallbackSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
     return RuntimePalette::parseDynamic(fallbackSource.c_str());
 }
 
-void applyPaletteParameters(RenderPipelineDependencies& dependencies, RuntimePaletteInterface* palette,
+void applyPaletteParameters(RenderPipelineState& state, RuntimePaletteInterface* palette,
                             const JsonDocument& paletteParameters)
 {
     const JsonObjectConst paletteParameterObject = paletteParameters.as<JsonObjectConst>();
@@ -118,8 +126,11 @@ void applyPaletteParameters(RenderPipelineDependencies& dependencies, RuntimePal
     {
         if (palette == nullptr && paletteParameterCount > 0U)
         {
-            dependencies.logger.trace("Skipped palette parameter application because palette was null; params={}",
-                                      paletteParameterCount);
+            if (state.logger_ != nullptr)
+            {
+                state.logger_->trace("Skipped palette parameter application because palette was null; params={}",
+                                     paletteParameterCount);
+            }
         }
         return;
     }
@@ -154,45 +165,53 @@ void applyEffectParameters(render::BaseEffect* effect, const JsonDocument& effec
     effect->setParameters(effectParameters.as<JsonVariantConst>(), context);
 }
 
-render::BaseEffectPtr resolveEffect(RenderPipelineDependencies& dependencies, const std::string_view effectId)
+render::BaseEffectPtr resolveEffect(RenderPipelineState& state, const std::string_view effectId)
 {
     if (effectId.empty() || effectId == FallbackEffectId)
     {
         return std::make_unique<effects::FillEffect>();
     }
 
-    render::BaseEffectPtr instance = dependencies.renderingResources.createEffect(effectId);
+    render::BaseEffectPtr instance =
+        state.renderingResources_ != nullptr ? state.renderingResources_->createEffect(effectId) : nullptr;
     if (instance != nullptr)
     {
         return instance;
     }
 
-    dependencies.logger.warn("No effect available for {}; using NilEffect", effectId);
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->warn("No effect available for {}; using NilEffect", effectId);
+    }
     return std::make_unique<render::NilEffect>();
 }
 
-render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineDependencies& dependencies,
-                                             const ConfiguredRenderEffectStage& configuredStage)
+render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineState& state, const ConfiguredRenderEffectStage& configuredStage)
 {
     if (!configuredStage.enabled)
     {
         return nullptr;
     }
 
-    render::BaseEffectPtr instance = resolveEffect(dependencies, configuredStage.requestedEffectId);
+    render::BaseEffectPtr instance = resolveEffect(state, configuredStage.requestedEffectId);
     if (instance == nullptr)
     {
-        dependencies.logger.trace("Effect stage runtime creation returned null: effectId={}",
-                                  configuredStage.requestedEffectId);
+        if (state.logger_ != nullptr)
+        {
+            state.logger_->trace("Effect stage runtime creation returned null: effectId={}",
+                                 configuredStage.requestedEffectId);
+        }
         return nullptr;
     }
 
     applyEffectParameters(instance.get(), configuredStage.parameterValues);
     const JsonVariantConst effectParameters = configuredStage.parameterValues.as<JsonVariantConst>();
-    dependencies.logger.trace("Built effect stage runtime: effectId={} enabled={} params={}",
-                              configuredStage.requestedEffectId, configuredStage.enabled,
-                              effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size()
-                                                                     : 0U);
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->trace("Built effect stage runtime: effectId={} enabled={} params={}",
+                             configuredStage.requestedEffectId, configuredStage.enabled,
+                             effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size() : 0U);
+    }
     return instance;
 }
 

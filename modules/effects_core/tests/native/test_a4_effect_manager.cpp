@@ -4,6 +4,7 @@
 
 #include <ArduinoJson.h>
 
+#include <limits>
 #include <memory>
 
 #include "ConfigurationManager.h"
@@ -33,7 +34,7 @@ class TestEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x54454646u;
 
-    explicit TestEffect(const uint32_t scheduleHint = 1) : scheduleHint_(scheduleHint) {}
+        explicit TestEffect(const uint32_t scheduleHint) : scheduleHint_(scheduleHint) {}
 
     uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -49,7 +50,7 @@ class TestEffect : public BaseEffect
     }
 
   private:
-    uint32_t scheduleHint_ = 1;
+        uint32_t scheduleHint_ = std::numeric_limits<uint32_t>::max();
 };
 
 EffectRegistration makeRegistration()

@@ -3,6 +3,7 @@
 #if LUMALINK_PLATFORM_ARDUINO
 
 #include "FreeRTOSTaskRuntime.h"
+#include "LumaLinkConfig.h"
 
 #include <FreeRTOS.h>
 #include <task.h>

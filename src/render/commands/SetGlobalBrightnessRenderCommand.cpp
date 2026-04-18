@@ -5,12 +5,14 @@
 namespace lumalink
 {
 
-bool SetGlobalBrightnessRenderCommand::applyTo(RenderPipelineState& state,
-                                               RenderPipelineDependencies& dependencies) const
+bool SetGlobalBrightnessRenderCommand::applyTo(RenderPipelineState& state) const
 {
     if (state.globalBrightness_ != brightness)
     {
-        dependencies.logger.debug("Global brightness: {} -> {}", state.globalBrightness_, brightness);
+        if (state.logger_ != nullptr)
+        {
+            state.logger_->debug("Global brightness: {} -> {}", state.globalBrightness_, brightness);
+        }
     }
 
     state.globalBrightness_ = brightness;

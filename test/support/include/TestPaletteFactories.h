@@ -7,12 +7,11 @@
 
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
 #include "colors/palette/Generators.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
-#include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::test
 {

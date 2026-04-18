@@ -7,8 +7,7 @@
 namespace lumalink
 {
 
-bool DeleteSegmentEffectStageRenderCommand::applyTo(RenderPipelineState& state,
-                                                    RenderPipelineDependencies& dependencies) const
+bool DeleteSegmentEffectStageRenderCommand::applyTo(RenderPipelineState& state) const
 {
     const auto iterator = state.runtimeSegments_.find(segmentKey);
     if (iterator == state.runtimeSegments_.end() || stageIndex >= iterator->second.effectStages.size())
@@ -17,7 +16,10 @@ bool DeleteSegmentEffectStageRenderCommand::applyTo(RenderPipelineState& state,
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-    dependencies.logger.debug("Segment {} deleted effect stage[{}]", segmentKey, stageIndex);
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->debug("Segment {} deleted effect stage[{}]", segmentKey, stageIndex);
+    }
     runtimeSegment.effectStages.erase(runtimeSegment.effectStages.begin() + static_cast<std::ptrdiff_t>(stageIndex));
     render::commands::resetSegmentRuntime(runtimeSegment);
     return true;

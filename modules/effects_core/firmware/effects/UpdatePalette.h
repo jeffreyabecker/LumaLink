@@ -36,12 +36,13 @@ class UpdatePalette : public UpdatePaletteEffectBase
     using UpdatePaletteEffectBase::setParameters;
 
     static constexpr uint32_t SyncTypeCode = 0x55504450u;
+        static constexpr uint32_t ScheduleHintTicks = 1U;
 
     UpdatePalette() = default;
 
     uint32_t typeCode() const override { return SyncTypeCode; }
 
-    uint32_t computeScheduleHint(const render::EffectRenderingContext&) const override { return 1U; }
+    uint32_t computeScheduleHint(const render::EffectRenderingContext&) const override { return ScheduleHintTicks; }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface& palette,

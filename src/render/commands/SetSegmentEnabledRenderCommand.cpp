@@ -5,7 +5,7 @@
 namespace lumalink
 {
 
-bool SetSegmentEnabledRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const
+bool SetSegmentEnabledRenderCommand::applyTo(RenderPipelineState& state) const
 {
     const auto iterator = state.runtimeSegments_.find(segmentKey);
     if (iterator == state.runtimeSegments_.end())
@@ -16,7 +16,10 @@ bool SetSegmentEnabledRenderCommand::applyTo(RenderPipelineState& state, RenderP
     RenderSegmentState& runtimeSegment = iterator->second;
     if (runtimeSegment.enabled != enabled)
     {
-        dependencies.logger.debug("Segment {}: enabled={}", segmentKey, enabled);
+        if (state.logger_ != nullptr)
+        {
+            state.logger_->debug("Segment {}: enabled={}", segmentKey, enabled);
+        }
     }
 
     runtimeSegment.enabled = enabled;

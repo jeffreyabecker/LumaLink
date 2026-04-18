@@ -13,7 +13,7 @@
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/firmware/effects/FixedQ.h"
 #include "render/BaseEffect.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 
 namespace lumalink::effects
 {

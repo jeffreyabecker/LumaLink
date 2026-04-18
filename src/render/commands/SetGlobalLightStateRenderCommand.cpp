@@ -5,12 +5,14 @@
 namespace lumalink
 {
 
-bool SetGlobalLightStateRenderCommand::applyTo(RenderPipelineState& state,
-                                               RenderPipelineDependencies& dependencies) const
+bool SetGlobalLightStateRenderCommand::applyTo(RenderPipelineState& state) const
 {
     if (state.globalLightEnabled_ != enabled)
     {
-        dependencies.logger.info("Global light state: {}", enabled ? "on" : "off");
+        if (state.logger_ != nullptr)
+        {
+            state.logger_->info("Global light state: {}", enabled ? "on" : "off");
+        }
     }
 
     state.globalLightEnabled_ = enabled;

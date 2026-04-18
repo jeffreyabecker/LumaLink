@@ -19,15 +19,14 @@
 #include "render/RenderPipeline.h"
 #include <cassert>
 #include <module/ModuleRegistry.h>
-#include "render/RenderTiming.h"
 #include "AppModule.h"
 
 namespace lumalink
 {
 
 App::App(ServiceRegistry& services)
-    : logger_(services.findRequired<Logger>(service_tags::Logger)), services_(&services), moduleManager_(),
-      runtime_(services.findRequired<IRuntime>(service_tags::Runtime))
+        : logger_(services.findRequired<Logger>(service_tags::Logger)), services_(&services),
+            runtime_(services.findRequired<IRuntime>(service_tags::Runtime)), moduleManager_()
 {
     (void)services.findRequired<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
 

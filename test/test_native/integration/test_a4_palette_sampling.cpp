@@ -29,6 +29,32 @@ using lumalink::test::HostFsFixture;
 namespace
 {
 
+void test_compute_tick_palette_phase_index_is_stable_for_zero_rate()
+{
+    const lumalink::effects::rendering_rate_t zeroRate = lumalink::effects::rendering_rate_t::zero();
+    static constexpr uint16_t PhaseOffsetFraction = 32768U;
+    static constexpr size_t paletteDomainSize = static_cast<size_t>(lumalink::PaletteDomainMaxIndex) + 1U;
+    const size_t expectedPhase =
+        (static_cast<uint64_t>(PhaseOffsetFraction) * static_cast<uint64_t>(paletteDomainSize - 1U) + 32767ULL) /
+        65535ULL;
+
+    const size_t firstPhase = lumalink::effects::computeTickPalettePhaseIndex(
+        lumalink::render::EffectRenderingContext{.renderSequence = 0U, .tickIndex = 0U, .millisecondsPerTick = 16U},
+        zeroRate, PhaseOffsetFraction);
+    const size_t secondPhase = lumalink::effects::computeTickPalettePhaseIndex(
+        lumalink::render::EffectRenderingContext{.renderSequence = 41U, .tickIndex = 1U, .millisecondsPerTick = 25U},
+        zeroRate, PhaseOffsetFraction);
+    const size_t thirdPhase = lumalink::effects::computeTickPalettePhaseIndex(
+        lumalink::render::EffectRenderingContext{.renderSequence = 999U,
+                                                 .tickIndex = 123456U,
+                                                 .millisecondsPerTick = 1U},
+        zeroRate, PhaseOffsetFraction);
+
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(expectedPhase), static_cast<uint32_t>(firstPhase));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(firstPhase), static_cast<uint32_t>(secondPhase));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(firstPhase), static_cast<uint32_t>(thirdPhase));
+}
+
 // static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
 
 // std::string makeStaticPaletteStops()
@@ -277,6 +303,7 @@ namespace
 static int runUnitySuite()
 {
     UNITY_BEGIN();
+    RUN_TEST(test_compute_tick_palette_phase_index_is_stable_for_zero_rate);
     // RUN_TEST(test_palette_sampling_samples_static_palette_by_id);
     // RUN_TEST(test_palette_sampling_missing_palette_id_uses_resolved_fallback);
     // RUN_TEST(test_palette_binding_rebinds_selected_palette_after_palette_edit);

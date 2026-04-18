@@ -16,7 +16,7 @@
 #include "module/OutputTypeSpecs.h"
 #include "render/BaseEffect.h"
 #include "render/JsonObjectDocument.h"
-#include "render/RenderStateTypes.h"
+#include "render/SegmentRenderMode.h"
 
 namespace lumalink
 {
@@ -93,6 +93,49 @@ using SegmentRenderModeSpec = lumalink::json::spec::enum_string<
                                          lumalink::json::schema_meta::title<"Effect">>,
         lumalink::json::spec::enum_value<SegmentRenderMode::External, "external",
                                          lumalink::json::schema_meta::title<"External">>>>;
+
+struct ConfiguredRenderEffectStage
+{
+    std::string requestedEffectId{};
+    JsonDocument parameterValues = render::makeEmptyJsonObjectDocument();
+    bool enabled = true;
+
+    bool operator==(const ConfiguredRenderEffectStage& other) const
+    {
+        return requestedEffectId == other.requestedEffectId && enabled == other.enabled &&
+               render::jsonDocumentEquals(parameterValues, other.parameterValues);
+    }
+};
+
+struct ConfiguredRenderSegmentState
+{
+    std::string segmentKey{};
+    bool enabled = true;
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    std::string paletteSource{};
+    JsonDocument paletteParameters = render::makeEmptyJsonObjectDocument();
+    std::vector<ConfiguredRenderEffectStage> effectStages{};
+
+    bool operator==(const ConfiguredRenderSegmentState& other) const
+    {
+        return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
+               paletteSource == other.paletteSource &&
+               render::jsonDocumentEquals(paletteParameters, other.paletteParameters) &&
+               effectStages == other.effectStages;
+    }
+};
+
+inline ConfiguredRenderEffectStage
+makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
+                                JsonDocument parameterValues = render::makeEmptyJsonObjectDocument(),
+                                const bool enabled = true)
+{
+    ConfiguredRenderEffectStage stage;
+    stage.requestedEffectId = std::move(requestedEffectId);
+    stage.parameterValues = std::move(parameterValues);
+    stage.enabled = enabled;
+    return stage;
+}
 
 struct OutputsConfig
 {

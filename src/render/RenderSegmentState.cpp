@@ -5,9 +5,11 @@
 namespace lumalink
 {
 
-RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t tickIndex)
+RenderSegmentState::FrameRenderResult
+RenderSegmentState::renderDueFrame(const render::EffectRenderingContext& frameTimingContext)
 {
     static constexpr uint32_t ResourceRetryFrameCount = 1;
+    const uint32_t tickIndex = frameTimingContext.tickIndex;
 
     if (!enabled || renderMode == SegmentRenderMode::Off)
     {
@@ -46,12 +48,9 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     const uint32_t frameNumber = renderedFrames;
     const uint32_t tickDelta =
         renderedFrames == 0U || tickIndex <= lastRenderedTickIndex ? 0U : tickIndex - lastRenderedTickIndex;
-    const render::EffectRenderingContext timingContext{
-        .renderSequence = frameNumber,
-        .tickIndex = tickIndex,
-        .tickDelta = tickDelta,
-        .millisecondsPerTick = render::RenderTickPeriodMs,
-    };
+    render::EffectRenderingContext timingContext = frameTimingContext;
+    timingContext.renderSequence = frameNumber;
+    timingContext.tickDelta = tickDelta;
 
     uint32_t nextScheduleHintTicks = UINT32_MAX;
     bool renderedStage = false;
@@ -63,6 +62,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
         }
 
         effectStage->render(pixels, *palette, timingContext);
+        nextScheduleHintTicks = std::min(nextScheduleHintTicks, effectStage->computeScheduleHint(timingContext));
         renderedStage = true;
     }
 
@@ -72,15 +72,6 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
         return {};
     }
 
-    for (auto& effectStage : effectStages)
-    {
-        if (effectStage == nullptr)
-        {
-            continue;
-        }
-
-        nextScheduleHintTicks = std::min(nextScheduleHintTicks, effectStage->computeScheduleHint(timingContext));
-    }
 
     ++renderedFrames;
     lastRenderedTickIndex = tickIndex;

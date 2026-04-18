@@ -7,8 +7,8 @@
 #include <vector>
 
 #include "render/BaseEffect.h"
-#include "render/RuntimePaletteTypes.h"
-#include "render/RenderStateTypes.h"
+#include "render/Palettes.h"
+#include "render/SegmentRenderMode.h"
 
 namespace lumalink
 {
@@ -33,7 +33,7 @@ struct RenderSegmentState
         bool outputShowNeeded = false;
     };
 
-    FrameRenderResult renderDueFrame(uint32_t tickIndex);
+    FrameRenderResult renderDueFrame(const render::EffectRenderingContext& frameTimingContext);
 };
 
 } // namespace lumalink

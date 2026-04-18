@@ -10,11 +10,12 @@
 #include <vector>
 
 #include "ICreateRenderingResources.h"
+#include "LumaLinkConfig.h"
 #include "Logger.h"
 #include "NativeThreadSafeQueue.h"
 #include "render/RenderCommand.h"
-#include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
+#include "render/SegmentRenderMode.h"
 #include "RenderPipelineTestAccess.h"
 
 namespace

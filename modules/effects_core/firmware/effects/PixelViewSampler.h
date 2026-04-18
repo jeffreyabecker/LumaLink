@@ -2,8 +2,7 @@
 
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
-#include "render/PaletteDomainCompat.h"
-#include "render/RuntimePaletteTypes.h"
+#include "render/Palettes.h"
 
 namespace lumalink::effects
 {

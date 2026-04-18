@@ -163,6 +163,15 @@ ctest --preset windows-msvc-debug
 
 On Linux/macOS substitute `linux-gcc-debug`, or set `LUMALINK_CMAKE_PRESET`.
 
+### Clean generated artifacts
+
+```bash
+cmake --build --preset windows-msvc-debug --target clean
+cmake --build --preset windows-msvc-debug --target lumalink_clean
+```
+
+`clean` removes generator-owned build outputs for the active preset. `lumalink_clean` removes LumaLink-owned generated manifests, staged runtime data under `.out/`, and `modules/frontend_core/web/build-generated/module-aliases.generated.json`.
+
 ### Web frontend dev (pico2w target, default)
 
 ```bash

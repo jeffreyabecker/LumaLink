@@ -16,7 +16,7 @@
 #include "ICreateRenderingResources.h"
 #include "CatalogTypes.h"
 #include "render/BaseEffect.h"
-#include "render/RuntimePaletteTypes.h"
+#include "render/Palettes.h"
 
 namespace lumalink::effects
 {

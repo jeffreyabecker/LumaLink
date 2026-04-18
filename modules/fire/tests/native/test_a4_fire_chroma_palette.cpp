@@ -13,7 +13,7 @@
 #include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "modules/fire/firmware/FireHotspotCodec.h"
 #include "PixelSurface.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "TestPaletteFactories.h"
 
 namespace

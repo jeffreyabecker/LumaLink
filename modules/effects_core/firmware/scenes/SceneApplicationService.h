@@ -11,6 +11,7 @@
 #include "RenderingManager.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
 #include "IRuntime.h"
+#include "render/SegmentRenderMode.h"
 
 namespace lumalink
 {

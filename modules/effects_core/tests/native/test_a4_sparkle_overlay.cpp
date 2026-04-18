@@ -10,7 +10,7 @@
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/effects_core/firmware/effects/SparkleOverlay.h"
 #include "PixelSurface.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "TestPaletteFactories.h"
 
 namespace

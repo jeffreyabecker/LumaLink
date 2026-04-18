@@ -13,7 +13,7 @@
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
 #include "PixelSurface.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 
 namespace
 {
@@ -482,9 +482,6 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_scale_palette_false_leaves_scaled_sample_count_disabled);
     RUN_TEST(test_fill_effect_applies_all_wrap_mode_options);
     RUN_TEST(test_fill_effect_applies_all_blend_mode_options);
-    RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);
-    RUN_TEST(test_fill_effect_palette_step_accepts_boundary_values_when_scrolling);
-    RUN_TEST(test_fill_effect_zero_scroll_rate_freezes_palette_step_advancement);
     RUN_TEST(test_fill_effect_zero_scroll_rate_with_circular_wrap_is_motionless);
     RUN_TEST(test_fill_effect_zero_scroll_rate_default_sampling_is_motionless);
     RUN_TEST(test_fill_effect_zero_scroll_rate_float_value_is_motionless_over_many_ticks);

@@ -10,18 +10,17 @@
         {
           "effectId": "effects.core.fill",
           "parameters": {
-            "scrollDurationSeconds": 10.0,
+            "scrollDurationSeconds": 0,
             "samplingOptions": {
-              "wrapMode": "mirror"
+              "brightnessScale": 65535,
+              "outOfRangeColor": "000000",
+              "wrapMode": "mirror",
+              "blendMode": "linear",
+              "tieBreakPolicy": "stable",
+              "quantizedLevels": 0,
+              "scaledSampleCount": 0
             },
             "scalePalette": true
-          },
-          "enabled": true
-        },
-        {
-          "effectId": "effects.core.update-palette",
-          "parameters": {
-            "paletteStep": 1
           },
           "enabled": true
         }

@@ -14,7 +14,7 @@
 #include "colors/palette/PaletteDomain.h"
 #include "render/BaseEffect.h"
 #include "render/JsonObjectDocument.h"
-#include "render/RuntimePaletteTypes.h"
+#include "render/Palettes.h"
 
 namespace lumalink::effects
 {

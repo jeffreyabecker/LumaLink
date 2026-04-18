@@ -13,8 +13,8 @@
 #include "ICreateRenderingResources.h"
 #include "Logger.h"
 #include "render/RenderCommand.h"
-#include "render/RenderPipelineDependencies.h"
 #include "render/RenderPipelineState.h"
+#include "render/SegmentRenderMode.h"
 
 namespace
 {
@@ -82,13 +82,14 @@ class StubRenderingResources final : public lumalink::ICreateRenderingResources
 struct CommandFixture
 {
     CommandFixture()
-        : logger(), dependencies{renderingResources, logger}
+        : logger()
     {
+        state.renderingResources_ = &renderingResources;
+        state.logger_ = &logger;
     }
 
     lumalink::Logger logger{};
     StubRenderingResources renderingResources{};
-    lumalink::RenderPipelineDependencies dependencies;
     lumalink::RenderPipelineState state{};
 };
 
@@ -104,7 +105,7 @@ void test_set_global_brightness_updates_all_outputs_and_pending_show()
     fixture.state.outputs_["accent"].bus = std::make_unique<FakePixelBus>(4);
 
     const lumalink::SetGlobalBrightnessRenderCommand command(64);
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     TEST_ASSERT_EQUAL_UINT32(64, fixture.state.globalBrightness_);
     TEST_ASSERT_TRUE(fixture.state.pendingOutputShow_);
@@ -132,7 +133,7 @@ void test_set_segment_display_external_segment_copies_and_zero_fills()
 
     const lumalink::SetSegmentDisplayRenderCommand command(
         "main", std::vector<lw::Color>{makeColor(101), makeColor(202)});
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.runtimeSegments_.find("main");
     TEST_ASSERT_TRUE(runtimeSegmentIt != fixture.state.runtimeSegments_.end());
@@ -161,7 +162,7 @@ void test_set_segment_display_ignores_disabled_or_non_external_segments()
 
     const lumalink::SetSegmentDisplayRenderCommand command(
         "main", std::vector<lw::Color>{makeColor(33), makeColor(44)});
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.runtimeSegments_.find("main");
     TEST_ASSERT_TRUE(runtimeSegmentIt != fixture.state.runtimeSegments_.end());
@@ -184,7 +185,7 @@ void test_set_segment_effect_stage_sparse_index_grows_with_null_gaps()
 
     const lumalink::SetSegmentEffectStageRenderCommand command(
         "seg", 3, lumalink::makeConfiguredRenderEffectStage("stub.effect"));
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.runtimeSegments_.find("seg");
     TEST_ASSERT_TRUE(runtimeSegmentIt != fixture.state.runtimeSegments_.end());
@@ -211,7 +212,7 @@ void test_delete_segment_effect_stage_compacts_stage_vector()
     fixture.state.runtimeSegments_["seg"] = std::move(segment);
 
     const lumalink::DeleteSegmentEffectStageRenderCommand command("seg", 1);
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.runtimeSegments_.find("seg");
     TEST_ASSERT_TRUE(runtimeSegmentIt != fixture.state.runtimeSegments_.end());
@@ -238,7 +239,7 @@ void test_delete_output_removes_dependent_segments()
     fixture.state.runtimeSegments_["accent-segment"] = std::move(accentSegment);
 
     const lumalink::DeleteOutputRenderCommand command("main");
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     TEST_ASSERT_TRUE(fixture.state.outputs_.find("main") == fixture.state.outputs_.end());
     TEST_ASSERT_TRUE(fixture.state.runtimeSegments_.find("main-segment") == fixture.state.runtimeSegments_.end());
@@ -260,7 +261,7 @@ void test_add_segment_rejects_unknown_output_reference()
         lumalink::SegmentRunConfig{.outputKey = "missing", .physicalStart = 0, .physicalLength = 2});
 
     const lumalink::AddSegmentRenderCommand command(configured, definition);
-    TEST_ASSERT_FALSE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_FALSE(command.applyTo(fixture.state));
     TEST_ASSERT_TRUE(fixture.state.runtimeSegments_.find("seg") == fixture.state.runtimeSegments_.end());
 }
 
@@ -283,7 +284,7 @@ void test_add_segment_binds_mapped_runs_into_concatenated_pixel_view()
         lumalink::SegmentRunConfig{.outputKey = "aux", .physicalStart = 0, .physicalLength = 2});
 
     const lumalink::AddSegmentRenderCommand command(configured, definition);
-    TEST_ASSERT_TRUE(command.applyTo(fixture.state, fixture.dependencies));
+    TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.runtimeSegments_.find("seg");
     TEST_ASSERT_TRUE(runtimeSegmentIt != fixture.state.runtimeSegments_.end());

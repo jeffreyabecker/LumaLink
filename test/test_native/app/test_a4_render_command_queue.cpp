@@ -142,8 +142,7 @@ void test_native_thread_safe_queue_preserves_command_ownership_across_batch_hand
     TEST_ASSERT_TRUE(q.tryDequeue(out));
     TEST_ASSERT_EQUAL_UINT32(1, out.size());
     TEST_ASSERT_NOT_NULL(out.front().get());
-    TEST_ASSERT_EQUAL_INT(static_cast<int>(lumalink::RenderCommandType::DeleteOutput),
-                          static_cast<int>(out.front()->typeCode()));
+    TEST_ASSERT_EQUAL_STRING("DeleteOutput", std::string(out.front()->getName()).c_str());
 
     const auto* deleteCommand = static_cast<const DeleteOutputRenderCommand*>(out.front().get());
     TEST_ASSERT_EQUAL_STRING("main", deleteCommand->outputKey.c_str());

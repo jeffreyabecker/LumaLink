@@ -146,6 +146,23 @@ configure_lumalink_module_profile(native_app)
 configure_lumalink_module_profile(native_tests)
 configure_lumalink_module_profile(pico2w)
 
+set(LUMALINK_WEB_BUILD_GENERATED_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/frontend_core/web/build-generated"
+)
+set(LUMALINK_WEB_MODULE_ALIASES_FILE
+    "${LUMALINK_WEB_BUILD_GENERATED_DIR}/module-aliases.generated.json"
+)
+
+add_custom_target(lumalink_clean
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/generated"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_SOURCE_DIR}/.out/app_runtime_data"
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "${CMAKE_CURRENT_SOURCE_DIR}/.out/effects.json"
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "${CMAKE_CURRENT_SOURCE_DIR}/.out/openapi.json"
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "${CMAKE_CURRENT_SOURCE_DIR}/.out/palettes.json"
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "${LUMALINK_WEB_MODULE_ALIASES_FILE}"
+    COMMENT "Removing LumaLink generated manifests, runtime data, and web alias metadata"
+)
+
 # BLD-43: Configure-time module selection summary.
 # These messages make the resolved module set inspectable from configure output
 # without needing to read generated manifests or CMake internals.

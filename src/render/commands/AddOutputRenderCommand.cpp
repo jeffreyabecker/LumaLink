@@ -11,7 +11,7 @@
 namespace lumalink
 {
 
-bool AddOutputRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineDependencies& dependencies) const
+bool AddOutputRenderCommand::applyTo(RenderPipelineState& state) const
 {
     const std::string_view key = outputKey;
     if (key.empty())
@@ -31,10 +31,18 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineD
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = dependencies.renderingResources.createOutputBus(*output);
+    if (state.renderingResources_ == nullptr)
+    {
+        return false;
+    }
+
+    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = state.renderingResources_->createOutputBus(*output);
     if (bus == nullptr)
     {
-        dependencies.logger.warn("Failed to build render output: {}", std::string(key));
+        if (state.logger_ != nullptr)
+        {
+            state.logger_->warn("Failed to build render output: {}", std::string(key));
+        }
         return false;
     }
 
@@ -79,9 +87,12 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state, RenderPipelineD
         state.runtimeSegments_.erase(segmentKey);
     }
 
-    dependencies.logger.info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
-    dependencies.logger.trace("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
-                              state.outputs_.size(), invalidSegments.size());
+    if (state.logger_ != nullptr)
+    {
+        state.logger_->info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
+        state.logger_->trace("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
+                             state.outputs_.size(), invalidSegments.size());
+    }
 
     return true;
 }

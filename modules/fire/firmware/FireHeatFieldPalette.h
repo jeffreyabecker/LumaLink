@@ -7,11 +7,10 @@
 #include <string_view>
 #include <vector>
 
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "colors/palette/Types.h"
 #include "modules/effects_core/firmware/effects/EffectSettingsNormalization.h"
 #include "modules/fire/firmware/FireHotspotCodec.h"
-#include "render/RuntimePaletteTypes.h"
 
 namespace lumalink::fire
 {

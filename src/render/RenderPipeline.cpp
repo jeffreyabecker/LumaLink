@@ -1,56 +1,22 @@
 #include "render/RenderPipeline.h"
 
+#include <format>
 #include <functional>
+#include <iterator>
 #include <string>
 
 #include "LumaLinkConfig.h"
+#include "Logger.h"
 
 namespace lumalink
 {
 
-namespace
-{
-
-std::string_view renderCommandTypeName(const RenderCommandType type)
-{
-    switch (type)
-    {
-        case RenderCommandType::AddOutput:
-            return "AddOutput";
-        case RenderCommandType::DeleteOutput:
-            return "DeleteOutput";
-        case RenderCommandType::AddSegment:
-            return "AddSegment";
-        case RenderCommandType::DeleteSegment:
-            return "DeleteSegment";
-        case RenderCommandType::SetGlobalLightState:
-            return "SetGlobalLightState";
-        case RenderCommandType::SetGlobalBrightness:
-            return "SetGlobalBrightness";
-        case RenderCommandType::SetSegmentEnabled:
-            return "SetSegmentEnabled";
-        case RenderCommandType::SetSegmentRenderMode:
-            return "SetSegmentRenderMode";
-        case RenderCommandType::SetSegmentPalette:
-            return "SetSegmentPalette";
-        case RenderCommandType::SetSegmentEffectStage:
-            return "SetSegmentEffectStage";
-        case RenderCommandType::DeleteSegmentEffectStage:
-            return "DeleteSegmentEffectStage";
-        case RenderCommandType::SetSegmentDisplay:
-            return "SetSegmentDisplay";
-    }
-    return "Unknown";
-}
-
-} // namespace
-
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
                                const ICreateRenderingResources& renderingResources, Logger& logger)
-    : renderCommandQueue_(renderCommandQueue), dependencies_{renderingResources, logger},
-      commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
-      frameRenderer_(state_, [this]() { return showOutputs(); }, dependencies_.logger)
+    : renderCommandQueue_(renderCommandQueue)
 {
+    state_.renderingResources_ = &renderingResources;
+    state_.logger_ = &logger;
 }
 
 bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback)
@@ -77,8 +43,95 @@ const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments
 
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
-    dependencies_.logger.trace("Applying render command: {}", std::string(renderCommandTypeName(command.typeCode())));
-    return command.applyTo(state_, dependencies_);
+    if (state_.logger_ != nullptr)
+    {
+        state_.logger_->trace("Applying render command: {}", std::string(command.getName()));
+    }
+
+    return command.applyTo(state_);
+}
+
+bool RenderPipeline::drainCommandQueue()
+{
+    RenderCommandBatch commands;
+    while (renderCommandQueue_.tryDequeue(commands))
+    {
+        for (RenderCommandPtr& command : commands)
+        {
+            if (command == nullptr || !applyCommand(*command))
+            {
+                return false;
+            }
+
+            command.reset();
+        }
+
+        commands.clear();
+    }
+
+    return true;
+}
+
+std::string RenderPipeline::formatSegmentPixels(const std::string_view segmentKey,
+                                                const RenderSegmentState& runtimeSegment) const
+{
+    std::string formatted;
+    formatted.reserve(segmentKey.size() + 64u + static_cast<std::size_t>(runtimeSegment.pixels.size()) * 21U);
+
+    std::format_to(std::back_inserter(formatted), "Rendered segment {} tick={} pixelCount={} pixels=[", segmentKey,
+                   state_.frameTimingContext_.tickIndex, runtimeSegment.pixels.size());
+
+    for (std::size_t index = 0; index < runtimeSegment.pixels.size(); ++index)
+    {
+        if (index != 0U)
+        {
+            formatted += ' ';
+        }
+
+        const lw::Color& pixel = runtimeSegment.pixels[index];
+        std::format_to(std::back_inserter(formatted), "{:04X}{:04X}{:04X}{:04X}{:04X}",
+                       static_cast<unsigned>(pixel['R']), static_cast<unsigned>(pixel['G']),
+                       static_cast<unsigned>(pixel['B']), static_cast<unsigned>(pixel['C']),
+                       static_cast<unsigned>(pixel['W']));
+    }
+
+    formatted += ']';
+
+    return formatted;
+}
+
+bool RenderPipeline::renderDueFrame(const render::EffectRenderingContext& frameTimingContext)
+{
+    bool renderedAny = false;
+    bool outputShowNeeded = state_.pendingOutputShow_;
+
+    for (auto& [segmentKey, runtimeSegment] : state_.runtimeSegments_)
+    {
+        const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(frameTimingContext);
+
+        if constexpr (TraceRenderFrame)
+        {
+            if (result.rendered)
+            {
+                if (state_.logger_ != nullptr)
+                {
+                    state_.logger_->trace([&]() { return formatSegmentPixels(segmentKey, runtimeSegment); });
+                }
+            }
+        }
+
+        renderedAny = renderedAny || result.rendered;
+        outputShowNeeded = outputShowNeeded || result.outputShowNeeded;
+    }
+
+    if (!renderedAny && !outputShowNeeded)
+    {
+        return false;
+    }
+
+    (void)showOutputs();
+    state_.pendingOutputShow_ = false;
+    return renderedAny || !state_.outputs_.empty();
 }
 
 bool RenderPipeline::showOutputs()
@@ -91,7 +144,10 @@ bool RenderPipeline::showOutputs()
         if (output.bus == nullptr)
         {
             output.busySkipCount = 0;
-            dependencies_.logger.trace("Render output {} has no bus bound", std::string(key));
+            if (state_.logger_ != nullptr)
+            {
+                state_.logger_->trace("Render output {} has no bus bound", std::string(key));
+            }
             continue;
         }
         if (!output.bus->isReadyToUpdate())
@@ -99,22 +155,31 @@ bool RenderPipeline::showOutputs()
             ++output.busySkipCount;
             if (output.busySkipCount == BusySkipWarningThreshold)
             {
-                dependencies_.logger.warn("Render output is not ready to update: {}", std::string(key));
+                if (state_.logger_ != nullptr)
+                {
+                    state_.logger_->warn("Render output is not ready to update: {}", std::string(key));
+                }
             }
             continue;
         }
         if (output.busySkipCount >= BusySkipWarningThreshold)
         {
-            dependencies_.logger.info("Render output resumed after skipped updates: {} (skipped={})", std::string(key),
-                                      output.busySkipCount);
+            if (state_.logger_ != nullptr)
+            {
+                state_.logger_->info("Render output resumed after skipped updates: {} (skipped={})", std::string(key),
+                                     output.busySkipCount);
+            }
         }
         if (!state_.globalLightEnabled_)
         {
             clearOutputPixels(output.bus->pixels());
         }
-        dependencies_.logger.trace("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
-                                   std::string(key), state_.globalBrightness_, output.bus->pixels().size(),
-                                   state_.globalLightEnabled_);
+        if (state_.logger_ != nullptr)
+        {
+            state_.logger_->trace("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
+                                  std::string(key), state_.globalBrightness_, output.bus->pixels().size(),
+                                  state_.globalLightEnabled_);
+        }
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;
@@ -133,6 +198,12 @@ void RenderPipeline::clearOutputPixels(lw::PixelView<lw::Color>& pixels) const
 bool RenderPipeline::loop()
 {
     const uint32_t tick = pipelineTickIndex_++;
+    state_.frameTimingContext_ = render::EffectRenderingContext{
+        .renderSequence = tick,
+        .tickIndex = tick,
+        .tickDelta = 0U,
+        .millisecondsPerTick = render::RenderTickPeriodMs,
+    };
 
     if (state_.outputs_.empty() || (state_.runtimeSegments_.empty() && !state_.pendingOutputShow_))
     {
@@ -141,18 +212,21 @@ bool RenderPipeline::loop()
             notifyPostRenderCallbacks();
             idleStatePublished_ = true;
         }
-        (void)commandQueueDrainer_.drain();
+        (void)drainCommandQueue();
         return false;
     }
 
     idleStatePublished_ = false;
 
-    const bool rendered = frameRenderer_.renderDueFrame(tick);
+    const bool rendered = renderDueFrame(state_.frameTimingContext_);
     notifyPostRenderCallbacks();
 
-    if (!commandQueueDrainer_.drain())
+    if (!drainCommandQueue())
     {
-        dependencies_.logger.trace("Render loop tick {} halted after command drain returned false", tick);
+        if (state_.logger_ != nullptr)
+        {
+            state_.logger_->trace("Render loop tick {} halted after command drain returned false", tick);
+        }
         return false;
     }
 

@@ -1,14 +1,25 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 
 #include "colors/Color.h"
-#include "core/PixelView.h"
-#include "render/PaletteDomainCompat.h"
-#include "colors/palette/Types.h"
 #include "colors/palette/PaletteDomain.h"
+#include "colors/palette/Types.h"
+#include "core/PixelView.h"
+
+namespace lw::colors::palettes::detail
+{
+
+extern const size_t PaletteDomainMaxIndex;
+extern const size_t PaletteDomainSpan;
+extern const uint32_t PaletteCanonicalFractionScale;
+extern const uint32_t PaletteCanonicalMaxFixed;
+extern const uint32_t PaletteCanonicalWrapSpan;
+
+} // namespace lw::colors::palettes::detail
 
 namespace lumalink
 {

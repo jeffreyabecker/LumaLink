@@ -6,10 +6,9 @@
 #include <string_view>
 #include <vector>
 
+#include "LumaLinkConfig.h"
 #include "ThreadSafeQueue.h"
 #include "render/RenderCommand.h"
-#include "render/RenderCommandQueue.h"
-#include "render/RenderTiming.h"
 
 namespace lumalink
 {
@@ -45,7 +44,6 @@ class IRuntime
     virtual bool requestOrderlyShutdown() = 0;
     virtual bool requestReboot() = 0;
     virtual std::unique_ptr<ThreadSafeQueue<RenderCommandBatch>> createRenderCommandQueue() = 0;
-
 };
 
 } // namespace lumalink

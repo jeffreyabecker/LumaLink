@@ -14,7 +14,7 @@
 #include "modules/effects_core/firmware/CatalogManager.h"
 #include "modules/effects_core/firmware/effects/WaveformEngine.h"
 #include "PixelSurface.h"
-#include "render/PaletteDomainCompat.h"
+#include "render/Palettes.h"
 #include "TestPaletteFactories.h"
 
 namespace

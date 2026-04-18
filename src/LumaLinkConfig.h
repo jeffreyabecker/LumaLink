@@ -34,9 +34,31 @@ static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;
 #endif
 static constexpr const char* AppRuntimeDataDir = LUMALINK_APP_RUNTIME_DATA_DIR;
 
+#ifndef LUMALINK_RENDER_TICK_PERIOD_MS
+#define LUMALINK_RENDER_TICK_PERIOD_MS (33U)
+#endif
+
+#ifndef LUMALINK_RENDER_COMMAND_QUEUE_DEPTH
+#define LUMALINK_RENDER_COMMAND_QUEUE_DEPTH 32
+#endif
+
 // Set to 1 to enable trace-level per-frame rendered segment pixel hex dumps in RenderFrameRenderer.
 // Extremely verbose — intended only for short diagnostic sessions on small strip counts.
 #ifndef LUMALINK_TRACE_RENDER_FRAME
 #define LUMALINK_TRACE_RENDER_FRAME 0 // override via LUMALINK_TRACE_RENDER_FRAME env var at CMake configure time
 #endif
 static constexpr bool TraceRenderFrame = LUMALINK_TRACE_RENDER_FRAME != 0;
+
+namespace lumalink::render
+{
+
+static constexpr uint32_t RenderTickPeriodMs = LUMALINK_RENDER_TICK_PERIOD_MS;
+
+} // namespace lumalink::render
+
+namespace lumalink
+{
+
+static constexpr std::size_t RenderCommandQueueDepth = LUMALINK_RENDER_COMMAND_QUEUE_DEPTH;
+
+} // namespace lumalink

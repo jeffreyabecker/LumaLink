@@ -11,6 +11,27 @@
 namespace
 {
 
+enum class RenderStateChange : uint8_t
+{
+    None = 0,
+    SegmentEnabled = 1U << 0,
+    RenderMode = 1U << 1,
+    PaletteParameters = 1U << 2,
+    PaletteSelection = 1U << 3,
+    EffectStages = 1U << 4,
+};
+
+constexpr RenderStateChange operator|(const RenderStateChange lhs, const RenderStateChange rhs)
+{
+    return static_cast<RenderStateChange>(static_cast<uint8_t>(lhs) | static_cast<uint8_t>(rhs));
+}
+
+RenderStateChange& operator|=(RenderStateChange& lhs, const RenderStateChange rhs)
+{
+    lhs = lhs | rhs;
+    return lhs;
+}
+
 constexpr std::string_view OutputsDocumentKey = "rendering/outputs";
 constexpr std::string_view SegmentDocumentKey = "rendering/segments";
 constexpr std::string_view RenderStateDocumentKey = "rendering/render-state";
@@ -101,34 +122,34 @@ lumalink::SegmentDefinitionConfig makeOutputBackedSegmentDefinition(const lumali
     return definition;
 }
 
-lumalink::RenderStateChange determineConfiguredSegmentChange(const lumalink::ConfiguredRenderSegmentState& current,
-                                                             const lumalink::ConfiguredRenderSegmentState& updated)
+RenderStateChange determineConfiguredSegmentChange(const lumalink::ConfiguredRenderSegmentState& current,
+                                                   const lumalink::ConfiguredRenderSegmentState& updated)
 {
-    lumalink::RenderStateChange changeMask = lumalink::RenderStateChange::None;
+    RenderStateChange changeMask = RenderStateChange::None;
 
     if (current.enabled != updated.enabled)
     {
-        changeMask |= lumalink::RenderStateChange::SegmentEnabled;
+        changeMask |= RenderStateChange::SegmentEnabled;
     }
 
     if (current.renderMode != updated.renderMode)
     {
-        changeMask |= lumalink::RenderStateChange::RenderMode;
+        changeMask |= RenderStateChange::RenderMode;
     }
 
     if (current.paletteSource != updated.paletteSource)
     {
-        changeMask |= lumalink::RenderStateChange::PaletteSelection;
+        changeMask |= RenderStateChange::PaletteSelection;
     }
 
     if (current.paletteParameters != updated.paletteParameters)
     {
-        changeMask |= lumalink::RenderStateChange::PaletteParameters;
+        changeMask |= RenderStateChange::PaletteParameters;
     }
 
     if (current.effectStages != updated.effectStages)
     {
-        changeMask |= lumalink::RenderStateChange::EffectStages;
+        changeMask |= RenderStateChange::EffectStages;
     }
 
     return changeMask;
@@ -151,8 +172,8 @@ bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
         return true;
     }
 
-    const lumalink::RenderStateChange changeMask = determineConfiguredSegmentChange(*iterator, segment);
-    if (changeMask == lumalink::RenderStateChange::None)
+    const RenderStateChange changeMask = determineConfiguredSegmentChange(*iterator, segment);
+    if (changeMask == RenderStateChange::None)
     {
         return false;
     }

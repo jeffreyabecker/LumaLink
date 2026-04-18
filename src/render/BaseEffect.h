@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -11,11 +13,11 @@
 
 #include <LumaLinkJson.h>
 
+#include "LumaLinkConfig.h"
 #include "IdSpec.h"
 #include "colors/Color.h"
 #include "core/PixelView.h"
-#include "render/RenderTiming.h"
-#include "render/RuntimePaletteTypes.h"
+#include "render/Palettes.h"
 
 namespace lumalink::render
 {
@@ -27,6 +29,7 @@ struct EffectRenderingContext
     uint32_t tickDelta = 0U;
     uint32_t millisecondsPerTick = RenderTickPeriodMs;
 };
+
 
 class BaseEffect
 {
@@ -68,9 +71,9 @@ class BaseEffect
     }
 
     // Returns the number of ticks to wait before the next eligible render.
-    // The default implementation returns 1 (render every tick).
+    // The default implementation returns the maximum value (render as infrequently as possible).
     // Skip-safe effects override this to return a rate-derived hint for efficiency.
-    virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
+    virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return std::numeric_limits<uint32_t>::max(); }
 
   protected:
     void syncRuntimeStateTo(BaseEffect& target) const
@@ -93,6 +96,8 @@ class NilEffect : public BaseEffect
 {
   public:
     uint32_t typeCode() const override { return 0; }
+
+    uint32_t computeScheduleHint(const EffectRenderingContext&) const override { return 1U; }
 
   protected:
     void renderEffect(lw::PixelView<lw::Color>&, RuntimePaletteInterface&, const EffectRenderingContext&) override {}

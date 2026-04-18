@@ -9,6 +9,7 @@
 #include "core/PixelView.h"
 #include "Tasks.h"
 #include "module/Module.h"
+#include "render/SegmentRenderMode.h"
 #include <LumaLinkHttp.h>
 
 namespace lumalink
