@@ -232,8 +232,19 @@ target_include_directories(lumalink_http
     "${LUMALINK_PLATFORM_SOURCE_DIR}/src"
 )
 target_compile_features(lumalink_http PUBLIC cxx_std_23)
+
+set(LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS_DEF "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS=5")
+if(DEFINED ENV{LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS})
+    set(LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS_DEF
+        "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS=$ENV{LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS}"
+    )
+endif()
+
 target_link_libraries(lumalink_http PUBLIC ArduinoJson)
-target_compile_definitions(lumalink_http PUBLIC LUMALINK_HTTP_ENABLE_ARDUINO_JSON=1)
+target_compile_definitions(lumalink_http PUBLIC
+    LUMALINK_HTTP_ENABLE_ARDUINO_JSON=1
+    ${LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS_DEF}
+)
 
 if(TARGET llhttp::llhttp)
     target_link_libraries(lumalink_http PUBLIC llhttp::llhttp)
@@ -362,7 +373,7 @@ function(add_lumalink_native_support_library target_name active_target)
     target_compile_definitions(${target_name}
         PUBLIC
             LUMALINK_HTTP_ENABLE_ARDUINO_JSON=1
-            LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS=5
+            ${LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS_DEF}
             LW_COLOR_MINIMUM_COMPONENT_COUNT=5
             LW_COLOR_MINIMUM_COMPONENT_SIZE=16
             LW_DISABLE_TEMPLATE_COMBINATORIAL_TYPES=1

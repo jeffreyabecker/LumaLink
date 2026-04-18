@@ -11,8 +11,6 @@ Purpose
 
 - **Cycle duration (seconds) → `rendering_rate_t` (fixed-point rate):** accepts integer or float seconds; non-positive values produce a zero rate. Conversion uses `rateFromCycleDurationSeconds` and `rateFromFloatUnits`. Parser: `readCycleDurationValue` in [modules/effects_core/firmware/effects/ApplySettings.h](modules/effects_core/firmware/effects/ApplySettings.h#L51-L83). Fixed-point helpers are in [modules/effects_core/firmware/effects/FixedPoint.h](modules/effects_core/firmware/effects/FixedPoint.h#L1-L40).
 
-- **Palette step → `uint32` (clamped):** integer input clamped to [0, MaxPaletteStep] where `MaxPaletteStep` is bounded by `PaletteDomainMaxIndex`. Parser: `readPaletteStepValue` in [modules/effects_core/firmware/effects/ApplySettings.h](modules/effects_core/firmware/effects/ApplySettings.h#L125-L137).
-
 - **Enums:** string or integer values are mapped to enums via `addEnumValue` plumbing in [modules/effects_core/firmware/effects/DynamicSettingsApplicator.h](modules/effects_core/firmware/effects/DynamicSettingsApplicator.h#L73-L80). Mapping tables live alongside each enum (e.g., `WaveformMapping` in [modules/effects_core/firmware/effects/Waveform.h](modules/effects_core/firmware/effects/Waveform.h#L1-L40)).
 
 - **Booleans:** parsed via `readBoolValue` and applied directly (see `addBoolValue` in [modules/effects_core/firmware/effects/DynamicSettingsApplicator.h](modules/effects_core/firmware/effects/DynamicSettingsApplicator.h#L67-L69)).
@@ -28,7 +26,6 @@ Purpose
 **Examples / common parameter ids**
 - `scroll_rate`, `cycle_rate`, `drift_rate`, `travel_rate` → cycle-duration parser → `rendering_rate_t` ([ApplySettings.h](modules/effects_core/firmware/effects/ApplySettings.h#L51-L83)).
 - `phase_offset_fraction`, `blend_amount`, `density`, `flicker_depth`, `minimum_level`, `maximum_level`, `phase_skew` → unit interval → `uint16` ([ApplySettings.h](modules/effects_core/firmware/effects/ApplySettings.h#L86-L106)).
-- `palette_step` → clamped integer → `uint32` ([ApplySettings.h](modules/effects_core/firmware/effects/ApplySettings.h#L125-L137)).
 - `wrap_mode`, `blend_mode`, `waveform`, `travel_mode`, `background_mode` → enums via `addEnumValue` ([DynamicSettingsApplicator.h](modules/effects_core/firmware/effects/DynamicSettingsApplicator.h#L73-L80)).
 - `rgb_only`, `scale_palette` → boolean ([DynamicSettingsApplicator.h](modules/effects_core/firmware/effects/DynamicSettingsApplicator.h#L67-L69)).
 

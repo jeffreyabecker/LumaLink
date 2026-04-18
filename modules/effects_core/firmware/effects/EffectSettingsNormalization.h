@@ -33,7 +33,6 @@ inline constexpr int64_t rateMagnitude(const rendering_rate_t rate)
 
 } // namespace detail
 
-inline constexpr uint32_t DefaultPaletteStep = 1U;
 inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
 
 inline constexpr rendering_rate_t rateFromWholeUnits(const int32_t integerRate)

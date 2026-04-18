@@ -16,12 +16,19 @@ const PackedPixelBytes = 8;
 const connectionLabel = computed(() => connected.value ? 'Connected' : 'Disconnected');
 const connectionTone = computed(() => connected.value ? 'success' : 'warning');
 
+type PreviewPixel = {
+  red: number;
+  green: number;
+  blue: number;
+  hasLight: boolean;
+};
+
 function packedPixelCount(pixels: Uint8Array)
 {
   return Math.floor(pixels.length / PackedPixelBytes);
 }
 
-function readPackedPixel(pixels: Uint8Array, pixelIndex: number)
+function readPackedPixel(pixels: Uint8Array, pixelIndex: number): PreviewPixel | null
 {
   const byteOffset = pixelIndex * PackedPixelBytes;
   if (byteOffset + PackedPixelBytes > pixels.length)
@@ -43,56 +50,37 @@ function readPackedPixel(pixels: Uint8Array, pixelIndex: number)
   };
 }
 
-function countNonBlackPixels(pixels: Uint8Array)
-{
-  const pixelCount = packedPixelCount(pixels);
-  let lit = 0;
-  for (let index = 0; index < pixelCount; index += 1)
-  {
-    const pixel = readPackedPixel(pixels, index);
-    if (pixel?.hasLight)
-    {
-      lit += 1;
-    }
-  }
-
-  return lit;
-}
-
-function previewColors(pixels: Uint8Array, maxStops = 48)
+function previewPixels(pixels: Uint8Array, maxPixels = 192)
 {
   const pixelCount = packedPixelCount(pixels);
   if (pixelCount === 0)
   {
-    return [] as string[];
+    return [] as PreviewPixel[];
   }
 
-  const stopCount = Math.min(maxStops, pixelCount);
-  const colors: string[] = [];
-  for (let stopIndex = 0; stopIndex < stopCount; stopIndex += 1)
+  const previewCount = Math.min(maxPixels, pixelCount);
+  const renderedPixels: PreviewPixel[] = [];
+  for (let previewIndex = 0; previewIndex < previewCount; previewIndex += 1)
   {
-    const sampleIndex = Math.floor((stopIndex * pixelCount) / stopCount);
+    const sampleIndex = Math.floor((previewIndex * pixelCount) / previewCount);
     const pixel = readPackedPixel(pixels, sampleIndex);
     if (!pixel)
     {
       continue;
     }
 
-    colors.push(`rgb(${pixel.red} ${pixel.green} ${pixel.blue})`);
+    renderedPixels.push(pixel);
   }
 
-  return colors;
+  return renderedPixels;
 }
 
-function segmentPreviewBackground(pixels: Uint8Array)
+function previewPixelStyle(pixel: PreviewPixel)
 {
-  const colors = previewColors(pixels);
-  if (colors.length === 0)
-  {
-    return 'rgb(0 0 0)';
-  }
-
-  return `linear-gradient(90deg, ${colors.join(', ')})`;
+  return {
+    backgroundColor: `rgb(${pixel.red} ${pixel.green} ${pixel.blue})`,
+    opacity: pixel.hasLight ? '1' : '0.2',
+  };
 }
 
 function handleBeforeUnload()
@@ -149,10 +137,15 @@ onUnmounted(() => {
           </div>
 
           <div class="segment-visualization" aria-label="Segment render visualization">
-            <div
-              class="pixel-strip"
-              :style="{ background: segmentPreviewBackground(segment.pixels) }"
-            />
+            <div v-if="packedPixelCount(segment.pixels) > 0" class="pixel-grid">
+              <div
+                v-for="(pixel, pixelIndex) in previewPixels(segment.pixels)"
+                :key="`${segment.segmentKey}-${pixelIndex}`"
+                class="pixel-cell"
+                :style="previewPixelStyle(pixel)"
+              />
+            </div>
+            <p v-else class="pixel-empty">No rendered pixels.</p>
           </div>
         </li>
       </ol>
@@ -289,11 +282,26 @@ onUnmounted(() => {
   margin-top: 12px;
 }
 
-.pixel-strip {
-  height: 24px;
-  border-radius: 8px;
+.pixel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8px, 1fr));
+  gap: 2px;
+  padding: 8px;
+  border-radius: 12px;
   border: 1px solid var(--line);
+  background: rgba(0 0 0 / 0.14);
   box-shadow: inset 0 0 0 1px rgba(255 255 255 / 0.04);
+}
+
+.pixel-cell {
+  aspect-ratio: 1;
+  min-height: 8px;
+  border-radius: 2px;
+}
+
+.pixel-empty {
+  margin: 0;
+  color: var(--muted);
 }
 
 .segment-heading span {

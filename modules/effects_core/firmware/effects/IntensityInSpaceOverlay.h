@@ -27,7 +27,6 @@ struct IntensityInSpaceOverlaySettingsPublic
     float maximumLevel = 1.0f;
     Waveform waveform = Waveform::Sine;
     BackgroundMode backgroundMode = BackgroundMode::Black;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct IntensityInSpaceOverlaySettingsNormalized
@@ -39,7 +38,6 @@ struct IntensityInSpaceOverlaySettingsNormalized
     uint16_t maximumLevel = waveform_engine::UnitIntervalMax;
     Waveform waveform = Waveform::Sine;
     BackgroundMode backgroundMode = BackgroundMode::Black;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using IntensityInSpaceOverlaySettingsPublicSpec =
@@ -49,16 +47,14 @@ using IntensityInSpaceOverlaySettingsPublicSpec =
                                  lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"waveform", WaveformSpec>,
-                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>>;
 
 using IntensityInSpaceOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
     lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::passthrough<Waveform>,
-    lumalink::effects::normalization::passthrough<BackgroundMode>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::passthrough<BackgroundMode>>;
 
 using IntensityInSpaceOverlayBase =
     TypedEffect<IntensityInSpaceOverlaySettingsPublic, IntensityInSpaceOverlaySettingsPublicSpec,
@@ -89,8 +85,6 @@ class IntensityInSpaceOverlay : public IntensityInSpaceOverlayBase
         {
             return;
         }
-
-        palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
         const auto sampler = lw::colors::palettes::TransitionSampler<lw::Color, PixelViewSampler,

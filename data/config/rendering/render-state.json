@@ -10,11 +10,18 @@
         {
           "effectId": "effects.core.fill",
           "parameters": {
-            "scroll_rate": 0,
-            "wrap_mode": "circular",
-            "blend_mode": "smoothstep",
-            "scale_palette": true,
-            "palette_step": 3
+            "scrollDurationSeconds": 10.0,
+            "samplingOptions": {
+              "wrapMode": "mirror"
+            },
+            "scalePalette": true
+          },
+          "enabled": true
+        },
+        {
+          "effectId": "effects.core.update-palette",
+          "parameters": {
+            "paletteStep": 1
           },
           "enabled": true
         }

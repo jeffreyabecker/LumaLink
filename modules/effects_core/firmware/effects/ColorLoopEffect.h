@@ -17,7 +17,6 @@ struct ColorLoopSettingsPublic
     float scrollDurationSeconds = 6.0f;
     float phaseOffsetFraction = 0.0f;
     bool scalePalette = false;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct ColorLoopSettingsNormalized
@@ -25,19 +24,16 @@ struct ColorLoopSettingsNormalized
     rendering_rate_t scrollRate = rateFromCycleDurationSeconds(6.0f);
     uint16_t phaseOffsetFraction = 0U;
     bool scalePalette = false;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using ColorLoopSettingsPublicSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
-                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>>;
 
 using ColorLoopSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>>;
 
 using ColorLoopEffectBase = TypedEffect<ColorLoopSettingsPublic, ColorLoopSettingsPublicSpec,
                                         ColorLoopSettingsNormalized, ColorLoopSettingsNormalizationSpec>;
@@ -67,8 +63,6 @@ class ColorLoopEffect : public ColorLoopEffectBase
         {
             return;
         }
-
-        palette.update(settings_.paletteStep);
 
         const lw::Color solidColor = sampleSolidColor(palette, timingContext, pixels.size());
         (void)lw::colors::palettes::writeSampleRange(lw::colors::palettes::ConstantSampler<lw::Color>(solidColor),

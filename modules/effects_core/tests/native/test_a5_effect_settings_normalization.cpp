@@ -27,14 +27,13 @@ void test_effect_settings_public_specs_deserialize_fill_effect_settings()
 {
     const auto settings = deserializeOrFail<lumalink::effects::FillEffectSettingsPublic,
                                             lumalink::effects::FillEffectSettingsPublicSpec>(
-        R"({"scrollDurationSeconds":3.5,"samplingOptions":{"brightnessScale":12345,"outOfRangeColor":"102030","wrapMode":"mirror","blendMode":"smoothstep","tieBreakPolicy":"left","quantizedLevels":5,"scaledSampleCount":16},"scalePalette":true,"paletteStep":17})");
+        R"({"scrollDurationSeconds":3.5,"samplingOptions":{"brightnessScale":12345,"outOfRangeColor":"102030","wrapMode":"mirror","blendMode":"smoothstep","tieBreakPolicy":"left","quantizedLevels":5,"scaledSampleCount":16},"scalePalette":true})");
 
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 3.5F, settings.scrollDurationSeconds);
     TEST_ASSERT_EQUAL_UINT16(12345U, settings.samplingOptions.brightnessScale);
     TEST_ASSERT_TRUE(settings.samplingOptions.wrapMode == lw::colors::palettes::WrapMode::Mirror);
     TEST_ASSERT_TRUE(settings.samplingOptions.blendMode == lw::colors::palettes::BlendMode::Smoothstep);
     TEST_ASSERT_TRUE(settings.scalePalette);
-    TEST_ASSERT_EQUAL_UINT32(17U, settings.paletteStep);
 }
 
 void test_effect_settings_normalization_maps_colorloop_public_values_to_runtime_values()
@@ -43,7 +42,6 @@ void test_effect_settings_normalization_maps_colorloop_public_values_to_runtime_
         .scrollDurationSeconds = 2.5f,
         .phaseOffsetFraction = 1.5f,
         .scalePalette = true,
-        .paletteStep = static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex) + 7U,
     };
     const lumalink::render::EffectRenderingContext context{
         .millisecondsPerTick = 20U,
@@ -60,7 +58,6 @@ void test_effect_settings_normalization_maps_colorloop_public_values_to_runtime_
     TEST_ASSERT_EQUAL_INT32(expectedRate.rawValue(), normalized.scrollRate.rawValue());
     TEST_ASSERT_EQUAL_UINT16(65535U, normalized.phaseOffsetFraction);
     TEST_ASSERT_TRUE(normalized.scalePalette);
-    TEST_ASSERT_EQUAL_UINT32(lumalink::PaletteDomainMaxIndex, normalized.paletteStep);
 }
 
 void test_effect_settings_normalization_clamps_unit_interval_values_below_zero()
@@ -69,7 +66,6 @@ void test_effect_settings_normalization_clamps_unit_interval_values_below_zero()
         .scrollDurationSeconds = 0.0f,
         .phaseOffsetFraction = -0.25f,
         .scalePalette = false,
-        .paletteStep = 0U,
     };
 
     const auto normalized =
@@ -80,21 +76,19 @@ void test_effect_settings_normalization_clamps_unit_interval_values_below_zero()
     TEST_ASSERT_TRUE(normalized.scrollRate.isZero());
     TEST_ASSERT_EQUAL_UINT16(0U, normalized.phaseOffsetFraction);
     TEST_ASSERT_FALSE(normalized.scalePalette);
-    TEST_ASSERT_EQUAL_UINT32(0U, normalized.paletteStep);
 }
 
 void test_effect_settings_public_specs_deserialize_intensity_in_time_overlay_settings()
 {
     const auto settings = deserializeOrFail<lumalink::effects::IntensityInTimeOverlaySettingsPublic,
                                             lumalink::effects::IntensityInTimeOverlaySettingsPublicSpec>(
-        R"({"cycleDurationSeconds":6.0,"waveform":"triangle","phaseOffsetFraction":0.25,"phaseSkew":0.75,"minimumLevel":0.1,"maximumLevel":0.9,"backgroundMode":"average","paletteStep":3})");
+        R"({"cycleDurationSeconds":6.0,"waveform":"triangle","phaseOffsetFraction":0.25,"phaseSkew":0.75,"minimumLevel":0.1,"maximumLevel":0.9,"backgroundMode":"average"})");
 
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 6.0F, settings.cycleDurationSeconds);
     TEST_ASSERT_TRUE(settings.waveform == lumalink::effects::Waveform::Triangle);
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.25F, settings.phaseOffsetFraction);
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.75F, settings.phaseSkew);
     TEST_ASSERT_TRUE(settings.backgroundMode == lumalink::effects::BackgroundMode::Average);
-    TEST_ASSERT_EQUAL_UINT32(3U, settings.paletteStep);
 }
 
 void test_effect_settings_normalization_maps_intensity_in_time_public_values_to_runtime_values()
@@ -107,7 +101,6 @@ void test_effect_settings_normalization_maps_intensity_in_time_public_values_to_
         .minimumLevel = -0.25f,
         .maximumLevel = 0.75f,
         .backgroundMode = lumalink::effects::BackgroundMode::FillComplimentary,
-        .paletteStep = static_cast<uint32_t>(lumalink::PaletteDomainMaxIndex) + 9U,
     };
     const lumalink::render::EffectRenderingContext context{
         .millisecondsPerTick = 25U,
@@ -128,7 +121,6 @@ void test_effect_settings_normalization_maps_intensity_in_time_public_values_to_
     TEST_ASSERT_EQUAL_UINT16(0U, normalized.minimumLevel);
     TEST_ASSERT_EQUAL_UINT16(49151U, normalized.maximumLevel);
     TEST_ASSERT_TRUE(normalized.backgroundMode == lumalink::effects::BackgroundMode::FillComplimentary);
-    TEST_ASSERT_EQUAL_UINT32(lumalink::PaletteDomainMaxIndex, normalized.paletteStep);
 }
 
 void test_effect_settings_normalization_maps_wipe_travel_public_values_to_runtime_values()
@@ -149,7 +141,6 @@ void test_effect_settings_normalization_maps_wipe_travel_public_values_to_runtim
                 .scaledSampleCount = 9U,
             },
         .scalePalette = true,
-        .paletteStep = 99U,
     };
     const lumalink::render::EffectRenderingContext context{
         .millisecondsPerTick = 20U,
@@ -171,20 +162,18 @@ void test_effect_settings_normalization_maps_wipe_travel_public_values_to_runtim
     TEST_ASSERT_TRUE(normalized.samplingOptions.wrapMode == lw::colors::palettes::WrapMode::HoldLast);
     TEST_ASSERT_TRUE(normalized.samplingOptions.blendMode == lw::colors::palettes::BlendMode::Cosine);
     TEST_ASSERT_TRUE(normalized.scalePalette);
-    TEST_ASSERT_EQUAL_UINT32(99U, normalized.paletteStep);
 }
 
 void test_effect_settings_public_specs_deserialize_sparkle_overlay_settings()
 {
     const auto settings = deserializeOrFail<lumalink::effects::SparkleOverlaySettingsPublic,
                                             lumalink::effects::SparkleOverlaySettingsPublicSpec>(
-        R"({"churnDurationSeconds":0.2,"density":0.4,"backgroundMode":"darkest","backgroundLevel":0.15,"paletteStep":7})");
+        R"({"churnDurationSeconds":0.2,"density":0.4,"backgroundMode":"darkest","backgroundLevel":0.15})");
 
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.2F, settings.churnDurationSeconds);
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.4F, settings.density);
     TEST_ASSERT_TRUE(settings.backgroundMode == lumalink::effects::BackgroundMode::Darkest);
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.15F, settings.backgroundLevel);
-    TEST_ASSERT_EQUAL_UINT32(7U, settings.paletteStep);
 }
 
 static int runUnitySuite()

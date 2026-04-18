@@ -27,6 +27,9 @@ class EffectsCoreModule : public lumalink::Module
     static constexpr std::string_view ColorLoopEffectId = "effects.core.colorloop";
     static constexpr std::string_view ColorLoopEffectDisplayName = "ColorLoop";
     static constexpr std::string_view ColorLoopEffectTags = "core,color,cycle";
+    static constexpr std::string_view UpdatePaletteEffectId = "effects.core.update-palette";
+    static constexpr std::string_view UpdatePaletteEffectDisplayName = "Update Palette";
+    static constexpr std::string_view UpdatePaletteEffectTags = "core,palette,control,update";
     static constexpr std::string_view IntensityInSpaceOverlayEffectId = "effects.core.intensity-in-space-overlay";
     static constexpr std::string_view IntensityInSpaceOverlayEffectDisplayName = "Intensity In Space Overlay";
     static constexpr std::string_view IntensityInSpaceOverlayEffectTags = "core,overlay,intensity,space,waveform";

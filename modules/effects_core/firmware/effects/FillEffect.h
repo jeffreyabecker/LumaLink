@@ -18,7 +18,6 @@ struct FillEffectSettingsPublic
     float scrollDurationSeconds = 10.0f;
     lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct FillEffectSettings
@@ -26,20 +25,17 @@ struct FillEffectSettings
     rendering_rate_t scrollRate = rateFromCycleDurationSeconds(10.0f);
     lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using FillEffectSettingsPublicSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"scrollDurationSeconds", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
-                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>>;
 
 using FillEffectSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
     lumalink::effects::normalization::passthrough<lw::colors::palettes::PaletteSampleOptions<lw::Color>>,
-    lumalink::effects::normalization::passthrough<bool>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::passthrough<bool>>;
 
 using FillEffectBase = TypedEffect<FillEffectSettingsPublic, FillEffectSettingsPublicSpec, FillEffectSettings,
                                    FillEffectSettingsNormalizationSpec>;
@@ -65,9 +61,6 @@ class FillEffect : public FillEffectBase
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const render::EffectRenderingContext& timingContext) override
     {
-        const uint32_t paletteStep = settings_.scrollRate.isZero() ? 0U : settings_.paletteStep;
-        palette.update(paletteStep);
-
         if (pixels.size() == 0U)
         {
             return;

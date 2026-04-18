@@ -26,7 +26,6 @@ struct WipeTravelEffectSettingsPublic
     TravelMode travelMode = TravelMode::OneWayReset;
     lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct WipeTravelEffectSettingsNormalized
@@ -37,7 +36,6 @@ struct WipeTravelEffectSettingsNormalized
     TravelMode travelMode = TravelMode::OneWayReset;
     lw::colors::palettes::PaletteSampleOptions<lw::Color> samplingOptions = makeDefaultSampleOptions();
     bool scalePalette = false;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using WipeTravelEffectSettingsPublicSpec =
@@ -46,8 +44,7 @@ using WipeTravelEffectSettingsPublicSpec =
                                  lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
                                  lumalink::json::spec::field<"travelMode", TravelModeSpec>,
                                  lumalink::json::spec::field<"samplingOptions", lumalink::effects::SampleOptionsSpec>,
-                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>>;
 
 using WipeTravelEffectSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
@@ -55,8 +52,7 @@ using WipeTravelEffectSettingsNormalizationSpec = lumalink::effects::normalizati
     lumalink::effects::normalization::passthrough<BackgroundMode>,
     lumalink::effects::normalization::passthrough<TravelMode>,
     lumalink::effects::normalization::passthrough<lw::colors::palettes::PaletteSampleOptions<lw::Color>>,
-    lumalink::effects::normalization::passthrough<bool>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::passthrough<bool>>;
 
 using WipeTravelEffectBase = TypedEffect<WipeTravelEffectSettingsPublic, WipeTravelEffectSettingsPublicSpec,
                                          WipeTravelEffectSettingsNormalized, WipeTravelEffectSettingsNormalizationSpec>;
@@ -82,7 +78,7 @@ class WipeTravelEffect : public WipeTravelEffectBase
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const render::EffectRenderingContext& timingContext) override
     {
-        palette.update(settings_.paletteStep);
+
 
         if (pixels.size() == 0U)
         {

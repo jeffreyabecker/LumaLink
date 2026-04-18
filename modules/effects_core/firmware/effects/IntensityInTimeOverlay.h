@@ -26,7 +26,6 @@ struct IntensityInTimeOverlaySettingsPublic
     float minimumLevel = 0.0f;
     float maximumLevel = 1.0f;
     BackgroundMode backgroundMode = BackgroundMode::Black;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct IntensityInTimeOverlaySettingsNormalized
@@ -38,7 +37,6 @@ struct IntensityInTimeOverlaySettingsNormalized
     uint16_t minimumLevel = 0U;
     uint16_t maximumLevel = waveform_engine::UnitIntervalMax;
     BackgroundMode backgroundMode = BackgroundMode::Black;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using IntensityInTimeOverlaySettingsPublicSpec =
@@ -48,16 +46,14 @@ using IntensityInTimeOverlaySettingsPublicSpec =
                                  lumalink::json::spec::field<"phaseSkew", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"minimumLevel", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"maximumLevel", lumalink::json::spec::number<>>,
-                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>>;
 
 using IntensityInTimeOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
     lumalink::effects::normalization::passthrough<Waveform>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::passthrough<BackgroundMode>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::passthrough<BackgroundMode>>;
 
 using IntensityInTimeOverlayBase =
     TypedEffect<IntensityInTimeOverlaySettingsPublic, IntensityInTimeOverlaySettingsPublicSpec,
@@ -89,7 +85,6 @@ class IntensityInTimeOverlay : public IntensityInTimeOverlayBase
             return;
         }
 
-        palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
         const waveform_engine::waveform_value_t progress =

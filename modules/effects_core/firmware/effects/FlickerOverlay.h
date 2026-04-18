@@ -23,7 +23,6 @@ struct FlickerOverlaySettingsPublic
     float flickerDepth = 22937.0f / 65535.0f;
     float density = 16384.0f / 65535.0f;
     BackgroundMode backgroundMode = BackgroundMode::Black;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct FlickerOverlaySettingsNormalized
@@ -32,21 +31,18 @@ struct FlickerOverlaySettingsNormalized
     uint16_t flickerDepth = 22937U;
     uint16_t density = 16384U;
     BackgroundMode backgroundMode = BackgroundMode::Black;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using FlickerOverlaySettingsPublicSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"cycleDurationSeconds", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"flickerDepth", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
-                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>>;
 
 using FlickerOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
     lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::passthrough<BackgroundMode>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::passthrough<BackgroundMode>>;
 
 using FlickerOverlayBase = TypedEffect<FlickerOverlaySettingsPublic, FlickerOverlaySettingsPublicSpec,
                                        FlickerOverlaySettingsNormalized, FlickerOverlaySettingsNormalizationSpec>;
@@ -104,8 +100,6 @@ class FlickerOverlay : public FlickerOverlayBase
         {
             return;
         }
-
-        palette.update(settings_.paletteStep);
 
         const uint16_t maxBlend = settings_.flickerDepth;
         const std::size_t envelopeCount = computeEnvelopeCount(pixels.size(), settings_.density);

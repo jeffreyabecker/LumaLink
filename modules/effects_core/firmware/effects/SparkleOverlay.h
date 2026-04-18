@@ -20,7 +20,6 @@ struct SparkleOverlaySettingsPublic
     float density = 7864.0f / 65535.0f;
     BackgroundMode backgroundMode = BackgroundMode::Black;
     float backgroundLevel = 0.0f;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct SparkleOverlaySettingsNormalized
@@ -29,22 +28,19 @@ struct SparkleOverlaySettingsNormalized
     uint16_t density = 7864U;
     BackgroundMode backgroundMode = BackgroundMode::Black;
     uint16_t backgroundLevel = 0U;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using SparkleOverlaySettingsPublicSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"churnDurationSeconds", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
-                                 lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>>;
 
 using SparkleOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::rate_from_cycle_duration_seconds,
     lumalink::effects::normalization::unit_interval<float>,
     lumalink::effects::normalization::passthrough<BackgroundMode>,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::unit_interval<float>>;
 
 using SparkleOverlayBase = TypedEffect<SparkleOverlaySettingsPublic, SparkleOverlaySettingsPublicSpec,
                                        SparkleOverlaySettingsNormalized, SparkleOverlaySettingsNormalizationSpec>;
@@ -72,7 +68,7 @@ class SparkleOverlay : public SparkleOverlayBase
             return;
         }
 
-        palette.update(settings_.paletteStep);
+
 
         const auto options = makeSamplingOptions();
         const BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);

@@ -15,24 +15,20 @@ struct ComplementOverlaySettingsPublic
 {
     float blendAmount = 1.0f;
     bool rgbOnly = true;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 struct ComplementOverlaySettings
 {
     uint16_t blendAmount = sanitizeUnitIntervalU16(1.0f);
     bool rgbOnly = true;
-    uint32_t paletteStep = DefaultPaletteStep;
 };
 
 using ComplementOverlaySettingsPublicSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"blendAmount", lumalink::json::spec::number<>>,
-                                 lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>,
-                                 lumalink::json::spec::field<"paletteStep", lumalink::json::spec::integer<>>>;
+                                 lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>>;
 
 using ComplementOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
-    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>,
-    lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
+    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>>;
 
 using ComplementOverlayBase = TypedEffect<ComplementOverlaySettingsPublic, ComplementOverlaySettingsPublicSpec,
                                           ComplementOverlaySettings, ComplementOverlaySettingsNormalizationSpec>;
@@ -55,7 +51,6 @@ class ComplementOverlay : public ComplementOverlayBase
                       const render::EffectRenderingContext& timingContext) override
     {
         (void)timingContext;
-        palette.update(settings_.paletteStep);
 
         if (pixels.size() == 0U || settings_.blendAmount == 0U)
         {
