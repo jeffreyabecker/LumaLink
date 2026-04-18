@@ -31,7 +31,7 @@ class ICreateRenderingResources : public IDescribeOutputTypes
 
 class DefaultRenderingResourcesProvider : public ICreateRenderingResources
 {
-  private:
+  protected:
     std::map<std::string, std::reference_wrapper<OutputTypeDescriptor>> outputBuilders_{};
 
     lw::colors::palettes::Palette<lw::Color> defaultPalette_{{0, lw::Color{0, 0, 0}},

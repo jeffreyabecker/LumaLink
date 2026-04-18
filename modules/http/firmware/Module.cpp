@@ -8,6 +8,7 @@
 #include <LumaLinkPlatform.h>
 
 #include "ICreateRenderingResources.h"
+#include "IRuntime.h"
 #include "Logger.h"
 #include "RenderingManager.h"
 #include "SystemControlService.h"
@@ -40,6 +41,18 @@ static constexpr uint32_t ServerTaskStackSize = LUMALINK_HTTP_SERVER_TASK_STACK_
 static constexpr uint32_t ServerTaskPriority = LUMALINK_HTTP_SERVER_TASK_PRIORITY;
 
 using ServerType = lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>;
+
+bool abortConfigurationFailure(ServiceRegistry& services, const std::string_view detail)
+{
+    if (auto* runtime = services.find<IRuntime>(service_tags::Runtime))
+    {
+        std::string reason = "HTTP module configuration failed: ";
+        reason.append(detail.data(), detail.size());
+        runtime->abort(reason);
+    }
+
+    return false;
+}
 
 // struct HttpModuleState
 // {
@@ -74,22 +87,30 @@ bool Module::configure(ServiceRegistry& services)
     auto& systemController = services.findRequired<SystemController>(service_tags::HttpSystemController);
     auto& renderingController = services.findRequired<RenderingController>(service_tags::HttpRenderingController);
 
-    if (!systemController.setupHttp(httpConfig) || !renderingController.setupHttp(httpConfig))
+    if (!systemController.setupHttp(httpConfig))
     {
-        return false;
+        return abortConfigurationFailure(services, "system HTTP route registration");
+    }
+
+    if (!renderingController.setupHttp(httpConfig))
+    {
+        return abortConfigurationFailure(services, "rendering HTTP route registration");
     }
 
     if constexpr (HttpOpenApiEnabled)
     {
         auto& openApiBuilder = services.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
-        if (!systemController.setupOpenApi(openApiBuilder) || !renderingController.setupOpenApi(openApiBuilder))
+        if (!systemController.setupOpenApi(openApiBuilder))
         {
-            return false;
+            return abortConfigurationFailure(services, "system OpenAPI registration");
         }
 
-        auto& server = services.findRequired<ServerType>(service_tags::HttpServer);
+        if (!renderingController.setupOpenApi(openApiBuilder))
+        {
+            return abortConfigurationFailure(services, "rendering OpenAPI registration");
+        }
 
-        server.cfg()
+        httpConfig
             .on<lumalink::http::handlers::GetRequest>(
                 "/api/openapi.json",
                 WithoutParams{
@@ -115,11 +136,16 @@ bool Module::start(ServiceRegistry& services)
     {
         return true;
     }
-    auto* server = &services.findRequired<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
+    auto* server = &services.findRequired<lumalink::http::server::HttpServerBase>(service_tags::HttpServerBase);
 
-    return tasks.registerTask(
+    const bool registered = tasks.registerTask(
         std::string(ServerTaskName), std::string(ServerTaskOwner), [this, server](lumalink::TaskContext& taskContext)
         { serviceServer(taskContext, *server); }, ServerTaskStackSize, ServerTaskPriority, KernelTaskCore::Core0);
+
+    if (!registered)
+    {
+        return false;
+    }
 
     server->begin();
 
@@ -135,7 +161,7 @@ bool Module::start(ServiceRegistry& services)
 void Module::shutdown(ServiceRegistry& services)
 {
 
-    auto* server = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
+    auto* server = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServerBase);
     if (server != nullptr)
     {
         server->end();
@@ -172,7 +198,7 @@ void Module::publishServices(ServiceRegistry& services)
                          return server;
                      }});
 
-    services.set(service_tags::HttpServer,
+    services.set(service_tags::HttpServerBase,
                  std::function<lumalink::http::server::HttpServerBase*(ServiceRegistry&)>{
                      [](ServiceRegistry& registry)
                      {

@@ -265,6 +265,46 @@ export const operationCatalog = {
     [],
     ["sceneIds"],
   ),
+  listPresetKeys: defineOperation(
+    "listPresetKeys",
+    "listPresetKeys",
+    "rest.GET",
+    "/api/presets",
+    [
+      defineOperationParameter("query", "prefix"),
+    ],
+    [],
+  ),
+  getPresetValue: defineOperation(
+    "getPresetValue",
+    "getPresetValue",
+    "rest.GET",
+    "/api/presets/{key}",
+    [
+      defineOperationParameter("path", "key"),
+    ],
+    [],
+  ),
+  setPresetValue: defineOperation(
+    "setPresetValue",
+    "setPresetValue",
+    "rest.PUT",
+    "/api/presets/{key}",
+    [
+      defineOperationParameter("path", "key"),
+    ],
+    [],
+  ),
+  removePresetValue: defineOperation(
+    "removePresetValue",
+    "removePresetValue",
+    "rest.DELETE",
+    "/api/presets/{key}",
+    [
+      defineOperationParameter("path", "key"),
+    ],
+    [],
+  ),
 } as const satisfies Record<string, OperationDescriptor>;
 
 export interface SystemStatus {
@@ -379,77 +419,14 @@ export interface SegmentsOverviewItem {
 
 export type SegmentsOverview = Array<SegmentsOverviewItem>;
 
-export interface EffectCatalogItemParametersItemOptionsItem {
-  id: string;
-  displayName: string;
-}
-
-export interface EffectCatalogItemParametersItem {
-  id: string;
-  displayName: string;
-  icon: string;
-  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
-  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
-  initialValue: (number|boolean|string);
-  minValue: number;
-  maxValue: number;
-  options: Array<EffectCatalogItemParametersItemOptionsItem>;
-  unit?: (string|null);
-}
-
-export interface EffectCatalogItem {
-  id: string;
-  displayName: string;
-  sourceModule: string;
-  description: string;
-  tags: string;
-  parameters: Array<EffectCatalogItemParametersItem>;
-}
-
-export type EffectCatalog = Array<EffectCatalogItem>;
-
-export interface PaletteCatalogEntryParametersItemOptionsItem {
-  id: string;
-  displayName: string;
-}
-
-export interface PaletteCatalogEntryParametersItem {
-  id: string;
-  displayName: string;
-  icon: string;
-  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
-  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
-  initialValue: (number|boolean|string);
-  minValue: number;
-  maxValue: number;
-  options: Array<PaletteCatalogEntryParametersItemOptionsItem>;
-  unit?: (string|null);
-}
+export type EffectCatalog = Array<unknown>;
 
 export interface PaletteCatalogEntry {
   kind: ('generator'|'stopped');
   id: string;
   displayName: string;
   stops?: (string|null);
-  parameters: Array<PaletteCatalogEntryParametersItem>;
-}
-
-export interface PaletteCatalogItemParametersItemOptionsItem {
-  id: string;
-  displayName: string;
-}
-
-export interface PaletteCatalogItemParametersItem {
-  id: string;
-  displayName: string;
-  icon: string;
-  valueType: ('integer'|'float'|'boolean'|'enum'|'color');
-  controlType: ('auto'|'slider'|'numeric'|'color-picker'|'radio'|'select');
-  initialValue: (number|boolean|string);
-  minValue: number;
-  maxValue: number;
-  options: Array<PaletteCatalogItemParametersItemOptionsItem>;
-  unit?: (string|null);
+  parameters: unknown;
 }
 
 export interface PaletteCatalogItem {
@@ -457,7 +434,7 @@ export interface PaletteCatalogItem {
   id: string;
   displayName: string;
   stops?: (string|null);
-  parameters: Array<PaletteCatalogItemParametersItem>;
+  parameters: unknown;
 }
 
 export type PaletteCatalog = Array<PaletteCatalogItem>;
@@ -575,6 +552,10 @@ export type HomepageSceneCuration = Array<string>;
 export interface HomepageSceneCurationRequest {
   sceneIds: Array<string>;
 }
+
+export type PresetKeys = Array<string>;
+
+export type PresetKey = string;
 
 export type GetOpenApiDocumentRequest = undefined;
 
@@ -695,6 +676,31 @@ export type GetHomepageSceneIdsResponse = HomepageSceneCuration;
 export type SetHomepageSceneIdsRequest = HomepageSceneCurationRequest;
 
 export type SetHomepageSceneIdsResponse = HomepageSceneCuration;
+
+export interface ListPresetKeysRequest {
+  prefix?: string;
+}
+
+export type ListPresetKeysResponse = PresetKeys;
+
+export interface GetPresetValueRequest {
+  key: string;
+}
+
+export type GetPresetValueResponse = object;
+
+export interface SetPresetValueRequest {
+  key: string;
+  body: object;
+}
+
+export type SetPresetValueResponse = PresetKey;
+
+export interface RemovePresetValueRequest {
+  key: string;
+}
+
+export type RemovePresetValueResponse = PresetKey;
 
 type MutableRecord = Record<string, unknown>;
 type OperationInvoker = (...args: unknown[]) => Promise<unknown>;
@@ -970,6 +976,26 @@ export class GeneratedApiClient
   async setHomepageSceneIds(payload: SetHomepageSceneIdsRequest | undefined = undefined)
   {
     return this._invokeOperation<SetHomepageSceneIdsResponse, SetHomepageSceneIdsRequest>(operationCatalog.setHomepageSceneIds, payload);
+  }
+
+  async listPresetKeys(payload: ListPresetKeysRequest | undefined = undefined)
+  {
+    return this._invokeOperation<ListPresetKeysResponse, ListPresetKeysRequest>(operationCatalog.listPresetKeys, payload);
+  }
+
+  async getPresetValue(payload: GetPresetValueRequest)
+  {
+    return this._invokeOperation<GetPresetValueResponse, GetPresetValueRequest>(operationCatalog.getPresetValue, payload);
+  }
+
+  async setPresetValue(payload: SetPresetValueRequest)
+  {
+    return this._invokeOperation<SetPresetValueResponse, SetPresetValueRequest>(operationCatalog.setPresetValue, payload);
+  }
+
+  async removePresetValue(payload: RemovePresetValueRequest)
+  {
+    return this._invokeOperation<RemovePresetValueResponse, RemovePresetValueRequest>(operationCatalog.removePresetValue, payload);
   }
 }
 

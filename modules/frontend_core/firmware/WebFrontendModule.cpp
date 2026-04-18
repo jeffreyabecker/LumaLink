@@ -67,7 +67,7 @@ WebFrontendModule::~WebFrontendModule() = default;
 bool WebFrontendModule::initialize(ServiceRegistry& services)
 {
     filesystem_ = services.find<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
-    server_ = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
+    server_ = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServerBase);
     return true;
 }
 
@@ -85,7 +85,7 @@ bool WebFrontendModule::configure(ServiceRegistry& services)
 
     if (server_ == nullptr)
     {
-        server_ = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServer);
+        server_ = services.find<lumalink::http::server::HttpServerBase>(service_tags::HttpServerBase);
     }
 
     if (filesystem_ == nullptr)
@@ -95,7 +95,7 @@ bool WebFrontendModule::configure(ServiceRegistry& services)
 
     if (server_ == nullptr)
     {
-        return abortForMissingDependency(services, ModuleName, service_tags::HttpServer);
+        return abortForMissingDependency(services, ModuleName, service_tags::HttpServerBase);
     }
 
     configured_ = configureStaticServing();

@@ -31,6 +31,7 @@ static constexpr std::string_view FileSystem = "filesystem";
 static constexpr std::string_view NetworkTransportFactory = "network-transport-factory";
 static constexpr std::string_view Runtime = "runtime";
 static constexpr std::string_view ConfigPath = "config-path";
+static constexpr std::string_view RenderCommandQueue = "app.render-command-queue";
 } // namespace service_tags
 
 struct ServiceRegistry
@@ -106,23 +107,30 @@ struct ServiceRegistry
 
     template <typename T> T* find(const std::string_view tag)
     {
+        auto inner = findShared<T>(tag);
+        return inner ? inner.get() : nullptr;
+    }
+
+    template <typename T> std::shared_ptr<T> findShared(const std::string_view tag)
+    {
         auto serviceIterator = std::find_if(services.begin(), services.end(),
                                             [tag](const ServiceEntry& entry) { return entry.tag == tag; });
 
         if (serviceIterator == services.end())
         {
-            return nullptr;
+            return {};
         }
 
         materialize(*serviceIterator);
 
         if (serviceIterator->valueType != std::type_index(typeid(T)))
         {
-            return nullptr;
+            return {};
         }
 
-        return static_cast<T*>(serviceIterator->value.get());
+        return std::shared_ptr<T>(serviceIterator->value, static_cast<T*>(serviceIterator->value.get()));
     }
+
     template <typename T> T& findRequired(const std::string_view tag)
     {
         auto* service = find<T>(tag);

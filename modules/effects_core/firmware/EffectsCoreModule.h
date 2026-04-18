@@ -50,7 +50,7 @@ class EffectsCoreModule : public lumalink::Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
-    void publishOwnedServices(ServiceRegistry& services);
+
 };
 
   } // namespace lumalink::effects

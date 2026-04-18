@@ -1,5 +1,6 @@
 #include "modules/presets/firmware/Module.h"
 
+#include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/ServiceTags.h"
 #include "modules/http/firmware/ServiceTags.h"
 #include "modules/presets/firmware/PresetController.h"
@@ -17,6 +18,8 @@ Module::~Module() = default;
 
 bool Module::initialize(ServiceRegistry& services)
 {
+    services.registerService<lumalink::PresetValueStore, ConfigurationManager>(service_tags::PresetValueStore,
+                                                                                {service_tags::ConfigurationManager});
     refreshDependencies(services);
     return true;
 }

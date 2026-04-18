@@ -31,19 +31,20 @@ class App
     bool start();
     void requestStop();
     void join();
-    void loop();
+
     ServiceRegistry& services();
+    
 
   private:
-    void runRenderIteration();
-    bool ensureRenderTaskRegistered();
+    //void runRenderIteration();
+    bool createRenderTask();
     bool registerKernelOutputTypes();
-    void setupDependencies(ServiceRegistry& services) const;
     void shutdownModules();
 
     Logger& logger_;
     ServiceRegistry* services_ = nullptr;
-    DebugOnlyOutputTypeDescriptor debugOnlyOutputTypeDescriptor_{};
+    IRuntime& runtime_;
+   
     ModuleManager moduleManager_{};
     bool started_ = false;
     bool modulesStarted_ = false;

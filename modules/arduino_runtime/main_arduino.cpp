@@ -80,9 +80,9 @@ extern "C" void setup()
 
 void loop()
 {
+    lumalink::app.start();
     while (true)
     {
-        lumalink::app.loop();
         delay(1);
     }
 }

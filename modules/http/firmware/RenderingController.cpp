@@ -298,11 +298,27 @@ bool RenderingController::setupOpenApi(openapi::OpenApiBuilder& accessor) const
         return true;
     }
 
-    if (!accessor.registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName) ||
-        !accessor.registerSchemaComponent<OutputDefinitionSpec>(OutputDefinitionComponentName) ||
-        !accessor.registerSchemaComponent<MutationOutcomeSpec>(MutationOutcomeComponentName) ||
-        !accessor.registerSchemaComponent<SegmentDefinitionConfigSpec>(SegmentDefinitionComponentName) ||
-        !accessor.registerSchemaComponent<SegmentsOverviewSpec>(SegmentsOverviewComponentName))
+    if (!accessor.registerSchemaComponent<OutputDefinitionListSpec>(OutputDefinitionListComponentName))
+    {
+        return false;
+    }
+
+    if (!accessor.registerSchemaComponent<OutputDefinitionSpec>(OutputDefinitionComponentName))
+    {
+        return false;
+    }
+
+    if (!accessor.registerSchemaComponent<MutationOutcomeSpec>(MutationOutcomeComponentName))
+    {
+        return false;
+    }
+
+    if (!accessor.registerSchemaComponent<SegmentDefinitionConfigSpec>(SegmentDefinitionComponentName))
+    {
+        return false;
+    }
+
+    if (!accessor.registerSchemaComponent<SegmentsOverviewSpec>(SegmentsOverviewComponentName))
     {
         return false;
     }

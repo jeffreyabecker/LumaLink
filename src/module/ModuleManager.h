@@ -32,7 +32,7 @@ class ModuleManager
     void shutdown(ServiceRegistry& services);
 
   private:
-    void ensureModulesSorted();
+
 
     std::vector<ModuleRegistration> registrations_{};
     bool modulesSorted_ = true;

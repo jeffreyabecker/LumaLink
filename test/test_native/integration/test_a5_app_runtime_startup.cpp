@@ -17,6 +17,7 @@
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 #include "Tasks.h"
+#include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/ServiceTags.h"
 #include "render/RenderPipeline.h"
 
@@ -256,7 +257,8 @@ void test_app_setup_uses_bootstrap_platform_services_without_globals()
     auto* transportFactory = ActiveFixture->services_.find<lumalink::platform::transport::ITransportFactory>(
         lumalink::service_tags::NetworkTransportFactory);
     auto* httpServer =
-        ActiveFixture->services_.find<lumalink::http::server::HttpServerBase>(lumalink::service_tags::HttpServer);
+        ActiveFixture->services_.find<lumalink::http::server::HttpServerBase>(
+            lumalink::service_tags::HttpServerBase);
     auto* httpConfig = ActiveFixture->services_.find<lumalink::http::server::WebServerConfig>(
         lumalink::service_tags::HttpServerConfig);
 
@@ -273,6 +275,20 @@ void test_app_setup_uses_bootstrap_platform_services_without_globals()
     TEST_ASSERT_NOT_NULL(tasks);
     TEST_ASSERT_TRUE(tasks->hasTask(RenderLoopTaskName));
     TEST_ASSERT_FALSE(tasks->isTaskStarted(RenderLoopTaskName));
+    TEST_ASSERT_FALSE(ActiveFixture->runtime_.abortCalled);
+}
+
+void test_app_setup_materializes_http_openapi_builder()
+{
+    auto* openApiBuilder = ActiveFixture->services_.find<lumalink::module::http::openapi::OpenApiBuilder>(
+        lumalink::service_tags::HttpOpenApi);
+
+    TEST_ASSERT_FALSE(ActiveFixture->runtime_.abortCalled);
+    TEST_ASSERT_NOT_NULL(openApiBuilder);
+
+    const std::string_view document = openApiBuilder->getOpenApiDocument();
+    TEST_ASSERT_NOT_EQUAL(0, document.size());
+    TEST_ASSERT_NOT_NULL(strstr(document.data(), "/api/openapi.json"));
 }
 
 void test_app_start_registers_module_tasks_before_runtime_start_all()
@@ -302,6 +318,7 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_app_setup_uses_bootstrap_platform_services_without_globals);
+    RUN_TEST(test_app_setup_materializes_http_openapi_builder);
     RUN_TEST(test_app_start_registers_module_tasks_before_runtime_start_all);
     return UNITY_END();
 }
