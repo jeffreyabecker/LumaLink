@@ -4,5 +4,8 @@
   "id": "wled-59-fairy-reaf",
   "displayName": "Fairy Reaf",
   "stops": "0,B80180|160,01C1B6|219,99E3BE|255,FFFFFF",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

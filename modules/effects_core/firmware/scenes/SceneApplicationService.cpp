@@ -337,7 +337,7 @@ bool tryWriteResolvedValue(JsonObject object, const std::string_view parameterId
     return true;
 }
 
-bool resolveSceneStages(const SceneDefinitionRecord& scene, const ICreateRenderingResources& renderingResources,
+bool resolveSceneStages(const SceneDefinitionRecord& scene, const RenderingManager& renderingManager,
                         const RuntimeControlSnapshot& runtimeSnapshot,
                         const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
                         std::vector<ConfiguredRenderEffectStage>& resolvedStages)
@@ -371,9 +371,8 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const ICreateRenderi
 } // namespace
 
 SceneApplicationService::SceneApplicationService(const SceneManager& sceneManager,
-                                                 const ICreateRenderingResources& renderingResources,
                                                  RenderingManager& renderingManager, IRuntime& runtime)
-    : sceneManager_(sceneManager), renderingResources_(renderingResources), renderingManager_(renderingManager),
+    : sceneManager_(sceneManager), renderingManager_(renderingManager),
       runtime_(runtime)
 {
 }
@@ -400,7 +399,7 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     const RuntimeControlSnapshot runtimeSnapshot = runtime_.getRuntimeControlSnapshot();
 
     std::vector<ConfiguredRenderEffectStage> resolvedStages;
-    if (!resolveSceneStages(scene.value(), renderingResources_, runtimeSnapshot, resolvedParameters, resolvedStages))
+    if (!resolveSceneStages(scene.value(), renderingManager_, runtimeSnapshot, resolvedParameters, resolvedStages))
     {
         return mutationResult(SceneApplyMutationOutcome::InvalidRequest);
     }

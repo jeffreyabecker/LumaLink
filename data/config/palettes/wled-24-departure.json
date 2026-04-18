@@ -4,5 +4,8 @@
   "id": "wled-24-departure",
   "displayName": "Departure",
   "stops": "0,080300|42,170700|63,4B2606|84,A96326|106,D5A977|116,FFFFFF|138,87FF8A|148,16FF18|170,00FF00|191,008800|212,003700|255,003700",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

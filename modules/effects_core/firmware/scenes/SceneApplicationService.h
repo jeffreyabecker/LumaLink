@@ -69,14 +69,13 @@ struct SceneApplyMutationResult
 class SceneApplicationService
 {
   public:
-    SceneApplicationService(const SceneManager& sceneManager, const ICreateRenderingResources& renderingResources,
-                                                        RenderingManager& renderingManager, IRuntime& runtime);
+    SceneApplicationService(const SceneManager& sceneManager, RenderingManager& renderingManager, IRuntime& runtime);
 
     SceneApplyMutationResult applyScene(const SceneApplyRequest& request) const;
 
   private:
     const SceneManager& sceneManager_;
-        const ICreateRenderingResources& renderingResources_;
+
     RenderingManager& renderingManager_;
     IRuntime& runtime_;
 };

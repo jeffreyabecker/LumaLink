@@ -4,5 +4,8 @@
   "id": "wled-66-red-flash",
   "displayName": "Red Flash",
   "stops": "0,000000|99,E30101|130,F9C75F|155,E30101|255,000000",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

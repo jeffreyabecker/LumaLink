@@ -4,5 +4,8 @@
   "id": "wled-14-rivendell",
   "displayName": "Rivendell",
   "stops": "0,010E05|101,10240E|165,38441E|242,969C63|255,969C63",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

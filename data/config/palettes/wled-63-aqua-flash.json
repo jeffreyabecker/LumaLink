@@ -4,5 +4,8 @@
   "id": "wled-63-aqua-flash",
   "displayName": "Aqua Flash",
   "stops": "0,000000|66,39E3E9|96,FFFF08|124,FFFFFF|153,FFFF08|188,39E3E9|255,000000",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

@@ -4,5 +4,8 @@
   "id": "wled-46-april-night",
   "displayName": "April Night",
   "stops": "0,01052D|10,01052D|25,05A9AF|40,01052D|61,01052D|76,2DAF1F|91,01052D|112,01052D|127,F99605|143,01052D|162,01052D|178,FF5C00|193,01052D|214,01052D|229,DF2D48|244,01052D|255,01052D",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

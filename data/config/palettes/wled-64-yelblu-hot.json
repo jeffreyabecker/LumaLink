@@ -4,5 +4,8 @@
   "id": "wled-64-yelblu-hot",
   "displayName": "Yelblu Hot",
   "stops": "0,040209|58,10002F|122,180010|158,900901|183,B32D01|219,DC7202|255,EAED01",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

@@ -4,5 +4,8 @@
   "id": "wled-26-beach",
   "displayName": "Beach",
   "stops": "0,010500|19,201701|38,A13701|63,E59001|66,278E4A|255,010401",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

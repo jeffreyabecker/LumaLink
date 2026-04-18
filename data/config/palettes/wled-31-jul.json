@@ -4,5 +4,8 @@
   "id": "wled-31-jul",
   "displayName": "Jul",
   "stops": "0,C20101|94,011D12|132,39831C|255,710101",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

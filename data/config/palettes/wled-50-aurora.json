@@ -4,5 +4,8 @@
   "id": "wled-50-aurora",
   "displayName": "Aurora",
   "stops": "0,01052D|64,00C817|128,00FF00|170,00F32D|200,008707|255,01052D",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

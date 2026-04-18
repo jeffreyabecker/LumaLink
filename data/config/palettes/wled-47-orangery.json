@@ -4,5 +4,8 @@
   "id": "wled-47-orangery",
   "displayName": "Orangery",
   "stops": "0,FF5F17|30,FF5200|60,DF0D08|90,902C02|120,FF6E11|150,FF4500|180,9E0D0B|210,F15211|255,D52504",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

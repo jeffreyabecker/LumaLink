@@ -4,5 +4,8 @@
   "id": "wled-19-splash",
   "displayName": "Splash",
   "stops": "0,7E0BFF|127,C50116|175,D29DAC|221,9D0370|255,9D0370",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

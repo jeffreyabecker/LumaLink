@@ -4,5 +4,8 @@
   "id": "wled-57-candy",
   "displayName": "Candy",
   "stops": "0,E5E301|15,E36503|142,280150|198,11014F|255,00002D",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

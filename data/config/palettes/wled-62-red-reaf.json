@@ -4,5 +4,8 @@
   "id": "wled-62-red-reaf",
   "displayName": "Red Reaf",
   "stops": "0,030D2B|104,4E8DF0|188,FF0000|255,1C0101",
-  "parameters": []
+  "parameters": {
+  "type": "object",
+  "additionalProperties": false
+}
 }

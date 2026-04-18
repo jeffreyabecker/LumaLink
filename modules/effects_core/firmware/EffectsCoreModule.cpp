@@ -55,14 +55,12 @@ bool EffectsCoreModule::configure(ServiceRegistry& services)
     }
     if constexpr (HttpOpenApiEnabled)
     {
-        auto& openApiBuilder =
-            services.findRequired<module::http::openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
+        auto& openApiBuilder = services.findRequired<module::http::openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
         if (!catalogController.setupOpenApi(openApiBuilder) || !sceneController.setupOpenApi(openApiBuilder))
         {
             return false;
         }
     }
-
 
     return true;
 }
@@ -85,29 +83,17 @@ void EffectsCoreModule::publishOwnedServices(ServiceRegistry& services)
                          return static_cast<ICreateRenderingResources*>(&catalogManager);
                      }});
 
-    services.registerService<module::http::CatalogController, CatalogManager>(
-        service_tags::EffectsCatalogController, {service_tags::CatalogManager});
+    services.registerService<module::http::CatalogController, CatalogManager>(service_tags::EffectsCatalogController,
+                                                                              {service_tags::CatalogManager});
 
     services.registerService<module::http::SceneController, SceneManager, SceneApplicationService>(
         service_tags::EffectsSceneController, {service_tags::SceneManager, service_tags::SceneApplication});
 
     services.registerService<SceneManager, ConfigurationManager>(service_tags::SceneManager,
                                                                  {service_tags::ConfigurationManager});
-
-    services.set(service_tags::SceneApplication,
-                 std::function<std::shared_ptr<SceneApplicationService>(ServiceRegistry&)>{
-                     [](ServiceRegistry& registry)
-                     {
-                         auto& sceneManager = registry.findRequired<SceneManager>(service_tags::SceneManager);
-                         auto& renderingResources =
-                             registry.findRequired<ICreateRenderingResources>(service_tags::ICreateRenderingResources);
-                         auto& renderingManager = registry.findRequired<RenderingManager>(service_tags::RenderingManager);
-                         auto& runtime = registry.findRequired<IRuntime>(service_tags::Runtime);
-
-       
-                         return std::make_shared<SceneApplicationService>(sceneManager, renderingResources,
-                                                                          renderingManager, runtime);
-                     }});
+    services.registerService<SceneApplicationService, SceneManager, RenderingManager, IRuntime>(
+        service_tags::SceneApplication,
+        {service_tags::SceneManager, service_tags::RenderingManager, service_tags::Runtime});
 }
 
 } // namespace lumalink::effects
