@@ -1,23 +1,13 @@
 import { getCurrentScope, onScopeDispose, ref, type Ref } from 'vue';
 
-import { decode } from '@src/vendor/msgpack';
+import {
+    parseRenderStreamSnapshot,
+    type RenderStreamSnapshot,
+    type SegmentSnapshot as RenderStreamSegment,
+} from './SegmentSnapshot';
 
-export interface RenderStreamSegment
-{
-    segmentKey: string;
-    outputKeys: string[];
-    enabled: boolean;
-    renderMode: string;
-    nextEligibleFrameIndex: number;
-    pixels: Uint8Array;
-}
-
-export interface RenderStreamSnapshot
-{
-    type: string;
-    sequence: number;
-    segments: Array<RenderStreamSegment>;
-}
+export { parseRenderStreamSnapshot } from './SegmentSnapshot';
+export type { RenderStreamSnapshot, SegmentSnapshot as RenderStreamSegment } from './SegmentSnapshot';
 
 export interface RenderStreamSocket
 {
@@ -38,103 +28,70 @@ export interface UseRenderStreamOptions
     createSocket?: (url: string) => RenderStreamSocket;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown>
+function arraysEqual(left: Uint8Array, right: Uint8Array)
 {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
+    if (left.byteLength !== right.byteLength)
+    {
+        return false;
+    }
+
+    for (let index = 0; index < left.byteLength; index += 1)
+    {
+        if (left[index] !== right[index])
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
 
-function toNumber(value: unknown)
+function segmentsEqual(leftSegment: RenderStreamSegment, rightSegment: RenderStreamSegment)
 {
-    const parsed = typeof value === 'number' ? value : Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
+    if (leftSegment.segmentKey !== rightSegment.segmentKey ||
+        leftSegment.enabled !== rightSegment.enabled ||
+        leftSegment.sequence !== rightSegment.sequence)
+    {
+        return false;
+    }
+
+    return arraysEqual(leftSegment.pixels, rightSegment.pixels);
 }
 
-function toUint8Array(value: unknown)
+function mergeSegmentMaps(current: Map<string, RenderStreamSegment>, incoming: Map<string, RenderStreamSegment>)
 {
-    if (value instanceof Uint8Array)
+    if (current.size !== incoming.size)
     {
-        return value;
+        return incoming;
     }
 
-    if (value instanceof ArrayBuffer)
+    let changed = false;
+    const merged = new Map<string, RenderStreamSegment>();
+
+    for (const [segmentKey, incomingSegment] of incoming)
     {
-        return new Uint8Array(value);
+        const currentSegment = current.get(segmentKey);
+        if (!currentSegment)
+        {
+            return incoming;
+        }
+
+        if (segmentsEqual(currentSegment, incomingSegment))
+        {
+            merged.set(segmentKey, currentSegment);
+            continue;
+        }
+
+        changed = true;
+        merged.set(segmentKey, incomingSegment);
     }
 
-    if (Array.isArray(value) && value.every((entry) => typeof entry === 'number'))
-    {
-        return Uint8Array.from(value);
-    }
-
-    return null;
-}
-
-function normalizeSegment(value: unknown): RenderStreamSegment | null
-{
-    if (!isRecord(value))
-    {
-        return null;
-    }
-
-    const segmentKey = typeof value.segmentKey === 'string' ? value.segmentKey : null;
-    const enabled = typeof value.enabled === 'boolean' ? value.enabled : true;
-    const renderMode = typeof value.renderMode === 'string' ? value.renderMode : 'effect';
-    const nextEligibleFrameIndex = toNumber(value.nextEligibleFrameIndex);
-    const pixels = toUint8Array(value.pixels);
-    if (!segmentKey || nextEligibleFrameIndex === null || pixels === null)
-    {
-        return null;
-    }
-
-    const outputKeys = Array.isArray(value.outputKeys)
-        ? value.outputKeys.filter((entry): entry is string => typeof entry === 'string')
-        : [];
-
-    return {
-        segmentKey,
-        outputKeys,
-        enabled,
-        renderMode,
-        nextEligibleFrameIndex,
-        pixels,
-    };
-}
-
-export function parseRenderStreamSnapshot(payload: Uint8Array): RenderStreamSnapshot | null
-{
-    const decoded = decode(payload);
-    if (!isRecord(decoded))
-    {
-        return null;
-    }
-
-    const type = typeof decoded.type === 'string' ? decoded.type : null;
-    const sequence = toNumber(decoded.sequence);
-    if (type !== 'render.snapshot' || sequence === null)
-    {
-        return null;
-    }
-
-    const segments = Array.isArray(decoded.segments)
-        ? decoded.segments.map((segment) => normalizeSegment(segment)).filter((segment): segment is RenderStreamSegment => segment !== null)
-        : [];
-
-    return {
-        type,
-        sequence,
-        segments,
-    };
+    return changed ? merged : current;
 }
 
 function resolveRenderStreamUrl()
 {
-    if (typeof window === 'undefined' || typeof window.location === 'undefined')
-    {
-        return 'ws://localhost/api/ws/render-state';
-    }
-
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}/api/ws/render-state`;
+    return 'ws://localhost:6402/api/ws/render-state';
 }
 
 async function readBinaryMessage(data: unknown)
@@ -166,7 +123,7 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
 {
     const connected = ref(false);
     const sequence = ref<number | null>(null);
-    const segments = ref<Array<RenderStreamSegment>>([]);
+    const segments = ref<Map<string, RenderStreamSegment>>(new Map<string, RenderStreamSegment>());
 
     const reconnectDelayMs = options.reconnectDelayMs ?? 1000;
     const createSocket = options.createSocket ?? defaultCreateSocket;
@@ -177,6 +134,9 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
     let socket: RenderStreamSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let manualDisconnect = false;
+    let processFrame: number | null = null;
+    let pendingPayload: Uint8Array | null = null;
+    let lastProcessedPayload: Uint8Array | null = null;
 
     function clearReconnectTimer()
     {
@@ -185,6 +145,78 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
             clearTimeout(reconnectTimer);
             reconnectTimer = null;
         }
+    }
+
+    function cancelScheduledProcessing()
+    {
+        if (processFrame === null)
+        {
+            return;
+        }
+
+        if (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function')
+        {
+            window.cancelAnimationFrame(processFrame);
+        }
+        else
+        {
+            clearTimeout(processFrame);
+        }
+
+        processFrame = null;
+    }
+
+    function flushPendingPayload()
+    {
+        processFrame = null;
+
+        const payload = pendingPayload;
+        pendingPayload = null;
+        if (payload === null)
+        {
+            return;
+        }
+
+        if (lastProcessedPayload !== null && arraysEqual(lastProcessedPayload, payload))
+        {
+            return;
+        }
+
+        const snapshot = parseRenderStreamSnapshot(payload);
+        if (snapshot === null)
+        {
+            return;
+        }
+
+        lastProcessedPayload = payload;
+
+        sequence.value = snapshot.sequence;
+
+        const mergedSegments = mergeSegmentMaps(segments.value, snapshot.segments);
+        if (mergedSegments !== segments.value)
+        {
+            segments.value = mergedSegments;
+        }
+    }
+
+    function schedulePayloadProcessing()
+    {
+        if (processFrame !== null)
+        {
+            return;
+        }
+
+        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function')
+        {
+            processFrame = window.requestAnimationFrame(() => {
+                flushPendingPayload();
+            });
+            return;
+        }
+
+        processFrame = setTimeout(() => {
+            flushPendingPayload();
+        }, 0) as unknown as number;
     }
 
     function scheduleReconnect()
@@ -207,14 +239,18 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
             return;
         }
 
-        const snapshot = parseRenderStreamSnapshot(payload);
-        if (snapshot === null)
+        if (pendingPayload !== null && arraysEqual(pendingPayload, payload))
         {
             return;
         }
 
-        sequence.value = snapshot.sequence;
-        segments.value = snapshot.segments;
+        if (lastProcessedPayload !== null && arraysEqual(lastProcessedPayload, payload))
+        {
+            return;
+        }
+
+        pendingPayload = payload;
+        schedulePayloadProcessing();
     }
 
     function attachSocket(nextSocket: RenderStreamSocket)
@@ -268,6 +304,8 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
     {
         manualDisconnect = permanent;
         clearReconnectTimer();
+        cancelScheduledProcessing();
+        pendingPayload = null;
         connected.value = false;
 
         const activeSocket = socket;
@@ -300,7 +338,7 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
     return {
         connected: connected as Readonly<Ref<boolean>>,
         sequence: sequence as Readonly<Ref<number | null>>,
-        segments: segments as Readonly<Ref<Array<RenderStreamSegment>>>,
+        segments: segments as Readonly<Ref<Map<string, RenderStreamSegment>>>,
         connect,
         disconnect,
         reconnect,

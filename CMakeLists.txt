@@ -44,27 +44,10 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     frontend_palettes_manager
     frontend_scenes_manager
 )
-set(LUMALINK_ENABLED_MODULES_PICO2W
-    outputs
-    http
-    effects_core
-    fire
-    presets
-    frontend_render_stream
-    frontend_core
-    frontend_outputs
-    frontend_palettes_manager
-    frontend_scenes_manager
-)
 # BLD-41: Enabled-module lists live inline here in root CMakeLists.txt; this is intentional.
 # CMake owns active module selection.  Moving lists to presets or profile files would
 # split selection authority across files without adding clarity.  Profiles that need
 # different module sets get separate list variables here.
-#
-# BLD-40: The pico2w profile is a metadata-only profile in root CMake.
-# The embedded firmware build for pico2w is not driven by this CMakeLists.txt.
-# The pico2w profile exists here to produce a correct selected-module manifest and
-# web alias map for the pico2w target without compiling embedded firmware.
 
 file(GLOB_RECURSE PROJECT_MODULE_METADATA CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/module.json")
 file(GLOB LUMALINK_MODULE_DECLARATIONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/modules/*/Module.cmake")
@@ -101,8 +84,6 @@ function(get_lumalink_enabled_modules active_target out_var)
         set(enabled_modules ${LUMALINK_ENABLED_MODULES_NATIVE_APP})
     elseif(active_target STREQUAL "native_tests")
         set(enabled_modules ${LUMALINK_ENABLED_MODULES_NATIVE_TESTS})
-    elseif(active_target STREQUAL "pico2w")
-        set(enabled_modules ${LUMALINK_ENABLED_MODULES_PICO2W})
     else()
         message(FATAL_ERROR "Unsupported active target '${active_target}'.")
     endif()
@@ -144,7 +125,6 @@ endfunction()
 
 configure_lumalink_module_profile(native_app)
 configure_lumalink_module_profile(native_tests)
-configure_lumalink_module_profile(pico2w)
 
 set(LUMALINK_WEB_BUILD_GENERATED_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/frontend_core/web/build-generated"
@@ -166,7 +146,7 @@ add_custom_target(lumalink_clean
 # BLD-43: Configure-time module selection summary.
 # These messages make the resolved module set inspectable from configure output
 # without needing to read generated manifests or CMake internals.
-foreach(_lumalink_diag_target IN ITEMS native_app native_tests pico2w)
+foreach(_lumalink_diag_target IN ITEMS native_app native_tests)
     get_lumalink_enabled_modules("${_lumalink_diag_target}" _lumalink_diag_modules)
     string(JOIN ", " _lumalink_diag_list ${_lumalink_diag_modules})
     message(STATUS "LumaLink [${_lumalink_diag_target}] modules: ${_lumalink_diag_list}")

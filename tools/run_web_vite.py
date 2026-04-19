@@ -7,10 +7,10 @@ LUMALINK_CMAKE_PRESET environment variable, falling back to a platform default i
 not set.
 
 Usage:
-    python tools/run_web_vite.py dev   --target pico2w
-    python tools/run_web_vite.py build --target pico2w
     python tools/run_web_vite.py dev   --target native_app --api-base http://localhost:6402
-    python tools/run_web_vite.py dev   --target pico2w --skip-cmake
+    python tools/run_web_vite.py build --target native_app
+    python tools/run_web_vite.py dev   --target native_app --api-base http://localhost:6402
+    python tools/run_web_vite.py dev   --target native_app --api-base http://localhost:6402 --skip-cmake
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +51,23 @@ def _run_cmake_build_alias_target(repo_root: Path, preset: str, target_name: str
     _run(["cmake", "--build", "--preset", preset, "--target", alias_target], cwd=repo_root)
 
 
+def _selection_manifest_path(repo_root: Path, preset: str, target_name: str) -> Path:
+    return repo_root / ".out" / "build" / preset / "generated" / target_name / "module" / "module-selection.generated.json"
+
+
+def _resolve_npx_command() -> list[str]:
+    candidates = ["npx"]
+    if platform.system() == "Windows":
+        candidates = ["npx.cmd", "npx.exe", "npx"]
+
+    for candidate in candidates:
+        resolved = shutil.which(candidate)
+        if resolved:
+            return [resolved]
+
+    raise FileNotFoundError("Unable to locate an npx executable on PATH.")
+
+
 def _run_vite(web_root: Path, vite_command: str, *, api_base: str | None = None, web_out_dir: str | None = None) -> None:
     env = os.environ.copy()
     if api_base:
@@ -57,7 +75,7 @@ def _run_vite(web_root: Path, vite_command: str, *, api_base: str | None = None,
     if web_out_dir:
         env["LUMALINK_WEB_OUT_DIR"] = web_out_dir
     print(f"[run-web-vite] vite {vite_command}", flush=True)
-    result = subprocess.run(["npx", "vite", vite_command], cwd=web_root, env=env)
+    result = subprocess.run([*_resolve_npx_command(), "vite", vite_command], cwd=web_root, env=env)
     sys.exit(result.returncode)
 
 
@@ -67,7 +85,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--target",
         required=True,
-        help="Active build target name (native_app, native_tests, pico2w).",
+        help="Active build target name (native_app or native_tests).",
     )
     parser.add_argument(
         "--cmake-preset",
@@ -106,7 +124,19 @@ def main() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     web_root = repo_root / "modules" / "frontend_core" / "web"
 
-    _, has_frontend_core = has_selected_module(repo_root, "frontend_core", explicit_target=args.target)
+    preset = args.cmake_preset or _default_cmake_preset()
+    selection_manifest_path = _selection_manifest_path(repo_root, preset, args.target)
+
+    if not args.skip_cmake:
+        _run_cmake_configure(repo_root, preset)
+        _run_cmake_build_alias_target(repo_root, preset, args.target)
+
+    _, has_frontend_core = has_selected_module(
+        repo_root,
+        "frontend_core",
+        explicit_target=args.target,
+        selection_manifest_path=selection_manifest_path,
+    )
     if not has_frontend_core:
         print(
             f"[run-web-vite] error: target '{args.target}' does not include the "
@@ -114,11 +144,6 @@ def main() -> None:
             flush=True,
         )
         sys.exit(1)
-
-    if not args.skip_cmake:
-        preset = args.cmake_preset or _default_cmake_preset()
-        _run_cmake_configure(repo_root, preset)
-        _run_cmake_build_alias_target(repo_root, preset, args.target)
 
     web_out_dir: str | None = None
     if args.web_out_dir:

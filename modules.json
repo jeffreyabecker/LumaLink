@@ -36,7 +36,7 @@
       "path": "modules/frontend_core",
       "enabled": true,
       "targets": {
-        "include": ["pico2w", "native_app", "native_tests"]
+        "include": ["native_app", "native_tests"]
       }
     },
     {

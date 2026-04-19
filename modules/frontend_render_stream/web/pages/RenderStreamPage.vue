@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 
 import EmptyState from '@src/components/EmptyState.vue';
 
-import { useRenderStream } from '../composables/useRenderStream';
+import { useRenderStream, type RenderStreamSegment } from '../composables/useRenderStream';
 
 const {
     connected,
@@ -11,77 +11,282 @@ const {
     disconnect,
 } = useRenderStream();
 
-const PackedPixelBytes = 8;
-
+const PackedPixelBytes = 4;
+const PreviewMaxPixels = 192;
+const PreviewMaxColumns = 48;
+const PreviewCellSize = 8;
+const PreviewCellGap = 2;
 const connectionLabel = computed(() => connected.value ? 'Connected' : 'Disconnected');
 const connectionTone = computed(() => connected.value ? 'success' : 'warning');
+const segmentEntries = computed(() => Array.from(segments.value.values()));
+const previewCanvases = new Map<string, HTMLCanvasElement>();
+const previewCanvasRefCallbacks = new Map<string, (element: Element | null) => void>();
+const lastDrawnPixels = new Map<string, Uint8Array>();
+const lastDrawnSequences = new Map<string, number>();
 
-type PreviewPixel = {
-  red: number;
-  green: number;
-  blue: number;
-  hasLight: boolean;
-};
+let redrawFrame: number | null = null;
+let redrawAllSegments = false;
+const pendingRedrawSegmentKeys = new Set<string>();
 
 function packedPixelCount(pixels: Uint8Array)
 {
   return Math.floor(pixels.length / PackedPixelBytes);
 }
 
-function readPackedPixel(pixels: Uint8Array, pixelIndex: number): PreviewPixel | null
+function readPackedPixelRgb8(view: DataView, pixelIndex: number)
 {
   const byteOffset = pixelIndex * PackedPixelBytes;
-  if (byteOffset + PackedPixelBytes > pixels.length)
-  {
-    return null;
-  }
-
-  const view = new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength);
-  const blue16 = view.getUint16(byteOffset + 0, true);
-  const green16 = view.getUint16(byteOffset + 2, true);
-  const red16 = view.getUint16(byteOffset + 4, true);
-
-  const toChannel8 = (value16: number) => Math.round((value16 * 255) / 65535);
   return {
-    red: toChannel8(red16),
-    green: toChannel8(green16),
-    blue: toChannel8(blue16),
-    hasLight: red16 > 0 || green16 > 0 || blue16 > 0,
+    red: view.getUint8(byteOffset + 0),
+    green: view.getUint8(byteOffset + 1),
+    blue: view.getUint8(byteOffset + 2),
   };
 }
 
-function previewPixels(pixels: Uint8Array, maxPixels = 192)
+function previewSampleCount(pixels: Uint8Array, maxPixels = PreviewMaxPixels)
 {
   const pixelCount = packedPixelCount(pixels);
   if (pixelCount === 0)
   {
-    return [] as PreviewPixel[];
+    return 0;
   }
 
-  const previewCount = Math.min(maxPixels, pixelCount);
-  const renderedPixels: PreviewPixel[] = [];
+  return Math.min(maxPixels, pixelCount);
+}
+
+function previewDimensions(pixels: Uint8Array)
+{
+  const previewCount = previewSampleCount(pixels);
+  if (previewCount === 0)
+  {
+    return {
+      width: 0,
+      height: 0,
+      columns: 0,
+    };
+  }
+
+  const columns = Math.min(PreviewMaxColumns, previewCount);
+  const rows = Math.ceil(previewCount / columns);
+  return {
+    width: columns * PreviewCellSize + Math.max(0, columns - 1) * PreviewCellGap,
+    height: rows * PreviewCellSize + Math.max(0, rows - 1) * PreviewCellGap,
+    columns,
+  };
+}
+
+function clearPreviewCanvas(canvas: HTMLCanvasElement)
+{
+  const context = canvas.getContext('2d');
+  if (!context)
+  {
+    return;
+  }
+
+  context.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawPreviewCanvas(canvas: HTMLCanvasElement, pixels: Uint8Array)
+{
+  const previewCount = previewSampleCount(pixels);
+  const dimensions = previewDimensions(pixels);
+  if (previewCount === 0 || dimensions.columns === 0)
+  {
+    if (canvas.width !== 0)
+    {
+      canvas.width = 0;
+    }
+    if (canvas.height !== 0)
+    {
+      canvas.height = 0;
+    }
+    if (canvas.style.width !== '0px')
+    {
+      canvas.style.width = '0px';
+    }
+    if (canvas.style.height !== '0px')
+    {
+      canvas.style.height = '0px';
+    }
+    clearPreviewCanvas(canvas);
+    return;
+  }
+
+  const devicePixelRatio = typeof window === 'undefined' ? 1 : Math.max(window.devicePixelRatio || 1, 1);
+  const nextWidth = Math.max(1, Math.floor(dimensions.width * devicePixelRatio));
+  const nextHeight = Math.max(1, Math.floor(dimensions.height * devicePixelRatio));
+  const nextStyleWidth = `${dimensions.width}px`;
+  const nextStyleHeight = `${dimensions.height}px`;
+  if (canvas.width !== nextWidth)
+  {
+    canvas.width = nextWidth;
+  }
+  if (canvas.height !== nextHeight)
+  {
+    canvas.height = nextHeight;
+  }
+  if (canvas.style.width !== nextStyleWidth)
+  {
+    canvas.style.width = nextStyleWidth;
+  }
+  if (canvas.style.height !== nextStyleHeight)
+  {
+    canvas.style.height = nextStyleHeight;
+  }
+
+  const context = canvas.getContext('2d');
+  if (!context)
+  {
+    return;
+  }
+
+  context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  context.clearRect(0, 0, dimensions.width, dimensions.height);
+
+  const view = new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+  const pixelCount = packedPixelCount(pixels);
+
   for (let previewIndex = 0; previewIndex < previewCount; previewIndex += 1)
   {
     const sampleIndex = Math.floor((previewIndex * pixelCount) / previewCount);
-    const pixel = readPackedPixel(pixels, sampleIndex);
-    if (!pixel)
+    const pixel = readPackedPixelRgb8(view, sampleIndex);
+    const column = previewIndex % dimensions.columns;
+    const row = Math.floor(previewIndex / dimensions.columns);
+    const x = column * (PreviewCellSize + PreviewCellGap);
+    const y = row * (PreviewCellSize + PreviewCellGap);
+
+    context.globalAlpha = pixel.red > 0 || pixel.green > 0 || pixel.blue > 0 ? 1 : 0.2;
+    context.fillStyle = `rgb(${pixel.red} ${pixel.green} ${pixel.blue})`;
+    context.fillRect(x, y, PreviewCellSize, PreviewCellSize);
+  }
+
+  context.globalAlpha = 1;
+}
+
+function setPreviewCanvas(segmentKey: string, element: Element | null)
+{
+  if (element instanceof HTMLCanvasElement)
+  {
+    previewCanvases.set(segmentKey, element);
+    lastDrawnPixels.delete(segmentKey);
+    lastDrawnSequences.delete(segmentKey);
+    scheduleCanvasRedraw([segmentKey]);
+    return;
+  }
+
+  previewCanvases.delete(segmentKey);
+  lastDrawnPixels.delete(segmentKey);
+  lastDrawnSequences.delete(segmentKey);
+}
+
+function previewCanvasRef(segmentKey: string)
+{
+  const cachedCallback = previewCanvasRefCallbacks.get(segmentKey);
+  if (cachedCallback)
+  {
+    return cachedCallback;
+  }
+
+  const callback = (element: Element | null) => {
+    setPreviewCanvas(segmentKey, element);
+  };
+
+  previewCanvasRefCallbacks.set(segmentKey, callback);
+  return callback;
+}
+
+function cancelScheduledRedraw()
+{
+  if (redrawFrame !== null)
+  {
+    if (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function')
+    {
+      window.cancelAnimationFrame(redrawFrame);
+    }
+    else
+    {
+      clearTimeout(redrawFrame);
+    }
+
+    redrawFrame = null;
+  }
+}
+
+function flushCanvasRedraw()
+{
+  redrawFrame = null;
+
+  const liveSegmentKeys = new Set(segments.value.keys());
+  for (const segmentKey of previewCanvases.keys())
+  {
+    if (!liveSegmentKeys.has(segmentKey))
+    {
+      previewCanvases.delete(segmentKey);
+      previewCanvasRefCallbacks.delete(segmentKey);
+      lastDrawnPixels.delete(segmentKey);
+      lastDrawnSequences.delete(segmentKey);
+    }
+  }
+
+  const segmentsToDraw = redrawAllSegments
+    ? Array.from(segments.value.keys())
+    : Array.from(pendingRedrawSegmentKeys);
+
+  redrawAllSegments = false;
+  pendingRedrawSegmentKeys.clear();
+
+  for (const segmentKey of segmentsToDraw)
+  {
+    const segment = segments.value.get(segmentKey);
+    const canvas = previewCanvases.get(segmentKey);
+    if (!segment || !canvas)
     {
       continue;
     }
 
-    renderedPixels.push(pixel);
+    if (lastDrawnSequences.get(segmentKey) === segment.sequence && lastDrawnPixels.get(segmentKey) === segment.pixels)
+    {
+      continue;
+    }
+
+    drawPreviewCanvas(canvas, segment.pixels);
+    lastDrawnPixels.set(segmentKey, segment.pixels);
+    lastDrawnSequences.set(segmentKey, segment.sequence);
+  }
+}
+
+function scheduleCanvasRedraw(segmentKeys?: Iterable<string>)
+{
+  if (!segmentKeys)
+  {
+    redrawAllSegments = true;
+  }
+  else if (!redrawAllSegments)
+  {
+    for (const segmentKey of segmentKeys)
+    {
+      pendingRedrawSegmentKeys.add(segmentKey);
+    }
   }
 
-  return renderedPixels;
+  if (redrawFrame !== null)
+  {
+    return;
+  }
+
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function')
+  {
+    redrawFrame = window.requestAnimationFrame(() => {
+      flushCanvasRedraw();
+    });
+    return;
+  }
+
+  redrawFrame = setTimeout(() => {
+    flushCanvasRedraw();
+  }, 0) as unknown as number;
 }
 
-function previewPixelStyle(pixel: PreviewPixel)
-{
-  return {
-    backgroundColor: `rgb(${pixel.red} ${pixel.green} ${pixel.blue})`,
-    opacity: pixel.hasLight ? '1' : '0.2',
-  };
-}
 
 function handleBeforeUnload()
 {
@@ -90,11 +295,42 @@ function handleBeforeUnload()
 
 onMounted(() => {
     window.addEventListener('beforeunload', handleBeforeUnload);
+  scheduleCanvasRedraw();
 });
 
 onUnmounted(() => {
     window.removeEventListener('beforeunload', handleBeforeUnload);
+  cancelScheduledRedraw();
+  lastDrawnPixels.clear();
+  lastDrawnSequences.clear();
+  previewCanvases.clear();
+  previewCanvasRefCallbacks.clear();
     disconnect();
+});
+
+watch(segments, (nextSegments: Map<string, RenderStreamSegment>, previousSegments: Map<string, RenderStreamSegment>) => {
+  const changedSegmentKeys = new Set<string>();
+
+  for (const [segmentKey, segment] of nextSegments)
+  {
+    const previousSegment = previousSegments.get(segmentKey);
+    if (!previousSegment || previousSegment.sequence !== segment.sequence)
+    {
+      changedSegmentKeys.add(segmentKey);
+    }
+  }
+
+  for (const removedSegmentKey of previousSegments.keys())
+  {
+    if (!nextSegments.has(removedSegmentKey))
+    {
+      changedSegmentKeys.add(removedSegmentKey);
+    }
+  }
+
+  scheduleCanvasRedraw(changedSegmentKeys);
+}, {
+  flush: 'post',
 });
 </script>
 
@@ -119,13 +355,13 @@ onUnmounted(() => {
       </div>
 
       <EmptyState
-        v-if="segments.length === 0"
+        v-if="segmentEntries.length === 0"
         :status="connected ? 'empty' : 'loading'"
         :message="connected ? 'No segment payloads have been received yet.' : 'Waiting for the render stream websocket to connect.'"
       />
 
       <ol v-else class="segment-list">
-        <li v-for="segment in segments" :key="segment.segmentKey" class="segment-card">
+        <li v-for="segment in segmentEntries" :key="segment.segmentKey" class="segment-card">
           <div class="segment-heading">
             <h3>{{ segment.segmentKey }}</h3>
             <div class="segment-heading-meta">
@@ -138,12 +374,7 @@ onUnmounted(() => {
 
           <div class="segment-visualization" aria-label="Segment render visualization">
             <div v-if="packedPixelCount(segment.pixels) > 0" class="pixel-grid">
-              <div
-                v-for="(pixel, pixelIndex) in previewPixels(segment.pixels)"
-                :key="`${segment.segmentKey}-${pixelIndex}`"
-                class="pixel-cell"
-                :style="previewPixelStyle(pixel)"
-              />
+              <canvas :ref="previewCanvasRef(segment.segmentKey)" class="pixel-canvas" />
             </div>
             <p v-else class="pixel-empty">No rendered pixels.</p>
           </div>
@@ -283,20 +514,20 @@ onUnmounted(() => {
 }
 
 .pixel-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8px, 1fr));
-  gap: 2px;
+  display: flex;
+  justify-content: flex-start;
   padding: 8px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: rgba(0 0 0 / 0.14);
   box-shadow: inset 0 0 0 1px rgba(255 255 255 / 0.04);
+  overflow-x: auto;
 }
 
-.pixel-cell {
-  aspect-ratio: 1;
-  min-height: 8px;
-  border-radius: 2px;
+.pixel-canvas {
+  display: block;
+  max-width: 100%;
+  image-rendering: pixelated;
 }
 
 .pixel-empty {

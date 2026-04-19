@@ -15,7 +15,6 @@
 
 #include "LumaLinkBuild.h"
 
-#include "modules/frontend_render_stream/firmware/RenderStreamJsonSpecs.h"
 #include "Logger.h"
 #include "render/RenderPipeline.h"
 
@@ -45,27 +44,23 @@ void pauseBroadcastLoop()
 #endif
 }
 
-uint64_t packRgb16(const lw::Color& color)
+bool shouldBroadcastSnapshot(const render_stream::SnapshotState& snapshot, const uint64_t removedSegmentSequence)
 {
-    return (static_cast<uint64_t>(color['R']) << 32U) | (static_cast<uint64_t>(color['G']) << 16U) |
-           static_cast<uint64_t>(color['B']);
-}
-
-std::string toRenderModeName(const SegmentRenderMode renderMode)
-{
-    switch (renderMode)
+    if (removedSegmentSequence == snapshot.sequence)
     {
-        case SegmentRenderMode::Effect:
-            return "effect";
-
-        case SegmentRenderMode::External:
-            return "external";
-
-        case SegmentRenderMode::Off:
-            return "off";
+        return true;
     }
 
-    return "effect";
+    for (const auto& [segmentKey, segment] : snapshot.segments)
+    {
+        (void)segmentKey;
+        if (segment.sequence == snapshot.sequence)
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 } // namespace
@@ -161,18 +156,32 @@ bool RenderStreamModule::registerRoutes()
         }
 
         lumalink::http::websocket::WebSocketCallbacks callbacks;
-        callbacks.onOpen = [this](lumalink::http::websocket::WebSocketContext& ws) { sessions_.push_back(&ws); };
+        callbacks.onOpen = [this](lumalink::http::websocket::WebSocketContext& ws)
+        {
+            sessions_.push_back(&ws);
+            pendingInitialSnapshotSessions_.push_back(&ws);
+        };
 
         callbacks.onClose = [this](lumalink::http::websocket::WebSocketContext& ws, uint16_t, std::string_view)
         {
             const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
             sessions_.erase(it, sessions_.end());
+
+            const auto pendingIt = std::remove(pendingInitialSnapshotSessions_.begin(),
+                                               pendingInitialSnapshotSessions_.end(),
+                                               &ws);
+            pendingInitialSnapshotSessions_.erase(pendingIt, pendingInitialSnapshotSessions_.end());
         };
 
         callbacks.onError = [this](lumalink::http::websocket::WebSocketContext& ws, std::string_view)
         {
             const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
             sessions_.erase(it, sessions_.end());
+
+            const auto pendingIt = std::remove(pendingInitialSnapshotSessions_.begin(),
+                                               pendingInitialSnapshotSessions_.end(),
+                                               &ws);
+            pendingInitialSnapshotSessions_.erase(pendingIt, pendingInitialSnapshotSessions_.end());
         };
 
         callbacks.onText = [](lumalink::http::websocket::WebSocketContext&, std::string_view) {};
@@ -235,48 +244,95 @@ bool RenderStreamModule::registerRenderCallback()
 
 void RenderStreamModule::captureSnapshot(const RenderPipeline& pipeline)
 {
-    SnapshotState nextState;
-    nextState.segments.reserve(pipeline.runtimeSegments().size());
+    snapshot_.sequence += 1U;
+    const uint64_t snapshotSequence = snapshot_.sequence;
+    lastRemovedSegmentSequence_ = 0;
+
+    std::map<std::string, render_stream::SegmentSnapshot, std::less<>>& segments = snapshot_.segments;
+
+    std::vector<std::string> missingSegmentKeys;
+    missingSegmentKeys.reserve(segments.size());
+    for (const auto& [segmentKey, _] : segments)
+    {
+        missingSegmentKeys.push_back(segmentKey);
+    }
 
     for (const auto& [segmentKey, segment] : pipeline.runtimeSegments())
     {
-        SegmentSnapshot snapshot(std::string(segmentKey), segment.nextEligibleFrameIndex);
-        snapshot.enabled = segment.enabled;
-        snapshot.renderMode = toRenderModeName(segment.renderMode);
+        auto [segmentIterator, inserted] = segments.try_emplace(std::string(segmentKey));
+        render_stream::SegmentSnapshot& snapshot = segmentIterator->second;
 
-        snapshot.outputKeys.reserve(segment.outputKeys.size());
-        for (const std::string_view outputKey : segment.outputKeys)
+        if (inserted)
         {
-            snapshot.outputKeys.emplace_back(outputKey);
+            snapshot.sequence = snapshotSequence;
         }
 
-        snapshot.pixels.reserve(segment.pixels.size());
+        const auto missingKeyIterator = std::find(missingSegmentKeys.begin(), missingSegmentKeys.end(), segmentKey);
+        if (missingKeyIterator != missingSegmentKeys.end())
+        {
+            missingSegmentKeys.erase(missingKeyIterator);
+        }
+
+        if (snapshot.enabled != segment.enabled)
+        {
+            snapshot.enabled = segment.enabled;
+        }
+
+        bool pixelsChanged = inserted;
+
+        if (snapshot.pixels.size() != segment.pixels.size())
+        {
+            snapshot.pixels.resize(segment.pixels.size());
+            pixelsChanged = true;
+        }
 
         for (size_t index = 0; index < segment.pixels.size(); ++index)
         {
             const lw::Color& pixel = segment.pixels[index];
-            snapshot.pixels.push_back(packRgb16(pixel));
+            if (!(snapshot.pixels[index] == pixel))
+            {
+                snapshot.pixels[index] = pixel;
+                pixelsChanged = true;
+            }
         }
 
-        nextState.segments.push_back(std::move(snapshot));
+        if (pixelsChanged)
+        {
+            snapshot.sequence = snapshotSequence;
+        }
     }
 
-    nextState.sequence = snapshot_.sequence + 1U;
-    snapshot_ = std::move(nextState);
+    for (const std::string& missingSegmentKey : missingSegmentKeys)
+    {
+        segments.erase(missingSegmentKey);
+        lastRemovedSegmentSequence_ = snapshotSequence;
+    }
 }
 
 void RenderStreamModule::broadcastLoop()
 {
-    SnapshotState currentSnapshot;
-    if (snapshot_.sequence == 0 || snapshot_.sequence == lastBroadcastSequence_)
+    render_stream::SnapshotState currentSnapshot;
+    if (snapshot_.sequence == 0)
+    {
+        return;
+    }
+
+    if (snapshot_.sequence == lastBroadcastSequence_)
     {
         return;
     }
 
     currentSnapshot = snapshot_;
 
-    std::vector<lumalink::http::websocket::WebSocketContext*> sessions;
-    sessions = sessions_;
+    std::vector<lumalink::http::websocket::WebSocketContext*> sessions = sessions_;
+    std::vector<lumalink::http::websocket::WebSocketContext*> pendingSessions = pendingInitialSnapshotSessions_;
+
+    const bool shouldBroadcastToAll = shouldBroadcastSnapshot(currentSnapshot, lastRemovedSegmentSequence_);
+    if (!shouldBroadcastToAll && pendingSessions.empty())
+    {
+        lastBroadcastSequence_ = currentSnapshot.sequence;
+        return;
+    }
 
     if (sessions.empty())
     {
@@ -284,13 +340,16 @@ void RenderStreamModule::broadcastLoop()
         return;
     }
 
-    const std::vector<uint8_t> payload = snapshotToMsgPack(currentSnapshot.sequence, currentSnapshot.segments);
+    const std::vector<uint8_t> payload = snapshotToMsgPack(currentSnapshot);
     if (payload.empty())
     {
         return;
     }
 
-    for (lumalink::http::websocket::WebSocketContext* session : sessions)
+    const std::vector<lumalink::http::websocket::WebSocketContext*>& recipients =
+        shouldBroadcastToAll ? sessions : pendingSessions;
+
+    for (lumalink::http::websocket::WebSocketContext* session : recipients)
     {
         if (session == nullptr || !session->isOpen())
         {
@@ -301,39 +360,26 @@ void RenderStreamModule::broadcastLoop()
     }
 
     lastBroadcastSequence_ = currentSnapshot.sequence;
-}
 
-std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
-                                                           const std::vector<SegmentSnapshot>& segments) const
-{
-    render_stream_json::RenderSnapshotEnvelope envelope;
-    envelope.type = "render.snapshot";
-    envelope.sequence = sequence;
-    envelope.segments.reserve(segments.size());
-
-    std::vector<JsonDocument> pixelDocuments;
-    pixelDocuments.reserve(segments.size());
-
-    for (size_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex)
+    if (shouldBroadcastToAll)
     {
-        const SegmentSnapshot& segment = segments[segmentIndex];
-        const auto* pixelsData = reinterpret_cast<const uint8_t*>(segment.pixels.data());
-        const size_t pixelsBytes = segment.pixels.size() * sizeof(uint64_t);
-        pixelDocuments.emplace_back();
-        pixelDocuments.back().set(MsgPackBinary(pixelsData, pixelsBytes));
-
-        envelope.segments.push_back(render_stream_json::RenderSnapshotSegment{
-            .segmentKey = segment.segmentKey,
-            .enabled = segment.enabled,
-            .renderMode = segment.renderMode,
-            .nextEligibleFrameIndex = segment.nextEligibleFrameIndex,
-            .outputKeys = segment.outputKeys,
-            .pixels = pixelDocuments.back().as<JsonVariantConst>(),
-        });
+        pendingInitialSnapshotSessions_.clear();
+        return;
     }
 
+    const auto pendingIt = std::remove_if(
+        pendingInitialSnapshotSessions_.begin(), pendingInitialSnapshotSessions_.end(),
+        [&pendingSessions](lumalink::http::websocket::WebSocketContext* session)
+        {
+            return std::find(pendingSessions.begin(), pendingSessions.end(), session) != pendingSessions.end();
+        });
+    pendingInitialSnapshotSessions_.erase(pendingIt, pendingInitialSnapshotSessions_.end());
+}
+
+std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(const render_stream::SnapshotState& snapshot) const
+{
     JsonDocument document;
-    const auto encoded = lumalink::json::serialize<render_stream_json::RenderSnapshotEnvelopeSpec>(envelope, document);
+    const auto encoded = lumalink::json::serialize<render_stream::SnapshotStateSpec>(snapshot, document);
     if (!encoded.has_value())
     {
         return {};

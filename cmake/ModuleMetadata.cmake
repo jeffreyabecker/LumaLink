@@ -1,6 +1,6 @@
 include(CMakeParseArguments)
 
-set(LUMALINK_KNOWN_BUILD_TARGETS native_app native_tests pico2w)
+set(LUMALINK_KNOWN_BUILD_TARGETS native_app native_tests)
 
 function(_lumalink_collect_module_sources out_var)
     set(collected_sources)

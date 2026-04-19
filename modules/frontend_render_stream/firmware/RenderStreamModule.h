@@ -1,15 +1,11 @@
 #pragma once
 
-#include <memory>
 #include <cstdint>
-#include <string>
-#include <vector>
+#include <string_view>
 
-#include "colors/Color.h"
-#include "core/PixelView.h"
 #include "Tasks.h"
+#include "modules/frontend_render_stream/firmware/RenderStreamState.h"
 #include "module/Module.h"
-#include "render/SegmentRenderMode.h"
 #include <LumaLinkHttp.h>
 
 namespace lumalink
@@ -32,27 +28,6 @@ class RenderStreamModule : public Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
-    struct SegmentSnapshot
-    {
-        SegmentSnapshot(std::string key, const uint32_t nextEligibleFrameIndexValue)
-            : segmentKey(std::move(key)), nextEligibleFrameIndex(nextEligibleFrameIndexValue), pixels()
-        {
-        }
-
-        std::string segmentKey;
-        std::vector<std::string> outputKeys;
-        bool enabled = true;
-        std::string renderMode;
-        uint32_t nextEligibleFrameIndex = 0;
-        std::vector<uint64_t> pixels;
-    };
-
-    struct SnapshotState
-    {
-        uint64_t sequence = 0;
-        std::vector<SegmentSnapshot> segments;
-    };
-
     void captureDependencies(ServiceRegistry& services);
     bool registerRoutes();
     bool registerTasks();
@@ -60,7 +35,7 @@ class RenderStreamModule : public Module
     void captureSnapshot(const RenderPipeline& pipeline);
     void broadcastLoop();
 
-    std::vector<uint8_t> snapshotToMsgPack(uint64_t sequence, const std::vector<SegmentSnapshot>& segments) const;
+    std::vector<uint8_t> snapshotToMsgPack(const render_stream::SnapshotState& snapshot) const;
 
     lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;
     RenderPipeline* renderPipeline_ = nullptr;
@@ -68,9 +43,11 @@ class RenderStreamModule : public Module
     Logger& logger_;
 
     std::vector<lumalink::http::websocket::WebSocketContext*> sessions_;
+    std::vector<lumalink::http::websocket::WebSocketContext*> pendingInitialSnapshotSessions_;
 
-    SnapshotState snapshot_{};
+    render_stream::SnapshotState snapshot_{};
     uint64_t lastBroadcastSequence_ = 0;
+    uint64_t lastRemovedSegmentSequence_ = 0;
 
     bool routesRegistered_ = false;
     bool callbackRegistered_ = false;

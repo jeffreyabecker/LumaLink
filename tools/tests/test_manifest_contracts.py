@@ -59,10 +59,10 @@ class ParseSelectedModuleManifestTests(unittest.TestCase):
         target, modules = parse_selected_module_manifest(path)
         self.assertEqual("native_app", target)
 
-    def test_parses_pico2w_target(self) -> None:
-        path = self.write_manifest(make_manifest("pico2w", []))
+    def test_parses_native_tests_target(self) -> None:
+        path = self.write_manifest(make_manifest("native_tests", []))
         target, _ = parse_selected_module_manifest(path)
-        self.assertEqual("pico2w", target)
+        self.assertEqual("native_tests", target)
 
     def test_target_none_when_absent(self) -> None:
         payload = make_manifest("native_app", [])
@@ -146,7 +146,7 @@ class ParseSelectedModuleManifestTests(unittest.TestCase):
         self.assertEqual(["network"], [m.name for m in modules])
 
     def test_load_selected_modules_raises_on_target_mismatch(self) -> None:
-        path = self.write_manifest(make_manifest("pico2w", []))
+        path = self.write_manifest(make_manifest("native_tests", []))
         with self.assertRaises(ValueError):
             load_selected_modules(self.root, "native_app", selection_manifest_path=path)
 

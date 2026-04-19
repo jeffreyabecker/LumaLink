@@ -65,11 +65,11 @@ static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 ## Build and Configuration
 
 - Keep root CMake and `CMakePresets.json` as the primary build entrypoints.
-- Preserve and extend the `pico2w` profile and selected-module generation flow in root CMake when embedded-target metadata changes.
+- The embedded Pico 2 W firmware lane is currently outside root CMake. Do not reintroduce a `pico2w` root-CMake profile unless the user explicitly asks for that work.
 - Keep shared build logic in `CMakeLists.txt` and `cmake/`.
 - If adding environments, follow existing naming and composition patterns.
 - For now, validate changes against the native app or native-host workflows only unless the user explicitly asks for Pico/device validation.
-- Do not run `pico2w` build/test/device-smoke checks by default; treat those as opt-in until the user asks for them or the task is explicitly hardware-only.
+- Do not run Pico/device-smoke checks by default; treat those as opt-in until the user asks for them or the task is explicitly hardware-only.
 
 ## Module Expectations
 

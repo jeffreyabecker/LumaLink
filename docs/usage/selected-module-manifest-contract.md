@@ -2,7 +2,7 @@
 
 ## What It Is
 
-The **selected-module manifest** is a per-target JSON artifact that `cmake/ModuleMetadata.cmake` emits at configure time.  One manifest is produced for each active build profile: `native_app`, `native_tests`, and `pico2w`.
+The **selected-module manifest** is a per-target JSON artifact that `cmake/ModuleMetadata.cmake` emits at configure time. One manifest is produced for each active build profile: `native_app` and `native_tests`.
 
 **Output path (relative to repository root):**
 
@@ -15,7 +15,6 @@ For example:
 ```
 .out/build/windows-msvc-debug/generated/native_app/module/module-selection.generated.json
 .out/build/windows-msvc-debug/generated/native_tests/module/module-selection.generated.json
-.out/build/windows-msvc-debug/generated/pico2w/module/module-selection.generated.json
 ```
 
 ## Schema
@@ -28,7 +27,7 @@ Top-level fields:
 |---|---|---|
 | `contractVersion` | integer | Always `1`. Increment on breaking structural changes. |
 | `generatedBy` | string | Origin identifier; expected value: `cmake/ModuleMetadata.cmake`. |
-| `target` | string | Active build target (`native_app`, `native_tests`, or `pico2w`). |
+| `target` | string | Active build target (`native_app` or `native_tests`). |
 | `selectedModules` | array | Dependency-safe topological ordered module entries (see below). |
 | `selectedSources` | array | All source file paths (repo-relative) contributed by selected modules. |
 | `selectedIncludeDirs` | array | All include directory paths (repo-relative) contributed by selected modules. |

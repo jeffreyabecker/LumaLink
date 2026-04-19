@@ -86,7 +86,7 @@ bool Module::configure(ServiceRegistry& services)
     auto& httpConfig = services.findRequired<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
     auto& systemController = services.findRequired<SystemController>(service_tags::HttpSystemController);
     auto& renderingController = services.findRequired<RenderingController>(service_tags::HttpRenderingController);
-
+    httpConfig.use(lumalink::http::routing::CorsHandling());
     if (!systemController.setupHttp(httpConfig))
     {
         return abortConfigurationFailure(services, "system HTTP route registration");
@@ -96,7 +96,7 @@ bool Module::configure(ServiceRegistry& services)
     {
         return abortConfigurationFailure(services, "rendering HTTP route registration");
     }
-
+    
     if constexpr (HttpOpenApiEnabled)
     {
         auto& openApiBuilder = services.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApi);

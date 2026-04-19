@@ -3,6 +3,22 @@ import { encode } from '@src/vendor/msgpack';
 
 import { parseRenderStreamSnapshot, useRenderStream, type RenderStreamSocket } from './useRenderStream';
 
+function makeRenderSnapshot(sequence: number,
+    segments: Record<string, { enabled?: boolean; sequence: number; pixels: number[] }>)
+{
+    return encode({
+        type: 'render.snapshot',
+        sequence,
+        segments: Object.fromEntries(
+            Object.entries(segments).map(([segmentKey, segment]) => [segmentKey, {
+                enabled: segment.enabled ?? true,
+                sequence: segment.sequence,
+                pixels: Uint8Array.from(segment.pixels),
+            }]),
+        ),
+    });
+}
+
 class MockWebSocket implements RenderStreamSocket
 {
     static readonly CONNECTING = 0;
@@ -50,37 +66,61 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+async function flushScheduledPayloadProcessing()
+{
+    await Promise.resolve();
+    vi.runAllTimers();
+    await Promise.resolve();
+}
+
 describe('parseRenderStreamSnapshot', () => {
     it('parses msgpack snapshots with binary pixel payloads', () => {
-        const payload = encode({
-            type: 'render.snapshot',
-            sequence: 42,
-            segments: [
-                {
-                    segmentKey: 'main',
-                    outputKeys: ['out0'],
-                    enabled: false,
-                    renderMode: 'off',
-                    nextEligibleFrameIndex: 128,
-                    pixels: Uint8Array.from([1, 2, 3, 4, 5, 6]),
-                },
-            ],
+        const payload = makeRenderSnapshot(42, {
+            main: {
+                enabled: false,
+                sequence: 128,
+                pixels: [1, 2, 3, 4, 5, 6],
+            },
         });
 
         const snapshot = parseRenderStreamSnapshot(payload);
+        const mainSegment = snapshot?.segments.get('main');
 
         expect(snapshot).not.toBeNull();
         expect(snapshot?.sequence).toBe(42);
-        expect(snapshot?.segments[0]?.segmentKey).toBe('main');
-        expect(snapshot?.segments[0]?.outputKeys).toEqual(['out0']);
-        expect(snapshot?.segments[0]?.enabled).toBe(false);
-        expect(snapshot?.segments[0]?.renderMode).toBe('off');
-        expect(Array.from(snapshot?.segments[0]?.pixels ?? [])).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(mainSegment?.segmentKey).toBe('main');
+        expect(mainSegment?.enabled).toBe(false);
+        expect(mainSegment?.sequence).toBe(128);
+        expect(Array.from(mainSegment?.pixels ?? [])).toEqual([1, 2, 3, 4, 5, 6]);
+    });
+
+    it('returns null for invalid msgpack payloads', () => {
+        const snapshot = parseRenderStreamSnapshot(Uint8Array.from([0xc1, 0xc1, 0xc1]));
+
+        expect(snapshot).toBeNull();
     });
 });
 
 describe('useRenderStream', () => {
+    it('uses the temporary hard-coded localhost websocket URL by default', () => {
+        const sockets: Array<MockWebSocket> = [];
+        const store = useRenderStream({
+            createSocket: (url) => {
+                const socket = new MockWebSocket(url);
+                sockets.push(socket);
+                return socket;
+            },
+        });
+
+        expect(sockets).toHaveLength(1);
+        expect(sockets[0]?.url).toBe('ws://localhost:6402/api/ws/render-state');
+
+        store.disconnect();
+    });
+
     it('connects immediately and updates state from snapshots', async () => {
+        vi.useFakeTimers();
+
         const sockets: Array<MockWebSocket> = [];
         const store = useRenderStream({
             url: 'ws://example.test/api/ws/render-state',
@@ -97,33 +137,187 @@ describe('useRenderStream', () => {
         sockets[0]?.emitOpen();
         expect(store.connected.value).toBe(true);
 
-        sockets[0]?.emitMessage(encode({
-            type: 'render.snapshot',
-            sequence: 7,
-            segments: [
-                {
-                    segmentKey: 'left',
-                    outputKeys: ['out0'],
-                    enabled: true,
-                    renderMode: 'effect',
-                    nextEligibleFrameIndex: 9,
-                    pixels: Uint8Array.from([9, 8, 7]),
-                },
-            ],
+        sockets[0]?.emitMessage(makeRenderSnapshot(7, {
+            left: {
+                sequence: 9,
+                pixels: [9, 8, 7],
+            },
         }));
 
-        await Promise.resolve();
+        await flushScheduledPayloadProcessing();
 
         expect(store.sequence.value).toBe(7);
-        expect(store.segments.value).toHaveLength(1);
-        expect(store.segments.value[0]?.segmentKey).toBe('left');
-        expect(store.segments.value[0]?.outputKeys).toEqual(['out0']);
-        expect(store.segments.value[0]?.enabled).toBe(true);
-        expect(store.segments.value[0]?.renderMode).toBe('effect');
-        expect(store.segments.value[0]?.pixels.length).toBe(3);
+        expect(store.segments.value.size).toBe(1);
+        expect(store.segments.value.get('left')?.segmentKey).toBe('left');
+        expect(store.segments.value.get('left')?.enabled).toBe(true);
+        expect(store.segments.value.get('left')?.sequence).toBe(9);
+        expect(store.segments.value.get('left')?.pixels.length).toBe(3);
 
         store.disconnect();
         expect(store.connected.value).toBe(false);
+    });
+
+    it('preserves segment state when the incoming payload is identical', async () => {
+        vi.useFakeTimers();
+
+        const sockets: Array<MockWebSocket> = [];
+        const store = useRenderStream({
+            url: 'ws://example.test/api/ws/render-state',
+            createSocket: (url) => {
+                const socket = new MockWebSocket(url);
+                sockets.push(socket);
+                return socket;
+            },
+        });
+
+        sockets[0]?.emitOpen();
+        sockets[0]?.emitMessage(makeRenderSnapshot(10, {
+            left: {
+                sequence: 11,
+                pixels: [1, 2, 3, 4],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        const firstSegmentsReference = store.segments.value;
+
+        sockets[0]?.emitMessage(makeRenderSnapshot(11, {
+            left: {
+                sequence: 11,
+                pixels: [1, 2, 3, 4],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        expect(store.sequence.value).toBe(11);
+        expect(store.segments.value).toBe(firstSegmentsReference);
+    });
+
+    it('preserves unchanged segment references when only one segment changes', async () => {
+        vi.useFakeTimers();
+
+        const sockets: Array<MockWebSocket> = [];
+        const store = useRenderStream({
+            url: 'ws://example.test/api/ws/render-state',
+            createSocket: (url) => {
+                const socket = new MockWebSocket(url);
+                sockets.push(socket);
+                return socket;
+            },
+        });
+
+        sockets[0]?.emitOpen();
+        sockets[0]?.emitMessage(makeRenderSnapshot(20, {
+            left: {
+                sequence: 21,
+                pixels: [1, 2, 3, 4],
+            },
+            right: {
+                sequence: 21,
+                pixels: [5, 6, 7, 8],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        const firstLeftSegment = store.segments.value.get('left');
+        const firstRightSegment = store.segments.value.get('right');
+
+        sockets[0]?.emitMessage(makeRenderSnapshot(21, {
+            left: {
+                sequence: 21,
+                pixels: [1, 2, 3, 4],
+            },
+            right: {
+                sequence: 22,
+                pixels: [9, 10, 11, 12],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        expect(store.segments.value.get('left')).toBe(firstLeftSegment);
+        expect(store.segments.value.get('right')).not.toBe(firstRightSegment);
+    });
+
+    it('coalesces bursty websocket messages to the latest pending snapshot', async () => {
+        vi.useFakeTimers();
+
+        const sockets: Array<MockWebSocket> = [];
+        const store = useRenderStream({
+            url: 'ws://example.test/api/ws/render-state',
+            createSocket: (url) => {
+                const socket = new MockWebSocket(url);
+                sockets.push(socket);
+                return socket;
+            },
+        });
+
+        sockets[0]?.emitOpen();
+        sockets[0]?.emitMessage(makeRenderSnapshot(30, {
+            left: {
+                sequence: 31,
+                pixels: [1, 2, 3, 4],
+            },
+        }));
+        sockets[0]?.emitMessage(makeRenderSnapshot(31, {
+            left: {
+                sequence: 32,
+                pixels: [9, 10, 11, 12],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        expect(store.sequence.value).toBe(31);
+        expect(Array.from(store.segments.value.get('left')?.pixels ?? [])).toEqual([9, 10, 11, 12]);
+    });
+
+    it('ignores invalid websocket payloads without changing rendered state', async () => {
+        vi.useFakeTimers();
+
+        const sockets: Array<MockWebSocket> = [];
+        const store = useRenderStream({
+            url: 'ws://example.test/api/ws/render-state',
+            createSocket: (url) => {
+                const socket = new MockWebSocket(url);
+                sockets.push(socket);
+                return socket;
+            },
+        });
+
+        sockets[0]?.emitOpen();
+        sockets[0]?.emitMessage(makeRenderSnapshot(40, {
+            left: {
+                sequence: 41,
+                pixels: [1, 2, 3, 4],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        const previousSegments = store.segments.value;
+
+        sockets[0]?.emitMessage(Uint8Array.from([0xc1, 0xc1, 0xc1]));
+
+        await flushScheduledPayloadProcessing();
+
+        expect(store.sequence.value).toBe(40);
+        expect(store.segments.value).toBe(previousSegments);
+
+        sockets[0]?.emitMessage(makeRenderSnapshot(41, {
+            left: {
+                sequence: 42,
+                pixels: [9, 10, 11, 12],
+            },
+        }));
+
+        await flushScheduledPayloadProcessing();
+
+        expect(store.sequence.value).toBe(41);
+        expect(Array.from(store.segments.value.get('left')?.pixels ?? [])).toEqual([9, 10, 11, 12]);
     });
 
     it('reconnects one second after an unexpected close', () => {

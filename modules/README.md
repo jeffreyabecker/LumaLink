@@ -20,7 +20,7 @@ This directory contains all module-owned firmware and web assets.
 - Set firmware metadata when the module has firmware code (`header`, `className`, `namespace`)
 
 4. Enable the module for the relevant build profiles in root `CMakeLists.txt`
-- Add the module name to `LUMALINK_ENABLED_MODULES_NATIVE_APP`, `LUMALINK_ENABLED_MODULES_NATIVE_TESTS`, and/or `LUMALINK_ENABLED_MODULES_PICO2W` as appropriate
+- Add the module name to `LUMALINK_ENABLED_MODULES_NATIVE_APP` and/or `LUMALINK_ENABLED_MODULES_NATIVE_TESTS` as appropriate
 - CMake owns active module selection; `modules.json` is catalog metadata only
 
 5. Update the module catalog

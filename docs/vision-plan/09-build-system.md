@@ -2,7 +2,7 @@
 
 ## Overview
 
-LumaLink is a CMake-first project for native validation, local development, and CI. The embedded firmware lane (Raspberry Pi Pico 2 W) is not compiled by root CMake today; root CMake currently provides metadata generation for the `pico2w` profile. Web UI is built with Vite.
+LumaLink is a CMake-first project for native validation, local development, and CI. The embedded firmware lane (Raspberry Pi Pico 2 W) is currently outside the root CMake build graph. Web UI is built with Vite.
 
 ## Build Phases
 
@@ -39,7 +39,7 @@ Test / Runtime Verification
 
 ## Module Selection Flow
 
-1. Root `CMakeLists.txt` owns the enabled-module lists (`LUMALINK_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`, `_PICO2W`).  These lists are the sole authority for which modules are active per build profile.
+1. Root `CMakeLists.txt` owns the enabled-module lists (`LUMALINK_ENABLED_MODULES_NATIVE_APP`, `_NATIVE_TESTS`). These lists are the sole authority for which modules are active per build profile.
 2. Every module provides `modules/<name>/Module.cmake` with a `lumalink_declare_module(...)` call.  `cmake/ModuleMetadata.cmake` aggregates these declarations.
 3. At configure time, CMake writes a **selected-module manifest** for each profile.  The manifest is a dependency-ordered JSON record of the selected module set, including production source and include-dir paths.
 4. `tools/gen_module_list.py` reads the manifest and writes `ModuleRegistry.h` as a CMake custom command.
@@ -56,9 +56,6 @@ See `docs/usage/selected-module-manifest-contract.md` for the manifest schema an
 |---|---|---|---|
 | `native_app` | `LUMALINK_ENABLED_MODULES_NATIVE_APP` | Yes — compiled by CMake | Full app with web_frontend, palette, scene |
 | `native_tests` | `LUMALINK_ENABLED_MODULES_NATIVE_TESTS` | Yes — compiled by CMake | Subset without web_frontend |
-| `pico2w` | `LUMALINK_ENABLED_MODULES_PICO2W` | No — metadata-only today | Embedded firmware is outside root CMake compilation |
-
-**`pico2w` in root CMake is a metadata-only profile.** It produces a selected-module manifest and web alias map for the pico2w target but does not compile embedded firmware. The dedicated firmware lane lives under `modules/arduino_runtime/` and remains outside root CMake compilation.
 
 ## Generator Handoff Points
 
@@ -172,13 +169,13 @@ cmake --build --preset windows-msvc-debug --target lumalink_clean
 
 `clean` removes generator-owned build outputs for the active preset. `lumalink_clean` removes LumaLink-owned generated manifests, staged runtime data under `.out/`, and `modules/frontend_core/web/build-generated/module-aliases.generated.json`.
 
-### Web frontend dev (pico2w target, default)
+### Web frontend dev (native_app default)
 
 ```bash
 cd web && npm run dev
 ```
 
-Calls `tools/run_web_vite.py dev --target pico2w`, which configures CMake, builds `web_module_aliases_pico2w`, then starts the Vite dev server.
+Calls `tools/run_web_vite.py dev --target native_app --api-base http://localhost:6402`, which configures CMake, builds `web_module_aliases_native_app`, then starts the Vite dev server against the native app backend.
 
 ### Web frontend dev (native_app target)
 
@@ -194,7 +191,7 @@ Calls `tools/run_web_vite.py dev --target native_app --api-base http://localhost
 cd web && npm run build
 ```
 
-Produces static assets in `data/www/`.
+Produces static assets in `data/www/` for the `native_app` target.
 
 ### Skip cmake when already configured
 

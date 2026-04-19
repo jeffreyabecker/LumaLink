@@ -55,17 +55,17 @@ class WebBuildContractTests(unittest.TestCase):
         return manifest_path
 
     def test_generate_alias_file_accepts_selection_manifest_without_web_block(self) -> None:
-        self.write_module_metadata("web_frontend", {"name": "web_frontend", "dependencies": []})
+        self.write_module_metadata("frontend_core", {"name": "frontend_core", "dependencies": []})
         self.write_module_metadata("render_stream", {"name": "render_stream", "dependencies": []})
-        write_text(self.repo_root / "modules" / "web_frontend" / "web" / ".gitkeep", "")
+        write_text(self.repo_root / "modules" / "frontend_core" / "web" / ".gitkeep", "")
         write_text(self.repo_root / "modules" / "render_stream" / "web" / ".gitkeep", "")
 
         selection_manifest = self.write_selection_manifest(
-            "pico2w",
+            "native_tests",
             [
                 {
-                    "name": "web_frontend",
-                    "path": "modules/web_frontend",
+                    "name": "frontend_core",
+                    "path": "modules/frontend_core",
                     "dependencies": [],
                     "webDirectory": None,
                 },
@@ -78,36 +78,36 @@ class WebBuildContractTests(unittest.TestCase):
             ],
         )
 
-        output_path, web_frontend_selected = generate_alias_file(
+        output_path, frontend_core_selected = generate_alias_file(
             self.repo_root,
-            "pico2w",
+            "native_tests",
             selection_manifest_path=selection_manifest,
         )
 
-        self.assertTrue(web_frontend_selected)
+        self.assertTrue(frontend_core_selected)
         payload = json.loads(output_path.read_text(encoding="utf-8"))
         self.assertEqual(
             payload["aliases"],
             {
-                "web_frontend": "modules/web_frontend/web",
+                "frontend_core": "modules/frontend_core/web",
                 "render_stream": "modules/render_stream/web",
             },
         )
 
     def test_generate_alias_file_accepts_cmake_selection_manifest(self) -> None:
-        self.write_module_metadata("web_frontend", {"name": "web_frontend", "dependencies": []})
+        self.write_module_metadata("frontend_core", {"name": "frontend_core", "dependencies": []})
         self.write_module_metadata("render_stream", {"name": "render_stream", "dependencies": []})
-        write_text(self.repo_root / "modules" / "web_frontend" / "web" / ".gitkeep", "")
+        write_text(self.repo_root / "modules" / "frontend_core" / "web" / ".gitkeep", "")
         write_text(self.repo_root / "modules" / "render_stream" / "web" / ".gitkeep", "")
 
         selection_manifest = self.write_selection_manifest(
             "native_app",
             [
                 {
-                    "name": "web_frontend",
-                    "path": "modules/web_frontend",
+                    "name": "frontend_core",
+                    "path": "modules/frontend_core",
                     "dependencies": [],
-                    "webDirectory": "modules/web_frontend/web",
+                    "webDirectory": "modules/frontend_core/web",
                 },
                 {
                     "name": "render_stream",
@@ -118,18 +118,18 @@ class WebBuildContractTests(unittest.TestCase):
             ],
         )
 
-        output_path, web_frontend_selected = generate_alias_file(
+        output_path, frontend_core_selected = generate_alias_file(
             self.repo_root,
             "native_app",
             selection_manifest_path=selection_manifest,
         )
 
-        self.assertTrue(web_frontend_selected)
+        self.assertTrue(frontend_core_selected)
         payload = json.loads(output_path.read_text(encoding="utf-8"))
         self.assertEqual(
             payload["aliases"],
             {
-                "web_frontend": "modules/web_frontend/web",
+                "frontend_core": "modules/frontend_core/web",
                 "render_stream": "modules/render_stream/web",
             },
         )
@@ -140,7 +140,7 @@ class WebBuildContractTests(unittest.TestCase):
             selection_manifest_path=selection_manifest,
         )
         self.assertEqual("native_app", resolved_target)
-        self.assertEqual(["web_frontend", "render_stream"], [module.name for module in selected_modules])
+        self.assertEqual(["frontend_core", "render_stream"], [module.name for module in selected_modules])
 
 
 if __name__ == "__main__":
