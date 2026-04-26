@@ -119,3 +119,62 @@ class FileLoggerSink : public StreamLoggerSink
 
 
 } // namespace
+
+// ANSI-colored console formatter for log events
+class ColoredConsoleLogFormatter
+{
+  public:
+  std::string operator()(const lumalink::LogEvent &event) const
+  {
+    const char *color = "\x1b[0m";
+    const char *levelStr = "INFO";
+    switch (event.level)
+    {
+    case lumalink::LogLevel::Trace:
+      color = "\x1b[90m"; // bright black
+      levelStr = "TRACE";
+      break;
+    case lumalink::LogLevel::Debug:
+      color = "\x1b[36m"; // cyan
+      levelStr = "DEBUG";
+      break;
+    case lumalink::LogLevel::Info:
+      color = "\x1b[32m"; // green
+      levelStr = "INFO";
+      break;
+    case lumalink::LogLevel::Warn:
+      color = "\x1b[33m"; // yellow
+      levelStr = "WARN";
+      break;
+    case lumalink::LogLevel::Error:
+      color = "\x1b[31m"; // red
+      levelStr = "ERROR";
+      break;
+    case lumalink::LogLevel::Critical:
+      color = "\x1b[1;31m"; // bold red
+      levelStr = "CRIT";
+      break;
+    }
+
+    std::string src(event.source);
+    if (src.empty())
+      src = "unspecified";
+
+    std::string out;
+    out.reserve(64 + event.message.size());
+    out += color;
+    out += '[';
+    out += levelStr;
+    out += "] ";
+    out += src;
+    out += ": ";
+    out += event.message;
+    out += "\x1b[0m"; // reset
+    return out;
+  }
+};
+
+inline LogFormatter makeColoredConsoleFormatter()
+{
+  return ColoredConsoleLogFormatter{};
+}
