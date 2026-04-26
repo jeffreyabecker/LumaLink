@@ -81,14 +81,10 @@ void test_logger_factory_fans_out_to_multiple_sinks_in_registration_order()
     Logger logger = factory.createLogger("core.test");
     std::vector<std::string> received;
 
-    factory.addSink(lumalink::LoggerSinkEntry{
-        .name = "first",
-        .callback = [&received](LogEvent& event) { received.push_back("first:" + event.message); },
-    });
-    factory.addSink(lumalink::LoggerSinkEntry{
-        .name = "second",
-        .callback = [&received](LogEvent& event) { received.push_back("second:" + event.message); },
-    });
+    factory.addSink("first",
+                    [&received](LogEvent& event) { received.push_back("first:" + event.message); });
+    factory.addSink("second",
+                    [&received](LogEvent& event) { received.push_back("second:" + event.message); });
 
     logger.log<LogLevel::Info>("fanout");
 
@@ -104,14 +100,12 @@ void test_logger_factory_applies_per_sink_source_filtering()
     Logger quietLogger = factory.createLogger("core.quiet");
     std::vector<std::string> received;
 
-    factory.addSink(lumalink::LoggerSinkEntry{
-        .name = "filtered",
-        .callback = [&received](LogEvent& event) { received.push_back(std::string(event.source)); },
-        .filter = [](const LogEvent& event)
-                  {
-                      return event.source != "core.noisy" || event.level >= LogLevel::Error;
-                  },
-    });
+    factory.addSink("filtered",
+                    [&received](LogEvent& event) { received.push_back(std::string(event.source)); },
+                    [](const LogEvent& event)
+                    {
+                        return event.source != "core.noisy" || event.level >= LogLevel::Error;
+                    });
 
     noisyLogger.log<LogLevel::Warn>("suppressed");
     quietLogger.log<LogLevel::Warn>("accepted");
