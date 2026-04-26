@@ -14,6 +14,7 @@
 #include "App.h"
 #include "HostFsFixture.h"
 #include "Logger.h"
+#include "LoggerFactory.h"
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 #include "Tasks.h"
@@ -25,6 +26,7 @@ using lumalink::App;
 using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;
 using lumalink::Logger;
+using lumalink::LoggerFactory;
 using lumalink::RuntimeControlSnapshot;
 using lumalink::test::HostFsFixture;
 
@@ -192,7 +194,8 @@ class AppStartupFixture
 {
   public:
     AppStartupFixture()
-        : logger_(),
+                : loggerFactory_(),
+                                        logger_(loggerFactory_.createLogger("test.app.startup")),
                     configPath_(hostFs_.configRoot()),
           services_([this]()
                     {
@@ -203,13 +206,13 @@ class AppStartupFixture
                         services.set(lumalink::service_tags::NetworkTransportFactory,
                                      static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                         services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
-                        services.set(lumalink::service_tags::Logger, logger_);
+                        services.set<lumalink::ILoggerFactory>(lumalink::service_tags::LoggerFactory,
+                                                               static_cast<lumalink::ILoggerFactory&>(loggerFactory_));
                         services.set<std::string>(lumalink::service_tags::ConfigPath, configPath_);
                         return services;
                     }()),
           app_(services_)
     {
-        logger_.setSink(lumalink::nilLogSink);
         runtime_.snapshot_.millisecondsPerTick = 25;
     }
 
@@ -219,6 +222,7 @@ class AppStartupFixture
         app_.setUp();
     }
 
+    LoggerFactory loggerFactory_;
     Logger logger_;
     HostFsFixture hostFs_;
     std::string configPath_;

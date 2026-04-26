@@ -95,23 +95,16 @@ bool hasOverlappingRunWithinSegment(const std::span<const SegmentRunConfig> exis
 
 RuntimePaletteHandle resolvePalette(RenderPipelineState& state, const std::string_view paletteSource)
 {
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->trace("Resolving palette for source '{}'", std::string(paletteSource));
-    }
+    state.logger.log<LogLevel::Trace>("Resolving palette for source '{}'", std::string(paletteSource));
 
-    RuntimePaletteHandle palette = state.renderingResources_ != nullptr
-                                      ? state.renderingResources_->createPalette(paletteSource)
-                                      : RuntimePaletteHandle{};
+    RuntimePaletteHandle palette = state.renderingResources.createPalette(paletteSource);
+                                
     if (palette)
     {
         return palette;
     }
 
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->trace("Palette not found in catalog; using fallback for {}", std::string(paletteSource));
-    }
+    state.logger.log<LogLevel::Trace>("Palette not found in catalog; using fallback for {}", std::string(paletteSource));
     const std::string fallbackSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
     return RuntimePalette::parseDynamic(fallbackSource.c_str());
 }
@@ -126,11 +119,8 @@ void applyPaletteParameters(RenderPipelineState& state, RuntimePaletteInterface*
     {
         if (palette == nullptr && paletteParameterCount > 0U)
         {
-            if (state.logger_ != nullptr)
-            {
-                state.logger_->trace("Skipped palette parameter application because palette was null; params={}",
-                                     paletteParameterCount);
-            }
+            state.logger.log<LogLevel::Trace>("Skipped palette parameter application because palette was null; params=",
+                                             paletteParameterCount);
         }
         return;
     }
@@ -172,17 +162,13 @@ render::BaseEffectPtr resolveEffect(RenderPipelineState& state, const std::strin
         return std::make_unique<effects::FillEffect>();
     }
 
-    render::BaseEffectPtr instance =
-        state.renderingResources_ != nullptr ? state.renderingResources_->createEffect(effectId) : nullptr;
+    render::BaseEffectPtr instance = state.renderingResources.createEffect(effectId);
     if (instance != nullptr)
     {
         return instance;
     }
 
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->warn("No effect available for {}; using NilEffect", effectId);
-    }
+    state.logger.log<LogLevel::Warn>("No effect available for {}; using NilEffect", effectId);
     return std::make_unique<render::NilEffect>();
 }
 
@@ -196,22 +182,16 @@ render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineState& state, const C
     render::BaseEffectPtr instance = resolveEffect(state, configuredStage.requestedEffectId);
     if (instance == nullptr)
     {
-        if (state.logger_ != nullptr)
-        {
-            state.logger_->trace("Effect stage runtime creation returned null: effectId={}",
-                                 configuredStage.requestedEffectId);
-        }
+            state.logger.log<LogLevel::Trace>("Effect stage runtime creation returned null: effectId=",
+                                             configuredStage.requestedEffectId);
         return nullptr;
     }
 
     applyEffectParameters(instance.get(), configuredStage.parameterValues);
     const JsonVariantConst effectParameters = configuredStage.parameterValues.as<JsonVariantConst>();
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->trace("Built effect stage runtime: effectId={} enabled={} params={}",
-                             configuredStage.requestedEffectId, configuredStage.enabled,
-                             effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size() : 0U);
-    }
+    state.logger.log<LogLevel::Trace>("Built effect stage runtime: effectId={} enabled={} params=",
+                                     configuredStage.requestedEffectId, configuredStage.enabled,
+                                     effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size() : 0U);
     return instance;
 }
 

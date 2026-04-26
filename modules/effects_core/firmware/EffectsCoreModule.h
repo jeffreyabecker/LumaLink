@@ -1,12 +1,7 @@
 #pragma once
 
+#include "Logger.h"
 #include "module/Module.h"
-
-namespace lumalink
-{
-class Logger;
-
-} // namespace lumalink
 
 namespace lumalink::effects
 {
@@ -45,7 +40,7 @@ class EffectsCoreModule : public lumalink::Module
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 
-    explicit EffectsCoreModule(lumalink::Logger& logger);
+    explicit EffectsCoreModule(lumalink::Logger logger);
     ~EffectsCoreModule() override;
 
     bool initialize(ServiceRegistry& services) override;

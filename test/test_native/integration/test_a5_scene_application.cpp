@@ -13,8 +13,6 @@
 #include <lumalink/platform/TransportFactory.h>
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
-#include "test/support/include/OutputTestBuilders.h"
-
 using lumalink::App;
 using lumalink::ConfiguredRenderSegmentState;
 using lumalink::Logger;
@@ -30,7 +28,7 @@ using lumalink::SceneStageRecord;
 using lumalink::SegmentDefinitionConfig;
 using lumalink::SegmentRunConfig;
 using lumalink::test::HostFsFixture;
-using lumalink::test::StripOutputOptions;
+// OutputTestBuilders dependency removed; tests in this file are mostly commented out.
 
 namespace
 {

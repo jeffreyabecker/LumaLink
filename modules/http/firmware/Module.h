@@ -27,7 +27,7 @@ class Module : public lumalink::Module
   public:
     static constexpr std::string_view ModuleName = "http";
 
-    explicit Module(lumalink::Logger& logger);
+    explicit Module(lumalink::Logger logger);
     ~Module() override;
 
     bool initialize(ServiceRegistry& services) override;

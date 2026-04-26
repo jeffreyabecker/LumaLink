@@ -66,7 +66,7 @@ bool abortConfigurationFailure(ServiceRegistry& services, const std::string_view
 
 } // namespace
 
-Module::Module(lumalink::Logger& logger) : lumalink::Module(ModuleName, false)
+Module::Module(lumalink::Logger logger) : lumalink::Module(ModuleName, false)
 {
     (void)logger;
 }
@@ -149,10 +149,11 @@ bool Module::start(ServiceRegistry& services)
 
     server->begin();
 
-    if (auto* logger = services.find<lumalink::Logger>(service_tags::Logger))
+    if (auto* loggerFactory = services.find<lumalink::ILoggerFactory>(service_tags::LoggerFactory))
     {
-        logger->info("HTTP server bootstrap ready at {} on port {} (module:{})", server->localAddress(),
-                     server->localPort(), std::string(ModuleName));
+        auto logger = loggerFactory->createLogger("module.http");
+        logger.log<lumalink::LogLevel::Info>("HTTP server bootstrap ready at {} on port {} (module:{})",
+                                             server->localAddress(), server->localPort(), std::string(ModuleName));
     }
 
     return true;

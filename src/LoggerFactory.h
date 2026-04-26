@@ -44,7 +44,7 @@ class LoggerFactory : public ILoggerFactory
     Logger createLogger(std::string_view source) override
     {
         return Logger(source,
-                      [this](LogEvent& event)
+                      [this, source](LogEvent& event)
                       {
                           event.source = source;
                           log(event);

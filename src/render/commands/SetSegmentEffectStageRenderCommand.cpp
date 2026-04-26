@@ -7,18 +7,15 @@ namespace lumalink
 
 bool SetSegmentEffectStageRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const auto iterator = state.runtimeSegments_.find(segmentKey);
-    if (iterator == state.runtimeSegments_.end())
+    const auto iterator = state.segments.find(segmentKey);
+    if (iterator == state.segments.end())
     {
         return false;
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->debug("Segment {} effect stage[{}]: effectId={} enabled={}", segmentKey, stageIndex,
-                             effectStage.requestedEffectId, effectStage.enabled);
-    }
+    state.logger.log<LogLevel::Debug>("Segment {} effect stage[{}]: effectId={} enabled={}", segmentKey, stageIndex,
+                                      effectStage.requestedEffectId, effectStage.enabled);
 
     while (runtimeSegment.effectStages.size() <= stageIndex)
     {

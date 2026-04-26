@@ -222,8 +222,7 @@ class NativeRuntimeHost : public IRuntime
     NativeTaskRuntime taskRuntime_{};
     lumalink::platform::MonotonicClock monotonicClock_{};
     LoggerFactory loggerFactory_{};
-    Logger logger_{};
-    std::shared_ptr<RetainedLogSink> retainedLogSink_{};
+    Logger logger_{"core.app", [](LogEvent&) {}};
     std::string configPath_{};
     lumalink::platform::TransportFactory transportFactory_{};
     ServiceRegistry services_{};

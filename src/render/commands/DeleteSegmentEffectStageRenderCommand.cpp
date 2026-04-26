@@ -9,17 +9,14 @@ namespace lumalink
 
 bool DeleteSegmentEffectStageRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const auto iterator = state.runtimeSegments_.find(segmentKey);
-    if (iterator == state.runtimeSegments_.end() || stageIndex >= iterator->second.effectStages.size())
+    const auto iterator = state.segments.find(segmentKey);
+    if (iterator == state.segments.end() || stageIndex >= iterator->second.effectStages.size())
     {
         return false;
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->debug("Segment {} deleted effect stage[{}]", segmentKey, stageIndex);
-    }
+    state.logger.log<LogLevel::Debug>("Segment {} deleted effect stage[{}]", segmentKey, stageIndex);
     runtimeSegment.effectStages.erase(runtimeSegment.effectStages.begin() + static_cast<std::ptrdiff_t>(stageIndex));
     render::commands::resetSegmentRuntime(runtimeSegment);
     return true;

@@ -11,13 +11,14 @@ namespace
 void logModuleLifecycleFailure(ServiceRegistry& services, const ModuleRegistration& registration,
                                const std::string_view stage)
 {
-    auto* logger = services.find<Logger>(service_tags::Logger);
+    auto* loggerFactory = services.find<ILoggerFactory>(service_tags::LoggerFactory);
     Module* module = registration.get();
     const std::string_view moduleName = module == nullptr ? std::string_view{"<null>"} : module->name();
 
-    if (logger != nullptr)
+    if (loggerFactory != nullptr)
     {
-        logger->error("Module {} failed during {}", moduleName, stage);
+        Logger logger = loggerFactory->createLogger("core.module-manager");
+        logger.log<LogLevel::Error>("Module {} failed during {}", moduleName, stage);
     }
 }
 

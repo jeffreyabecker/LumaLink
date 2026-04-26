@@ -7,16 +7,13 @@ namespace lumalink
 
 bool SetGlobalLightStateRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    if (state.globalLightEnabled_ != enabled)
+    if (state.globalLightEnabled != enabled)
     {
-        if (state.logger_ != nullptr)
-        {
-            state.logger_->info("Global light state: {}", enabled ? "on" : "off");
-        }
+        state.logger.log<LogLevel::Info>("Global light state: {}", enabled ? "on" : "off");
     }
 
-    state.globalLightEnabled_ = enabled;
-    state.pendingOutputShow_ = true;
+    state.globalLightEnabled = enabled;
+    state.pendingOutputShow = true;
     return true;
 }
 

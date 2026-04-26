@@ -1,12 +1,12 @@
 #pragma once
 
+#include "Logger.h"
 #include "module/Module.h"
 
 namespace lumalink
 {
 
 class EffectManager;
-class Logger;
 } // namespace lumalink
 
 namespace lumalink::fire
@@ -22,12 +22,12 @@ class FireModule : public lumalink::Module
     static constexpr std::string_view FireBrightnessOverlayEffectDisplayName = "Fire Brightness Overlay";
     static constexpr std::string_view FireBrightnessOverlayEffectTags = "fire,overlay,brightness,hotspot";
 
-    explicit FireModule(lumalink::Logger& logger);
+    explicit FireModule(lumalink::Logger logger);
 
     bool configure(ServiceRegistry& services);
 
   private:
-    lumalink::Logger& logger_;
+    lumalink::Logger logger_;
 };
 
 } // namespace lumalink::fire

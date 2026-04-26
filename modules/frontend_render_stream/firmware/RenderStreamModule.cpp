@@ -65,7 +65,7 @@ bool shouldBroadcastSnapshot(const render_stream::SnapshotState& snapshot, const
 
 } // namespace
 
-RenderStreamModule::RenderStreamModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
+RenderStreamModule::RenderStreamModule(Logger logger) : Module(ModuleName, false), logger_(std::move(logger))
 {
 }
 

@@ -66,7 +66,7 @@ class Logger
     {
         if constexpr (level >= lumalink::CompileTimeLogMinLevel)
         {
-            log(LogEvent{.level = level, .source = source_, .message = std::format(format, std::forward<Args>(args))});
+            log(LogEvent{.level = level, .source = source_, .message = std::format(format, std::forward<Args>(args)...)});
         }
     }
 

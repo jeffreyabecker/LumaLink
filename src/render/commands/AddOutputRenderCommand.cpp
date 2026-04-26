@@ -31,36 +31,28 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state) const
         return false;
     }
 
-    if (state.renderingResources_ == nullptr)
-    {
-        return false;
-    }
-
-    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = state.renderingResources_->createOutputBus(*output);
+    std::unique_ptr<lw::IPixelBus<lw::Color>> bus = state.renderingResources.createOutputBus(*output);
     if (bus == nullptr)
     {
-        if (state.logger_ != nullptr)
-        {
-            state.logger_->warn("Failed to build render output: {}", std::string(key));
-        }
+        state.logger.log<LogLevel::Warn>("Failed to build render output: {}", std::string(key));
         return false;
     }
 
-    bus->setBrightness(state.globalBrightness_);
-    const bool replacingExisting = state.outputs_.find(std::string(key)) != state.outputs_.end();
+    bus->setBrightness(state.globalBrightness);
+    const bool replacingExisting = state.outputs.find(std::string(key)) != state.outputs.end();
 
     OutputRuntimeState runtimeOutput;
     runtimeOutput.bus = std::move(bus);
-    state.outputs_[std::string(key)] = std::move(runtimeOutput);
+    state.outputs[std::string(key)] = std::move(runtimeOutput);
 
-    const auto outputIterator = state.outputs_.find(std::string(key));
-    if (outputIterator == state.outputs_.end())
+    const auto outputIterator = state.outputs.find(std::string(key));
+    if (outputIterator == state.outputs.end())
     {
         return false;
     }
 
     std::vector<std::string> invalidSegments;
-    for (auto& [segmentKey, runtimeSegment] : state.runtimeSegments_)
+    for (auto& [segmentKey, runtimeSegment] : state.segments)
     {
         (void)segmentKey;
         const bool referencesOutput =
@@ -71,29 +63,26 @@ bool AddOutputRenderCommand::applyTo(RenderPipelineState& state) const
             continue;
         }
 
-        if (runtimeSegment.outputKeys.size() == 1U && runtimeSegment.outputKeys.front() == runtimeSegment.segmentKey &&
-            runtimeSegment.segmentKey == key)
+        if (runtimeSegment.outputKeys.size() == 1U && runtimeSegment.outputKeys.front() == segmentKey &&
+            segmentKey == key)
         {
             runtimeSegment.outputKeys = std::vector<std::string_view>{outputIterator->first};
             runtimeSegment.pixels = outputIterator->second.bus->pixels();
             continue;
         }
 
-        invalidSegments.push_back(runtimeSegment.segmentKey);
+        invalidSegments.push_back(segmentKey);
     }
 
     for (const std::string& segmentKey : invalidSegments)
     {
-        state.runtimeSegments_.erase(segmentKey);
+        state.segments.erase(segmentKey);
     }
 
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->info("{} render output: {}", replacingExisting ? "Replaced" : "Adopted", std::string(key));
-        state.logger_->trace("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
-                             state.outputs_.size(), invalidSegments.size());
-    }
-
+    state.logger.log<LogLevel::Info>("{} render output: {}", replacingExisting ? "Replaced" : "Adopted",
+                                     std::string(key));
+    state.logger.log<LogLevel::Trace>("Render output {} now bound; outputs={} invalidatedSegments={}", std::string(key),
+                                      state.outputs.size(), invalidSegments.size());
     return true;
 }
 

@@ -12,6 +12,7 @@
 #include "ICreateRenderingResources.h"
 #include "LumaLinkConfig.h"
 #include "Logger.h"
+#include "LoggerFactory.h"
 #include "NativeThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 #include "render/RenderPipeline.h"
@@ -46,13 +47,12 @@ class StubRenderingResources final : public lumalink::ICreateRenderingResources
 struct OrchestrationFixture
 {
     OrchestrationFixture()
-        : queue(lumalink::RenderCommandQueueDepth), logger(),
-          pipeline(queue, renderingResources, logger)
+        : queue(lumalink::RenderCommandQueueDepth), pipeline(queue, renderingResources, loggerFactory)
     {
     }
 
     lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
-    lumalink::Logger logger;
+    lumalink::LoggerFactory loggerFactory;
     StubRenderingResources renderingResources;
     lumalink::RenderPipeline pipeline;
 };

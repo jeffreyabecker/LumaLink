@@ -89,7 +89,7 @@ bool registerModuleEffect(lumalink::effects::CatalogManager& catalogManager, con
 
 } // namespace
 
-FireModule::FireModule(lumalink::Logger& logger) : Module(ModuleName, false), logger_(logger)
+FireModule::FireModule(lumalink::Logger logger) : Module(ModuleName, false), logger_(std::move(logger))
 {
     (void)logger_;
 }

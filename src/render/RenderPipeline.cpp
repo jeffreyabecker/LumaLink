@@ -12,11 +12,10 @@ namespace lumalink
 {
 
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
-                               const ICreateRenderingResources& renderingResources, Logger& logger)
-    : renderCommandQueue_(renderCommandQueue)
+                               const ICreateRenderingResources& renderingResources, ILoggerFactory& loggerFactory)
+    : RenderPipelineState(renderingResources, loggerFactory.createLogger("core.render-pipeline")),
+      renderCommandQueue_(renderCommandQueue)
 {
-    state_.renderingResources_ = &renderingResources;
-    state_.logger_ = &logger;
 }
 
 bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback)
@@ -38,17 +37,14 @@ bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRender
 
 const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments() const
 {
-    return state_.runtimeSegments_;
+    return this->segments;
 }
 
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
-    if (state_.logger_ != nullptr)
-    {
-        state_.logger_->trace("Applying render command: {}", std::string(command.getName()));
-    }
+    logger.log<LogLevel::Trace>("Applying render command: {}", std::string(command.getName()));
 
-    return command.applyTo(state_);
+    return command.applyTo(*this);
 }
 
 bool RenderPipeline::drainCommandQueue()
@@ -79,7 +75,7 @@ std::string RenderPipeline::formatSegmentPixels(const std::string_view segmentKe
     formatted.reserve(segmentKey.size() + 64u + static_cast<std::size_t>(runtimeSegment.pixels.size()) * 21U);
 
     std::format_to(std::back_inserter(formatted), "Rendered segment {} tick={} pixelCount={} pixels=[", segmentKey,
-                   state_.frameTimingContext_.tickIndex, runtimeSegment.pixels.size());
+                   frameTimingContext.tickIndex, runtimeSegment.pixels.size());
 
     for (std::size_t index = 0; index < runtimeSegment.pixels.size(); ++index)
     {
@@ -103,9 +99,9 @@ std::string RenderPipeline::formatSegmentPixels(const std::string_view segmentKe
 bool RenderPipeline::renderDueFrame(const render::EffectRenderingContext& frameTimingContext)
 {
     bool renderedAny = false;
-    bool outputShowNeeded = state_.pendingOutputShow_;
+    bool outputShowNeeded = pendingOutputShow;
 
-    for (auto& [segmentKey, runtimeSegment] : state_.runtimeSegments_)
+    for (auto& [segmentKey, runtimeSegment] : segments)
     {
         const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(frameTimingContext);
 
@@ -113,10 +109,7 @@ bool RenderPipeline::renderDueFrame(const render::EffectRenderingContext& frameT
         {
             if (result.rendered)
             {
-                if (state_.logger_ != nullptr)
-                {
-                    state_.logger_->trace([&]() { return formatSegmentPixels(segmentKey, runtimeSegment); });
-                }
+                logger.logIf<LogLevel::Trace>([&]() { return formatSegmentPixels(segmentKey, runtimeSegment); });
             }
         }
 
@@ -130,8 +123,8 @@ bool RenderPipeline::renderDueFrame(const render::EffectRenderingContext& frameT
     }
 
     (void)showOutputs();
-    state_.pendingOutputShow_ = false;
-    return renderedAny || !state_.outputs_.empty();
+    pendingOutputShow = false;
+    return renderedAny || !outputs.empty();
 }
 
 bool RenderPipeline::showOutputs()
@@ -139,15 +132,12 @@ bool RenderPipeline::showOutputs()
     static constexpr uint32_t BusySkipWarningThreshold = 60;
     bool showedAny = false;
 
-    for (auto& [key, output] : state_.outputs_)
+    for (auto& [key, output] : outputs)
     {
         if (output.bus == nullptr)
         {
             output.busySkipCount = 0;
-            if (state_.logger_ != nullptr)
-            {
-                state_.logger_->trace("Render output {} has no bus bound", std::string(key));
-            }
+            logger.log<LogLevel::Trace>("Render output {} has no bus bound", std::string(key));
             continue;
         }
         if (!output.bus->isReadyToUpdate())
@@ -155,31 +145,22 @@ bool RenderPipeline::showOutputs()
             ++output.busySkipCount;
             if (output.busySkipCount == BusySkipWarningThreshold)
             {
-                if (state_.logger_ != nullptr)
-                {
-                    state_.logger_->warn("Render output is not ready to update: {}", std::string(key));
-                }
+                logger.log<LogLevel::Warn>("Render output is not ready to update: {}", std::string(key));
             }
             continue;
         }
         if (output.busySkipCount >= BusySkipWarningThreshold)
         {
-            if (state_.logger_ != nullptr)
-            {
-                state_.logger_->info("Render output resumed after skipped updates: {} (skipped={})", std::string(key),
-                                     output.busySkipCount);
-            }
+            logger.log<LogLevel::Info>("Render output resumed after skipped updates: {} (skipped={})", std::string(key),
+                                       output.busySkipCount);
         }
-        if (!state_.globalLightEnabled_)
+        if (!globalLightEnabled)
         {
             clearOutputPixels(output.bus->pixels());
         }
-        if (state_.logger_ != nullptr)
-        {
-            state_.logger_->trace("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
-                                  std::string(key), state_.globalBrightness_, output.bus->pixels().size(),
-                                  state_.globalLightEnabled_);
-        }
+        logger.log<LogLevel::Trace>("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
+                                    std::string(key), globalBrightness, output.bus->pixels().size(),
+                                    globalLightEnabled);
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;
@@ -197,15 +178,15 @@ void RenderPipeline::clearOutputPixels(lw::PixelView<lw::Color>& pixels) const
 
 bool RenderPipeline::loop()
 {
-    const uint32_t tick = pipelineTickIndex_++;
-    state_.frameTimingContext_ = render::EffectRenderingContext{
+    const uint32_t tick = pipelineTickIndex++;
+    this->frameTimingContext = render::EffectRenderingContext{
         .renderSequence = tick,
         .tickIndex = tick,
         .tickDelta = 0U,
         .millisecondsPerTick = render::RenderTickPeriodMs,
     };
 
-    if (state_.outputs_.empty() || (state_.runtimeSegments_.empty() && !state_.pendingOutputShow_))
+    if (outputs.empty() || (segments.empty() && !pendingOutputShow))
     {
         if (!idleStatePublished_)
         {
@@ -218,15 +199,12 @@ bool RenderPipeline::loop()
 
     idleStatePublished_ = false;
 
-    const bool rendered = renderDueFrame(state_.frameTimingContext_);
+    const bool rendered = renderDueFrame(frameTimingContext);
     notifyPostRenderCallbacks();
 
     if (!drainCommandQueue())
     {
-        if (state_.logger_ != nullptr)
-        {
-            state_.logger_->trace("Render loop tick {} halted after command drain returned false", tick);
-        }
+        logger.log<LogLevel::Trace>("Render loop tick {} halted after command drain returned false", tick);
         return false;
     }
 

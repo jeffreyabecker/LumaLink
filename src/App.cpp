@@ -14,7 +14,6 @@
 #include "modules/http/firmware/ServiceTags.h"
 #include "modules/effects_core/firmware/scenes/SceneApplicationService.h"
 #include "modules/effects_core/firmware/scenes/SceneManager.h"
-#include "modules/presets/firmware/PresetValueStore.h"
 #include "render/RenderCommand.h"
 #include "render/RenderPipeline.h"
 #include <cassert>
@@ -25,7 +24,8 @@ namespace lumalink
 {
 
 App::App(ServiceRegistry& services)
-        : logger_(services.findRequired<Logger>(service_tags::Logger)), services_(&services),
+        : logger_(services.findRequired<ILoggerFactory>(service_tags::LoggerFactory).createLogger("core.app")),
+            services_(&services),
             runtime_(services.findRequired<IRuntime>(service_tags::Runtime)), moduleManager_()
 {
     (void)services.findRequired<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
@@ -53,6 +53,7 @@ void App::setUp()
     moduleManager_.add(ModuleRegistration::create<AppModule>());
     // This function does not actually call module initialize functions, but it does need to be called before module initialization
     // so modules can find services during their initialization.
+    // Generated module registry expects a `Logger&` for module initialization.
     (void)initializeModules(moduleManager_, logger_);
 
     if (!moduleManager_.initialize(*services_))
@@ -73,7 +74,7 @@ void App::setUp()
 
     const DeviceConfig& deviceConfig = StaticDeviceConfig;
 
-    logger_.info("Device name: {}", deviceConfig.name);
+    logger_.log<LogLevel::Info>("Device name: {}", deviceConfig.name);
 }
 
 bool App::start()

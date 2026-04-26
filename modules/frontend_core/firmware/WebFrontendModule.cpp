@@ -57,7 +57,7 @@ bool abortForMissingDependency(ServiceRegistry& services,
 
 } // namespace
 
-WebFrontendModule::WebFrontendModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
+WebFrontendModule::WebFrontendModule(Logger logger) : Module(ModuleName, false), logger_(std::move(logger))
 {
     (void)logger_;
 }

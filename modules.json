@@ -17,18 +17,8 @@
       "enabled": true
     },
     {
-      "name": "presets",
-      "path": "modules/presets",
-      "enabled": true
-    },
-    {
       "name": "frontend_render_stream",
       "path": "modules/frontend_render_stream",
-      "enabled": true
-    },
-    {
-      "name": "outputs",
-      "path": "modules/outputs",
       "enabled": true
     },
     {

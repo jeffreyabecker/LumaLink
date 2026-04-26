@@ -41,7 +41,7 @@ class App
     bool registerKernelOutputTypes();
     void shutdownModules();
 
-    Logger& logger_;
+    Logger logger_;
     ServiceRegistry* services_ = nullptr;
     IRuntime& runtime_;
    

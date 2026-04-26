@@ -7,25 +7,22 @@ namespace lumalink
 
 bool SetGlobalBrightnessRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    if (state.globalBrightness_ != brightness)
+    if (state.globalBrightness != brightness)
     {
-        if (state.logger_ != nullptr)
-        {
-            state.logger_->debug("Global brightness: {} -> {}", state.globalBrightness_, brightness);
-        }
+        state.logger.log<LogLevel::Debug>("Global brightness: {} -> {}", state.globalBrightness, brightness);
     }
 
-    state.globalBrightness_ = brightness;
-    for (auto& [key, output] : state.outputs_)
+    state.globalBrightness = brightness;
+    for (auto& [key, output] : state.outputs)
     {
         (void)key;
         if (output.bus != nullptr)
         {
-            output.bus->setBrightness(state.globalBrightness_);
+            output.bus->setBrightness(state.globalBrightness);
         }
     }
 
-    state.pendingOutputShow_ = true;
+    state.pendingOutputShow = true;
     return true;
 }
 

@@ -14,13 +14,13 @@
 namespace lumalink
 {
 
-class RenderPipeline
+class RenderPipeline : private RenderPipelineState
 {
   public:
     using PostRenderCallback = std::function<void(const RenderPipeline&)>;
 
     RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
-                   const ICreateRenderingResources& renderingResources, Logger& logger);
+                   const ICreateRenderingResources& renderingResources, ILoggerFactory& loggerFactory);
 
     bool loop();
     bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
@@ -37,11 +37,10 @@ class RenderPipeline
     };
 
     ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
-    RenderPipelineState state_{};
     std::vector<PostRenderCallbackRegistration> postRenderCallbacks_{};
 
     bool idleStatePublished_ = false;
-    uint32_t pipelineTickIndex_ = 0;
+
 
     bool applyCommand(const RenderCommand& command);
     bool drainCommandQueue();
