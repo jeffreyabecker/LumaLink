@@ -2,7 +2,7 @@
 
 ## Overview
 
-LumaLink is a CMake-first project for native validation, local development, and CI. The embedded firmware lane (Raspberry Pi Pico 2 W) is currently outside the root CMake build graph. Web UI is built with Vite.
+LumaLink is a CMake-first project for native validation, local development, and CI. The embedded firmware lane (Raspberry Pi Pico 2 W) is currently outside the root CMake build graph. Web UI is built with Vite. A checked-in devcontainer may wrap the native Linux workflow for day-to-day C++ development, but it should stay aligned with the existing `linux-gcc-debug` path rather than replacing the root build model.
 
 ## Build Phases
 
@@ -81,6 +81,21 @@ The active preset is:
 2. Otherwise defaults to `windows-msvc-debug` on Windows or `linux-gcc-debug` on Linux/macOS.
 
 `tools/run_web_vite.py` applies the same logic automatically.
+
+## Devcontainer Workflow
+
+The repo's first-pass devcontainer should be treated as a native Linux development wrapper, not as a separate build lane.
+
+Recommended container behavior:
+
+- default to `linux-gcc-debug` for configure, build, and test commands,
+- keep both `lumalink_native_app` and `lumalink_native_tests` available inside the container,
+- expose the backend HTTP service through the existing `--http-port` runtime option so the host browser can reach it,
+- expose the Vite dev server on the container-facing web port used by the current workflow tasks,
+- launch the browser-facing workflow through a checked-in VS Code task so the native app and Vite stay in sync,
+- enable ptrace-friendly debugger settings for `gdb`-based source-level debugging.
+
+Future embedded toolchains and cross-debuggers should be introduced in a separate lane when the firmware/toolchain story needs them. They should not force a second root build workflow into the first-pass devcontainer.
 
 ## Primary Files
 
