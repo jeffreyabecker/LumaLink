@@ -1,24 +1,26 @@
 #pragma once
 #include "Logger.h"
+#include <deque>
 
 namespace lumalink
 {
 using TimestampProvider = std::function<platform::time::MonotonicMillis()>;
 
-struct LoggerSinkEntry
-{
-    std::string_view name;
-    SinkCallback callback;
-    std::function<bool(const LogEvent&)> filter;
-    bool operator==(const LoggerSinkEntry& other) const
-    {
-        return callback.target_type() == other.callback.target_type() &&
-               filter.target_type() == other.filter.target_type();
-    }
-};
-
 class LoggerFactory : public ILoggerFactory
 {
+  private:
+    struct LoggerSinkEntry
+    {
+        std::string_view name;
+        SinkCallback callback;
+        std::function<bool(const LogEvent&)> filter;
+        bool operator==(const LoggerSinkEntry& other) const
+        {
+            return callback.target_type() == other.callback.target_type() &&
+                   filter.target_type() == other.filter.target_type();
+        }
+    };
+
   public:
     explicit LoggerFactory(TimestampProvider timestampProvider = []() { return platform::time::MonotonicMillis{}; })
         : timestampProvider_(std::move(timestampProvider))
@@ -26,9 +28,16 @@ class LoggerFactory : public ILoggerFactory
     }
     void addSink(std::string_view name, SinkCallback callback, std::function<bool(const LogEvent&)> filter = {})
     {
-        sinks_.push_back(LoggerSinkEntry{name, std::move(callback), std::move(filter)});
+        if (!callback)
+        {
+            return;
+        }
+        if (!filter)
+        {
+            filter = [](const LogEvent&) { return true; };
+        }
+        sinks_.push_front(LoggerSinkEntry{name, std::move(callback), std::move(filter)});
     }
-    void addSink(LoggerSinkEntry entry) { sinks_.push_back(std::move(entry)); }
 
     void log(LogEvent& event)
     {
@@ -38,6 +47,7 @@ class LoggerFactory : public ILoggerFactory
             if (!entry.filter || entry.filter(event))
             {
                 entry.callback(event);
+                return; // we should stop logging once the event is handled
             }
         }
     }
@@ -53,6 +63,6 @@ class LoggerFactory : public ILoggerFactory
 
   private:
     TimestampProvider timestampProvider_;
-    std::vector<LoggerSinkEntry> sinks_{};
+    std::deque<LoggerSinkEntry> sinks_{};
 };
 } // namespace lumalink
