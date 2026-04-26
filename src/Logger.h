@@ -5,18 +5,26 @@
 #include <format>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
-#include <LumaLinkJson.h>
+#include <LumaLinkConfig.h>
 #include <LumaLinkPlatform.h>
 
 namespace lumalink
 {
 
+using DeferredLogMessageWithContext = std::pair<std::string, std::vector<std::string>>;
+
+template <typename MessageResult>
+concept DeferredLogMessageResult =
+    std::convertible_to<MessageResult, std::string> ||
+    std::same_as<std::remove_cvref_t<MessageResult>, DeferredLogMessageWithContext>;
+
 template <typename MessageFactory>
 concept DeferredLogMessageFactory =
-    std::invocable<MessageFactory&> && std::convertible_to<std::invoke_result_t<MessageFactory&>, std::string>;
+    std::invocable<MessageFactory&> && DeferredLogMessageResult<std::invoke_result_t<MessageFactory&>>;
 
 enum class LogLevel : uint8_t
 {
@@ -31,86 +39,12 @@ enum class LogLevel : uint8_t
 struct LogEvent
 {
     LogLevel level = LogLevel::Info;
+    std::string_view source;
     std::string message;
-    std::vector<std::string> scope;
     platform::time::MonotonicMillis timestamp{};
 };
 
-using LogLevelSpec = lumalink::json::spec::enum_string<
-    LogLevel,
-    lumalink::json::spec::enum_values<
-        lumalink::json::spec::enum_value<LogLevel::Trace, "trace", lumalink::json::schema_meta::title<"Trace">>,
-        lumalink::json::spec::enum_value<LogLevel::Debug, "debug", lumalink::json::schema_meta::title<"Debug">>,
-        lumalink::json::spec::enum_value<LogLevel::Info, "info", lumalink::json::schema_meta::title<"Info">>,
-        lumalink::json::spec::enum_value<LogLevel::Warn, "warn", lumalink::json::schema_meta::title<"Warn">>,
-        lumalink::json::spec::enum_value<LogLevel::Error, "error", lumalink::json::schema_meta::title<"Error">>,
-        lumalink::json::spec::enum_value<LogLevel::Critical, "critical",
-                                         lumalink::json::schema_meta::title<"Critical">>>>;
-
-inline constexpr std::string_view logLevelToken(const LogLevel value)
-{
-    switch (value)
-    {
-        case LogLevel::Trace:
-            return "trace";
-
-        case LogLevel::Debug:
-            return "debug";
-
-        case LogLevel::Info:
-            return "info";
-
-        case LogLevel::Warn:
-            return "warn";
-
-        case LogLevel::Error:
-            return "error";
-
-        case LogLevel::Critical:
-            return "critical";
-    }
-
-    return "info";
-}
-
-struct MonotonicMillisCodec
-{
-    template <typename InnerSpec, typename T>
-    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state& state)
-    {
-        static_assert(std::is_same_v<T, platform::time::MonotonicMillis>,
-                      "MonotonicMillisCodec only supports MonotonicMillis");
-        if (!source.is<std::uint64_t>())
-        {
-            return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::unexpected_type, state.context,
-                                                                       "expected integer"));
-        }
-        return platform::time::MonotonicMillis{source.as<std::uint64_t>()};
-    }
-
-    template <typename InnerSpec, typename T>
-    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
-    {
-        static_assert(std::is_same_v<T, platform::time::MonotonicMillis>,
-                      "MonotonicMillisCodec only supports MonotonicMillis");
-        destination.set(value.value);
-        return {};
-    }
-};
-
-using MonotonicMillisSpec = json::spec::with_codec<json::spec::integer<>, MonotonicMillisCodec>;
-
-using LogEventSpec =
-    json::spec::object<json::spec::field<"level", LogLevelSpec>, json::spec::field<"message", json::spec::string<>>,
-                       json::spec::field<"scope", json::spec::array_of<json::spec::string<>>>,
-                       json::spec::field<"tsMs", MonotonicMillisSpec>>;
-
 void nilLogSink(const LogEvent& event);
-
-#ifndef LUMALINK_LOG_MIN_LEVEL
-#define LUMALINK_LOG_MIN_LEVEL 6 // Off — override via LUMALINK_LOG_MIN_LEVEL env var at CMake configure time
-#endif
-static constexpr LogLevel CompileTimeLogMinLevel = static_cast<LogLevel>(LUMALINK_LOG_MIN_LEVEL);
 
 class Logger
 {
@@ -120,6 +54,8 @@ class Logger
 
     explicit Logger(TimestampProvider timestampProvider = {});
 
+    void setSource(std::string_view source);
+    std::string_view source() const;
     void setTimestampProvider(TimestampProvider timestampProvider);
     void setSink(SinkCallback sinkCallback);
     void clearSink();
@@ -130,160 +66,126 @@ class Logger
 
     template <typename... Args> void trace(std::format_string<Args...> format, Args&&... args)
     {
-        if constexpr (LogLevel::Trace >= CompileTimeLogMinLevel)
-        {
-            if (!sinkCallback_)
-            {
-                return;
-            }
-
-            std::vector<std::string> scope = {std::format("{}", args)...};
-            log(LogEvent{
-                .level = LogLevel::Trace,
-                .message = std::format(format, std::forward<Args>(args)...),
-                .scope = std::move(scope),
-            });
-        }
+        logFormatted<LogLevel::Trace>(format, std::forward<Args>(args)...);
     }
 
     template <DeferredLogMessageFactory MessageFactory> void trace(MessageFactory&& messageFactory)
     {
-        logDeferred(LogLevel::Trace, std::forward<MessageFactory>(messageFactory));
+        logDeferred<LogLevel::Trace>(std::forward<MessageFactory>(messageFactory));
     }
 
     template <typename... Args> void debug(std::format_string<Args...> format, Args&&... args)
     {
-        if constexpr (LogLevel::Debug >= CompileTimeLogMinLevel)
-        {
-            if (!sinkCallback_)
-            {
-                return;
-            }
-
-            std::vector<std::string> scope = {std::format("{}", args)...};
-            log(LogEvent{
-                .level = LogLevel::Debug,
-                .message = std::format(format, std::forward<Args>(args)...),
-                .scope = std::move(scope),
-            });
-        }
+        logFormatted<LogLevel::Debug>(format, std::forward<Args>(args)...);
     }
 
     template <DeferredLogMessageFactory MessageFactory> void debug(MessageFactory&& messageFactory)
     {
-        logDeferred(LogLevel::Debug, std::forward<MessageFactory>(messageFactory));
+        logDeferred<LogLevel::Debug>(std::forward<MessageFactory>(messageFactory));
     }
 
     template <typename... Args> void info(std::format_string<Args...> format, Args&&... args)
     {
-        if constexpr (LogLevel::Info >= CompileTimeLogMinLevel)
-        {
-            if (!sinkCallback_)
-            {
-                return;
-            }
-
-            std::vector<std::string> scope = {std::format("{}", args)...};
-            log(LogEvent{
-                .level = LogLevel::Info,
-                .message = std::format(format, std::forward<Args>(args)...),
-                .scope = std::move(scope),
-            });
-        }
+        logFormatted<LogLevel::Info>(format, std::forward<Args>(args)...);
     }
 
     template <DeferredLogMessageFactory MessageFactory> void info(MessageFactory&& messageFactory)
     {
-        logDeferred(LogLevel::Info, std::forward<MessageFactory>(messageFactory));
+        logDeferred<LogLevel::Info>(std::forward<MessageFactory>(messageFactory));
     }
 
     template <typename... Args> void warn(std::format_string<Args...> format, Args&&... args)
     {
-        if constexpr (LogLevel::Warn >= CompileTimeLogMinLevel)
-        {
-            if (!sinkCallback_)
-            {
-                return;
-            }
-
-            std::vector<std::string> scope = {std::format("{}", args)...};
-            log(LogEvent{
-                .level = LogLevel::Warn,
-                .message = std::format(format, std::forward<Args>(args)...),
-                .scope = std::move(scope),
-            });
-        }
+        logFormatted<LogLevel::Warn>(format, std::forward<Args>(args)...);
     }
 
     template <DeferredLogMessageFactory MessageFactory> void warn(MessageFactory&& messageFactory)
     {
-        logDeferred(LogLevel::Warn, std::forward<MessageFactory>(messageFactory));
+        logDeferred<LogLevel::Warn>(std::forward<MessageFactory>(messageFactory));
     }
 
     template <typename... Args> void error(std::format_string<Args...> format, Args&&... args)
     {
-        if constexpr (LogLevel::Error >= CompileTimeLogMinLevel)
-        {
-            if (!sinkCallback_)
-            {
-                return;
-            }
-
-            std::vector<std::string> scope = {std::format("{}", args)...};
-            log(LogEvent{
-                .level = LogLevel::Error,
-                .message = std::format(format, std::forward<Args>(args)...),
-                .scope = std::move(scope),
-            });
-        }
+        logFormatted<LogLevel::Error>(format, std::forward<Args>(args)...);
     }
 
     template <DeferredLogMessageFactory MessageFactory> void error(MessageFactory&& messageFactory)
     {
-        logDeferred(LogLevel::Error, std::forward<MessageFactory>(messageFactory));
+        logDeferred<LogLevel::Error>(std::forward<MessageFactory>(messageFactory));
     }
 
     template <typename... Args> void critical(std::format_string<Args...> format, Args&&... args)
     {
-        if constexpr (LogLevel::Critical >= CompileTimeLogMinLevel)
-        {
-            if (!sinkCallback_)
-            {
-                return;
-            }
-
-            std::vector<std::string> scope = {std::format("{}", args)...};
-            log(LogEvent{
-                .level = LogLevel::Critical,
-                .message = std::format(format, std::forward<Args>(args)...),
-                .scope = std::move(scope),
-            });
-        }
+        logFormatted<LogLevel::Critical>(format, std::forward<Args>(args)...);
     }
 
     template <DeferredLogMessageFactory MessageFactory> void critical(MessageFactory&& messageFactory)
     {
-        logDeferred(LogLevel::Critical, std::forward<MessageFactory>(messageFactory));
+        logDeferred<LogLevel::Critical>(std::forward<MessageFactory>(messageFactory));
     }
 
   private:
-    template <DeferredLogMessageFactory MessageFactory>
-    void logDeferred(LogLevel level, MessageFactory&& messageFactory)
+    template <LogLevel Level, typename... Args>
+    void logFormatted(std::format_string<Args...> format, Args&&... args)
     {
-        if (level < CompileTimeLogMinLevel || !sinkCallback_)
+        if constexpr (Level < CompileTimeLogMinLevel)
+        {
+            return;
+        }
+
+        if (!sinkCallback_)
         {
             return;
         }
 
         log(LogEvent{
-            .level = level,
-            .message = std::string(std::invoke(std::forward<MessageFactory>(messageFactory))),
-            .scope = {},
+            .level = Level,
+            .source = source_,
+            .message = std::format(format, std::forward<Args>(args)...),
         });
+    }
+
+    template <LogLevel Level, DeferredLogMessageFactory MessageFactory>
+    void logDeferred(MessageFactory&& messageFactory)
+    {
+        if constexpr (Level < CompileTimeLogMinLevel)
+        {
+            return;
+        }
+
+        if (!sinkCallback_)
+        {
+            return;
+        }
+
+        log(makeDeferredEvent(Level, std::invoke(std::forward<MessageFactory>(messageFactory))));
+    }
+
+    template <typename MessageResult> LogEvent makeDeferredEvent(LogLevel level, MessageResult&& messageResult)
+    {
+        if constexpr (std::convertible_to<MessageResult, std::string>)
+        {
+            return LogEvent{
+                .level = level,
+                .source = source_,
+                .message = std::string(std::forward<MessageResult>(messageResult)),
+            };
+        }
+        else
+        {
+            DeferredLogMessageWithContext normalized = std::forward<MessageResult>(messageResult);
+            (void)normalized.second;
+            return LogEvent{
+                .level = level,
+                .source = source_,
+                .message = std::move(normalized.first),
+            };
+        }
     }
 
     platform::time::MonotonicMillis timestampNow() const;
 
+    std::string_view source_{};
     TimestampProvider timestampProvider_{};
     SinkCallback sinkCallback_{};
 };

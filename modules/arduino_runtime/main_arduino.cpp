@@ -20,22 +20,41 @@ enum class LogSinkKind : uint8_t
     Serial = 1,
 };
 
+constexpr std::string_view logLevelToken(const lumalink::LogLevel value)
+{
+    switch (value)
+    {
+        case lumalink::LogLevel::Trace:
+            return "trace";
+
+        case lumalink::LogLevel::Debug:
+            return "debug";
+
+        case lumalink::LogLevel::Info:
+            return "info";
+
+        case lumalink::LogLevel::Warn:
+            return "warn";
+
+        case lumalink::LogLevel::Error:
+            return "error";
+
+        case lumalink::LogLevel::Critical:
+            return "critical";
+    }
+
+    return "info";
+}
+
 void serialBootLogSink(const lumalink::LogEvent& event)
 {
     JsonDocument logDocument;
+    const std::string sourceValue(event.source);
     logDocument["v"] = 1;
-    logDocument["ts"] = event.tsMs;
-    logDocument["level"] = lumalink::logLevelToken(event.level);
+    logDocument["ts"] = event.timestamp.value;
+    logDocument["level"] = logLevelToken(event.level);
+    logDocument["source"] = sourceValue.c_str();
     logDocument["message"] = event.message.c_str();
-
-    if (!event.scope.empty())
-    {
-        auto scopeArr = logDocument["scope"].to<JsonArray>();
-        for (const auto& seg : event.scope)
-        {
-            scopeArr.add(seg.c_str());
-        }
-    }
 
     serializeJson(logDocument, ::Serial);
     ::Serial.println();

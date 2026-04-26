@@ -29,6 +29,32 @@ constexpr uint16_t DefaultHttpListenPort = 80;
 std::atomic<bool>* g_stopRequested = nullptr;
 std::mutex g_consoleMutex;
 
+constexpr std::string_view logLevelToken(const lumalink::LogLevel value)
+{
+    switch (value)
+    {
+        case lumalink::LogLevel::Trace:
+            return "trace";
+
+        case lumalink::LogLevel::Debug:
+            return "debug";
+
+        case lumalink::LogLevel::Info:
+            return "info";
+
+        case lumalink::LogLevel::Warn:
+            return "warn";
+
+        case lumalink::LogLevel::Error:
+            return "error";
+
+        case lumalink::LogLevel::Critical:
+            return "critical";
+    }
+
+    return "info";
+}
+
 void nativeSignalHandler(int)
 {
     if (g_stopRequested != nullptr)

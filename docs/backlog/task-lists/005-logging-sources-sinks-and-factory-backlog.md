@@ -39,7 +39,7 @@ We need a design that allows:
 - multiple sinks with central routing and filtering policy,
 - native console spam reduction without weakening retained diagnostics,
 - sink-local text or JSON formatting instead of forcing JSON support into the logger core header,
-- deferred message factories that can return either a plain message string or a message plus explicit context segments,
+- deferred message factories that can return either a plain message string or a message plus explicit context segments, even if the first-pass core record does not surface those segments yet,
 - a single templated implementation for level-specific convenience methods.
 
 ## Design Sketch
@@ -52,7 +52,8 @@ We need a design that allows:
   - `message`
   - `timestamp`
 - Remove the current implicit `scope = {formatted args...}` behavior.
-- If contextual segments remain part of the first-pass record, treat them as explicit caller-owned context data rather than as a byproduct of formatting arguments.
+- The first-pass core record does not include `scope` or a replacement context field.
+- If contextual segments later return to the record, treat them as explicit caller-owned context data rather than as a byproduct of formatting arguments.
 - Keep any future context or tag fields explicit and opt-in rather than automatically synthesized.
 
 ### Logger handle and factory
@@ -111,28 +112,55 @@ We need a design that allows:
 | LOG-DEC-4 | done | Use a single global compile-time min level for the first pass. | Keep the first pass simple and make compile-time filtering easy to reason about |
 | LOG-DEC-6 | done | Use sink-local free formatter functions for the first pass, with a lightweight shared helper for any common field formatting. | Prefer the smallest seam that supports native text and Arduino JSON without introducing a virtual formatter hierarchy |
 | LOG-DEC-7 | done | Native_runtime must support sink filtering and multiple sinks from the start of the refactor. | This is the core reason for the refactor, so the first pass should not defer the policy and fanout seams |
-| LOG-DEC-8 | done | If deferred factories can return message-plus-segments, the returned segments should be explicit context data, not `scope`. | We are removing `scope` entirely and only keeping explicit caller-owned context |
+| LOG-DEC-8 | done | If deferred factories can return message-plus-segments, the returned segments should be explicit context data, not `scope`. | We are removing `scope` entirely; first-pass `LogEvent` does not surface replacement context yet, but any future field must stay explicit and caller-owned |
 
 ## Phase A - Architecture and Contract Lock
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| LOG-01 | todo | Define the canonical core log record model including stable source identity | none | The logging design specifies the first-pass record fields and explicitly removes `scope` in favor of explicit context data |
-| LOG-02 | todo | Define the authoritative owner for logging policy, sink registration, and logger resolution | LOG-01 | The runtime graph has one clear logging-policy owner consistent with state-ownership rules |
-| LOG-03 | todo | Define stable source-key naming rules for app, modules, and core services | LOG-01 | Source identifiers use dotted keys with the module or core prefix first, then the service name, and are suitable for long-term filtering and diagnostics |
-| LOG-04 | todo | Define sink and formatter responsibilities and boundaries | LOG-01 | The design separates routing, sink ownership, and record formatting without leaking transport concerns into the core header |
-| LOG-05 | todo | Define first-pass native and Arduino sink policy goals including console-noise reduction | LOG-02, LOG-04 | First-pass default policy for native console and Arduino serial is documented and justified |
+| LOG-01 | done | Define the canonical core log record model including stable source identity | none | The logging design specifies the first-pass record fields as `level`, `source`, `message`, and `timestamp`, and removes `scope` without adding a replacement context field yet |
+| LOG-02 | done | Define the authoritative owner for logging policy, sink registration, and logger resolution | LOG-01 | The runtime graph has one clear logging-policy owner consistent with state-ownership rules |
+| LOG-03 | done | Define stable source-key naming rules for app, modules, and core services | LOG-01 | Source identifiers use dotted keys with the module or core prefix first, then the service name, and are suitable for long-term filtering and diagnostics |
+| LOG-04 | done | Define sink and formatter responsibilities and boundaries | LOG-01 | The design separates routing, sink ownership, and record formatting without leaking transport concerns into the core header |
+| LOG-05 | done | Define first-pass native and Arduino sink policy goals including console-noise reduction | LOG-02, LOG-04 | First-pass default policy for native console and Arduino serial is documented and justified |
+
+### Phase A Work Plan
+
+- `LOG-01`: lock the record shape to `level`, `source`, `message`, and `timestamp`; remove any `scope` language from the first-pass contract and defer any replacement context field.
+- `LOG-02`: define `LoggerFactory` as the policy owner and make it the only place that knows how loggers are resolved and how sinks are attached.
+- `LOG-03`: standardize source keys as dotted names with the module or core prefix first, then the service name, and keep the names stable for long-term filtering.
+- `LOG-04`: keep routing, sink ownership, and formatting separate; free formatter functions stay sink-local, not core-owned.
+- `LOG-05`: specify the native_runtime default policy up front so filtering and multi-sink fanout are available before the first module migration.
+
+Phase A status: complete. The contract lock is now specific enough to drive implementation work in Phases B through H without additional decision churn, and the implemented first-pass record now matches that narrower no-scope, no-replacement-context shape.
 
 ## Phase B - Core Logger Refactor
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| LOG-10 | todo | Refactor `src/Logger.h` to keep only core logger types and APIs | LOG-01, LOG-04 | Core logger header no longer depends on sink-specific JSON codec concerns |
-| LOG-11 | todo | Add stable source field support to the core log record and logger handle | LOG-01, LOG-03, LOG-10 | Callers can emit records with an explicit stable source identity |
-| LOG-12 | todo | Replace duplicated per-level helpers with templated level-dispatch internals | LOG-10 | `trace` through `critical` are thin wrappers over shared templated implementation |
-| LOG-13 | todo | Remove implicit formatted-argument context synthesis from convenience methods | LOG-01, LOG-11, LOG-12 | Logger convenience methods stop generating misleading derived context data |
-| LOG-14 | todo | Preserve or improve compile-time min-level behavior under the refactored helper structure | LOG-12, LOG-DEC-4 | Compile-time filtering remains correct and easy to reason about after deduplication |
-| LOG-15 | todo | Extend `DeferredLogMessageFactory` support to accept either `std::string` or `std::pair<std::string, std::vector<std::string>>` | LOG-01, LOG-10, LOG-13 | Deferred log helpers normalize both supported return shapes into one explicit record-construction path |
+| LOG-10 | done | Refactor `src/Logger.h` to keep only core logger types and APIs | LOG-01, LOG-04 | Core logger header no longer depends on sink-specific JSON codec concerns |
+| LOG-11 | done | Add stable source field support to the core log record and logger handle | LOG-01, LOG-03, LOG-10 | Callers can emit records with an explicit stable source identity carried as `std::string_view` |
+| LOG-12 | done | Replace duplicated per-level helpers with templated level-dispatch internals | LOG-10 | `trace` through `critical` are thin wrappers over shared templated implementation |
+| LOG-13 | done | Remove implicit formatted-argument context synthesis from convenience methods | LOG-01, LOG-11, LOG-12 | Logger convenience methods stop generating misleading derived context data |
+| LOG-14 | done | Preserve or improve compile-time min-level behavior under the refactored helper structure | LOG-12, LOG-DEC-4 | Compile-time filtering remains correct and easy to reason about after deduplication |
+| LOG-15 | done | Extend `DeferredLogMessageFactory` support to accept either `std::string` or `std::pair<std::string, std::vector<std::string>>` | LOG-01, LOG-10, LOG-13 | Deferred log helpers normalize both supported return shapes into one explicit record-construction path, even though the pair's segments are not yet surfaced on `LogEvent` |
+
+### Phase B Work Plan
+
+- `LOG-10`: keep the header core-only and move sink-specific codec support out of the logger boundary.
+- `LOG-11`: make source identity an explicit part of the logger handle and emitted record, using `std::string_view` to enforce compile-time-constant source keys.
+- `LOG-12`: collapse the level-specific helper duplication into shared templated internals.
+- `LOG-13`: replace derived context synthesis with explicit caller-owned context data.
+- `LOG-14`: keep the compile-time min-level policy simple and global for the first pass, with the typed constant owned by `LumaLinkConfig.h`.
+- `LOG-15`: support both deferred return shapes and normalize them through one record-construction path while deferring any replacement event-level context field.
+
+Phase B status: complete. The core logger surface is now narrow enough to support router, sink, and formatter work in Phases C and D.
+
+### Phase B Implementation Snapshot
+
+- `LogEvent::source` and the logger handle's stored source are now `std::string_view` so source keys remain compile-time-constant views rather than owned runtime strings.
+- `CompileTimeLogMinLevel` now lives in `src/LumaLinkConfig.h` instead of `src/Logger.h`.
+- Deferred factories accept both supported return shapes, but the `std::pair` segments are currently discarded until a future explicit replacement field exists.
 
 ## Phase C - Router, Factory, and Sink Fanout
 
@@ -149,11 +177,18 @@ We need a design that allows:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| LOG-30 | todo | Move JSON codec and serialization support out of `src/Logger.h` into a dedicated formatting or codec seam | LOG-10, LOG-04, LOG-DEC-6 | Logger core header no longer includes JSON support that is only needed by specific sinks |
+| LOG-30 | done | Move JSON codec and serialization support out of `src/Logger.h` into a dedicated formatting or codec seam | LOG-10, LOG-04, LOG-DEC-6 | Logger core header no longer includes JSON support that is only needed by specific sinks |
 | LOG-31 | todo | Add a native text formatter or text-format sink implementation for host console output | LOG-04, LOG-21, LOG-30 | Native console rendering is handled outside core logger types |
-| LOG-32 | todo | Add an Arduino JSON formatter or sink-local codec path for serial boot logging | LOG-04, LOG-30 | Arduino serial output preserves its JSON payload shape without forcing JSON dependencies into core logger types |
-| LOG-33 | todo | Decide whether `logLevelToken` belongs in the core model or formatter support | LOG-30 | Token mapping lives in the narrowest layer that still supports its real consumers |
+| LOG-32 | done | Add an Arduino JSON formatter or sink-local codec path for serial boot logging | LOG-04, LOG-30 | Arduino serial output preserves its JSON payload shape without forcing JSON dependencies into core logger types |
+| LOG-33 | done | Decide whether `logLevelToken` belongs in the core model or formatter support | LOG-30 | Token mapping lives in the narrowest layer that still supports its real consumers |
 | LOG-34 | todo | Validate that sink-local formatting does not regress native or Arduino bootstrap behavior | LOG-31, LOG-32 | Existing boot-time logging still works after formatter extraction |
+
+### Phase D Status Notes
+
+- `LOG-30` is implemented: `src/Logger.h` no longer carries JSON codec concerns.
+- `LOG-32` is implemented through sink-local Arduino JSON serialization in `modules/arduino_runtime/main_arduino.cpp`.
+- `LOG-33` is resolved and implemented: `logLevelToken` was removed from `src/Logger.h` and localized to sink-side formatter code.
+- `LOG-31` and `LOG-34` remain open because native runtime still uses the old single-sink installation path and has not yet been validated under the later router/fanout architecture.
 
 ## Phase E - Adoption in Native Runtime and Modules
 
@@ -183,7 +218,7 @@ We need a design that allows:
 | LOG-52 | todo | Add tests for formatter extraction and sink-specific output shape | LOG-30, LOG-31, LOG-32 | Native text and Arduino JSON formatting are validated without coupling those tests to the core logger header |
 | LOG-53 | todo | Add regression tests for compile-time min-level gating under templated helper implementation | LOG-12, LOG-14 | The template cleanup does not weaken compile-time filtering semantics |
 | LOG-54 | todo | Add migration tests for module and core-service source assignment | LOG-43, LOG-44 | Major runtime emitters are covered by stable expected source keys |
-| LOG-55 | todo | Add focused tests for deferred factories returning message-only and message-plus-segments shapes | LOG-15 | Deferred logging accepts both supported return shapes and preserves explicit context segments correctly |
+| LOG-55 | todo | Add focused tests for deferred factories returning message-only and message-plus-segments shapes | LOG-15 | Deferred logging accepts both supported return shapes, and any future replacement context field preserves explicit segments correctly |
 | LOG-56 | todo | Add focused tests or targeted validation for deferred-first consumer migrations | LOG-46, LOG-47, LOG-48 | Consumer migration does not regress emitted content or accidentally force unnecessary eager formatting |
 
 ## Phase H - Documentation and Rollout

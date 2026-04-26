@@ -12,6 +12,16 @@ Logger::Logger(TimestampProvider timestampProvider) : timestampProvider_(timesta
 {
 }
 
+void Logger::setSource(const std::string_view source)
+{
+    source_ = source;
+}
+
+std::string_view Logger::source() const
+{
+    return source_;
+}
+
 void Logger::setTimestampProvider(TimestampProvider timestampProvider)
 {
     timestampProvider_ = timestampProvider;
