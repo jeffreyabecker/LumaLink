@@ -1,0 +1,10 @@
+{
+    "default": {
+        "level": "info",
+        "sink": {
+            "type": "console",
+            "useStdErr": true,
+            "formatter": "ColoredConsole"
+        }
+    }
+}
