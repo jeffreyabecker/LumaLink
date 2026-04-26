@@ -13,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <ArduinoJson.h>
 namespace
 {
 using LogFormatter = std::function<std::string(const lumalink::LogEvent&)>;
@@ -26,10 +27,7 @@ class LoggerSinkBase : public std::enable_shared_from_this<LoggerSinkBase>
     virtual ~LoggerSinkBase() = default;
     virtual void log(lumalink::LogEvent& event) { emit(logFormatter_ ? logFormatter_(event) : event.message); }
 
-    virtual void setFormatter(LogFormatter formatter)
-    {
-        logFormatter_ = std::move(formatter);
-    }
+    virtual void setFormatter(LogFormatter formatter) { logFormatter_ = std::move(formatter); }
 
     // Return a SinkCallback that keeps the sink instance alive via shared_ptr
     virtual lumalink::SinkCallback toCallback()
@@ -39,88 +37,85 @@ class LoggerSinkBase : public std::enable_shared_from_this<LoggerSinkBase>
     }
 };
 
-
-class ConsoleLoggerSink : public LoggerSinkBase
+// Stream-based sink that writes to a provided std::ostream. Keeps its own mutex.
+class StreamLoggerSink : public LoggerSinkBase
 {
   public:
-  explicit ConsoleLoggerSink(bool useStdErr = true) : useStdErr_(useStdErr) {}
+    explicit StreamLoggerSink(std::shared_ptr<std::ostream> stream) : stream_(std::move(stream)) {}
 
   protected:
-  void emit(const std::string& message) override
-  {
-    std::lock_guard lock(mutex_);
-    if (useStdErr_)
+    void emit(const std::string &message) override
     {
-      std::cerr << message << std::endl;
+        std::lock_guard lock(mutex_);
+        if (stream_ && stream_->good())
+        {
+            (*stream_) << message << std::endl;
+        }
+        else
+        {
+            std::cerr << "[LoggerSink:stream-bad] " << message << std::endl;
+        }
     }
-    else
-    {
-      std::cout << message << std::endl;
-    }
-  }
 
   private:
-  std::mutex mutex_;
-  bool useStdErr_ = true;
+    std::shared_ptr<std::ostream> stream_;
+    std::mutex mutex_;
 };
 
-class FileLoggerSink : public LoggerSinkBase
+class ConsoleLoggerSink : public StreamLoggerSink
 {
   public:
-  explicit FileLoggerSink(std::string path, bool append = true)
-    : path_(std::move(path)), ofs_(), ok_(false)
-  {
-    std::ios_base::openmode mode = std::ios::out;
-    if (append)
-      mode |= std::ios::app;
-    ofs_.open(path_, mode);
-    ok_ = ofs_.is_open();
-  }
-
-  ~FileLoggerSink() override
-  {
-    std::lock_guard lock(mutex_);
-    if (ofs_.is_open())
-      ofs_.flush();
-  }
-
-  protected:
-  void emit(const std::string& message) override
-  {
-    std::lock_guard lock(mutex_);
-    if (ok_)
+    explicit ConsoleLoggerSink(bool useStdErr = true)
+        : StreamLoggerSink(std::shared_ptr<std::ostream>(useStdErr ? &std::cerr : &std::cout, [](std::ostream *) {}))
     {
-      ofs_ << message << '\n';
-      ofs_.flush();
     }
-    else
-    {
-      std::cerr << "[LoggerSink:file-not-open] " << path_ << " -> " << message << std::endl;
-    }
-  }
-
-  private:
-  std::string path_;
-  std::ofstream ofs_;
-  std::mutex mutex_;
-  bool ok_;
 };
 
-// Factory helpers that return a lumalink::SinkCallback and own the sink instance via shared_ptr
-inline lumalink::SinkCallback makeConsoleSink(bool useStdErr = true, LogFormatter formatter = {})
+class FileLoggerSink : public StreamLoggerSink
 {
-  auto sink = std::make_shared<ConsoleLoggerSink>(useStdErr);
-  if (formatter)
-    sink->setFormatter(std::move(formatter));
-  return sink->toCallback();
-}
+  public:
+    explicit FileLoggerSink(const std::string &path, bool append = true)
+        : StreamLoggerSink(nullptr), path_(path), ok_(false)
+    {
+        std::ios_base::openmode mode = std::ios::out;
+        if (append)
+            mode |= std::ios::app;
+        auto ofs = std::make_shared<std::ofstream>(path_, mode);
+        ok_ = ofs->is_open();
+        if (ok_)
+        {
+            streamPtr_ = std::static_pointer_cast<std::ostream>(ofs);
+        }
+    }
 
-inline lumalink::SinkCallback makeFileSink(const std::string& path, bool append = true, LogFormatter formatter = {})
-{
-  auto sink = std::make_shared<FileLoggerSink>(path, append);
-  if (formatter)
-    sink->setFormatter(std::move(formatter));
-  return sink->toCallback();
-}
+    ~FileLoggerSink() override
+    {
+        // flush happens in ofstream destructor
+    }
+
+  protected:
+    void emit(const std::string &message) override
+    {
+        std::lock_guard lock(mutex_);
+        if (ok_ && streamPtr_)
+        {
+            (*streamPtr_) << message << std::endl;
+            // flush to ensure durability
+            streamPtr_->flush();
+        }
+        else
+        {
+            std::cerr << "[LoggerSink:file-not-open] " << path_ << " -> " << message << std::endl;
+        }
+    }
+
+  private:
+    std::string path_;
+    std::shared_ptr<std::ostream> streamPtr_;
+    std::mutex mutex_;
+    bool ok_;
+};
+
+
 
 } // namespace
