@@ -9,13 +9,14 @@
 #include "Logger.h"
 #include <fstream>
 #include <iostream>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
 namespace
 {
 using LogFormatter = std::function<std::string(const lumalink::LogEvent&)>;
-class LoggerSinkBase
+class LoggerSinkBase : public std::enable_shared_from_this<LoggerSinkBase>
 {
   protected:
     LogFormatter logFormatter_{};
@@ -28,6 +29,13 @@ class LoggerSinkBase
     virtual void setFormatter(LogFormatter formatter)
     {
         logFormatter_ = std::move(formatter);
+    }
+
+    // Return a SinkCallback that keeps the sink instance alive via shared_ptr
+    virtual lumalink::SinkCallback toCallback()
+    {
+        auto self = this->shared_from_this();
+        return [self](lumalink::LogEvent& e) { self->log(e); };
     }
 };
 
@@ -104,7 +112,7 @@ inline lumalink::SinkCallback makeConsoleSink(bool useStdErr = true, LogFormatte
   auto sink = std::make_shared<ConsoleLoggerSink>(useStdErr);
   if (formatter)
     sink->setFormatter(std::move(formatter));
-  return [sink](lumalink::LogEvent& e) { sink->log(e); };
+  return sink->toCallback();
 }
 
 inline lumalink::SinkCallback makeFileSink(const std::string& path, bool append = true, LogFormatter formatter = {})
@@ -112,7 +120,7 @@ inline lumalink::SinkCallback makeFileSink(const std::string& path, bool append 
   auto sink = std::make_shared<FileLoggerSink>(path, append);
   if (formatter)
     sink->setFormatter(std::move(formatter));
-  return [sink](lumalink::LogEvent& e) { sink->log(e); };
+  return sink->toCallback();
 }
 
 } // namespace
