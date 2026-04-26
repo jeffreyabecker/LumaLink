@@ -52,23 +52,25 @@ We need a design that allows:
   - `message`
   - `timestamp`
 - Remove the current implicit `scope = {formatted args...}` behavior.
-- If contextual segments remain part of the first-pass record, treat them as explicit caller-owned data rather than as a byproduct of formatting arguments.
+- If contextual segments remain part of the first-pass record, treat them as explicit caller-owned context data rather than as a byproduct of formatting arguments.
 - Keep any future context or tag fields explicit and opt-in rather than automatically synthesized.
 
 ### Logger handle and factory
 
 - Make `Logger` a lightweight source-bound handle rather than the sole owner of process-wide sink policy.
-- Introduce a core-owned `LoggerFactory` or `LogRouter` service that:
+- Introduce a core-owned `LoggerFactory` service that:
   - resolves loggers by stable source key,
   - owns sink registration,
   - applies global and per-source filtering policy,
   - fans out events to multiple sinks.
-- Prefer constructor-time source binding for modules and core services such as `module.http`, `effects.core`, `render.pipeline`, and `runtime.native`.
+- The factory method should take `std::string_view source` and return a source-bound logger handle.
+- Prefer constructor-time source binding for modules and core services such as `module.http.system-controller`, `module.http.rendering-controller`, `core.render-pipeline`, and `core.runtime.native`.
 
 ### Sinks and formatting
 
 - Split routing from presentation.
 - Sinks decide where a record goes such as console, serial, in-memory ring buffer, file, or future diagnostics projection.
+- Include both an in-memory retained sink and a null sink in the first pass so callers can choose between retained diagnostics and explicit suppression paths.
 - Formatters decide how a record becomes text or JSON.
 - Move JSON codec support out of `src/Logger.h` unless the logger core itself becomes the transport contract boundary.
 
@@ -76,6 +78,7 @@ We need a design that allows:
 
 - The authoritative mutable owner of logging policy should be one core-owned router or factory published through the runtime graph.
 - Adapters such as native console or Arduino serial remain sinks, not alternate owners of log configuration state.
+- The native_runtime first pass must support both sink filtering and multiple sinks immediately so noisy console output can be reduced without losing retained diagnostics.
 - Source-level filtering should be able to suppress noisy info logs on the native console while still allowing retained sinks or future diagnostics surfaces to observe those events.
 
 ### Template simplification
@@ -102,22 +105,21 @@ We need a design that allows:
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| LOG-DEC-1 | todo | Should the core service be named `LoggerFactory`, `LogRouter`, or both with one owning the other? | Prefer names that make policy ownership and handle creation explicit |
-| LOG-DEC-2 | todo | What is the canonical source-key naming convention for modules and core services? | Prefer stable dotted keys such as `module.http` and `render.pipeline` |
-| LOG-DEC-3 | todo | Should the first pass keep an in-memory retained sink for diagnostics snapshots, or only console and serial sinks? | Native spam reduction is easier if console is not the only sink |
-| LOG-DEC-4 | todo | Should compile-time min-level gating remain global, or also support per-source compile-time defaults? | Keep the first pass simple unless compile-time filtering needs to vary by target |
-| LOG-DEC-5 | todo | Should `scope` be removed outright, renamed to explicit context, or retained temporarily during migration? | Avoid carrying misleading semantics forward |
-| LOG-DEC-6 | todo | Which formatter abstraction is sufficient for first pass: free functions, a concept, or a virtual sink-local formatter seam? | Prefer the smallest seam that supports native text and Arduino JSON |
-| LOG-DEC-7 | todo | How much runtime configurability should first-pass sink policy expose? | Start with bootstrap defaults unless a live control-plane requirement exists |
-| LOG-DEC-8 | todo | If deferred factories can return message-plus-segments, should the stored field remain `scope` or be renamed to a more explicit context field during the same refactor? | Avoid locking in misleading field names while expanding deferred output support |
+| LOG-DEC-1 | done | The core service should be named `LoggerFactory`, with a factory method that takes `std::string_view source` and returns a source-bound logger handle. | Prefer names that make policy ownership and handle creation explicit |
+| LOG-DEC-2 | done | Use dotted source keys with the module prefix first, then the service name, such as `core.render-pipeline` and `module.http.system-controller`. | Prefer stable dotted keys with a consistent `module` or `core` prefix followed by the service identity |
+| LOG-DEC-3 | done | Should the first pass include both an in-memory retained sink for diagnostics snapshots and a null sink, in addition to console and serial sinks? | Native spam reduction and quiet test/bootstrap paths are easier if the sink set includes both retained and nil-output options |
+| LOG-DEC-4 | done | Use a single global compile-time min level for the first pass. | Keep the first pass simple and make compile-time filtering easy to reason about |
+| LOG-DEC-6 | done | Use sink-local free formatter functions for the first pass, with a lightweight shared helper for any common field formatting. | Prefer the smallest seam that supports native text and Arduino JSON without introducing a virtual formatter hierarchy |
+| LOG-DEC-7 | done | Native_runtime must support sink filtering and multiple sinks from the start of the refactor. | This is the core reason for the refactor, so the first pass should not defer the policy and fanout seams |
+| LOG-DEC-8 | done | If deferred factories can return message-plus-segments, the returned segments should be explicit context data, not `scope`. | We are removing `scope` entirely and only keeping explicit caller-owned context |
 
 ## Phase A - Architecture and Contract Lock
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| LOG-01 | todo | Define the canonical core log record model including stable source identity | none | The logging design specifies the first-pass record fields and explicitly resolves the current `scope` ambiguity |
+| LOG-01 | todo | Define the canonical core log record model including stable source identity | none | The logging design specifies the first-pass record fields and explicitly removes `scope` in favor of explicit context data |
 | LOG-02 | todo | Define the authoritative owner for logging policy, sink registration, and logger resolution | LOG-01 | The runtime graph has one clear logging-policy owner consistent with state-ownership rules |
-| LOG-03 | todo | Define stable source-key naming rules for app, modules, and core services | LOG-01 | Source identifiers are documented and suitable for long-term filtering and diagnostics |
+| LOG-03 | todo | Define stable source-key naming rules for app, modules, and core services | LOG-01 | Source identifiers use dotted keys with the module or core prefix first, then the service name, and are suitable for long-term filtering and diagnostics |
 | LOG-04 | todo | Define sink and formatter responsibilities and boundaries | LOG-01 | The design separates routing, sink ownership, and record formatting without leaking transport concerns into the core header |
 | LOG-05 | todo | Define first-pass native and Arduino sink policy goals including console-noise reduction | LOG-02, LOG-04 | First-pass default policy for native console and Arduino serial is documented and justified |
 
@@ -128,7 +130,7 @@ We need a design that allows:
 | LOG-10 | todo | Refactor `src/Logger.h` to keep only core logger types and APIs | LOG-01, LOG-04 | Core logger header no longer depends on sink-specific JSON codec concerns |
 | LOG-11 | todo | Add stable source field support to the core log record and logger handle | LOG-01, LOG-03, LOG-10 | Callers can emit records with an explicit stable source identity |
 | LOG-12 | todo | Replace duplicated per-level helpers with templated level-dispatch internals | LOG-10 | `trace` through `critical` are thin wrappers over shared templated implementation |
-| LOG-13 | todo | Remove implicit formatted-argument-to-scope synthesis from convenience methods | LOG-01, LOG-11, LOG-12 | Logger convenience methods stop generating misleading pseudo-scope data |
+| LOG-13 | todo | Remove implicit formatted-argument context synthesis from convenience methods | LOG-01, LOG-11, LOG-12 | Logger convenience methods stop generating misleading derived context data |
 | LOG-14 | todo | Preserve or improve compile-time min-level behavior under the refactored helper structure | LOG-12, LOG-DEC-4 | Compile-time filtering remains correct and easy to reason about after deduplication |
 | LOG-15 | todo | Extend `DeferredLogMessageFactory` support to accept either `std::string` or `std::pair<std::string, std::vector<std::string>>` | LOG-01, LOG-10, LOG-13 | Deferred log helpers normalize both supported return shapes into one explicit record-construction path |
 
@@ -136,11 +138,12 @@ We need a design that allows:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| LOG-20 | todo | Add a core-owned router or factory that resolves source-bound loggers | LOG-02, LOG-03, LOG-11 | Runtime can create multiple source-bound logger handles without duplicating sink policy ownership |
+| LOG-20 | todo | Add a core-owned `LoggerFactory` that resolves source-bound loggers from `std::string_view` source keys | LOG-02, LOG-03, LOG-11 | Runtime can create multiple source-bound logger handles without duplicating sink policy ownership |
 | LOG-21 | todo | Add multi-sink fanout support with deterministic dispatch semantics | LOG-20 | One emitted record can reach multiple sinks in a defined order or policy model |
 | LOG-22 | todo | Add global and per-source filtering policy to the router | LOG-20, LOG-21 | Logging policy can suppress noisy sources on selected sinks without disabling logging system-wide |
-| LOG-23 | todo | Define bootstrap publication of the logging router or factory through `ServiceRegistry` | LOG-20 | Modules and core services have one consistent discovery seam for source-bound loggers |
-| LOG-24 | todo | Add a retained in-memory sink if first-pass diagnostics policy needs non-console visibility | LOG-21, LOG-DEC-3 | Runtime can retain useful logs without coupling diagnostics to console spam |
+| LOG-23 | todo | Define bootstrap publication of the `LoggerFactory` through `ServiceRegistry` | LOG-20 | Modules and core services have one consistent discovery seam for source-bound loggers |
+| LOG-24 | todo | Add a retained in-memory sink for diagnostics snapshots | LOG-21, LOG-DEC-3 | Runtime can retain useful logs without coupling diagnostics to console spam |
+| LOG-25 | todo | Add a null sink for explicit suppression paths and quiet bootstrap or test configurations | LOG-21, LOG-DEC-3 | Callers can opt into a deterministic sink that drops accepted events without side effects |
 
 ## Phase D - Sink and Formatter Split
 
