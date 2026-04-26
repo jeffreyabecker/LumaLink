@@ -23,10 +23,10 @@
 #include <lumalink/platform/TransportFactory.h>
 
 #include "App.h"
-#include "module/ServiceRegistry.h"
-#include "Logger.h"
 #include "IRuntime.h"
+#include "LoggerFactory.h"
 #include "NativeTaskRuntime.h"
+#include "module/ServiceRegistry.h"
 
 namespace lumalink
 {
@@ -221,7 +221,9 @@ class NativeRuntimeHost : public IRuntime
 #endif
     NativeTaskRuntime taskRuntime_{};
     lumalink::platform::MonotonicClock monotonicClock_{};
+    LoggerFactory loggerFactory_{};
     Logger logger_{};
+    std::shared_ptr<RetainedLogSink> retainedLogSink_{};
     std::string configPath_{};
     lumalink::platform::TransportFactory transportFactory_{};
     ServiceRegistry services_{};

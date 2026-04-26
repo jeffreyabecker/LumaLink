@@ -166,12 +166,21 @@ Phase B status: complete. The core logger surface is now narrow enough to suppor
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| LOG-20 | todo | Add a core-owned `LoggerFactory` that resolves source-bound loggers from `std::string_view` source keys | LOG-02, LOG-03, LOG-11 | Runtime can create multiple source-bound logger handles without duplicating sink policy ownership |
-| LOG-21 | todo | Add multi-sink fanout support with deterministic dispatch semantics | LOG-20 | One emitted record can reach multiple sinks in a defined order or policy model |
-| LOG-22 | todo | Add global and per-source filtering policy to the router | LOG-20, LOG-21 | Logging policy can suppress noisy sources on selected sinks without disabling logging system-wide |
-| LOG-23 | todo | Define bootstrap publication of the `LoggerFactory` through `ServiceRegistry` | LOG-20 | Modules and core services have one consistent discovery seam for source-bound loggers |
-| LOG-24 | todo | Add a retained in-memory sink for diagnostics snapshots | LOG-21, LOG-DEC-3 | Runtime can retain useful logs without coupling diagnostics to console spam |
-| LOG-25 | todo | Add a null sink for explicit suppression paths and quiet bootstrap or test configurations | LOG-21, LOG-DEC-3 | Callers can opt into a deterministic sink that drops accepted events without side effects |
+| LOG-20 | done | Add a core-owned `LoggerFactory` that resolves source-bound loggers from `std::string_view` source keys | LOG-02, LOG-03, LOG-11 | Runtime can create multiple source-bound logger handles without duplicating sink policy ownership |
+| LOG-21 | done | Add multi-sink fanout support with deterministic dispatch semantics | LOG-20 | One emitted record can reach multiple sinks in a defined registration order |
+| LOG-22 | done | Add global and per-source filtering policy to the router | LOG-20, LOG-21 | Logging policy can suppress noisy sources on selected sinks without disabling logging system-wide |
+| LOG-23 | done | Define bootstrap publication of the `LoggerFactory` through `ServiceRegistry` | LOG-20 | Modules and core services have one consistent discovery seam for source-bound loggers |
+| LOG-24 | done | Add a retained in-memory sink for diagnostics snapshots | LOG-21, LOG-DEC-3 | Runtime can retain useful logs without coupling diagnostics to console spam |
+| LOG-25 | done | Add a null sink for explicit suppression paths and quiet bootstrap or test configurations | LOG-21, LOG-DEC-3 | Callers can opt into a deterministic sink that drops accepted events without side effects |
+
+### Phase C Implementation Snapshot
+
+- `src/LoggerFactory.h` and `src/LoggerFactory.cpp` now own source-bound logger creation, sink registration, deterministic fanout, and per-sink source filters.
+- `Logger` remains usable as a direct single-sink helper for focused tests, but factory-created handles now route through shared factory-owned state.
+- Native and Arduino bootstrap now publish `LoggerFactory` through `ServiceRegistry` and keep the existing `Logger` service as a compatibility root handle while later Phase E migration work remains open.
+- Native bootstrap installs both a retained sink and a console sink through the factory router; Arduino boot sink selection now routes through the factory when available.
+
+Phase C status: complete. The runtime graph now has a real factory/router seam, and later phases can focus on adoption and policy refinement instead of inventing the core sink model.
 
 ## Phase D - Sink and Formatter Split
 

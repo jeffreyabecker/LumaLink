@@ -174,7 +174,9 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
-      filesystem_(paths_.dataRoot.generic_string()), logger_([this]() { return monotonicClock_.monotonicNow(); }),
+            filesystem_(paths_.dataRoot.generic_string()),
+            loggerFactory_([this]() { return monotonicClock_.monotonicNow(); }), logger_(loggerFactory_.create("core.app")),
+            retainedLogSink_(loggerFactory_.createRetainedSink()),
       configPath_("/config"),
       services_(
           [this]()
@@ -186,6 +188,7 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
               services.set(service_tags::NetworkTransportFactory,
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
+              services.set(service_tags::LoggerFactory, loggerFactory_);
               services.set(service_tags::Logger, logger_);
               services.set(service_tags::ConfigPath, configPath_);
               return services;
@@ -425,14 +428,18 @@ bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnost
 
 void NativeRuntimeHost::installLogSink()
 {
-    logger_.setSink(
-        [this](const LogEvent& event)
-        {
-            std::scoped_lock lock(g_consoleMutex);
-            std::string level(logLevelToken(event.level));
-            std::cerr << level << ": " << event.message;
-            std::cerr << std::endl;
-        });
+    loggerFactory_.clearSinks();
+    loggerFactory_.addRetainedSink(retainedLogSink_, "native.retained");
+    loggerFactory_.addSink(LoggerSinkRegistration{
+        .name = "native.console",
+        .sink = [this](const LogEvent& event)
+                {
+                    std::scoped_lock lock(g_consoleMutex);
+                    std::string level(logLevelToken(event.level));
+                    std::cerr << level << ": " << event.message;
+                    std::cerr << std::endl;
+                },
+    });
 }
 
 void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char* stage) const

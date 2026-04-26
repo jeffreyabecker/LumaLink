@@ -7,6 +7,7 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include "Logger.h"
+#include "LoggerFactory.h"
 #include "LumaLinkConfig.h"
 #include "ArduinoBoardIndicator.h"
 #include "module/ServiceRegistry.h"
@@ -67,21 +68,46 @@ lumalink::ArduinoBoardIndicator DefaultBoardIndicator;
 static void setUp()
 {
     Serial.begin(115200);
+    auto* loggerFactory = lumalink::app.services().find<lumalink::LoggerFactory>(lumalink::service_tags::LoggerFactory);
     auto* logger = lumalink::app.services().find<lumalink::Logger>(lumalink::service_tags::Logger);
+
+    if (loggerFactory != nullptr)
+    {
+        loggerFactory->clearSinks();
+
+        switch (static_cast<LogSinkKind>(BootLogSink))
+        {
+            case LogSinkKind::Nil:
+                loggerFactory->addNullSink("arduino.boot.nil");
+                break;
+
+            case LogSinkKind::Serial:
+            default:
+                loggerFactory->addSink(lumalink::LoggerSinkRegistration{
+                    .name = "arduino.boot.serial",
+                    .sink = serialBootLogSink,
+                });
+                break;
+        }
+    }
+    else if (logger != nullptr)
+    {
+        switch (static_cast<LogSinkKind>(BootLogSink))
+        {
+            case LogSinkKind::Nil:
+                logger->setSink(lumalink::nilLogSink);
+                break;
+
+            case LogSinkKind::Serial:
+            default:
+                logger->setSink(serialBootLogSink);
+                break;
+        }
+    }
+
     if (logger == nullptr)
     {
         std::terminate();
-    }
-
-    switch (static_cast<LogSinkKind>(BootLogSink))
-    {
-        case LogSinkKind::Nil:
-            logger->setSink(lumalink::nilLogSink);
-            break;
-        case LogSinkKind::Serial:
-        default:
-            logger->setSink(serialBootLogSink);
-            break;
     }
 
     (void)LittleFS.begin();

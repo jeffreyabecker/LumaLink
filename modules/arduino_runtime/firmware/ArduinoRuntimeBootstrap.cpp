@@ -29,6 +29,7 @@ using lumalink::platform::filesystem::IFileSystem;
 #include <lumalink/platform/arduino/ArduinoFileAdapter.h>
 
 #include "App.h"
+#include "LoggerFactory.h"
 #include "module/ServiceRegistry.h"
 #include "FreeRTOSTaskRuntime.h"
 
@@ -37,7 +38,8 @@ namespace
 
 lumalink::platform::arduino::ArduinoFS DefaultFileSystem(LittleFS);
 lumalink::platform::MonotonicClock DefaultMonotonicClock;
-lumalink::Logger DefaultLogger([]() { return DefaultMonotonicClock.monotonicNow(); });
+lumalink::LoggerFactory DefaultLoggerFactory([]() { return DefaultMonotonicClock.monotonicNow(); });
+lumalink::Logger DefaultLogger = DefaultLoggerFactory.create("core.app");
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 lumalink::platform::TransportFactory DefaultTransportFactory;
 uint16_t DefaultHttpListenPort = 80;
@@ -51,6 +53,7 @@ lumalink::ServiceRegistry DefaultServices = []()
     services.set(lumalink::service_tags::NetworkTransportFactory,
                  static_cast<lumalink::platform::transport::ITransportFactory&>(DefaultTransportFactory));
     services.set<uint16_t>(lumalink::service_tags::HttpListenPort, DefaultHttpListenPort);
+    services.set(lumalink::service_tags::LoggerFactory, DefaultLoggerFactory);
     services.set(lumalink::service_tags::Logger, DefaultLogger);
     services.set(lumalink::service_tags::ConfigPath, DefaultConfigPath);
     return services;
