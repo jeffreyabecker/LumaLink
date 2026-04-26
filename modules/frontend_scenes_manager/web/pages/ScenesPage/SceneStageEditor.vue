@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type {
     EffectCatalogEntry,
-    EffectParameterDescriptor,
     ScalarValue,
+  SceneSchemaParameterField,
     SceneAbstractParameterDescriptor,
     SceneStageParameterValue,
     SceneStageRecord,
 } from '../../composables/useScenes';
 
-import { getSceneBindingMode, isSceneExpressionValue, isSceneReferenceValue, type SceneBindingMode } from '../../composables/useScenes';
+import { getSceneBindingMode, isSceneExpressionValue, isSceneReferenceValue, listSchemaParameterFields, type SceneBindingMode } from '../../composables/useScenes';
 
 const props = defineProps<{
     stages: ReadonlyArray<SceneStageRecord>;
@@ -82,7 +82,7 @@ function createStage(effectId?: string): SceneStageRecord
     return {
         stageIndex: props.stages.length,
         effectId: effect?.id ?? '',
-        parameters: Object.fromEntries((effect?.parameters ?? []).map((parameter) => [parameter.id, cloneScalarValue(parameter.initialValue)])),
+    parameters: Object.fromEntries(listSchemaParameterFields(effect?.parameters ?? {}).map((parameter) => [parameter.id, cloneScalarValue(parameter.initialValue)])),
     };
 }
 
@@ -122,11 +122,11 @@ function handleEffectChange(index: number, effectId: string)
     const effect = findEffect(effectId);
     patchStage(index, {
         effectId,
-        parameters: Object.fromEntries((effect?.parameters ?? []).map((parameter) => [parameter.id, cloneScalarValue(parameter.initialValue)])),
+    parameters: Object.fromEntries(listSchemaParameterFields(effect?.parameters ?? {}).map((parameter) => [parameter.id, cloneScalarValue(parameter.initialValue)])),
     });
 }
 
-function setBindingMode(index: number, descriptor: EffectParameterDescriptor, mode: SceneBindingMode)
+function setBindingMode(index: number, descriptor: SceneSchemaParameterField, mode: SceneBindingMode)
 {
     const currentStage = props.stages[index];
     if (!currentStage)
@@ -190,24 +190,9 @@ function referenceValue(binding: SceneStageParameterValue | undefined)
   return binding !== undefined && isSceneReferenceValue(binding) ? binding.ref : '';
 }
 
-function descriptorInputKind(descriptor: EffectParameterDescriptor)
+function descriptorInputKind(descriptor: SceneSchemaParameterField)
 {
-    if (descriptor.options.length > 0)
-    {
-        return 'select';
-    }
-
-    if (typeof descriptor.initialValue === 'boolean')
-    {
-        return 'boolean';
-    }
-
-    if (typeof descriptor.initialValue === 'number')
-    {
-        return 'number';
-    }
-
-    return 'text';
+  return descriptor.controlType;
 }
 </script>
 
@@ -258,7 +243,7 @@ function descriptorInputKind(descriptor: EffectParameterDescriptor)
       <p v-if="findEffect(stage.effectId)?.description" class="stage-description">{{ findEffect(stage.effectId)?.description }}</p>
 
       <div v-if="findEffect(stage.effectId)" class="stage-parameters">
-        <div v-for="descriptor in findEffect(stage.effectId)?.parameters ?? []" :key="descriptor.id" class="binding-card">
+        <div v-for="descriptor in listSchemaParameterFields(findEffect(stage.effectId)?.parameters ?? {})" :key="descriptor.id" class="binding-card">
           <div class="binding-card-header">
             <div>
               <strong>{{ descriptor.displayName }}</strong>

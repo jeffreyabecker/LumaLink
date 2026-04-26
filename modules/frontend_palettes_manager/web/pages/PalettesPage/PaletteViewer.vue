@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { PaletteCatalogEntry } from '@src/api/generated-client';
+import { computed } from 'vue';
+
+import { inferSchemaControlKind, readSchemaProperties, readSchemaTitle } from '@src/types/jsonSchema';
+
+import type { PaletteCatalogEntry } from '../../composables/usePalettes';
 
 import ActionGroup from '@src/components/ActionGroup.vue';
 
@@ -17,6 +21,14 @@ const emit = defineEmits<{
     toggleCuration: [value: boolean];
   moveHome: [direction: -1 | 1];
 }>();
+
+const paletteParameters = computed(() =>
+  Object.entries(readSchemaProperties(props.palette.parameters)).map(([id, schema]) => ({
+    id,
+    displayName: readSchemaTitle(schema, id),
+    controlType: inferSchemaControlKind(schema),
+  })),
+);
 </script>
 
 <template>
@@ -66,9 +78,9 @@ const emit = defineEmits<{
 
     <div class="palette-parameters">
       <h3>Parameters</h3>
-      <p v-if="palette.parameters.length === 0" class="palette-parameters-empty">This palette has no configurable parameters.</p>
+      <p v-if="paletteParameters.length === 0" class="palette-parameters-empty">This palette has no configurable parameters.</p>
 
-      <div v-for="parameter in palette.parameters" :key="parameter.id" class="palette-parameter-card">
+      <div v-for="parameter in paletteParameters" :key="parameter.id" class="palette-parameter-card">
         <div class="palette-parameter-copy">
           <strong>{{ parameter.displayName }}</strong>
           <p>{{ parameter.id }} · {{ parameter.controlType }}</p>

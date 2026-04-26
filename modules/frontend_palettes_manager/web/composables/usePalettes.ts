@@ -1,15 +1,21 @@
 import { computed, ref } from 'vue';
 
-import type {
-    GetHomepagePaletteCurationResponse,
-    PaletteCatalogEntry,
-} from '@src/api/generated-client';
 import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
+import { isJsonSchema, type JsonSchema } from '@src/types/jsonSchema';
 
 export type PaletteFilter = 'saved' | 'animated';
 export type PaletteVisibilityFilter = 'all' | 'curated' | 'hidden';
 export type PaletteDraftMode = 'create' | 'edit' | null;
+
+export interface PaletteCatalogEntry
+{
+    kind: 'generator' | 'stopped';
+    id: string;
+    displayName: string;
+    stops?: string | null;
+    parameters: JsonSchema;
+}
 
 export interface HomepagePaletteListItem
 {
@@ -317,11 +323,17 @@ export function usePalettes()
             api.getHomepagePaletteCuration(),
         ] as const);
     }, {
-        onSuccess: ([paletteCatalogResponse, homepageResponse]: [Array<PaletteCatalogEntry>, GetHomepagePaletteCurationResponse]) => {
-            const allPalettes = paletteCatalogResponse ?? [];
+        onSuccess: ([paletteCatalogResponse, homepageResponse]: [unknown, unknown]) => {
+            const allPalettes = Array.isArray(paletteCatalogResponse)
+                ? paletteCatalogResponse
+                    .map((entry) => normalizePaletteCatalogEntry(entry))
+                    .filter((entry): entry is PaletteCatalogEntry => entry !== null && entry.id.length > 0)
+                : [];
             savedPalettes.value = allPalettes.filter((palette) => palette.kind === 'stopped');
             builtinPalettes.value = allPalettes.filter((palette) => palette.kind !== 'stopped');
-            homepagePaletteIds.value = ensurePaletteIds(homepageResponse ?? []);
+            homepagePaletteIds.value = ensurePaletteIds(
+                Array.isArray(homepageResponse) ? homepageResponse.filter((entry): entry is string => typeof entry === 'string') : [],
+            );
 
             if (selectedKey.value && !selectedSavedPalette.value && !selectedBuiltinPalette.value)
             {
@@ -472,7 +484,11 @@ export function usePalettes()
                 kind: 'stopped',
                 id: paletteId,
                 displayName: draft.value.displayName.trim(),
-                parameters: [],
+                parameters: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {},
+                },
                 stops: serializePaletteStops(draft.value.stops),
             },
         });
@@ -618,5 +634,22 @@ export function usePalettes()
         homepagePosition,
         isCurated,
         matchesVisibilityFilter,
+    };
+}
+
+function normalizePaletteCatalogEntry(entry: unknown): PaletteCatalogEntry | null
+{
+    if (!entry || typeof entry !== 'object')
+    {
+        return null;
+    }
+
+    const candidate = entry as Record<string, unknown>;
+    return {
+        kind: candidate.kind === 'stopped' ? 'stopped' : 'generator',
+        id: typeof candidate.id === 'string' ? candidate.id : '',
+        displayName: typeof candidate.displayName === 'string' ? candidate.displayName : '',
+        stops: typeof candidate.stops === 'string' || candidate.stops === null ? candidate.stops : null,
+        parameters: isJsonSchema(candidate.parameters) ? candidate.parameters : {},
     };
 }

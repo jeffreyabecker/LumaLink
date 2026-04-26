@@ -26,7 +26,6 @@ using lumalink::SceneDefinitionRecord;
 using lumalink::SceneExpressionValue;
 using lumalink::SceneReferenceValue;
 using lumalink::SceneScalarValue;
-using lumalink::SceneStageParameter;
 using lumalink::SceneStageRecord;
 using lumalink::SegmentDefinitionConfig;
 using lumalink::SegmentRunConfig;

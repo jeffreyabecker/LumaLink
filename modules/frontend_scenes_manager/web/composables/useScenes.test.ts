@@ -25,19 +25,21 @@ function createEffectCatalogResponse(): Array<EffectCatalogEntry>
             sourceModule: 'fire',
             description: 'Animated fire source.',
             tags: 'source',
-            parameters: [
-                {
-                    id: 'speed',
-                    displayName: 'Speed',
-                    icon: 'speed',
-                    valueType: 'integer',
-                    controlType: 'slider',
-                    initialValue: 128,
-                    minValue: 0,
-                    maxValue: 255,
-                    options: [],
+            parameters: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                    speed: {
+                        type: 'integer',
+                        title: 'Speed',
+                        default: 128,
+                        minimum: 0,
+                        maximum: 255,
+                        'x-ui-icon': 'speed',
+                    },
                 },
-            ],
+                required: ['speed'],
+            },
         },
     ];
 }
@@ -50,7 +52,7 @@ function createPaletteCatalogResponse(): Array<PaletteCatalogEntry>
             id: 'lw.rainbow',
             displayName: 'Rainbow',
             stops: null,
-            parameters: [],
+            parameters: { type: 'object', additionalProperties: false, properties: {} },
         },
     ];
 }
@@ -69,12 +71,9 @@ function createSceneLibraryResponse()
                 {
                     stageIndex: 0,
                     effectId: 'fire.core',
-                    parameters: [
-                        {
-                            parameterId: 'speed',
-                            value: 128,
-                        },
-                    ],
+                    parameters: {
+                        speed: 128,
+                    },
                 },
             ],
         },
@@ -124,7 +123,7 @@ describe('useScenes', () => {
                         {
                             stageIndex: 0,
                             effectId: 'fire.core',
-                            parameters: [{ parameterId: 'speed', value: 192 }],
+                            parameters: { speed: 192 },
                         },
                     ],
                 },
@@ -198,7 +197,7 @@ describe('useScenes', () => {
                     {
                         stageIndex: 0,
                         effectId: 'fire.core',
-                        parameters: [{ parameterId: 'speed', value: 160 }],
+                        parameters: { speed: 160 },
                     },
                 ],
             },

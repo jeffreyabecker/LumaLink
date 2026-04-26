@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <variant>
 #include <vector>
 
@@ -73,20 +74,13 @@ struct SceneReferenceValue
 };
 
 using SceneStageParameterValue = std::variant<SceneScalarValue, SceneExpressionValue, SceneReferenceValue>;
-
-struct SceneStageParameter
-{
-    std::string parameterId;
-    SceneStageParameterValue value;
-
-    bool operator==(const SceneStageParameter& other) const = default;
-};
+using SceneStageParameterMap = std::unordered_map<std::string, SceneStageParameterValue>;
 
 struct SceneStageRecord
 {
     uint32_t stageIndex = 0;
     std::string effectId;
-    std::vector<SceneStageParameter> parameters;
+    SceneStageParameterMap parameters;
 
     bool operator==(const SceneStageRecord& other) const = default;
 };

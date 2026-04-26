@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { PaletteCatalogEntry } from '@src/api/generated-client';
+import type { PaletteCatalogEntry } from '@modules/frontend_palettes_manager/composables/usePalettes';
 
 const palettesStateMock = {
     savedPalettes: ref<Array<PaletteCatalogEntry>>([
@@ -11,7 +11,7 @@ const palettesStateMock = {
             id: 'custom-dawn',
             displayName: 'Custom Dawn',
             stops: '0,010203|255,FDFCFB',
-            parameters: [],
+            parameters: { type: 'object', additionalProperties: false, properties: {} },
         },
     ]),
     builtinPalettes: ref<Array<PaletteCatalogEntry>>([
@@ -20,7 +20,7 @@ const palettesStateMock = {
             id: 'lw.rainbow',
             displayName: 'Rainbow',
             stops: null,
-            parameters: [],
+            parameters: { type: 'object', additionalProperties: false, properties: {} },
         },
     ]),
     homepagePaletteIds: ref<Array<string>>(['custom-dawn']),
@@ -34,7 +34,7 @@ const palettesStateMock = {
         id: 'custom-dawn',
         displayName: 'Custom Dawn',
         stops: '0,010203|255,FDFCFB',
-        parameters: [],
+        parameters: { type: 'object', additionalProperties: false, properties: {} },
     }),
     selectedBuiltinPalette: ref<PaletteCatalogEntry | null>(null),
     draft: ref({
@@ -172,21 +172,21 @@ describe('PaletteList', () => {
                         id: 'alpha-glow',
                         displayName: 'Alpha Glow',
                         stops: '0,111111|255,EEEEEE',
-                        parameters: [],
+                        parameters: { type: 'object', additionalProperties: false, properties: {} },
                     },
                     {
                         kind: 'stopped',
                         id: 'custom-dawn',
                         displayName: 'Custom Dawn',
                         stops: '0,010203|255,FDFCFB',
-                        parameters: [],
+                        parameters: { type: 'object', additionalProperties: false, properties: {} },
                     },
                     {
                         kind: 'stopped',
                         id: 'zenith-bloom',
                         displayName: 'Zenith Bloom',
                         stops: '0,112233|255,CCDDEE',
-                        parameters: [],
+                        parameters: { type: 'object', additionalProperties: false, properties: {} },
                     },
                 ],
                 builtinPalettes: [
@@ -194,14 +194,14 @@ describe('PaletteList', () => {
                         kind: 'generator',
                         id: 'beta-wave',
                         displayName: 'Beta Wave',
-                        parameters: [],
+                        parameters: { type: 'object', additionalProperties: false, properties: {} },
                         stops: null,
                     },
                     {
                         kind: 'generator',
                         id: 'lw.rainbow',
                         displayName: 'Rainbow',
-                        parameters: [],
+                        parameters: { type: 'object', additionalProperties: false, properties: {} },
                         stops: null,
                     },
                 ],

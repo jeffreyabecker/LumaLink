@@ -31,19 +31,21 @@ const scenesStateMock = {
             sourceModule: 'fire',
             description: 'Animated fire source.',
             tags: 'source',
-            parameters: [
-                {
-                    id: 'speed',
-                    displayName: 'Speed',
-                    icon: 'speed',
-                    valueType: 'integer',
-                    controlType: 'slider',
-                    initialValue: 128,
-                    minValue: 0,
-                    maxValue: 255,
-                    options: [],
+            parameters: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                    speed: {
+                        type: 'integer',
+                        title: 'Speed',
+                        default: 128,
+                        minimum: 0,
+                        maximum: 255,
+                        'x-ui-icon': 'speed',
+                    },
                 },
-            ],
+                required: ['speed'],
+            },
         },
     ]),
     builtInLookups: ref<Array<SceneBuiltInLookupDefinition>>([

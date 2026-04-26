@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
-import type { PaletteCatalogEntry } from '@src/api/generated-client';
+import { schemaParameterCount } from '@src/types/jsonSchema';
+
+import type { PaletteCatalogEntry } from '../../composables/usePalettes';
 
 import type { PaletteVisibilityFilter } from '../../composables/usePalettes';
 import { createBuiltinPaletteGradient, createPaletteGradient, parsePaletteStops } from '../../composables/usePalettes';
@@ -147,7 +149,7 @@ function savedPaletteStopCount(palette: PaletteCatalogEntry)
 
 function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
 {
-    return `${palette.parameters.length} params`;
+  return `${schemaParameterCount(palette.parameters)} params`;
 }
 
 function handlePaletteDragStart(event: DragEvent, id: string)

@@ -353,9 +353,9 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const RenderingManag
         JsonDocument parameterValues = render::makeEmptyJsonObjectDocument();
         JsonObject parameterObject = parameterValues.as<JsonObject>();
 
-        for (const SceneStageParameter& parameter : stage.parameters)
+        for (const auto& [parameterId, parameterValue] : stage.parameters)
         {
-            if (!tryWriteResolvedValue(parameterObject, parameter.parameterId, parameter.value, resolvedParameters,
+            if (!tryWriteResolvedValue(parameterObject, parameterId, parameterValue, resolvedParameters,
                                        constants))
             {
                 return false;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
     PaletteCatalogEntry,
-} from '@src/api/generated-client';
+} from './usePalettes';
 
 import { parsePaletteStops, serializePaletteStops, usePalettes } from './usePalettes';
 
@@ -26,7 +26,7 @@ function createPaletteCatalogResponse(): Array<PaletteCatalogEntry>
             id: 'lw.rainbow',
             displayName: 'Rainbow',
             stops: null,
-            parameters: [],
+            parameters: { type: 'object', additionalProperties: false, properties: {} },
         },
     ];
 }
@@ -40,7 +40,7 @@ function createPaletteCatalogWithSavedResponse(): Array<PaletteCatalogEntry>
             id: 'custom-dawn',
             displayName: 'Custom Dawn',
             stops: '0,010203|255,FDFCFB',
-            parameters: [],
+            parameters: { type: 'object', additionalProperties: false, properties: {} },
         },
     ];
 }
@@ -80,7 +80,13 @@ describe('usePalettes', () => {
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([
                 ...createPaletteCatalogResponse(),
-                { kind: 'stopped', id: 'aurora-dream', displayName: 'Aurora Dream', stops: '0,102030|255,F0E0D0', parameters: [] },
+                {
+                    kind: 'stopped',
+                    id: 'aurora-dream',
+                    displayName: 'Aurora Dream',
+                    stops: '0,102030|255,F0E0D0',
+                    parameters: { type: 'object', additionalProperties: false, properties: {} },
+                },
             ]);
         apiMock.getHomepagePaletteCuration
             .mockResolvedValueOnce(createHomepageResponse([]))
@@ -105,7 +111,7 @@ describe('usePalettes', () => {
                 kind: 'stopped',
                 id: 'aurora-dream',
                 displayName: 'Aurora Dream',
-                parameters: [],
+                parameters: { type: 'object', additionalProperties: false, properties: {} },
                 stops: '0,102030|255,F0E0D0',
             },
         });
