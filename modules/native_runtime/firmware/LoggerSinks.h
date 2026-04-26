@@ -178,3 +178,53 @@ inline LogFormatter makeColoredConsoleFormatter()
 {
   return ColoredConsoleLogFormatter{};
 }
+
+// Default line-based formatter: "[LEVEL] source: message"
+class DefaultLogFormatter
+{
+  public:
+  std::string operator()(const lumalink::LogEvent &event) const
+  {
+    const char *levelStr = "INFO";
+    switch (event.level)
+    {
+    case lumalink::LogLevel::Trace:
+      levelStr = "TRACE";
+      break;
+    case lumalink::LogLevel::Debug:
+      levelStr = "DEBUG";
+      break;
+    case lumalink::LogLevel::Info:
+      levelStr = "INFO";
+      break;
+    case lumalink::LogLevel::Warn:
+      levelStr = "WARN";
+      break;
+    case lumalink::LogLevel::Error:
+      levelStr = "ERROR";
+      break;
+    case lumalink::LogLevel::Critical:
+      levelStr = "CRIT";
+      break;
+    }
+
+    std::string src(event.source);
+    if (src.empty())
+      src = "unspecified";
+
+    std::string out;
+    out.reserve(32 + event.message.size());
+    out += '[';
+    out += levelStr;
+    out += "] ";
+    out += src;
+    out += ": ";
+    out += event.message;
+    return out;
+  }
+};
+
+inline LogFormatter makeDefaultFormatter()
+{
+  return DefaultLogFormatter{};
+}
