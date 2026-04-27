@@ -210,7 +210,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
         return false;
     }
 
-    if (doc.containsKey("emitters") && doc["emitters"].is<JsonObjectConst>())
+    if (doc["emitters"].is<JsonObjectConst>())
     {
         for (const JsonPairConst pair : doc["emitters"].as<JsonObjectConst>())
         {
@@ -222,7 +222,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
             }
 
             const JsonObjectConst emitterConfig = pair.value().as<JsonObjectConst>();
-            if (!emitterConfig.containsKey("type") || !emitterConfig["type"].is<std::string_view>())
+            if (!emitterConfig["type"].is<std::string_view>())
             {
                 systemLogger().log<LogLevel::Warn>("Emitter config for `{}` must contain a string `type` field",
                                                    emitterName);
@@ -237,7 +237,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
         }
     }
 
-    if (doc.containsKey("formatters") && doc["formatters"].is<JsonObjectConst>())
+    if (doc["formatters"].is<JsonObjectConst>())
     {
         for (const JsonPairConst pair : doc["formatters"].as<JsonObjectConst>())
         {
@@ -249,7 +249,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
             }
 
             const JsonObjectConst formatterConfig = pair.value().as<JsonObjectConst>();
-            if (!formatterConfig.containsKey("type") || !formatterConfig["type"].is<std::string_view>())
+            if (!formatterConfig["type"].is<std::string_view>())
             {
                 systemLogger().log<LogLevel::Warn>("Formatter config for `{}` must contain a string `type` field",
                                                    formatterName);
@@ -264,7 +264,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
         }
     }
 
-    if (doc.containsKey("sinks") && doc["sinks"].is<JsonObjectConst>())
+    if (doc["sinks"].is<JsonObjectConst>())
     {
         for (const JsonPairConst pair : doc["sinks"].as<JsonObjectConst>())
         {
@@ -373,6 +373,7 @@ LogFilter ConfigedLoggerFactory::materializeFilter(const SinkConfig& config)
                event.source.starts_with(prefix);
     };
 
+}
 
 } // namespace logging
 
