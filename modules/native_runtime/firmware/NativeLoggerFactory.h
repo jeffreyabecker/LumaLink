@@ -44,7 +44,7 @@ class NativeLoggerFactory : public lumalink::logging::ConfigedLoggerFactory
                                                                        const JsonObjectConst& formatterConfig) override;
 
   private:
-    lumalink::logging::LogEmitter buildEmitter(std::shared_ptr<std::ostream> stream);
+    lumalink::logging::LogEmitter buildEmitter(std::shared_ptr<std::ostream> stream, std::string delimiter);
 
     std::filesystem::path logsRoot_{};
 };

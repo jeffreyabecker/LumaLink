@@ -1,23 +1,24 @@
 #include "LumaLinkBuild.h"
 #include <iostream>
 
+#include "modules/native_runtime/firmware/NativeRuntime.h"
 #include "modules/native_runtime/firmware/NativeRuntimeHost.h"
 
 #if LUMALINK_ENTRY_NATIVE_APP && !defined(PIO_UNIT_TESTING)
 
 int main(int argc, char** argv)
 {
-    auto options = lumalink::NativeRuntimeHost::parseOptions(argc, argv);
+    auto options = lumalink::parseOptions(argc, argv);
     if (!options.has_value())
     {
         std::cerr << options.error() << std::endl;
-        std::cerr << lumalink::NativeRuntimeHost::helpText(argc > 0 ? argv[0] : "native_app");
+        std::cerr << lumalink::helpText(argc > 0 ? argv[0] : "native_app");
         return static_cast<int>(lumalink::NativeExitCode::InvalidCli);
     }
 
     if (options->showHelp)
     {
-        std::cout << lumalink::NativeRuntimeHost::helpText(argc > 0 ? argv[0] : "native_app");
+        std::cout << lumalink::helpText(argc > 0 ? argv[0] : "native_app");
         return static_cast<int>(lumalink::NativeExitCode::Success);
     }
 

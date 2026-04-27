@@ -2,6 +2,11 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <expected>
+#include <string>
+
+#include <string_view>
+
 namespace lumalink
 {
 
@@ -60,4 +65,7 @@ struct NativeRuntimeReport
     NativeRuntimeOutcome outcome = NativeRuntimeOutcome::StartupDependencyFailure;
     NativeExitCode exitCode = NativeExitCode::Success;
 };
+
+std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
+std::string helpText(const char* programName);
 }

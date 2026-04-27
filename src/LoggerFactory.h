@@ -53,6 +53,7 @@ struct EmitterConfig
 {
     std::string name;
     std::string type;
+    std::optional<std::string> delimiter;
 };
 struct FormatterConfig
 {

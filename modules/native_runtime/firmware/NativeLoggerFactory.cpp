@@ -120,6 +120,7 @@ void NativeLoggerFactory::installDefaultConfigs()
     auto consoleConfig = std::make_unique<ConsoleEmitterConfig>();
     consoleConfig->type = "console";
     consoleConfig->stream = "log";
+    consoleConfig->delimiter = std::string("\n");
     emitterConfigs_["default"] = std::move(consoleConfig);
     formatterConfigs_["default"] = std::make_unique<::lumalink::logging::FormatterConfig>();
     formatterConfigs_["default"]->type = "colored-console";
@@ -154,15 +155,17 @@ void NativeLoggerFactory::materializeSinksFromConfigs()
         [](const LogEvent&) { return true; });
 }
 
-lumalink::logging::LogEmitter NativeLoggerFactory::buildEmitter(std::shared_ptr<std::ostream> stream)
+lumalink::logging::LogEmitter NativeLoggerFactory::buildEmitter(std::shared_ptr<std::ostream> stream,
+                                                                std::string delimiter)
 {
     auto mutex = std::make_shared<std::mutex>();
-    return [stream, mutex = std::move(mutex)](const std::string& message)
+    return [stream, mutex = std::move(mutex), delimiter = std::move(delimiter)](const std::string& message)
     {
         std::lock_guard<std::mutex> lock(*mutex);
         if (stream != nullptr && stream->good())
         {
-            (*stream) << message << '\n';
+            (*stream) << message;
+            (*stream) << delimiter;
             stream->flush();
         }
     };
@@ -174,7 +177,9 @@ lumalink::logging::LogEmitter NativeLoggerFactory::materializeEmitter(const luma
     {
         const ConsoleEmitterConfig* consoleConfig = static_cast<const ConsoleEmitterConfig*>(config);
         const std::string_view streamName = consoleConfig != nullptr ? std::string_view(consoleConfig->stream) : "log";
-        return buildEmitter(makeStream(streamName));
+        const std::string delimiter = consoleConfig && consoleConfig->delimiter.has_value() ? *consoleConfig->delimiter
+                                                                                           : std::string("\n");
+        return buildEmitter(makeStream(streamName), delimiter);
     }
 
     return [](const std::string&) {};
@@ -199,6 +204,17 @@ NativeLoggerFactory::parseEmitter(const std::string& emitterName, const JsonObje
     if (emitterConfig.containsKey("stream") && emitterConfig["stream"].is<std::string_view>())
     {
         config->stream = std::string(emitterConfig["stream"].as<std::string_view>());
+    }
+    if (emitterConfig.containsKey("delimiter"))
+    {
+        if (emitterConfig["delimiter"].is<std::string_view>())
+        {
+            config->delimiter = std::string(emitterConfig["delimiter"].as<std::string_view>());
+        }
+        else if (emitterConfig["delimiter"].is<const char*>())
+        {
+            config->delimiter = std::string(emitterConfig["delimiter"].as<const char*>());
+        }
     }
     return config;
 }

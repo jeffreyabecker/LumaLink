@@ -6,7 +6,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <expected>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -35,9 +34,6 @@ namespace lumalink
 class NativeRuntimeHost : public IRuntime
 {
   public:
-    static std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
-    static std::string helpText(const char* programName);
-
     explicit NativeRuntimeHost(NativeAppOptions options);
 
     NativeRuntimeReport start();
@@ -81,9 +77,8 @@ class NativeRuntimeHost : public IRuntime
     lumalink::platform::posix::PosixFS filesystem_{};
 #endif
     NativeTaskRuntime taskRuntime_{};
-    lumalink::platform::MonotonicClock monotonicClock_{};
-    native_runtime::logging::NativeLoggerFactory loggerConfigurator_{{}};
-    Logger logger_{"core.app", [](LogEvent&) {}};
+    lumalink::platform::MonotonicClock clock_{};
+    native_runtime::logging::NativeLoggerFactory logging_;
 
     std::string configPath_{};
     lumalink::platform::TransportFactory transportFactory_{};

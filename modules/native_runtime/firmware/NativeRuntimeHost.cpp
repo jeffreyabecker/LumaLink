@@ -6,8 +6,6 @@
 #include "LumaLinkConfig.h"
 #include "NativeLoggerFactory.h"
 
-#include <array>
-#include <charconv>
 #include <chrono>
 #include <csignal>
 #include <memory>
@@ -24,8 +22,6 @@
 
 namespace
 {
-
-constexpr uint16_t DefaultHttpListenPort = 80;
 
 std::atomic<bool>* g_stopRequested = nullptr;
 std::mutex g_consoleMutex;
@@ -123,99 +119,15 @@ std::string_view nativeLifecycleStateToken(const lumalink::NativeLifecycleState 
     return "Constructed";
 }
 
-std::filesystem::path defaultDataRoot()
-{
-#if defined(_WIN32)
-    const char* localAppData = std::getenv("LOCALAPPDATA");
-    const std::string base = (localAppData && *localAppData) ? localAppData : "C:/Users/Default/AppData/Local";
-    return std::filesystem::path(base) / AppRuntimeDataDir;
-#else
-    const char* home = std::getenv("HOME");
-    const std::filesystem::path base = (home && *home) ? home : std::filesystem::current_path();
-    return base / AppRuntimeDataDir;
-#endif
-}
-
 } // namespace
 
 namespace lumalink
 {
 
-std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int argc, char** argv)
-{
-    NativeAppOptions options;
-    bool dataRootProvided = false;
-
-    for (int index = 1; index < argc; ++index)
-    {
-        const std::string_view argument = argv[index];
-        if (argument == "--help")
-        {
-            options.showHelp = true;
-            continue;
-        }
-
-        if (argument == "--data-root")
-        {
-            if ((index + 1) >= argc)
-            {
-                return std::unexpected("Missing value for --data-root");
-            }
-
-            options.dataRoot = argv[++index];
-            dataRootProvided = true;
-            continue;
-        }
-
-        if (argument == "--http-port")
-        {
-            if ((index + 1) >= argc)
-            {
-                return std::unexpected("Missing value for --http-port");
-            }
-
-            const std::string_view value = argv[++index];
-            uint32_t parsedPort = 0;
-            const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), parsedPort);
-            if (ec != std::errc{} || ptr != (value.data() + value.size()) || parsedPort == 0 || parsedPort > 65535)
-            {
-                return std::unexpected("Unsupported value for --http-port: " + std::string(value));
-            }
-
-            options.httpListenPort = static_cast<uint16_t>(parsedPort);
-            continue;
-        }
-
-        return std::unexpected("Unknown argument: " + std::string(argument));
-    }
-
-    if (!dataRootProvided)
-    {
-        options.dataRoot = defaultDataRoot();
-    }
-
-    return options;
-}
-
-std::string NativeRuntimeHost::helpText(const char* programName)
-{
-    std::ostringstream stream;
-    stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
-           << " [--data-root <path>] [--http-port <1-65535>] [--help]\n";
-    stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
-    stream << "               If omitted: defaults to %LOCALAPPDATA%/" << AppRuntimeDataDir << " on Windows or ~/"
-           << AppRuntimeDataDir << " on macOS/Linux.\n";
-    stream << "  --http-port  HTTP listen port for the hosted control surface. Default: " << DefaultHttpListenPort
-           << "\n";
-    stream << "  --help       Print this usage text and exit\n";
-    return stream.str();
-}
-
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
             filesystem_(paths_.dataRoot.generic_string()),
-            loggerConfigurator_(paths_.logsRoot, [this]() { return monotonicClock_.monotonicNow(); }),
-            logger_(loggerConfigurator_.loggerFactory().createLogger("core.app")),
+            logging_([this]() { return clock_.monotonicNow(); }),
       configPath_("/config"),
       services_(
           [this]()
@@ -228,13 +140,13 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
               services.set<ILoggerFactory>(service_tags::LoggerFactory,
-                                           static_cast<ILoggerFactory&>(loggerConfigurator_.loggerFactory()));
+                                           static_cast<ILoggerFactory&>(logging_));
               services.set(service_tags::ConfigPath, configPath_);
               return services;
           }()),
       app_(std::make_unique<App>(services_))
 {
-    loggerConfigurator_.installDefaults();
+    logging_.setLogsRoot(paths_.logsRoot);
 }
 
 bool NativeRuntimeHost::start(KernelTaskRegistration& task)
@@ -418,7 +330,7 @@ App& NativeRuntimeHost::app()
 
 Logger& NativeRuntimeHost::logger()
 {
-    return logger_;
+    return logging_.systemLogger();
 }
 
 const NativePathPolicy& NativeRuntimeHost::paths() const
@@ -474,7 +386,7 @@ void NativeRuntimeHost::installLogSink()
     std::vector<std::string> diagnostics;
     const std::filesystem::path configFile = paths_.configRoot / "native_runtime" / "logger.json";
 
-    (void)loggerConfigurator_.installFromFile(configFile, diagnostics);
+    (void)logging_.installFromFile(configFile, diagnostics);
 
     if (!diagnostics.empty())
     {
@@ -491,27 +403,27 @@ void NativeRuntimeHost::logDiagnostics(const std::string_view stage, const std::
         switch (level)
         {
             case LogLevel::Trace:
-                loggerConfigurator_.nativeAppLogger().log<LogLevel::Trace>("[native-runtime.{}] {}", stage, diagnostic);
+                logging_.systemLogger().log<LogLevel::Trace>("[native-runtime.{}] {}", stage, diagnostic);
                 break;
 
             case LogLevel::Debug:
-                loggerConfigurator_.nativeAppLogger().log<LogLevel::Debug>("[native-runtime.{}] {}", stage, diagnostic);
+                logging_.systemLogger().log<LogLevel::Debug>("[native-runtime.{}] {}", stage, diagnostic);
                 break;
 
             case LogLevel::Info:
-                loggerConfigurator_.nativeAppLogger().log<LogLevel::Info>("[native-runtime.{}] {}", stage, diagnostic);
+                logging_.systemLogger().log<LogLevel::Info>("[native-runtime.{}] {}", stage, diagnostic);
                 break;
 
             case LogLevel::Warn:
-                loggerConfigurator_.nativeAppLogger().log<LogLevel::Warn>("[native-runtime.{}] {}", stage, diagnostic);
+                logging_.systemLogger().log<LogLevel::Warn>("[native-runtime.{}] {}", stage, diagnostic);
                 break;
 
             case LogLevel::Error:
-                loggerConfigurator_.nativeAppLogger().log<LogLevel::Error>("[native-runtime.{}] {}", stage, diagnostic);
+                logging_.systemLogger().log<LogLevel::Error>("[native-runtime.{}] {}", stage, diagnostic);
                 break;
 
             case LogLevel::Critical:
-                loggerConfigurator_.nativeAppLogger().log<LogLevel::Critical>("[native-runtime.{}] {}", stage, diagnostic);
+                logging_.systemLogger().log<LogLevel::Critical>("[native-runtime.{}] {}", stage, diagnostic);
                 break;
         }
     }
@@ -525,9 +437,9 @@ void NativeRuntimeHost::logReportSummary(const NativeRuntimeReport& report, cons
         diagnosticsCount = latestDiagnostics_.size();
     }
 
-    loggerConfigurator_.nativeAppLogger().log<LogLevel::Info>("[native-runtime.{}] outcome={} state={} diagnostics={}", stage,
-                                                             nativeRuntimeOutcomeToken(report.outcome), nativeLifecycleStateToken(state_.load()),
-                                                             diagnosticsCount);
+    logging_.systemLogger().log<LogLevel::Info>("[native-runtime.{}] outcome={} state={} diagnostics={}", stage,
+                                                           nativeRuntimeOutcomeToken(report.outcome), nativeLifecycleStateToken(state_.load()),
+                                                           diagnosticsCount);
 }
 
 void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char* stage) const
