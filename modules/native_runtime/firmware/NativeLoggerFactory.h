@@ -25,8 +25,8 @@ class NativeLoggerFactory : public lumalink::logging::ConfigedLoggerFactory
     explicit NativeLoggerFactory(
         TimestampProvider timestampProvider = []() { return platform::time::MonotonicMillis{}; });
 
-    bool installFromPayload(std::string_view payload, std::vector<std::string>& diagnostics);
-    bool installFromFile(const std::filesystem::path& configFile, std::vector<std::string>& diagnostics);
+    bool installFromPayload(std::string_view payload);
+    bool installFromFile(const std::filesystem::path& configFile);
     void materializeSinksFromConfigs();
     void setLogsRoot(std::filesystem::path logsRoot)
     {

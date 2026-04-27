@@ -8,9 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
-#include <mutex>
 #include <string>
-#include <vector>
 
 #include <LumaLinkPlatform.h>
 
@@ -61,13 +59,8 @@ class NativeRuntimeHost : public IRuntime
   private:
     NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
     NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome) const;
-    bool ensureDataDirectories(std::vector<std::string>& diagnostics);
+    bool ensureDataDirectories();
     void installLogSink();
-    void logDiagnostics(std::string_view stage, const std::vector<std::string>& diagnostics,
-                        LogLevel level = LogLevel::Warn);
-    void logReportSummary(const NativeRuntimeReport& report, std::string_view stage);
-    void emitReport(const NativeRuntimeReport& report, const char* stage) const;
-    void rememberDiagnostics(const std::vector<std::string>& diagnostics);
 
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
@@ -79,15 +72,11 @@ class NativeRuntimeHost : public IRuntime
     NativeTaskRuntime taskRuntime_{};
     lumalink::platform::MonotonicClock clock_{};
     native_runtime::logging::NativeLoggerFactory logging_;
-
-    std::string configPath_{};
     lumalink::platform::TransportFactory transportFactory_{};
     ServiceRegistry services_{};
     std::unique_ptr<App> app_{};
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
     std::atomic<bool> stopRequested_{false};
-    mutable std::mutex diagnosticsMutex_{};
-    std::vector<std::string> latestDiagnostics_{};
 };
 
 } // namespace lumalink

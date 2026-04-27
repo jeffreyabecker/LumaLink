@@ -75,19 +75,19 @@ NativeLoggerFactory::NativeLoggerFactory( TimestampProvider timestampProvider)
     materializeSinksFromConfigs();
 }
 
-bool NativeLoggerFactory::installFromPayload(std::string_view payload, std::vector<std::string>& diagnostics)
+bool NativeLoggerFactory::installFromPayload(std::string_view payload)
 {
     JsonDocument doc;
     const DeserializationError error = deserializeJson(doc, payload.data(), payload.size());
     if (error != DeserializationError::Ok)
     {
-        diagnostics.push_back("Failed to parse logger config JSON: " + std::string(error.c_str()));
+        systemLogger().log<LogLevel::Error>("Failed to parse logger config JSON: {}", error.c_str());
         return false;
     }
 
     if (!doc.is<JsonObjectConst>())
     {
-        diagnostics.push_back("Logger config root must be a JSON object");
+        systemLogger().log<LogLevel::Error>("Logger config root must be a JSON object");
         return false;
     }
 
@@ -95,24 +95,23 @@ bool NativeLoggerFactory::installFromPayload(std::string_view payload, std::vect
     return true;
 }
 
-bool NativeLoggerFactory::installFromFile(const std::filesystem::path& configFile,
-                                          std::vector<std::string>& diagnostics)
+bool NativeLoggerFactory::installFromFile(const std::filesystem::path& configFile)
 {
     if (!std::filesystem::exists(configFile))
     {
-        diagnostics.push_back("Logger config is missing: " + configFile.generic_string());
+        systemLogger().log<LogLevel::Error>("Logger config is missing: {}", configFile.generic_string());
         return false;
     }
 
     std::ifstream stream(configFile, std::ios::binary);
     if (!stream.is_open())
     {
-        diagnostics.push_back("Failed to open logger config: " + configFile.generic_string());
+        systemLogger().log<LogLevel::Error>("Failed to open logger config: {}", configFile.generic_string());
         return false;
     }
 
     const std::string payload((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
-    return installFromPayload(payload, diagnostics);
+    return installFromPayload(payload);
 }
 
 void NativeLoggerFactory::installDefaultConfigs()
