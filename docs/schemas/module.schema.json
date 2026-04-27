@@ -42,6 +42,9 @@
         "namespace": {
           "type": "string",
           "minLength": 1
+        },
+        "takesLogger": {
+          "type": "boolean"
         }
       }
     }

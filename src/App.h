@@ -42,7 +42,7 @@ class App
     void shutdownModules();
 
     Logger logger_;
-    ServiceRegistry* services_ = nullptr;
+    ServiceRegistry& services_;
     IRuntime& runtime_;
    
     ModuleManager moduleManager_{};

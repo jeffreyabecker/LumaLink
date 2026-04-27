@@ -24,13 +24,10 @@ namespace lumalink
 {
 
 App::App(ServiceRegistry& services)
-        : logger_(services.findRequired<ILoggerFactory>(service_tags::LoggerFactory).createLogger("core.app")),
-            services_(&services),
-            runtime_(services.findRequired<IRuntime>(service_tags::Runtime)), moduleManager_()
+    : logger_(services.findRequired<ILoggerFactory>(service_tags::LoggerFactory).createLogger("core.app")),
+      services_(services), runtime_(services.findRequired<IRuntime>(service_tags::Runtime)), moduleManager_()
 {
-    (void)services.findRequired<lumalink::platform::filesystem::IFileSystem>(service_tags::FileSystem);
 
-    (void)services.findRequired<std::string>(service_tags::ConfigPath);
 }
 
 bool App::add(ModuleRegistration registration)
@@ -53,16 +50,15 @@ void App::setUp()
     moduleManager_.add(ModuleRegistration::create<AppModule>());
     // This function does not actually call module initialize functions, but it does need to be called before module initialization
     // so modules can find services during their initialization.
-    // Generated module registry expects a `Logger&` for module initialization.
     (void)initializeModules(moduleManager_, logger_);
 
-    if (!moduleManager_.initialize(*services_))
+    if (!moduleManager_.initialize(services_))
     {
         std::string reason = "Module initialization failed during app setup stage: Initialize";
         runtime_.abort(reason);
         return;
     }
-    if (!moduleManager_.configure(*services_))
+    if (!moduleManager_.configure(services_))
     {
         std::string reason = "Module initialization failed during app setup stage: Configure";
         runtime_.abort(reason);
@@ -84,7 +80,7 @@ bool App::start()
         return true;
     }
 
-    if (!moduleManager_.start(*services_))
+    if (!moduleManager_.start(services_))
     {
         modulesStarted_ = true;
         modulesShutdown_ = false;
@@ -92,7 +88,7 @@ bool App::start()
         return false;
     }
 
-    auto& tasks = services_->findRequired<Tasks>(service_tags::Tasks);
+    auto& tasks = services_.findRequired<Tasks>(service_tags::Tasks);
 
     if (!tasks.startAll())
     {
@@ -112,20 +108,20 @@ bool App::start()
 
 void App::requestStop()
 {
-    auto& tasks = services_->findRequired<Tasks>(service_tags::Tasks);
+    auto& tasks = services_.findRequired<Tasks>(service_tags::Tasks);
     tasks.requestStop();
 }
 
 void App::join()
 {
-    auto& tasks = services_->findRequired<Tasks>(service_tags::Tasks);
+    auto& tasks = services_.findRequired<Tasks>(service_tags::Tasks);
     tasks.join();
     shutdownModules();
 }
 
 ServiceRegistry& App::services()
 {
-    return *services_;
+    return services_;
 }
 
 void App::shutdownModules()
@@ -136,7 +132,7 @@ void App::shutdownModules()
         return;
     }
 
-    moduleManager_.shutdown(*services_);
+    moduleManager_.shutdown(services_);
     modulesShutdown_ = true;
     modulesStarted_ = false;
     started_ = false;

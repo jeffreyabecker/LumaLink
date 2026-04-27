@@ -15,7 +15,6 @@
 
 #include "LumaLinkBuild.h"
 
-#include "Logger.h"
 #include "render/RenderPipeline.h"
 
 #if LUMALINK_PLATFORM_ARDUINO
@@ -65,7 +64,7 @@ bool shouldBroadcastSnapshot(const render_stream::SnapshotState& snapshot, const
 
 } // namespace
 
-RenderStreamModule::RenderStreamModule(Logger logger) : Module(ModuleName, false), logger_(std::move(logger))
+RenderStreamModule::RenderStreamModule() : Module(ModuleName, false)
 {
 }
 

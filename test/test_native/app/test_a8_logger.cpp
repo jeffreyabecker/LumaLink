@@ -75,7 +75,7 @@ void test_logger_accepts_deferred_message_factory()
     TEST_ASSERT_EQUAL_STRING("deferred message", lastEvent.message.c_str());
 }
 
-void test_logger_factory_fans_out_to_multiple_sinks_in_registration_order()
+void test_logger_factory_uses_most_recent_matching_sink()
 {
     LoggerFactory factory;
     Logger logger = factory.createLogger("core.test");
@@ -86,22 +86,23 @@ void test_logger_factory_fans_out_to_multiple_sinks_in_registration_order()
     factory.addSink("second",
                     [&received](LogEvent& event) { received.push_back("second:" + event.message); });
 
-    logger.log<LogLevel::Info>("fanout");
+    logger.log<LogLevel::Info>("routed");
 
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(received.size()));
-    TEST_ASSERT_EQUAL_STRING("first:fanout", received[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("second:fanout", received[1].c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(received.size()));
+    TEST_ASSERT_EQUAL_STRING("second:routed", received[0].c_str());
 }
 
-void test_logger_factory_applies_per_sink_source_filtering()
+void test_logger_factory_falls_back_when_front_sink_filter_rejects()
 {
     LoggerFactory factory;
     Logger noisyLogger = factory.createLogger("core.noisy");
     Logger quietLogger = factory.createLogger("core.quiet");
     std::vector<std::string> received;
 
+    factory.addSink("default",
+                    [&received](LogEvent& event) { received.push_back("default:" + std::string(event.source)); });
     factory.addSink("filtered",
-                    [&received](LogEvent& event) { received.push_back(std::string(event.source)); },
+                    [&received](LogEvent& event) { received.push_back("filtered:" + std::string(event.source)); },
                     [](const LogEvent& event)
                     {
                         return event.source != "core.noisy" || event.level >= LogLevel::Error;
@@ -111,9 +112,27 @@ void test_logger_factory_applies_per_sink_source_filtering()
     quietLogger.log<LogLevel::Warn>("accepted");
     noisyLogger.log<LogLevel::Error>("accepted");
 
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(received.size()));
-    TEST_ASSERT_EQUAL_STRING("core.quiet", received[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("core.noisy", received[1].c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(received.size()));
+    TEST_ASSERT_EQUAL_STRING("default:core.noisy", received[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("filtered:core.quiet", received[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("filtered:core.noisy", received[2].c_str());
+}
+
+void test_logger_factory_replaces_existing_sink_with_same_name()
+{
+    LoggerFactory factory;
+    Logger logger = factory.createLogger("core.test");
+    std::vector<std::string> received;
+
+    factory.addSink("shared",
+                    [&received](LogEvent& event) { received.push_back("first:" + event.message); });
+    factory.addSink("shared",
+                    [&received](LogEvent& event) { received.push_back("second:" + event.message); });
+
+    logger.log<LogLevel::Info>("updated");
+
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(received.size()));
+    TEST_ASSERT_EQUAL_STRING("second:updated", received[0].c_str());
 }
 
 static int runUnitySuite()
@@ -122,8 +141,9 @@ static int runUnitySuite()
     RUN_TEST(test_nil_log_sink_does_not_invoke_record_sink);
     RUN_TEST(test_logger_applies_explicit_source_to_formatted_messages);
     RUN_TEST(test_logger_accepts_deferred_message_factory);
-    RUN_TEST(test_logger_factory_fans_out_to_multiple_sinks_in_registration_order);
-    RUN_TEST(test_logger_factory_applies_per_sink_source_filtering);
+    RUN_TEST(test_logger_factory_uses_most_recent_matching_sink);
+    RUN_TEST(test_logger_factory_falls_back_when_front_sink_filter_rejects);
+    RUN_TEST(test_logger_factory_replaces_existing_sink_with_same_name);
     return UNITY_END();
 }
 

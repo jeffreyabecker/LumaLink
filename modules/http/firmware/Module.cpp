@@ -66,9 +66,8 @@ bool abortConfigurationFailure(ServiceRegistry& services, const std::string_view
 
 } // namespace
 
-Module::Module(lumalink::Logger logger) : lumalink::Module(ModuleName, false)
+Module::Module() : lumalink::Module(ModuleName, false)
 {
-    (void)logger;
 }
 
 Module::~Module() = default;

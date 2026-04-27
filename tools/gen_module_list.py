@@ -19,6 +19,7 @@ class FirmwareSpec:
     header: str
     class_name: str
     namespace: str
+    takes_logger: bool
 
 
 @dataclass(frozen=True)
@@ -66,17 +67,21 @@ def _parse_module_metadata(path: Path, expected_name: str) -> ModuleMetadata:
         header = firmware.get("header")
         class_name = firmware.get("className")
         namespace = firmware.get("namespace")
+        takes_logger = firmware.get("takesLogger", True)
         if not isinstance(header, str) or not header:
             _fail(f"Missing/invalid firmware.header in {path}.")
         if not isinstance(class_name, str) or not class_name:
             _fail(f"Missing/invalid firmware.className in {path}.")
         if not isinstance(namespace, str) or not namespace:
             _fail(f"Missing/invalid firmware.namespace in {path}.")
+        if not isinstance(takes_logger, bool):
+            _fail(f"Missing/invalid firmware.takesLogger in {path}.")
 
         parsed_firmware = FirmwareSpec(
             header=header,
             class_name=class_name,
             namespace=namespace,
+            takes_logger=takes_logger,
         )
 
     return ModuleMetadata(
@@ -214,8 +219,9 @@ def _render_registry(modules: list[RegistryModule]) -> str:
         include_lines.append(f"#include \"{module.include_path}\"")
 
         qualified_class = _qualified_class(module.metadata)
+        constructor_args = "logger" if module.metadata.firmware is not None and module.metadata.firmware.takes_logger else ""
         add_block = [
-            f"    if (!moduleManager.add(ModuleRegistration::create<{qualified_class}>(logger)))",
+            f"    if (!moduleManager.add(ModuleRegistration::create<{qualified_class}>({constructor_args})))",
             "    {",
             "        return false;",
             "    }",

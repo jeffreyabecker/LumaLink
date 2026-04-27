@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <string>
-#include <utility>
 
 #include "IRuntime.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
@@ -89,9 +88,8 @@ bool registerModuleEffect(lumalink::effects::CatalogManager& catalogManager, con
 
 } // namespace
 
-FireModule::FireModule(lumalink::Logger logger) : Module(ModuleName, false), logger_(std::move(logger))
+FireModule::FireModule() : Module(ModuleName, false)
 {
-    (void)logger_;
 }
 
 bool FireModule::configure(ServiceRegistry& services)
