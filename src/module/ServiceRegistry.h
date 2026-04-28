@@ -27,6 +27,7 @@ static constexpr std::string_view RenderPipeline = "render-pipeline";
 static constexpr std::string_view SystemControl = "system-control";
 static constexpr std::string_view Tasks = "tasks";
 static constexpr std::string_view Logger = "logger";
+static constexpr std::string_view LoggerFactory = "logger-factory";
 static constexpr std::string_view FileSystem = "filesystem";
 static constexpr std::string_view NetworkTransportFactory = "network-transport-factory";
 static constexpr std::string_view Runtime = "runtime";

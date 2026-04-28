@@ -53,9 +53,10 @@ bool AppModule::initialize(ServiceRegistry& services)
         service_tags::SystemControl,
         {service_tags::RenderingManager, service_tags::HardwareManager, service_tags::Runtime});
     services.registerService<Tasks, IRuntime>(service_tags::Tasks, {service_tags::Runtime});
-    services.registerService<RenderPipeline, ThreadSafeQueue<RenderCommandBatch>, ICreateRenderingResources, Logger>(
+    services.registerService<RenderPipeline, ThreadSafeQueue<RenderCommandBatch>, ICreateRenderingResources,
+                             ILoggerFactory>(
         service_tags::RenderPipeline,
-        {service_tags::RenderCommandQueue, service_tags::ICreateRenderingResources, service_tags::Logger});
+        {service_tags::RenderCommandQueue, service_tags::ICreateRenderingResources, service_tags::LoggerFactory});
 
     return true;
 }

@@ -9,8 +9,8 @@ namespace lumalink
 
 bool DeleteSegmentRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const auto runtimeSegmentIterator = state.runtimeSegments_.find(segmentKey);
-    if (runtimeSegmentIterator == state.runtimeSegments_.end())
+    const auto runtimeSegmentIterator = state.segments.find(segmentKey);
+    if (runtimeSegmentIterator == state.segments.end())
     {
         return false;
     }
@@ -22,14 +22,11 @@ bool DeleteSegmentRenderCommand::applyTo(RenderPipelineState& state) const
         {
             pixels[index] = lw::Color{};
         }
-        state.pendingOutputShow_ = true;
+        state.pendingOutputShow = true;
     }
 
-    state.runtimeSegments_.erase(runtimeSegmentIterator);
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->info("Deleted runtime segment: {}", segmentKey);
-    }
+    state.segments.erase(runtimeSegmentIterator);
+    state.logger.log<LogLevel::Info>("Deleted runtime segment: {}", segmentKey);
     return true;
 }
 

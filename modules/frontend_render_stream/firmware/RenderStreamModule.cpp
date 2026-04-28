@@ -6,22 +6,14 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cstdint>
 #include <string_view>
-#include <thread>
 
 #include <lumalink/http/websocket/WebSocketContext.h>
 
 #include "LumaLinkBuild.h"
 
-#include "Logger.h"
 #include "render/RenderPipeline.h"
-
-#if LUMALINK_PLATFORM_ARDUINO
-#include <FreeRTOS.h>
-#include <task.h>
-#endif
 
 namespace lumalink
 {
@@ -34,15 +26,6 @@ constexpr std::string_view RenderStreamTaskName = "render-stream.broadcast";
 constexpr std::string_view RenderStreamTaskOwner = "render-stream";
 constexpr uint32_t RenderStreamTaskStackSize = 4096;
 constexpr uint32_t RenderStreamTaskPriority = 2;
-
-void pauseBroadcastLoop()
-{
-#if LUMALINK_PLATFORM_ARDUINO
-    vTaskDelay(pdMS_TO_TICKS(10));
-#elif LUMALINK_PLATFORM_NATIVE
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-#endif
-}
 
 bool shouldBroadcastSnapshot(const render_stream::SnapshotState& snapshot, const uint64_t removedSegmentSequence)
 {
@@ -65,7 +48,7 @@ bool shouldBroadcastSnapshot(const render_stream::SnapshotState& snapshot, const
 
 } // namespace
 
-RenderStreamModule::RenderStreamModule(Logger& logger) : Module(ModuleName, false), logger_(logger)
+RenderStreamModule::RenderStreamModule() : Module(ModuleName, false)
 {
 }
 
@@ -216,7 +199,7 @@ bool RenderStreamModule::registerTasks()
             while (!taskContext.stopRequested())
             {
                 broadcastLoop();
-                pauseBroadcastLoop();
+                taskContext.delayMs(10);
             }
         },
         RenderStreamTaskStackSize, RenderStreamTaskPriority, KernelTaskCore::Core0);
@@ -317,15 +300,15 @@ void RenderStreamModule::broadcastLoop()
         return;
     }
 
-    if (snapshot_.sequence == lastBroadcastSequence_)
+    std::vector<lumalink::http::websocket::WebSocketContext*> sessions = sessions_;
+    std::vector<lumalink::http::websocket::WebSocketContext*> pendingSessions = pendingInitialSnapshotSessions_;
+
+    if (snapshot_.sequence == lastBroadcastSequence_ && pendingSessions.empty())
     {
         return;
     }
 
     currentSnapshot = snapshot_;
-
-    std::vector<lumalink::http::websocket::WebSocketContext*> sessions = sessions_;
-    std::vector<lumalink::http::websocket::WebSocketContext*> pendingSessions = pendingInitialSnapshotSessions_;
 
     const bool shouldBroadcastToAll = shouldBroadcastSnapshot(currentSnapshot, lastRemovedSegmentSequence_);
     if (!shouldBroadcastToAll && pendingSessions.empty())

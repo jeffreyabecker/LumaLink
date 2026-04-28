@@ -61,16 +61,16 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 The current shared runtime graph starts at a host-owned bootstrap `ServiceRegistry`, with `App` enriching that same registry rather than creating its own root.
 
 - Platform bootstrap owns the initial `ServiceRegistry` root and pre-populates only interface-typed filesystem access, listen-port configuration, the consolidated runtime services interface, and the runtime-owned transport factory.
-- `App` owns the shared runtime graph layered on top of that root: logger publication, module manager, render pipeline, task registry, and control-plane/domain services.
+- `App` owns the shared runtime graph layered on top of that root: module manager, render pipeline, task registry, and control-plane/domain services. Logging policy publication now starts in the bootstrap root through `LoggerFactory`, with `App` and modules consuming source-bound logger handles from that shared publication seam.
 - `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, the host task/runtime-services root, stop policy, the bootstrap `ServiceRegistry`, and the explicit `App` instance used by the desktop process.
 - Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
 - Runtime/bootstrap owners should use their direct members for bootstrap-owned services; `ServiceRegistry` remains the discovery seam for module consumers.
 
 Current concrete roots in code:
 
-- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntime`, transport factory, and HTTP listen-port configuration published before `App` construction
-- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, render queue instance acquired from runtime services, render pipeline, and task registry; module-owned services such as `CatalogManager` are published through `ServiceRegistry`
-- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime/runtime-services implementation, stop request state, bootstrap `ServiceRegistry`, and the explicit host-owned `App` instance
+- Bootstrap `ServiceRegistry`: runtime-owned `IFileSystem`, `IRuntime`, transport factory, HTTP listen-port configuration, `LoggerFactory`, and the compatibility root `Logger` handle published before `App` construction
+- `App`: `ConfigurationManager`, `HardwareManager`, `SceneManager`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, render queue instance acquired from runtime services, render pipeline, and task registry; module-owned services such as `CatalogManager` are published through `ServiceRegistry`
+- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink registration on the bootstrap-owned `LoggerFactory`, host task runtime/runtime-services implementation, stop request state, bootstrap `ServiceRegistry`, and the explicit host-owned `App` instance
 
 Rename migration ownership note:
 
@@ -134,14 +134,15 @@ Notes:
 | Scene-definition library records and homepage Scene curation | RAM index plus persisted filesystem documents | `SceneManager` | Scene adapters, browser Scene-management flows, tests | `SceneManager` CRUD and curation methods over in-memory scene ids and homepage curation, with full Scene-definition documents loaded on demand | Core 0 manager-owned library state |
 | Scene-apply request translation, abstract-parameter resolution, and staged render mutation planning | RAM | `SceneApplicationService` | Scene adapters, tests | `SceneApplicationService::applyScene(...)` over `SceneManager`, `RenderingManager`, and runtime timing | Core 0 control-side translation seam over manager-owned Scene records and manager-owned render intent |
 | Effect and palette authored-value coercion, default fill, validation, and authored-to-runtime compilation policy | RAM plus immutable contract metadata | `SceneApplicationService` over Scene/control-side contract providers | Scene adapters, rendering apply orchestration, tests | `SceneApplicationService` and owner-local compile helpers over effect and palette control models | Core 0 control-side policy owner |
-| Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, boot log sink, tests                     | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
+| Log sink routing policy, sink registrations, per-source filter rules, retained-log storage, and source-bound logger-handle creation | RAM | `LoggerFactory` plus factory-owned sink/router helpers | `App`, modules, boot sinks, diagnostics, tests | bootstrap `ServiceRegistry` publication of `LoggerFactory`, `LoggerFactory::create(...)`, sink registration methods, and retained-sink snapshots | Bootstrap/control-domain owner today; synchronization required before multi-task mutation |
 
 Notes:
 
 - `EffectManager` uses unsynchronized `std::vector` storage. It should be treated as a startup-built registry that becomes read-mostly once `App::configure()` completes.
 - `CommandBus` no longer owns a separate validator registry; command handlers own staged validation orchestration and return validation failures through the command execution seam.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
-- `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
+- `Logger` is now a lightweight source-bound handle; mutable sink policy and retained-log state live behind the bootstrap-owned `LoggerFactory` router.
+- `LoggerFactory` currently uses internal locking around sink registration, routing snapshots, and retained-log snapshots, but ownership should still remain in the bootstrap/control domain rather than becoming an ad hoc cross-task source of truth.
 - Scene application now owns the authored-value policy boundary for effect and palette settings. `RenderingManager` remains the persisted configured-state owner, but effect-family or palette-family coercion and compilation policy should not be reintroduced there.
 - Schema-first editor inference is a control-boundary rule over manager- or Scene-Application-owned settings schemas; Scene binding legality and abstract-parameter semantics remain Scene-owned rather than effect-owned UI metadata.
 - The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven creative edits such as Scene-first assignment flows and firmware-internal render-state mutation paths. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.

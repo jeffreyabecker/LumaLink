@@ -21,11 +21,9 @@ option(LUMALINK_BUILD_NATIVE_TESTS_NO_OPENAPI "Build the native test variant wit
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(LUMALINK_ENABLED_MODULES_NATIVE_APP
-    outputs
     http
     effects_core
     fire
-    presets
     frontend_render_stream
     frontend_core
     frontend_outputs
@@ -33,11 +31,9 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_APP
     frontend_scenes_manager
 )
 set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
-    outputs
     http
     effects_core
     fire
-    presets
     frontend_render_stream
     frontend_core
     frontend_outputs
@@ -272,6 +268,8 @@ list(REMOVE_ITEM LUMALINK_CORE_SOURCES
 )
 
 set(LUMALINK_NATIVE_RUNTIME_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeLoggerFactory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeHost.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeTaskRuntime.cpp"
 )

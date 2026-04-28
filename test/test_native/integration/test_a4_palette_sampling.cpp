@@ -13,7 +13,7 @@
 #include "modules/effects_core/firmware/effects/FillEffect.h"
 #include "NativeThreadSafeQueue.h"
 #include "render/RenderPipeline.h"
-#include "BuiltInPaletteModuleSupport.h"
+
 #include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 #include "RenderPipelineTestAccess.h"

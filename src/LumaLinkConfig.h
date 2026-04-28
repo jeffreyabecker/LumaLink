@@ -27,6 +27,10 @@ static constexpr const char* DeviceVersion = LUMALINK_DEVICE_VERSION;
 #endif
 static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;
 
+#ifndef LUMALINK_LOG_MIN_LEVEL
+#define LUMALINK_LOG_MIN_LEVEL 0 // Off — override via LUMALINK_LOG_MIN_LEVEL env var at CMake configure time
+#endif
+
 // Leaf directory name used as the runtime data root in foreground (dev) mode.
 // Override to point the app at a different data directory without changing the working directory.
 #ifndef LUMALINK_APP_RUNTIME_DATA_DIR
@@ -58,6 +62,10 @@ static constexpr uint32_t RenderTickPeriodMs = LUMALINK_RENDER_TICK_PERIOD_MS;
 
 namespace lumalink
 {
+
+enum class LogLevel : uint8_t;
+
+static constexpr LogLevel CompileTimeLogMinLevel = static_cast<LogLevel>(LUMALINK_LOG_MIN_LEVEL);
 
 static constexpr std::size_t RenderCommandQueueDepth = LUMALINK_RENDER_COMMAND_QUEUE_DEPTH;
 

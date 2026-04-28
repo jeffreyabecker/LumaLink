@@ -265,46 +265,6 @@ export const operationCatalog = {
     [],
     ["sceneIds"],
   ),
-  listPresetKeys: defineOperation(
-    "listPresetKeys",
-    "listPresetKeys",
-    "rest.GET",
-    "/api/presets",
-    [
-      defineOperationParameter("query", "prefix"),
-    ],
-    [],
-  ),
-  getPresetValue: defineOperation(
-    "getPresetValue",
-    "getPresetValue",
-    "rest.GET",
-    "/api/presets/{key}",
-    [
-      defineOperationParameter("path", "key"),
-    ],
-    [],
-  ),
-  setPresetValue: defineOperation(
-    "setPresetValue",
-    "setPresetValue",
-    "rest.PUT",
-    "/api/presets/{key}",
-    [
-      defineOperationParameter("path", "key"),
-    ],
-    [],
-  ),
-  removePresetValue: defineOperation(
-    "removePresetValue",
-    "removePresetValue",
-    "rest.DELETE",
-    "/api/presets/{key}",
-    [
-      defineOperationParameter("path", "key"),
-    ],
-    [],
-  ),
 } as const satisfies Record<string, OperationDescriptor>;
 
 export interface SystemStatus {
@@ -466,23 +426,18 @@ export interface SceneLibraryItemAbstractParametersItem {
   icon?: (string|null);
 }
 
-export interface SceneLibraryItemStagesItemParametersItemValueOption2 {
+export interface SceneLibraryItemStagesItemParametersValueOption2 {
   expr: string;
 }
 
-export interface SceneLibraryItemStagesItemParametersItemValueOption3 {
+export interface SceneLibraryItemStagesItemParametersValueOption3 {
   ref: string;
-}
-
-export interface SceneLibraryItemStagesItemParametersItem {
-  parameterId: string;
-  value: ((number|boolean|string)|SceneLibraryItemStagesItemParametersItemValueOption2|SceneLibraryItemStagesItemParametersItemValueOption3);
 }
 
 export interface SceneLibraryItemStagesItem {
   stageIndex: number;
   effectId: string;
-  parameters: Array<SceneLibraryItemStagesItemParametersItem>;
+  parameters: Record<string, ((number|boolean|string)|SceneLibraryItemStagesItemParametersValueOption2|SceneLibraryItemStagesItemParametersValueOption3)>;
 }
 
 export interface SceneLibraryItem {
@@ -516,23 +471,18 @@ export interface SceneDefinitionDocumentAbstractParametersItem {
   icon?: (string|null);
 }
 
-export interface SceneDefinitionDocumentStagesItemParametersItemValueOption2 {
+export interface SceneDefinitionDocumentStagesItemParametersValueOption2 {
   expr: string;
 }
 
-export interface SceneDefinitionDocumentStagesItemParametersItemValueOption3 {
+export interface SceneDefinitionDocumentStagesItemParametersValueOption3 {
   ref: string;
-}
-
-export interface SceneDefinitionDocumentStagesItemParametersItem {
-  parameterId: string;
-  value: ((number|boolean|string)|SceneDefinitionDocumentStagesItemParametersItemValueOption2|SceneDefinitionDocumentStagesItemParametersItemValueOption3);
 }
 
 export interface SceneDefinitionDocumentStagesItem {
   stageIndex: number;
   effectId: string;
-  parameters: Array<SceneDefinitionDocumentStagesItemParametersItem>;
+  parameters: Record<string, ((number|boolean|string)|SceneDefinitionDocumentStagesItemParametersValueOption2|SceneDefinitionDocumentStagesItemParametersValueOption3)>;
 }
 
 export interface SceneDefinitionDocument {
@@ -552,10 +502,6 @@ export type HomepageSceneCuration = Array<string>;
 export interface HomepageSceneCurationRequest {
   sceneIds: Array<string>;
 }
-
-export type PresetKeys = Array<string>;
-
-export type PresetKey = string;
 
 export type GetOpenApiDocumentRequest = undefined;
 
@@ -676,31 +622,6 @@ export type GetHomepageSceneIdsResponse = HomepageSceneCuration;
 export type SetHomepageSceneIdsRequest = HomepageSceneCurationRequest;
 
 export type SetHomepageSceneIdsResponse = HomepageSceneCuration;
-
-export interface ListPresetKeysRequest {
-  prefix?: string;
-}
-
-export type ListPresetKeysResponse = PresetKeys;
-
-export interface GetPresetValueRequest {
-  key: string;
-}
-
-export type GetPresetValueResponse = object;
-
-export interface SetPresetValueRequest {
-  key: string;
-  body: object;
-}
-
-export type SetPresetValueResponse = PresetKey;
-
-export interface RemovePresetValueRequest {
-  key: string;
-}
-
-export type RemovePresetValueResponse = PresetKey;
 
 type MutableRecord = Record<string, unknown>;
 type OperationInvoker = (...args: unknown[]) => Promise<unknown>;
@@ -976,26 +897,6 @@ export class GeneratedApiClient
   async setHomepageSceneIds(payload: SetHomepageSceneIdsRequest | undefined = undefined)
   {
     return this._invokeOperation<SetHomepageSceneIdsResponse, SetHomepageSceneIdsRequest>(operationCatalog.setHomepageSceneIds, payload);
-  }
-
-  async listPresetKeys(payload: ListPresetKeysRequest | undefined = undefined)
-  {
-    return this._invokeOperation<ListPresetKeysResponse, ListPresetKeysRequest>(operationCatalog.listPresetKeys, payload);
-  }
-
-  async getPresetValue(payload: GetPresetValueRequest)
-  {
-    return this._invokeOperation<GetPresetValueResponse, GetPresetValueRequest>(operationCatalog.getPresetValue, payload);
-  }
-
-  async setPresetValue(payload: SetPresetValueRequest)
-  {
-    return this._invokeOperation<SetPresetValueResponse, SetPresetValueRequest>(operationCatalog.setPresetValue, payload);
-  }
-
-  async removePresetValue(payload: RemovePresetValueRequest)
-  {
-    return this._invokeOperation<RemovePresetValueResponse, RemovePresetValueRequest>(operationCatalog.removePresetValue, payload);
   }
 }
 

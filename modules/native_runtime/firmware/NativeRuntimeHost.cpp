@@ -4,16 +4,13 @@
 
 #include "NativeRuntimeHost.h"
 #include "LumaLinkConfig.h"
+#include "NativeLoggerFactory.h"
 
-#include <array>
-#include <charconv>
 #include <chrono>
 #include <csignal>
 #include <memory>
 #include <cstdint>
 #include <iostream>
-#include <mutex>
-#include <sstream>
 #include <system_error>
 #include <thread>
 #include <cstdlib>
@@ -24,10 +21,7 @@
 namespace
 {
 
-constexpr uint16_t DefaultHttpListenPort = 80;
-
 std::atomic<bool>* g_stopRequested = nullptr;
-std::mutex g_consoleMutex;
 
 void nativeSignalHandler(int)
 {
@@ -58,17 +52,39 @@ int exitCodeValue(const lumalink::NativeRuntimeOutcome outcome)
     return static_cast<int>(lumalink::NativeExitCode::StartupDependencyFailure);
 }
 
-std::filesystem::path defaultDataRoot()
+std::string_view nativeLifecycleStateToken(const lumalink::NativeLifecycleState value)
 {
-#if defined(_WIN32)
-    const char* localAppData = std::getenv("LOCALAPPDATA");
-    const std::string base = (localAppData && *localAppData) ? localAppData : "C:/Users/Default/AppData/Local";
-    return std::filesystem::path(base) / AppRuntimeDataDir;
-#else
-    const char* home = std::getenv("HOME");
-    const std::filesystem::path base = (home && *home) ? home : std::filesystem::current_path();
-    return base / AppRuntimeDataDir;
-#endif
+    switch (value)
+    {
+        case lumalink::NativeLifecycleState::Constructed:
+            return "Constructed";
+
+        case lumalink::NativeLifecycleState::Configuring:
+            return "Configuring";
+
+        case lumalink::NativeLifecycleState::SettingUp:
+            return "SettingUp";
+
+        case lumalink::NativeLifecycleState::Starting:
+            return "Starting";
+
+        case lumalink::NativeLifecycleState::Running:
+            return "Running";
+
+        case lumalink::NativeLifecycleState::Degraded:
+            return "Degraded";
+
+        case lumalink::NativeLifecycleState::Stopping:
+            return "Stopping";
+
+        case lumalink::NativeLifecycleState::Stopped:
+            return "Stopped";
+
+        case lumalink::NativeLifecycleState::Faulted:
+            return "Faulted";
+    }
+
+    return "Constructed";
 }
 
 } // namespace
@@ -76,80 +92,9 @@ std::filesystem::path defaultDataRoot()
 namespace lumalink
 {
 
-std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int argc, char** argv)
-{
-    NativeAppOptions options;
-    bool dataRootProvided = false;
-
-    for (int index = 1; index < argc; ++index)
-    {
-        const std::string_view argument = argv[index];
-        if (argument == "--help")
-        {
-            options.showHelp = true;
-            continue;
-        }
-
-        if (argument == "--data-root")
-        {
-            if ((index + 1) >= argc)
-            {
-                return std::unexpected("Missing value for --data-root");
-            }
-
-            options.dataRoot = argv[++index];
-            dataRootProvided = true;
-            continue;
-        }
-
-        if (argument == "--http-port")
-        {
-            if ((index + 1) >= argc)
-            {
-                return std::unexpected("Missing value for --http-port");
-            }
-
-            const std::string_view value = argv[++index];
-            uint32_t parsedPort = 0;
-            const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), parsedPort);
-            if (ec != std::errc{} || ptr != (value.data() + value.size()) || parsedPort == 0 || parsedPort > 65535)
-            {
-                return std::unexpected("Unsupported value for --http-port: " + std::string(value));
-            }
-
-            options.httpListenPort = static_cast<uint16_t>(parsedPort);
-            continue;
-        }
-
-        return std::unexpected("Unknown argument: " + std::string(argument));
-    }
-
-    if (!dataRootProvided)
-    {
-        options.dataRoot = defaultDataRoot();
-    }
-
-    return options;
-}
-
-std::string NativeRuntimeHost::helpText(const char* programName)
-{
-    std::ostringstream stream;
-    stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
-           << " [--data-root <path>] [--http-port <1-65535>] [--help]\n";
-    stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
-    stream << "               If omitted: defaults to %LOCALAPPDATA%/" << AppRuntimeDataDir << " on Windows or ~/"
-           << AppRuntimeDataDir << " on macOS/Linux.\n";
-    stream << "  --http-port  HTTP listen port for the hosted control surface. Default: " << DefaultHttpListenPort
-           << "\n";
-    stream << "  --help       Print this usage text and exit\n";
-    return stream.str();
-}
-
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
-    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
-      filesystem_(paths_.dataRoot.generic_string()), logger_([this]() { return monotonicClock_.monotonicNow(); }),
-      configPath_("/config"),
+    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), filesystem_(paths_.dataRoot),
+      logging_([this]() { return clock_.monotonicNow(); }),
       services_(
           [this]()
           {
@@ -160,12 +105,13 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
               services.set(service_tags::NetworkTransportFactory,
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
-              services.set(service_tags::Logger, logger_);
-              services.set(service_tags::ConfigPath, configPath_);
+              services.set<ILoggerFactory>(service_tags::LoggerFactory, static_cast<ILoggerFactory&>(logging_));
+              services.set<std::string>(service_tags::ConfigPath, paths_.configRoot);
               return services;
           }()),
-      app_(services_)
+      app_(std::make_unique<App>(services_))
 {
+    logging_.setLogsRoot(paths_.logsRoot);
 }
 
 bool NativeRuntimeHost::start(KernelTaskRegistration& task)
@@ -208,47 +154,35 @@ NativeRuntimeReport NativeRuntimeHost::start()
     state_.store(NativeLifecycleState::Configuring);
     installLogSink();
 
-    std::vector<std::string> diagnostics;
-    if (!ensureDataDirectories(diagnostics))
+    if (!ensureDataDirectories())
     {
         state_.store(NativeLifecycleState::Faulted);
-        NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::BootstrapPathFailure,
-                                                NativeLifecycleState::Faulted, std::move(diagnostics));
-        rememberDiagnostics(report.diagnostics);
-        emitReport(report, "startup");
-        return report;
+        logging_.systemLogger().log<LogLevel::Error>("Missing required data directory during startup");
+        return makeReport(NativeRuntimeOutcome::BootstrapPathFailure);
     }
 
     if (!std::filesystem::exists(paths_.assetRoot))
     {
-        diagnostics.push_back("Asset root is missing: " + paths_.assetRoot.generic_string());
+        logging_.systemLogger().log<LogLevel::Warn>("Asset root is missing: {}", paths_.assetRoot);
     }
 
     state_.store(NativeLifecycleState::SettingUp);
+    app_ = std::make_unique<App>(services_);
 
-    app_.setUp();
+    app_->setUp();
 
     state_.store(NativeLifecycleState::Starting);
 
-    if (!app_.start())
+    if (!app_->start())
     {
-        diagnostics.push_back("App start failed to realize registered tasks");
         state_.store(NativeLifecycleState::Faulted);
-        NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::StartupDependencyFailure,
-                                                NativeLifecycleState::Faulted, std::move(diagnostics));
-        rememberDiagnostics(report.diagnostics);
-        emitReport(report, "startup");
-        return report;
+        logging_.systemLogger().log<LogLevel::Error>("App start failed to realize registered tasks");
+        return makeReport(NativeRuntimeOutcome::StartupDependencyFailure);
     }
 
-    const bool degraded = !diagnostics.empty();
-    state_.store(degraded ? NativeLifecycleState::Degraded : NativeLifecycleState::Running);
-    NativeRuntimeReport report =
-        makeReport(degraded ? NativeRuntimeOutcome::DegradedButRunning : NativeRuntimeOutcome::Running, state_.load(),
-                   std::move(diagnostics));
-    rememberDiagnostics(report.diagnostics);
-    emitReport(report, "startup");
-    return report;
+    state_.store(NativeLifecycleState::Running);
+    logging_.systemLogger().log<LogLevel::Info>("Native runtime startup complete");
+    return makeReport(NativeRuntimeOutcome::Running);
 }
 
 NativeRuntimeReport NativeRuntimeHost::run()
@@ -269,14 +203,12 @@ NativeRuntimeReport NativeRuntimeHost::stop()
 {
     state_.store(NativeLifecycleState::Stopping);
     stopRequested_.store(true);
-    app_.requestStop();
-    app_.join();
+    app_->requestStop();
+    app_->join();
     state_.store(NativeLifecycleState::Stopped);
 
-    NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::CleanStop, NativeLifecycleState::Stopped);
-    rememberDiagnostics(report.diagnostics);
-    emitReport(report, "shutdown");
-    return report;
+    logging_.systemLogger().log<LogLevel::Info>("Native runtime shutdown complete");
+    return makeReport(NativeRuntimeOutcome::CleanStop);
 }
 
 void NativeRuntimeHost::requestStop()
@@ -295,13 +227,7 @@ void NativeRuntimeHost::abort(const std::string_view reason)
     stopRequested_.store(true);
     state_.store(NativeLifecycleState::Faulted);
 
-    std::vector<std::string> diagnostics;
-    diagnostics.emplace_back("Unrecoverable runtime abort requested: " + std::string(reason));
-    rememberDiagnostics(diagnostics);
-
-    NativeRuntimeReport report =
-        makeReport(NativeRuntimeOutcome::RuntimeFatalFault, NativeLifecycleState::Faulted, std::move(diagnostics));
-    emitReport(report, "abort");
+    logging_.systemLogger().log<LogLevel::Critical>("Unrecoverable runtime abort requested: {}", reason);
 
     std::abort();
 }
@@ -315,11 +241,6 @@ RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
     snapshot.degraded =
         (state_.load() == NativeLifecycleState::Degraded || state_.load() == NativeLifecycleState::Faulted);
     snapshot.millisecondsPerTick = render::RenderTickPeriodMs;
-
-    {
-        std::scoped_lock lock(diagnosticsMutex_);
-        snapshot.degradedReasons = latestDiagnostics_;
-    }
 
     return snapshot;
 }
@@ -338,12 +259,12 @@ bool NativeRuntimeHost::requestReboot()
 
 App& NativeRuntimeHost::app()
 {
-    return app_;
+    return *app_;
 }
 
 Logger& NativeRuntimeHost::logger()
 {
-    return logger_;
+    return logging_.systemLogger();
 }
 
 const NativePathPolicy& NativeRuntimeHost::paths() const
@@ -357,39 +278,35 @@ NativePathPolicy NativeRuntimeHost::resolvePaths(const std::filesystem::path& da
         dataRoot.is_absolute() ? dataRoot : std::filesystem::absolute(dataRoot);
 
     return NativePathPolicy{
-        .dataRoot = normalizedDataRoot,
-        .configRoot = normalizedDataRoot / "config",
-        .assetRoot = normalizedDataRoot / "www",
-        .logsRoot = normalizedDataRoot / "logs",
-        .cacheRoot = normalizedDataRoot / "cache",
-        .runtimeRoot = normalizedDataRoot / "runtime",
+        .dataRoot = normalizedDataRoot.string(),
+        .configRoot = (normalizedDataRoot / "config").string(),
+        .assetRoot = (normalizedDataRoot / "www").string(),
+        .logsRoot = (normalizedDataRoot / "logs").string(),
     };
 }
 
-NativeRuntimeReport NativeRuntimeHost::makeReport(const NativeRuntimeOutcome outcome, const NativeLifecycleState state,
-                                                  std::vector<std::string> diagnostics) const
+NativeRuntimeReport NativeRuntimeHost::makeReport(const NativeRuntimeOutcome outcome) const
 {
     return NativeRuntimeReport{
         .outcome = outcome,
-        .state = state,
         .exitCode = static_cast<NativeExitCode>(exitCodeValue(outcome)),
-        .diagnostics = std::move(diagnostics),
     };
 }
 
-bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnostics)
+bool NativeRuntimeHost::ensureDataDirectories()
 {
-    constexpr std::array<const std::filesystem::path NativePathPolicy::*, 5> MutablePaths = {
-        &NativePathPolicy::dataRoot,  &NativePathPolicy::configRoot,  &NativePathPolicy::logsRoot,
-        &NativePathPolicy::cacheRoot, &NativePathPolicy::runtimeRoot,
+    constexpr std::array<const std::string NativePathPolicy::*, 3> RequiredPaths = {
+        &NativePathPolicy::dataRoot,
+        &NativePathPolicy::configRoot,
+        &NativePathPolicy::logsRoot,
     };
 
-    for (const auto member : MutablePaths)
+    for (const auto member : RequiredPaths)
     {
-        const std::filesystem::path& path = paths_.*member;
+        const std::string& path = paths_.*member;
         if (!std::filesystem::exists(path))
         {
-            diagnostics.push_back("Missing required data directory: " + path.generic_string());
+            logging_.systemLogger().log<LogLevel::Error>("Missing required data directory: {}", path);
             return false;
         }
     }
@@ -399,35 +316,10 @@ bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnost
 
 void NativeRuntimeHost::installLogSink()
 {
-    logger_.setSink(
-        [this](const LogEvent& event)
-        {
-            std::scoped_lock lock(g_consoleMutex);
-            std::string level(logLevelToken(event.level));
-            std::cerr << level << ": " << event.message;
-            std::cerr << std::endl;
-        });
-}
+    const std::filesystem::path configFile =
+        std::filesystem::path(paths_.configRoot) / "native_runtime" / "logger.json";
 
-void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char* stage) const
-{
-    JsonDocument doc;
-    json::serialize<NativeRuntimeReportSpec>(report, doc);
-    doc["type"] = "native-runtime-report";
-    doc["stage"] = stage;
-    doc["dataRoot"] = paths_.dataRoot.generic_string();
-    doc["configRoot"] = paths_.configRoot.generic_string();
-    doc["assetRoot"] = paths_.assetRoot.generic_string();
-
-    std::scoped_lock lock(g_consoleMutex);
-    serializeJsonPretty(doc, std::cout);
-    std::cout << std::endl;
-}
-
-void NativeRuntimeHost::rememberDiagnostics(const std::vector<std::string>& diagnostics)
-{
-    std::scoped_lock lock(diagnosticsMutex_);
-    latestDiagnostics_ = diagnostics;
+    (void)logging_.installFromFile(configFile);
 }
 
 } // namespace lumalink

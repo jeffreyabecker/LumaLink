@@ -8,10 +8,8 @@
 #include "ICreateRenderingResources.h"
 #include "Logger.h"
 #include "module/ServiceRegistry.h"
-#include "test/support/include/OutputTestBuilders.h"
+// Build minimal output definitions inline to avoid depending on removed test helpers.
 
-using lumalink::test::LightOutputOptions;
-using lumalink::test::StripOutputOptions;
 
 static void localSetUp()
 {
@@ -23,22 +21,20 @@ static void localTearDown()
 
 void test_output_factory_builds_debug_only_output_after_descriptor_registration()
 {
-    lumalink::OutputDefinition stripDocument = lumalink::test::makeStripOutputDefinition(StripOutputOptions{
-        .key = "main",
-        .type = "debug-only",
-        .length = 8,
-        .pin = 2,
-        .colorOrder = "GRB",
-        .protocolColorModel = "rgb",
-        .frequencyKHz = 800,
-    });
-    lumalink::OutputDefinition lightDocument = lumalink::test::makeLightOutputDefinition(LightOutputOptions{
-        .key = "lamp",
-        .driver = "pwm",
-        .channelPins = {{'W', 4}, {'C', 5}},
-    });
+    lumalink::OutputDefinition stripDocument;
+    stripDocument.key = "main";
+    stripDocument.info.type = "debug-only";
+    stripDocument.info.enabled = true;
+    stripDocument.info.length = 8;
+    lumalink::DebugOnlyOutputVariant debugVariant;
+    stripDocument.variant = debugVariant;
 
-    lumalink::Logger logger;
+    lumalink::OutputDefinition lightDocument;
+    lightDocument.key = "lamp";
+    lightDocument.info.type = "pwm";
+    lightDocument.info.enabled = true;
+    lightDocument.info.length = 0;
+
     lumalink::DefaultRenderingResourcesProvider outputFactory;
     lumalink::DebugOnlyOutputTypeDescriptor debugDescriptor;
     TEST_ASSERT_TRUE(outputFactory.registerOutputType(debugDescriptor));

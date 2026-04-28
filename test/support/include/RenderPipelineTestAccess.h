@@ -16,10 +16,10 @@ struct RenderPipelineTestAccess
 
     static std::map<std::string, RenderSegmentState>& runtimeSegments(RenderPipeline& pipeline)
     {
-        return pipeline.state_.runtimeSegments_;
+        return pipeline.segments;
     }
 
-    static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex_; }
+    static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex; }
 };
 
 } // namespace lumalink

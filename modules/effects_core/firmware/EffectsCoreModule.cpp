@@ -37,9 +37,8 @@ bool abortConfigurationFailure(ServiceRegistry& services, const std::string_view
 
 } // namespace
 
-EffectsCoreModule::EffectsCoreModule(lumalink::Logger& logger) : Module(ModuleName, false)
+EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, false)
 {
-    (void)logger;
 }
 
 EffectsCoreModule::~EffectsCoreModule() = default;

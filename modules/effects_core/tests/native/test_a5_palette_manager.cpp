@@ -2,11 +2,10 @@
 
 #include <unity.h>
 
-#include "HostFsFixture.h"
-#include "BuiltInPaletteModuleSupport.h"
 #include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/CatalogManager.h"
-#include "modules/effects_core/firmware/CatalogManager.h"
+#include "modules/effects_core/firmware/EffectsCoreRegistrations.h"
+#include "HostFsFixture.h"
 #include "TestPaletteFactories.h"
 
 using lumalink::ConfigurationManager;
@@ -25,6 +24,11 @@ std::string makeStopsSource(std::string_view stops)
     return std::string(stops);
 }
 
+bool registerBuiltIns(lumalink::effects::CatalogManager& paletteManager)
+{
+    return lumalink::effects::registerEffectsCoreCatalogEntries(paletteManager, "effects.core.test");
+}
+
 } // namespace
 
 static void localSetUp()
@@ -41,7 +45,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
 
     RuntimePaletteHandle fallback = paletteManager.createPalette(
         makeStopsSource(lumalink::test::makeFullRangeStopPaletteSource("000000", "FFFFFF")));
@@ -65,7 +69,7 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
 
     RuntimePaletteHandle rgb = paletteManager.createPalette(
         makeStopsSource(lumalink::test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
@@ -87,7 +91,7 @@ void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palet
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.registerPalette("test.generator", "Generator Test",
                                                     lumalink::effects::makeEmptyEffectParameterSchema(),
                                                     lumalink::test::makeRainbowPaletteFactory()));
@@ -114,7 +118,7 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
     TEST_ASSERT_TRUE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
 
     const std::optional<lumalink::effects::PaletteRegistration> persistedPalette =
@@ -138,7 +142,7 @@ void test_palette_manager_rejects_invalid_stopped_palette_contracts()
     ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
-    TEST_ASSERT_TRUE(lumalink::test::beginPaletteCatalogWithBuiltIns(paletteManager));
+    TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
     TEST_ASSERT_FALSE(paletteManager.upsertPalette("Homepage Palette", "Homepage", "0,010203|255,FDFCFB"));
     TEST_ASSERT_FALSE(paletteManager.upsertPalette("custom-dawn", "", "0,010203|255,FDFCFB"));
     TEST_ASSERT_FALSE(paletteManager.upsertPalette("custom-dawn", "Custom Dawn", "not-stops"));

@@ -11,14 +11,11 @@ namespace lumalink
 
 bool DeleteOutputRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    state.outputs_.erase(outputKey);
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->info("Deleted render output: {}", outputKey);
-    }
+    state.outputs.erase(outputKey);
+    state.logger.log<LogLevel::Info>("Deleted render output: {}", outputKey);
 
     std::vector<std::string> invalidSegments;
-    for (const auto& [segmentKey, runtimeSegment] : state.runtimeSegments_)
+    for (const auto& [segmentKey, runtimeSegment] : state.segments)
     {
         const bool referencesOutput =
             std::any_of(runtimeSegment.outputKeys.begin(), runtimeSegment.outputKeys.end(),
@@ -31,7 +28,7 @@ bool DeleteOutputRenderCommand::applyTo(RenderPipelineState& state) const
 
     for (const std::string& segmentKey : invalidSegments)
     {
-        state.runtimeSegments_.erase(segmentKey);
+        state.segments.erase(segmentKey);
     }
 
     return true;

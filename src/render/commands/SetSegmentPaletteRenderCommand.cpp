@@ -7,18 +7,15 @@ namespace lumalink
 
 bool SetSegmentPaletteRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const auto iterator = state.runtimeSegments_.find(segmentKey);
-    if (iterator == state.runtimeSegments_.end())
+    const auto iterator = state.segments.find(segmentKey);
+    if (iterator == state.segments.end())
     {
         return false;
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->debug("Segment {} palette: source={} params={}", segmentKey, paletteSource,
-                             paletteParameters.size());
-    }
+    state.logger.log<LogLevel::Debug>("Segment {} palette: source={} params={}", segmentKey, paletteSource,
+                                     paletteParameters.size());
 
     runtimeSegment.palette = render::commands::resolvePalette(state, paletteSource);
     render::commands::applyPaletteParameters(state, runtimeSegment.palette.get(), paletteParameters);

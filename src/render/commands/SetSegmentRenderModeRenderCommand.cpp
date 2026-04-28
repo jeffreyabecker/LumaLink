@@ -7,17 +7,14 @@ namespace lumalink
 
 bool SetSegmentRenderModeRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const auto iterator = state.runtimeSegments_.find(segmentKey);
-    if (iterator == state.runtimeSegments_.end())
+    const auto iterator = state.segments.find(segmentKey);
+    if (iterator == state.segments.end())
     {
         return false;
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-    if (state.logger_ != nullptr)
-    {
-        state.logger_->debug("Segment {} render mode: {}", segmentKey, static_cast<int>(renderMode));
-    }
+     state.logger.log<LogLevel::Debug>("Segment {} render mode: {}", segmentKey, static_cast<int>(renderMode));
     runtimeSegment.renderMode = renderMode;
     render::commands::resetSegmentRuntime(runtimeSegment);
     return true;

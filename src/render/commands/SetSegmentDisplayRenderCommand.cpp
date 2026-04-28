@@ -10,8 +10,8 @@ namespace lumalink
 
 bool SetSegmentDisplayRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const auto iterator = state.runtimeSegments_.find(segmentKey);
-    if (iterator == state.runtimeSegments_.end())
+    const auto iterator = state.segments.find(segmentKey);
+    if (iterator == state.segments.end())
     {
         return false;
     }
@@ -20,13 +20,10 @@ bool SetSegmentDisplayRenderCommand::applyTo(RenderPipelineState& state) const
     if (!runtimeSegment.enabled || runtimeSegment.renderMode != SegmentRenderMode::External ||
         runtimeSegment.pixels.size() == 0U)
     {
-        if (state.logger_ != nullptr)
-        {
-            state.logger_->trace("Ignored external display update for segment {}: enabled={} mode={} pixels={}",
-                                 segmentKey, runtimeSegment.enabled,
-                                 std::string(render::commands::renderModeName(runtimeSegment.renderMode)),
-                                 runtimeSegment.pixels.size());
-        }
+        state.logger.log<LogLevel::Trace>("Ignored external display update for segment {}: enabled={} mode={} pixels=",
+                                         segmentKey, runtimeSegment.enabled,
+                                         std::string(render::commands::renderModeName(runtimeSegment.renderMode)),
+                                         runtimeSegment.pixels.size());
         return true;
     }
 
@@ -43,7 +40,7 @@ bool SetSegmentDisplayRenderCommand::applyTo(RenderPipelineState& state) const
     }
 
     runtimeSegment.offPixelsCleared = false;
-    state.pendingOutputShow_ = true;
+    state.pendingOutputShow = true;
     return true;
 }
 

@@ -9,48 +9,40 @@
 #include "modules/http/firmware/Module.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
-#include "modules/outputs/firmware/OutputsModule.h"
-#include "modules/presets/firmware/Module.h"
-#include "modules/render_stream/firmware/RenderStreamModule.h"
-#include "modules/web_frontend/firmware/WebFrontendModule.h"
+#include "modules/frontend_render_stream/firmware/RenderStreamModule.h"
+#include "modules/frontend_core/firmware/WebFrontendModule.h"
 
 namespace lumalink
 {
 
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
-inline bool initializeModules(ModuleManager& moduleManager, Logger& logger)
+inline bool initializeModules(ModuleManager& moduleManager, ILoggerFactory& loggerFactory)
 {
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>(logger)))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>(
+            loggerFactory.createLogger("module.http"))))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::effects::EffectsCoreModule>(logger)))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::effects::EffectsCoreModule>(
+            loggerFactory.createLogger("module.effects.core"))))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>(logger)))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>(
+            loggerFactory.createLogger("module.effects.fire"))))
+    {
+        return false;
+    }
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>(
+            loggerFactory.createLogger("module.render-stream"))))
     {
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::OutputsModule>(logger)))
-    {
-        return false;
-    }
-
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::presets::Module>(logger)))
-    {
-        return false;
-    }
-
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>(logger)))
-    {
-        return false;
-    }
-
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::WebFrontendModule>(logger)))
+    if (!moduleManager.add(ModuleRegistration::create<lumalink::WebFrontendModule>(
+            loggerFactory.createLogger("module.web-frontend"))))
     {
         return false;
     }

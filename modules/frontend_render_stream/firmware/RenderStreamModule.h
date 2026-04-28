@@ -11,7 +11,6 @@
 namespace lumalink
 {
 
-class Logger;
 class RenderPipeline;
 
 class RenderStreamModule : public Module
@@ -19,7 +18,7 @@ class RenderStreamModule : public Module
   public:
     static constexpr std::string_view ModuleName = "render-stream";
 
-    explicit RenderStreamModule(Logger& logger);
+    RenderStreamModule();
     ~RenderStreamModule() override;
 
     bool initialize(ServiceRegistry& services) override;
@@ -40,7 +39,6 @@ class RenderStreamModule : public Module
     lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;
     RenderPipeline* renderPipeline_ = nullptr;
     Tasks* tasks_ = nullptr;
-    Logger& logger_;
 
     std::vector<lumalink::http::websocket::WebSocketContext*> sessions_;
     std::vector<lumalink::http::websocket::WebSocketContext*> pendingInitialSnapshotSessions_;
