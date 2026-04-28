@@ -336,8 +336,7 @@ void ConfigedLoggerFactory::materializeSinksFromConfigs()
         const LogFormatter formatter = formatters_[loggerConfig.formatter];
         const LogFilter filter = materializeFilter(loggerConfig);
         addSink(
-            loggerName, [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); },
-            std::move(filter));
+            loggerName, [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); }, std::move(filter));
     }
 
     systemLogger().log<LogLevel::Trace>("Logger configuration reloaded with {} emitters, {} formatters, and {} loggers",

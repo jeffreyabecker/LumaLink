@@ -32,16 +32,13 @@ struct LogEvent
     std::string_view source;
     std::string message;
     platform::time::MonotonicMillis timestamp{};
-    std::map<std::string_view, std::string> context{};
 };
 
 using SinkCallback = std::function<void(LogEvent& event)>;
 
 template <typename MessageFactory>
 concept MessageFactoryForLog =
-    std::invocable<MessageFactory> && (std::convertible_to<std::invoke_result_t<MessageFactory>, std::string> ||
-                                       std::same_as<std::remove_cvref_t<std::invoke_result_t<MessageFactory>>,
-                                                    std::pair<std::string, std::map<std::string_view, std::string>>>);
+    std::invocable<MessageFactory> && (std::convertible_to<std::invoke_result_t<MessageFactory>, std::string>);
 
 class Logger
 {
@@ -79,18 +76,7 @@ class Logger
         if constexpr (level >= lumalink::CompileTimeLogMinLevel)
         {
             auto result = messageFactory();
-            if constexpr (std::same_as<std::remove_cvref_t<decltype(result)>,
-                                       std::pair<std::string, std::map<std::string_view, std::string>>>)
-            {
-                log(LogEvent{.level = level,
-                             .source = source_,
-                             .message = std::move(result.first),
-                             .context = std::move(result.second)});
-            }
-            else
-            {
-                log(LogEvent{.level = level, .source = source_, .message = std::move(result)});
-            }
+            log(LogEvent{.level = level, .source = source_, .message = std::move(result)});
         }
     }
 };
