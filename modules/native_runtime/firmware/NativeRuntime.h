@@ -52,12 +52,10 @@ struct NativeAppOptions
 
 struct NativePathPolicy
 {
-    std::filesystem::path dataRoot;
-    std::filesystem::path configRoot;
-    std::filesystem::path assetRoot;
-    std::filesystem::path logsRoot;
-    std::filesystem::path cacheRoot;
-    std::filesystem::path runtimeRoot;
+    std::string dataRoot;
+    std::string configRoot;
+    std::string assetRoot;
+    std::string logsRoot;
 };
 
 struct NativeRuntimeReport

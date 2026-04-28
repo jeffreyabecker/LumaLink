@@ -34,7 +34,7 @@ void LoggerFactory::addSink(std::string_view name, SinkCallback callback, LogFil
         }
     }
 
-    sinks_.push_front(std::move(entry));
+    sinks_.insert(sinks_.begin(), std::move(entry));
 }
 
 void LoggerFactory::log(LogEvent& event)
@@ -62,6 +62,11 @@ Logger LoggerFactory::createLogger(std::string_view source)
 
 namespace logging
 {
+
+LogEmitter nilEmitter()
+{
+    return [](const std::string&) {};
+}
 
 std::string_view logLevelName(const LogLevel level)
 {
@@ -101,6 +106,15 @@ std::string formatLogEvent(const LogEvent& event)
     line += ": ";
     line += event.message;
     return line;
+}
+std::string formatEmpty(const LogEvent& event)
+{
+    (void)event;
+    return std::string();
+}
+LogFormatter makeEmptyFormatter()
+{
+    return [](const LogEvent& event) { return formatEmpty(event); };
 }
 
 std::string formatColoredConsole(const LogEvent& event)
@@ -199,7 +213,6 @@ LogLevel parseLogLevel(std::string_view value)
 ConfigedLoggerFactory::ConfigedLoggerFactory(TimestampProvider timestampProvider)
     : LoggerFactory(std::move(timestampProvider))
 {
-    materializeSinksFromConfigs();
 }
 
 bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
@@ -312,18 +325,28 @@ void ConfigedLoggerFactory::materializeSinksFromConfigs()
         formatters_[formatterName] = materializeFormatter(formatterConfig.get());
     }
 
+    if (loggerConfigs_.empty())
+    {
+        (void)installFallbackSinkIfNoLoggerConfigs();
+    }
+
     for (const auto& [loggerName, loggerConfig] : loggerConfigs_)
     {
         const LogEmitter emitter = emitters_[loggerConfig.emitter];
         const LogFormatter formatter = formatters_[loggerConfig.formatter];
         const LogFilter filter = materializeFilter(loggerConfig);
         addSink(
-            loggerName, [&emitter, &formatter](const LogEvent& event) { emitter(formatter(event)); },
+            loggerName, [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); },
             std::move(filter));
     }
 
     systemLogger().log<LogLevel::Trace>("Logger configuration reloaded with {} emitters, {} formatters, and {} loggers",
                                         emitters_.size(), formatters_.size(), loggerConfigs_.size());
+}
+
+bool ConfigedLoggerFactory::installFallbackSinkIfNoLoggerConfigs()
+{
+    return false;
 }
 
 SinkConfig ConfigedLoggerFactory::parseSinkConfig(const std::string& sinkName, const JsonObjectConst& sinkConfig)
@@ -364,15 +387,14 @@ LogFilter ConfigedLoggerFactory::materializeFilter(const SinkConfig& config)
 {
     if (config.name == "default")
     {
-        return [](const LogEvent& event) { return event.level > lumalink::CompileTimeLogMinLevel; };
+        return [](const LogEvent& event) { return event.level >= lumalink::CompileTimeLogMinLevel; };
     }
 
     return [minLevel = config.level, prefix = config.name](const LogEvent& event)
     {
-        return event.level >= minLevel && event.level > lumalink::CompileTimeLogMinLevel &&
+        return event.level >= minLevel && event.level >= lumalink::CompileTimeLogMinLevel &&
                event.source.starts_with(prefix);
     };
-
 }
 
 } // namespace logging

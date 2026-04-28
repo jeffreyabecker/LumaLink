@@ -17,23 +17,54 @@ namespace native_runtime
 namespace logging
 {
 
-using lumalink::logging::formatLogEvent;
 using lumalink::logging::makeColoredConsoleFormatter;
 
-namespace
-{
 struct ConsoleEmitterConfig : public lumalink::logging::EmitterConfig
 {
+    static constexpr std::string_view TypeToken = "console";
     std::string stream = "log";
 };
 
-struct FileEmitterConfig : public lumalink::logging::EmitterConfig
+struct ColoredConsoleFormatterConfig : public lumalink::logging::FormatterConfig
 {
-    std::string filePath;
-    bool append = true;
+    static constexpr std::string_view TypeToken = "colored-console";
 };
 
+} // namespace logging
+} // namespace native_runtime
+} // namespace lumalink
 
+namespace lumalink::logging
+{
+
+template <> struct EmitterConfigParser<lumalink::native_runtime::logging::ConsoleEmitterConfig>
+{
+    static std::unique_ptr<lumalink::native_runtime::logging::ConsoleEmitterConfig>
+    parse(const std::string& emitterName, const JsonObjectConst& emitterConfig)
+    {
+        auto result = std::make_unique<lumalink::native_runtime::logging::ConsoleEmitterConfig>();
+        populateBaseEmitterConfig(*result, emitterName, emitterConfig);
+
+        if (emitterConfig["stream"].is<std::string_view>())
+        {
+            result->stream = std::string(emitterConfig["stream"].as<std::string_view>());
+        }
+
+        return result;
+    }
+};
+
+} // namespace lumalink::logging
+
+namespace lumalink
+{
+namespace native_runtime
+{
+namespace logging
+{
+
+namespace
+{
 
 std::shared_ptr<std::ostream> makeStream(std::string_view streamName)
 {
@@ -49,27 +80,9 @@ std::shared_ptr<std::ostream> makeStream(std::string_view streamName)
 
     return std::shared_ptr<std::ostream>(&std::clog, [](std::ostream*) {});
 }
-
-std::shared_ptr<std::ostream> openStream(const std::filesystem::path& path, bool append)
-{
-    std::ios_base::openmode mode = std::ios::out;
-    if (append)
-    {
-        mode |= std::ios::app;
-    }
-
-    auto stream = std::make_shared<std::ofstream>(path, mode);
-    if (!stream->is_open())
-    {
-        return nullptr;
-    }
-
-    return std::static_pointer_cast<std::ostream>(stream);
-}
-
 } // namespace
 
-NativeLoggerFactory::NativeLoggerFactory( TimestampProvider timestampProvider)
+NativeLoggerFactory::NativeLoggerFactory(TimestampProvider timestampProvider)
     : ConfigedLoggerFactory(std::move(timestampProvider))
 {
     materializeSinksFromConfigs();
@@ -88,6 +101,14 @@ bool NativeLoggerFactory::installFromPayload(std::string_view payload)
     if (!doc.is<JsonObjectConst>())
     {
         systemLogger().log<LogLevel::Error>("Logger config root must be a JSON object");
+        return false;
+    }
+
+    loggerConfigs_.clear();
+    emitterConfigs_.clear();
+    formatterConfigs_.clear();
+    if (!ConfigedLoggerFactory::installFromPayload(doc))
+    {
         return false;
     }
 
@@ -117,41 +138,24 @@ bool NativeLoggerFactory::installFromFile(const std::filesystem::path& configFil
 void NativeLoggerFactory::installDefaultConfigs()
 {
     auto consoleConfig = std::make_unique<ConsoleEmitterConfig>();
-    consoleConfig->type = "console";
+    consoleConfig->type = std::string(ConsoleEmitterConfig::TypeToken);
     consoleConfig->stream = "log";
     consoleConfig->delimiter = std::string("\n");
     emitterConfigs_["default"] = std::move(consoleConfig);
-    formatterConfigs_["default"] = std::make_unique<::lumalink::logging::FormatterConfig>();
-    formatterConfigs_["default"]->type = "colored-console";
+
+    auto formatterConfig = std::make_unique<ColoredConsoleFormatterConfig>();
+    formatterConfig->type = std::string(ColoredConsoleFormatterConfig::TypeToken);
+    formatterConfigs_["default"] = std::move(formatterConfig);
 }
 
-void NativeLoggerFactory::materializeSinksFromConfigs()
+bool NativeLoggerFactory::installFallbackSinkIfNoLoggerConfigs()
 {
-    systemLogger_ = nullptr;
-    sinks_.clear();
-    emitters_.clear();
-    formatters_.clear();
-    loggerConfigs_.clear();
-    emitterConfigs_.clear();
-    formatterConfigs_.clear();
-
-    installDefaultConfigs();
-
-    for (const auto& [emitterName, emitterConfig] : emitterConfigs_)
-    {
-        emitters_[emitterName] = materializeEmitter(emitterConfig.get());
-    }
-
-    for (const auto& [formatterName, formatterConfig] : formatterConfigs_)
-    {
-        formatters_[formatterName] = materializeFormatter(formatterConfig.get());
-    }
-
     const ::lumalink::logging::LogEmitter emitter = emitters_["default"];
     const ::lumalink::logging::LogFormatter formatter = formatters_["default"];
     addSink(
         "default", [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); },
         [](const LogEvent&) { return true; });
+    return true;
 }
 
 lumalink::logging::LogEmitter NativeLoggerFactory::buildEmitter(std::shared_ptr<std::ostream> stream,
@@ -172,16 +176,21 @@ lumalink::logging::LogEmitter NativeLoggerFactory::buildEmitter(std::shared_ptr<
 
 lumalink::logging::LogEmitter NativeLoggerFactory::materializeEmitter(const lumalink::logging::EmitterConfig* config)
 {
-    if (config == nullptr || config->type == "console")
+    if (config == nullptr || config->type.empty() || config->type == ConsoleEmitterConfig::TypeToken)
     {
         const ConsoleEmitterConfig* consoleConfig = static_cast<const ConsoleEmitterConfig*>(config);
         const std::string_view streamName = consoleConfig != nullptr ? std::string_view(consoleConfig->stream) : "log";
-        const std::string delimiter = consoleConfig && consoleConfig->delimiter.has_value() ? *consoleConfig->delimiter
-                                                                                           : std::string("\n");
+        const std::string delimiter =
+            consoleConfig && consoleConfig->delimiter.has_value() ? *consoleConfig->delimiter : std::string("\n");
         return buildEmitter(makeStream(streamName), delimiter);
     }
 
-    return [](const std::string&) {};
+    if (config->type == lumalink::logging::NilEmitterConfig::TypeToken)
+    {
+        return lumalink::logging::nilEmitter();
+    }
+
+    return lumalink::logging::nilEmitter();
 }
 
 lumalink::logging::LogFormatter
@@ -198,36 +207,35 @@ NativeLoggerFactory::materializeFormatter(const lumalink::logging::FormatterConf
 std::unique_ptr<lumalink::logging::EmitterConfig>
 NativeLoggerFactory::parseEmitter(const std::string& emitterName, const JsonObjectConst& emitterConfig)
 {
-    auto config = std::make_unique<ConsoleEmitterConfig>();
-    config->name = emitterName;
-    if (emitterConfig.containsKey("stream") && emitterConfig["stream"].is<std::string_view>())
+    std::unique_ptr<lumalink::logging::EmitterConfig> config =
+        lumalink::logging::parseKnownEmitterConfigByType<ConsoleEmitterConfig, lumalink::logging::NilEmitterConfig>(
+            emitterName, emitterConfig);
+
+    if (config)
     {
-        config->stream = std::string(emitterConfig["stream"].as<std::string_view>());
+        return config;
     }
-    if (emitterConfig.containsKey("delimiter"))
-    {
-        if (emitterConfig["delimiter"].is<std::string_view>())
-        {
-            config->delimiter = std::string(emitterConfig["delimiter"].as<std::string_view>());
-        }
-        else if (emitterConfig["delimiter"].is<const char*>())
-        {
-            config->delimiter = std::string(emitterConfig["delimiter"].as<const char*>());
-        }
-    }
-    return config;
+
+    const std::string_view type = emitterConfig["type"].as<std::string_view>();
+    systemLogger().log<LogLevel::Warn>("Emitter config for `{}` uses unsupported type `{}`", emitterName, type);
+    return nullptr;
 }
 
 std::unique_ptr<lumalink::logging::FormatterConfig>
 NativeLoggerFactory::parseFormatter(const std::string& formatterName, const JsonObjectConst& formatterConfig)
 {
-    auto config = std::unique_ptr<::lumalink::logging::FormatterConfig>(new ::lumalink::logging::FormatterConfig());
-    config->name = formatterName;
-    if (formatterConfig.containsKey("type") && formatterConfig["type"].is<std::string_view>())
+    std::unique_ptr<lumalink::logging::FormatterConfig> config =
+        lumalink::logging::parseKnownFormatterConfigByType<ColoredConsoleFormatterConfig>(formatterName,
+                                                                                          formatterConfig);
+
+    if (config)
     {
-        config->type = std::string(formatterConfig["type"].as<std::string_view>());
+        return config;
     }
-    return config;
+
+    const std::string_view type = formatterConfig["type"].as<std::string_view>();
+    systemLogger().log<LogLevel::Warn>("Formatter config for `{}` uses unsupported type `{}`", formatterName, type);
+    return nullptr;
 }
 
 } // namespace logging

@@ -52,35 +52,6 @@ int exitCodeValue(const lumalink::NativeRuntimeOutcome outcome)
     return static_cast<int>(lumalink::NativeExitCode::StartupDependencyFailure);
 }
 
-std::string_view nativeRuntimeOutcomeToken(const lumalink::NativeRuntimeOutcome outcome)
-{
-    switch (outcome)
-    {
-        case lumalink::NativeRuntimeOutcome::InvalidCli:
-            return "invalid-cli";
-
-        case lumalink::NativeRuntimeOutcome::BootstrapPathFailure:
-            return "bootstrap-path-failure";
-
-        case lumalink::NativeRuntimeOutcome::StartupDependencyFailure:
-            return "startup-dependency-failure";
-
-        case lumalink::NativeRuntimeOutcome::DegradedButRunning:
-            return "degraded-but-running";
-
-        case lumalink::NativeRuntimeOutcome::Running:
-            return "running";
-
-        case lumalink::NativeRuntimeOutcome::RuntimeFatalFault:
-            return "runtime-fatal-fault";
-
-        case lumalink::NativeRuntimeOutcome::CleanStop:
-            return "clean-stop";
-    }
-
-    return "startup-dependency-failure";
-}
-
 std::string_view nativeLifecycleStateToken(const lumalink::NativeLifecycleState value)
 {
     switch (value)
@@ -122,9 +93,8 @@ namespace lumalink
 {
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
-    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
-            filesystem_(paths_.dataRoot.generic_string()),
-            logging_([this]() { return clock_.monotonicNow(); }),
+    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), filesystem_(paths_.dataRoot),
+      logging_([this]() { return clock_.monotonicNow(); }),
       services_(
           [this]()
           {
@@ -135,9 +105,8 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
               services.set(service_tags::NetworkTransportFactory,
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
-              services.set<ILoggerFactory>(service_tags::LoggerFactory,
-                                           static_cast<ILoggerFactory&>(logging_));
-              services.set(service_tags::ConfigPath, paths_.configRoot);
+              services.set<ILoggerFactory>(service_tags::LoggerFactory, static_cast<ILoggerFactory&>(logging_));
+              services.set<std::string>(service_tags::ConfigPath, paths_.configRoot);
               return services;
           }()),
       app_(std::make_unique<App>(services_))
@@ -194,7 +163,7 @@ NativeRuntimeReport NativeRuntimeHost::start()
 
     if (!std::filesystem::exists(paths_.assetRoot))
     {
-        logging_.systemLogger().log<LogLevel::Warn>("Asset root is missing: {}", paths_.assetRoot.generic_string());
+        logging_.systemLogger().log<LogLevel::Warn>("Asset root is missing: {}", paths_.assetRoot);
     }
 
     state_.store(NativeLifecycleState::SettingUp);
@@ -309,12 +278,10 @@ NativePathPolicy NativeRuntimeHost::resolvePaths(const std::filesystem::path& da
         dataRoot.is_absolute() ? dataRoot : std::filesystem::absolute(dataRoot);
 
     return NativePathPolicy{
-        .dataRoot = normalizedDataRoot,
-        .configRoot = normalizedDataRoot / "config",
-        .assetRoot = normalizedDataRoot / "www",
-        .logsRoot = normalizedDataRoot / "logs",
-        .cacheRoot = normalizedDataRoot / "cache",
-        .runtimeRoot = normalizedDataRoot / "runtime",
+        .dataRoot = normalizedDataRoot.string(),
+        .configRoot = (normalizedDataRoot / "config").string(),
+        .assetRoot = (normalizedDataRoot / "www").string(),
+        .logsRoot = (normalizedDataRoot / "logs").string(),
     };
 }
 
@@ -328,17 +295,18 @@ NativeRuntimeReport NativeRuntimeHost::makeReport(const NativeRuntimeOutcome out
 
 bool NativeRuntimeHost::ensureDataDirectories()
 {
-    constexpr std::array<const std::filesystem::path NativePathPolicy::*, 5> MutablePaths = {
-        &NativePathPolicy::dataRoot,  &NativePathPolicy::configRoot,  &NativePathPolicy::logsRoot,
-        &NativePathPolicy::cacheRoot, &NativePathPolicy::runtimeRoot,
+    constexpr std::array<const std::string NativePathPolicy::*, 3> RequiredPaths = {
+        &NativePathPolicy::dataRoot,
+        &NativePathPolicy::configRoot,
+        &NativePathPolicy::logsRoot,
     };
 
-    for (const auto member : MutablePaths)
+    for (const auto member : RequiredPaths)
     {
-        const std::filesystem::path& path = paths_.*member;
+        const std::string& path = paths_.*member;
         if (!std::filesystem::exists(path))
         {
-            logging_.systemLogger().log<LogLevel::Error>("Missing required data directory: {}", path.generic_string());
+            logging_.systemLogger().log<LogLevel::Error>("Missing required data directory: {}", path);
             return false;
         }
     }
@@ -348,7 +316,8 @@ bool NativeRuntimeHost::ensureDataDirectories()
 
 void NativeRuntimeHost::installLogSink()
 {
-    const std::filesystem::path configFile = paths_.configRoot / "native_runtime" / "logger.json";
+    const std::filesystem::path configFile =
+        std::filesystem::path(paths_.configRoot) / "native_runtime" / "logger.json";
 
     (void)logging_.installFromFile(configFile);
 }

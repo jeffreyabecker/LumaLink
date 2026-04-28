@@ -38,9 +38,13 @@ class RenderPipeline : private RenderPipelineState
 
     ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
     std::vector<PostRenderCallbackRegistration> postRenderCallbacks_{};
+    Logger commandLogger_;
+    Logger frameLogger_;
+    Logger outputLogger_;
+    Logger loopLogger_;
+    Logger callbackLogger_;
 
     bool idleStatePublished_ = false;
-
 
     bool applyCommand(const RenderCommand& command);
     bool drainCommandQueue();
@@ -48,7 +52,7 @@ class RenderPipeline : private RenderPipelineState
     bool showOutputs();
     void clearOutputPixels(lw::PixelView<lw::Color>& pixels) const;
     std::string formatSegmentPixels(std::string_view segmentKey, const RenderSegmentState& runtimeSegment) const;
-    void notifyPostRenderCallbacks() const;
+    void notifyPostRenderCallbacks();
 };
 
 } // namespace lumalink

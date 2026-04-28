@@ -1,10 +1,69 @@
 {
-    "default": {
-        "level": "info",
-        "sink": {
+    "emitters": {
+        "default": {
             "type": "console",
-            "useStdErr": true,
-            "formatter": "ColoredConsole"
+            "stream": "err",
+            "delimiter": "\n"
+        },
+        "render_pipeline_state_nil": {
+            "type": "nil"
+        },
+        "render_pipeline_command_nil": {
+            "type": "nil"
+        },
+        "render_pipeline_frame_nil": {
+            "type": "nil"
+        },
+        "render_pipeline_output_nil": {
+            "type": "nil"
+        },
+        "render_pipeline_loop_nil": {
+            "type": "nil"
+        },
+        "render_pipeline_callback_nil": {
+            "type": "nil"
+        }
+    },
+    "formatters": {
+        "default": {
+            "type": "colored-console"
+        }
+    },
+    "sinks": {
+        "default": {
+            "emitter": "default",
+            "formatter": "default",
+            "level": "trace"
+        },
+        "core.render-pipeline.state": {
+            "emitter": "render_pipeline_state_nil",
+            "formatter": "default",
+            "level": "trace"
+        },
+        "core.render-pipeline.command": {
+            "emitter": "render_pipeline_command_nil",
+            "formatter": "default",
+            "level": "trace"
+        },
+        "core.render-pipeline.frame": {
+            "emitter": "render_pipeline_frame_nil",
+            "formatter": "default",
+            "level": "trace"
+        },
+        "core.render-pipeline.output": {
+            "emitter": "render_pipeline_output_nil",
+            "formatter": "default",
+            "level": "trace"
+        },
+        "core.render-pipeline.loop": {
+            "emitter": "render_pipeline_loop_nil",
+            "formatter": "default",
+            "level": "trace"
+        },
+        "core.render-pipeline.callback": {
+            "emitter": "render_pipeline_callback_nil",
+            "formatter": "default",
+            "level": "trace"
         }
     }
 }

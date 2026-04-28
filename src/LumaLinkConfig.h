@@ -28,7 +28,7 @@ static constexpr const char* DeviceVersion = LUMALINK_DEVICE_VERSION;
 static constexpr uint8_t BootLogSink = LUMALINK_BOOT_LOG_SINK;
 
 #ifndef LUMALINK_LOG_MIN_LEVEL
-#define LUMALINK_LOG_MIN_LEVEL 6 // Off — override via LUMALINK_LOG_MIN_LEVEL env var at CMake configure time
+#define LUMALINK_LOG_MIN_LEVEL 0 // Off — override via LUMALINK_LOG_MIN_LEVEL env var at CMake configure time
 #endif
 
 // Leaf directory name used as the runtime data root in foreground (dev) mode.

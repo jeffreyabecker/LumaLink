@@ -27,7 +27,7 @@ class NativeLoggerFactory : public lumalink::logging::ConfigedLoggerFactory
 
     bool installFromPayload(std::string_view payload);
     bool installFromFile(const std::filesystem::path& configFile);
-    void materializeSinksFromConfigs();
+    using ConfigedLoggerFactory::materializeSinksFromConfigs;
     void setLogsRoot(std::filesystem::path logsRoot)
     {
         logsRoot_ = std::move(logsRoot);
@@ -36,6 +36,7 @@ class NativeLoggerFactory : public lumalink::logging::ConfigedLoggerFactory
 
   protected:
     void installDefaultConfigs() override;
+    bool installFallbackSinkIfNoLoggerConfigs() override;
     lumalink::logging::LogEmitter materializeEmitter(const lumalink::logging::EmitterConfig* config) override;
     lumalink::logging::LogFormatter materializeFormatter(const lumalink::logging::FormatterConfig* config) override;
     std::unique_ptr<lumalink::logging::EmitterConfig> parseEmitter(const std::string& emitterName,

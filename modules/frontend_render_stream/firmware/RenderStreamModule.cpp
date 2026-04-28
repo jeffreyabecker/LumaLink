@@ -300,15 +300,15 @@ void RenderStreamModule::broadcastLoop()
         return;
     }
 
-    if (snapshot_.sequence == lastBroadcastSequence_)
+    std::vector<lumalink::http::websocket::WebSocketContext*> sessions = sessions_;
+    std::vector<lumalink::http::websocket::WebSocketContext*> pendingSessions = pendingInitialSnapshotSessions_;
+
+    if (snapshot_.sequence == lastBroadcastSequence_ && pendingSessions.empty())
     {
         return;
     }
 
     currentSnapshot = snapshot_;
-
-    std::vector<lumalink::http::websocket::WebSocketContext*> sessions = sessions_;
-    std::vector<lumalink::http::websocket::WebSocketContext*> pendingSessions = pendingInitialSnapshotSessions_;
 
     const bool shouldBroadcastToAll = shouldBroadcastSnapshot(currentSnapshot, lastRemovedSegmentSequence_);
     if (!shouldBroadcastToAll && pendingSessions.empty())
