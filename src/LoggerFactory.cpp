@@ -4,6 +4,7 @@
 #include <iostream>
 #include <iterator>
 #include <unordered_map>
+#include <ranges>
 
 namespace lumalink
 {
@@ -33,8 +34,7 @@ void LoggerFactory::addSink(std::string_view name, SinkCallback callback, LogFil
             return;
         }
     }
-
-    sinks_.insert(sinks_.begin(), std::move(entry));
+    sinks_.push_back(std::move(entry));
 }
 
 void LoggerFactory::log(LogEvent& event)
@@ -293,7 +293,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
             loggerConfigs_[sinkName] = std::move(config);
         }
     }
-
+    materializeSinksFromConfigs();
     return true;
 }
 
@@ -313,7 +313,10 @@ void ConfigedLoggerFactory::materializeSinksFromConfigs()
     sinks_.clear();
     emitters_.clear();
     formatters_.clear();
-    installDefaultConfigs();
+    if (loggerConfigs_.empty())
+    {
+        installDefaultConfigs();
+    }
 
     for (const auto& [emitterName, emitterConfig] : emitterConfigs_)
     {
@@ -324,28 +327,65 @@ void ConfigedLoggerFactory::materializeSinksFromConfigs()
     {
         formatters_[formatterName] = materializeFormatter(formatterConfig.get());
     }
-
-    if (loggerConfigs_.empty())
+    std::vector<SinkConfig*> loggerConfigs;
+    loggerConfigs.reserve(loggerConfigs_.size());
+    for (auto& cfg : loggerConfigs_ | std::views::values)
     {
-        (void)installFallbackSinkIfNoLoggerConfigs();
+        loggerConfigs.push_back(&cfg);
     }
 
-    for (const auto& [loggerName, loggerConfig] : loggerConfigs_)
+    std::ranges::sort(loggerConfigs,
+                      [](const SinkConfig* a, const SinkConfig* b)
+                      {
+                          const bool a_default = (a->name == "default");
+                          const bool b_default = (b->name == "default");
+
+                          if (a_default != b_default)
+                          {
+                              return !a_default;
+                          }
+
+                          if (a->name.size() != b->name.size())
+                          {
+                              return a->name.size() > b->name.size();
+                          }
+
+                          return a->name < b->name;
+                      });
+    for (const auto& loggerConfig : loggerConfigs)
     {
-        const LogEmitter emitter = emitters_[loggerConfig.emitter];
-        const LogFormatter formatter = formatters_[loggerConfig.formatter];
-        const LogFilter filter = materializeFilter(loggerConfig);
+        LogEmitter emitter;
+        if (emitters_.find(loggerConfig->emitter) == emitters_.end())
+        {
+            systemLogger().log<LogLevel::Warn>("Emitter `{}` for sink `{}` not found; using default emitter",
+                                               loggerConfig->emitter, loggerConfig->name);
+            emitter = emitters_["default"];
+        }
+        else
+        {
+            emitter = emitters_[loggerConfig->emitter];
+        }
+
+        LogFormatter formatter;
+        if (formatters_.find(loggerConfig->formatter) == formatters_.end())
+        {
+            systemLogger().log<LogLevel::Warn>("Formatter `{}` for sink `{}` not found; using default formatter",
+                                               loggerConfig->formatter, loggerConfig->name);
+            formatter = formatters_["default"];
+        }
+        else
+        {
+            formatter = formatters_[loggerConfig->formatter];
+        }
+
+        const LogFilter filter = materializeFilter(*loggerConfig);
         addSink(
-            loggerName, [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); }, std::move(filter));
+            loggerConfig->name, [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); },
+            std::move(filter));
     }
 
     systemLogger().log<LogLevel::Trace>("Logger configuration reloaded with {} emitters, {} formatters, and {} loggers",
                                         emitters_.size(), formatters_.size(), loggerConfigs_.size());
-}
-
-bool ConfigedLoggerFactory::installFallbackSinkIfNoLoggerConfigs()
-{
-    return false;
 }
 
 SinkConfig ConfigedLoggerFactory::parseSinkConfig(const std::string& sinkName, const JsonObjectConst& sinkConfig)
@@ -354,28 +394,10 @@ SinkConfig ConfigedLoggerFactory::parseSinkConfig(const std::string& sinkName, c
     config.name = sinkName;
 
     const std::string_view emitterName = sinkConfig["emitter"] | "default";
-    if (emitters_.find(std::string(emitterName)) == emitters_.end())
-    {
-        systemLogger().log<LogLevel::Warn>("Emitter `{}` for sink `{}` not found; using default emitter", emitterName,
-                                           sinkName);
-        config.emitter = "default";
-    }
-    else
-    {
-        config.emitter = std::string(emitterName);
-    }
+    config.emitter = std::string(emitterName);
 
     const std::string_view formatterName = sinkConfig["formatter"] | "default";
-    if (formatters_.find(std::string(formatterName)) == formatters_.end())
-    {
-        systemLogger().log<LogLevel::Warn>("Formatter `{}` for sink `{}` not found; using default formatter",
-                                           formatterName, sinkName);
-        config.formatter = "default";
-    }
-    else
-    {
-        config.formatter = std::string(formatterName);
-    }
+    config.formatter = std::string(formatterName);
 
     const std::string_view levelToken = sinkConfig["level"] | "";
     config.level = parseLogLevel(levelToken);
@@ -386,14 +408,11 @@ LogFilter ConfigedLoggerFactory::materializeFilter(const SinkConfig& config)
 {
     if (config.name == "default")
     {
-        return [](const LogEvent& event) { return event.level >= lumalink::CompileTimeLogMinLevel; };
+        return [](const LogEvent& event) { return true; };
     }
 
     return [minLevel = config.level, prefix = config.name](const LogEvent& event)
-    {
-        return event.level >= minLevel && event.level >= lumalink::CompileTimeLogMinLevel &&
-               event.source.starts_with(prefix);
-    };
+    { return event.source.starts_with(prefix); };
 }
 
 } // namespace logging

@@ -99,7 +99,7 @@ class ConfigedLoggerFactory : public LoggerFactory
 
     virtual void installDefaultConfigs() = 0;
     void materializeSinksFromConfigs();
-    virtual bool installFallbackSinkIfNoLoggerConfigs();
+
     virtual LogEmitter materializeEmitter(const EmitterConfig* config) = 0;
     virtual LogFormatter materializeFormatter(const FormatterConfig* config) = 0;
 

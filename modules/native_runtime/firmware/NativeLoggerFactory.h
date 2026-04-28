@@ -36,7 +36,6 @@ class NativeLoggerFactory : public lumalink::logging::ConfigedLoggerFactory
 
   protected:
     void installDefaultConfigs() override;
-    bool installFallbackSinkIfNoLoggerConfigs() override;
     lumalink::logging::LogEmitter materializeEmitter(const lumalink::logging::EmitterConfig* config) override;
     lumalink::logging::LogFormatter materializeFormatter(const lumalink::logging::FormatterConfig* config) override;
     std::unique_ptr<lumalink::logging::EmitterConfig> parseEmitter(const std::string& emitterName,

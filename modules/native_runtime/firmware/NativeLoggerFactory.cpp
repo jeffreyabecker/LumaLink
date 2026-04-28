@@ -112,7 +112,7 @@ bool NativeLoggerFactory::installFromPayload(std::string_view payload)
         return false;
     }
 
-    materializeSinksFromConfigs();
+
     return true;
 }
 
@@ -148,15 +148,7 @@ void NativeLoggerFactory::installDefaultConfigs()
     formatterConfigs_["default"] = std::move(formatterConfig);
 }
 
-bool NativeLoggerFactory::installFallbackSinkIfNoLoggerConfigs()
-{
-    const ::lumalink::logging::LogEmitter emitter = emitters_["default"];
-    const ::lumalink::logging::LogFormatter formatter = formatters_["default"];
-    addSink(
-        "default", [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); },
-        [](const LogEvent&) { return true; });
-    return true;
-}
+
 
 lumalink::logging::LogEmitter NativeLoggerFactory::buildEmitter(std::shared_ptr<std::ostream> stream,
                                                                 std::string delimiter)
