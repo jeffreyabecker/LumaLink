@@ -195,8 +195,7 @@ class AppStartupFixture
   public:
     AppStartupFixture()
                 : loggerFactory_(),
-                                        logger_(loggerFactory_.createLogger("test.app.startup")),
-                    configPath_(hostFs_.configRoot()),
+                    logger_(loggerFactory_.createLogger("test.app.startup")),
           services_([this]()
                     {
                         lumalink::ServiceRegistry services;
@@ -208,7 +207,6 @@ class AppStartupFixture
                         services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
                         services.set<lumalink::ILoggerFactory>(lumalink::service_tags::LoggerFactory,
                                                                static_cast<lumalink::ILoggerFactory&>(loggerFactory_));
-                        services.set<std::string>(lumalink::service_tags::ConfigPath, configPath_);
                         return services;
                     }()),
           app_(services_)
@@ -225,7 +223,6 @@ class AppStartupFixture
     LoggerFactory loggerFactory_;
     Logger logger_;
     HostFsFixture hostFs_;
-    std::string configPath_;
     FakeTransportFactory transportFactory_{};
     std::uint16_t httpListenPort_ = 18123;
     lumalink::ServiceRegistry services_{};

@@ -64,11 +64,7 @@ class NativeRuntimeHost : public IRuntime
 
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
-#if defined(_WIN32)
-    lumalink::platform::windows::WindowsFs filesystem_{};
-#else
-    lumalink::platform::posix::PosixFS filesystem_{};
-#endif
+    std::unique_ptr<lumalink::platform::filesystem::IFileSystem> filesystem_{};
     NativeTaskRuntime taskRuntime_{};
     lumalink::platform::MonotonicClock clock_{};
     native_runtime::logging::NativeLoggerFactory logging_;

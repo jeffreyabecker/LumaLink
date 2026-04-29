@@ -31,8 +31,8 @@ AppModule::~AppModule() = default;
 
 bool AppModule::initialize(ServiceRegistry& services)
 {
-    services.registerService<ConfigurationManager, lumalink::platform::filesystem::IFileSystem, std::string>(
-        service_tags::ConfigurationManager, {service_tags::FileSystem, service_tags::ConfigPath});
+    services.registerService<ConfigurationManager, lumalink::platform::filesystem::IFileSystem>(
+        service_tags::ConfigurationManager, {service_tags::FileSystem});
     services.set(service_tags::ICreateRenderingResources,
                  defaultFactory<ICreateRenderingResources, DefaultRenderingResourcesProvider>());
 

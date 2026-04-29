@@ -115,7 +115,7 @@ EffectRegistration makeRegistration()
 void test_effect_manager_registers_effects_and_exposes_factories()
 {
     HostFsFixture fixture;
-    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem());
     CatalogManager catalogManager(configurationManager);
 
     EffectRegistration registration = makeRegistration();
@@ -186,7 +186,7 @@ void test_default_object_validator_rejects_non_object_payloads()
 void test_effect_manager_rejects_invalid_and_duplicate_registrations()
 {
     HostFsFixture fixture;
-    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem());
     CatalogManager catalogManager(configurationManager);
 
     EffectRegistration invalid;

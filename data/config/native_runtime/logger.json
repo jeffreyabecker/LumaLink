@@ -36,12 +36,12 @@
             "level": "trace"
         },
         "core.render-pipeline.state": {
-            "emitter": "render_pipeline_state_nil",
+            "emitter": "default",
             "formatter": "default",
             "level": "trace"
         },
         "core.render-pipeline.command": {
-            "emitter": "render_pipeline_command_nil",
+            "emitter": "default",
             "formatter": "default",
             "level": "trace"
         },
@@ -51,7 +51,7 @@
             "level": "trace"
         },
         "core.render-pipeline.output": {
-            "emitter": "render_pipeline_output_nil",
+            "emitter": "default",
             "formatter": "default",
             "level": "trace"
         },

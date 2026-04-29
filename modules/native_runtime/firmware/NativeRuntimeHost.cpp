@@ -21,6 +21,23 @@
 namespace
 {
 
+std::unique_ptr<lumalink::platform::filesystem::IFileSystem> createNativeFilesystem(std::string_view dataRoot)
+{
+#if defined(_WIN32)
+    auto platformFileSystem = std::make_unique<lumalink::platform::windows::WindowsFs>();
+#else
+    auto platformFileSystem = std::make_unique<lumalink::platform::posix::PosixFS>();
+#endif
+
+    const std::string normalizedRoot = platformFileSystem->normalizePath(dataRoot);
+    if (!platformFileSystem->exists(normalizedRoot))
+    {
+        (void)platformFileSystem->mkdir(normalizedRoot);
+    }
+
+    return platformFileSystem->getScoped(normalizedRoot);
+}
+
 std::atomic<bool>* g_stopRequested = nullptr;
 
 void nativeSignalHandler(int)
@@ -93,20 +110,20 @@ namespace lumalink
 {
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
-    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), filesystem_(paths_.dataRoot),
+    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
+      filesystem_(createNativeFilesystem(paths_.dataRoot)),
       logging_([this]() { return clock_.monotonicNow(); }),
       services_(
           [this]()
           {
               ServiceRegistry services;
               services.set(service_tags::FileSystem,
-                           static_cast<lumalink::platform::filesystem::IFileSystem&>(filesystem_));
+                           static_cast<lumalink::platform::filesystem::IFileSystem&>(*filesystem_));
               services.set(service_tags::Runtime, static_cast<IRuntime*>(this));
               services.set(service_tags::NetworkTransportFactory,
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
               services.set<ILoggerFactory>(service_tags::LoggerFactory, static_cast<ILoggerFactory&>(logging_));
-              services.set<std::string>(service_tags::ConfigPath, paths_.configRoot);
               return services;
           }()),
       app_(std::make_unique<App>(services_))
@@ -304,11 +321,45 @@ bool NativeRuntimeHost::ensureDataDirectories()
     for (const auto member : RequiredPaths)
     {
         const std::string& path = paths_.*member;
-        if (!std::filesystem::exists(path))
+        std::error_code errorCode;
+        const std::filesystem::path directoryPath(path);
+        const bool exists = std::filesystem::exists(directoryPath, errorCode);
+        if (errorCode)
         {
-            logging_.systemLogger().log<LogLevel::Error>("Missing required data directory: {}", path);
+            logging_.systemLogger().log<LogLevel::Error>("Failed to inspect runtime directory `{}`: {}",
+                                                         path,
+                                                         errorCode.message());
             return false;
         }
+
+        if (exists)
+        {
+            if (!std::filesystem::is_directory(directoryPath, errorCode))
+            {
+                logging_.systemLogger().log<LogLevel::Error>("Runtime path is not a directory: {}", path);
+                return false;
+            }
+
+            if (errorCode)
+            {
+                logging_.systemLogger().log<LogLevel::Error>("Failed to inspect runtime directory `{}`: {}",
+                                                             path,
+                                                             errorCode.message());
+                return false;
+            }
+
+            continue;
+        }
+
+        if (!std::filesystem::create_directories(directoryPath, errorCode) && errorCode)
+        {
+            logging_.systemLogger().log<LogLevel::Error>("Failed to create runtime directory `{}`: {}",
+                                                         path,
+                                                         errorCode.message());
+            return false;
+        }
+
+        logging_.systemLogger().log<LogLevel::Info>("Created missing runtime directory: {}", path);
     }
 
     return true;

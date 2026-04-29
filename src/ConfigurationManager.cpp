@@ -12,37 +12,29 @@ namespace lumalink
 namespace
 {
 
-bool isPathSeparator(const char value)
-{
-    return value == '/' || value == '\\';
-}
+static constexpr std::string_view ConfigScopeRoot = "config";
 
-std::string normalizePath(std::string_view path)
+std::unique_ptr<lumalink::platform::filesystem::IFileSystem>
+createScopedConfigFilesystem(lumalink::platform::filesystem::IFileSystem& filesystem)
 {
-    std::string normalized(path.begin(), path.end());
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    return normalized;
+    const std::string configRoot = std::string(lumalink::platform::filesystem::PathUtility::join("/", ConfigScopeRoot));
+    (void)filesystem.ensureDirectory(configRoot);
+
+    return filesystem.getScoped(configRoot);
 }
 
 std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
 {
-    std::string normalizedRoot = normalizePath(rootPath);
+    std::string normalizedEntry = lumalink::platform::filesystem::PathUtility::join(
+        "/", lumalink::platform::filesystem::PathUtility::makeRelative(entryPath, "/"));
+    std::string normalizedRoot = lumalink::platform::filesystem::PathUtility::join(
+        "/", lumalink::platform::filesystem::PathUtility::makeRelative(rootPath, "/"));
     while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
     {
         normalizedRoot.pop_back();
     }
 
-    std::string normalizedEntry = normalizePath(entryPath);
-    if (!normalizedRoot.empty() && normalizedEntry.starts_with(normalizedRoot))
-    {
-        normalizedEntry.erase(0, normalizedRoot.size());
-        while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
-        {
-            normalizedEntry.erase(normalizedEntry.begin());
-        }
-    }
-
-    return normalizedEntry;
+    return std::string(lumalink::platform::filesystem::PathUtility::makeRelative(normalizedEntry, normalizedRoot));
 }
 
 bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string& path,
@@ -66,22 +58,21 @@ bool writePayload(lumalink::platform::filesystem::IFileSystem& filesystem, const
 
 } // namespace
 
-ConfigurationManager::ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem,
-                                           const char* configPath)
-    : filesystem_(filesystem), configPath_(configPath)
+ConfigurationManager::ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem)
+    : filesystem_(createScopedConfigFilesystem(filesystem))
 {
 }
 
 std::optional<std::vector<uint8_t>> ConfigurationManager::readDocument(std::string_view documentKey) const
 {
     const std::string path = documentPath(documentKey);
-    if (!filesystem_.exists(path.c_str()))
+    if (!filesystem_->exists(path.c_str()))
     {
         return std::nullopt;
     }
 
     lumalink::platform::filesystem::FileHandle file =
-        filesystem_.open(path, lumalink::platform::filesystem::FileOpenMode::Read);
+        filesystem_->open(path, lumalink::platform::filesystem::FileOpenMode::Read);
     if (!file || file->isDirectory())
     {
         return std::nullopt;
@@ -114,22 +105,22 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
     const std::string finalPath = documentPath(documentKey);
     const std::string tempPath = finalPath + ".tmp";
 
-    if (!writePayload(filesystem_, tempPath, content))
+    if (!writePayload(*filesystem_, tempPath, content))
     {
         return false;
     }
 
-    if (filesystem_.exists(finalPath.c_str()) && !filesystem_.remove(finalPath.c_str()))
+    if (filesystem_->exists(finalPath.c_str()) && !filesystem_->remove(finalPath.c_str()))
     {
-        const bool fallbackWriteSucceeded = writePayload(filesystem_, finalPath, content);
-        (void)filesystem_.remove(tempPath.c_str());
+        const bool fallbackWriteSucceeded = writePayload(*filesystem_, finalPath, content);
+        (void)filesystem_->remove(tempPath.c_str());
         return fallbackWriteSucceeded;
     }
 
-    if (!filesystem_.rename(tempPath.c_str(), finalPath.c_str()))
+    if (!filesystem_->rename(tempPath.c_str(), finalPath.c_str()))
     {
-        const bool fallbackWriteSucceeded = writePayload(filesystem_, finalPath, content);
-        (void)filesystem_.remove(tempPath.c_str());
+        const bool fallbackWriteSucceeded = writePayload(*filesystem_, finalPath, content);
+        (void)filesystem_->remove(tempPath.c_str());
         return fallbackWriteSucceeded;
     }
 
@@ -139,24 +130,24 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
 bool ConfigurationManager::removeDocument(std::string_view documentKey)
 {
     const std::string path = documentPath(documentKey);
-    if (!filesystem_.exists(path.c_str()))
+    if (!filesystem_->exists(path.c_str()))
     {
         return true;
     }
 
-    return filesystem_.remove(path.c_str());
+    return filesystem_->remove(path.c_str());
 }
 
 std::vector<std::string> ConfigurationManager::listDocuments(std::string_view directoryKey) const
 {
     std::vector<std::string> documentKeys;
     const std::string path = documentPath(directoryKey);
-    if (!filesystem_.exists(path.c_str()))
+    if (!filesystem_->exists(path.c_str()))
     {
         return documentKeys;
     }
 
-    const bool listed = filesystem_.list(
+    const bool listed = filesystem_->list(
         path,
         [&documentKeys, &path](const lumalink::platform::filesystem::DirectoryEntry& entry)
         {
@@ -181,89 +172,25 @@ std::vector<std::string> ConfigurationManager::listDocuments(std::string_view di
 bool ConfigurationManager::exists(std::string_view documentKey) const
 {
     const std::string path = documentPath(documentKey);
-    return filesystem_.exists(path.c_str());
+    bool result = filesystem_->exists(path.c_str());
+    return result;
 }
 bool ConfigurationManager::ensureParentDirectory(std::string_view documentKey)
 {
     const std::string finalPath = documentPath(documentKey);
-    const std::string::size_type separatorIndex = finalPath.find_last_of("/\\");
-    if (separatorIndex == std::string::npos)
+    const std::string_view parentDirectory = lumalink::platform::filesystem::PathUtility::getDirName(finalPath);
+    if (parentDirectory.empty())
     {
         return true;
     }
 
-    const std::string parentDirectory = finalPath.substr(0, separatorIndex);
-    if (parentDirectory.empty() || filesystem_.exists(parentDirectory.c_str()))
-    {
-        return true;
-    }
-
-    std::string currentPath;
-    std::size_t index = 0;
-
-    if (parentDirectory.size() >= 2 && parentDirectory[1] == ':')
-    {
-        currentPath = parentDirectory.substr(0, 2);
-        index = 2;
-        if (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
-        {
-            currentPath.push_back(parentDirectory[index]);
-            index += 1;
-        }
-    }
-    else if (!parentDirectory.empty() && isPathSeparator(parentDirectory.front()))
-    {
-        currentPath.push_back(parentDirectory.front());
-        index = 1;
-    }
-
-    while (index < parentDirectory.size())
-    {
-        while (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
-        {
-            if (!currentPath.empty() && !isPathSeparator(currentPath.back()))
-            {
-                currentPath.push_back(parentDirectory[index]);
-            }
-
-            index += 1;
-        }
-
-        const std::size_t segmentStart = index;
-        while (index < parentDirectory.size() && !isPathSeparator(parentDirectory[index]))
-        {
-            index += 1;
-        }
-
-        if (segmentStart == index)
-        {
-            continue;
-        }
-
-        currentPath.append(parentDirectory, segmentStart, index - segmentStart);
-        if (!filesystem_.exists(currentPath.c_str()) && !filesystem_.mkdir(currentPath.c_str()))
-        {
-            return false;
-        }
-    }
-
-    return true;
+    return filesystem_->ensureDirectory(parentDirectory);
 }
 
 std::string ConfigurationManager::documentPath(std::string_view documentKey) const
 {
-    std::string path = configPath_;
-    if (path.empty() || path.back() != '/')
-    {
-        path += '/';
-    }
-
-    while (!documentKey.empty() && (documentKey.front() == '/' || documentKey.front() == '\\'))
-    {
-        documentKey.remove_prefix(1);
-    }
-
-    path.append(documentKey.begin(), documentKey.end());
-    return path;
+    const std::string normalizedKey = filesystem_->normalizePath(documentKey);
+    return std::string(lumalink::platform::filesystem::PathUtility::join(
+        "/", lumalink::platform::filesystem::PathUtility::makeRelative(normalizedKey, "/")));
 }
 } // namespace lumalink

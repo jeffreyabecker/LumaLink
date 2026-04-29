@@ -120,8 +120,9 @@ bool NativeLoggerFactory::installFromFile(const std::filesystem::path& configFil
 {
     if (!std::filesystem::exists(configFile))
     {
-        systemLogger().log<LogLevel::Error>("Logger config is missing: {}", configFile.generic_string());
-        return false;
+        systemLogger().log<LogLevel::Info>("Logger config not found; using defaults: {}",
+                                           configFile.generic_string());
+        return true;
     }
 
     std::ifstream stream(configFile, std::ios::binary);

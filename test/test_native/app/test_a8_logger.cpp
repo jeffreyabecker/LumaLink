@@ -16,6 +16,86 @@ using lumalink::LogLevel;
 namespace
 {
 
+class PrefixRoutingLoggerFactory final : public lumalink::logging::ConfigedLoggerFactory
+{
+  public:
+    PrefixRoutingLoggerFactory() : ConfigedLoggerFactory([]() { return lumalink::platform::time::MonotonicMillis{}; })
+    {
+    }
+
+    void configureSinks(const std::vector<std::string>& sinkNames, std::vector<std::string>* received)
+    {
+        received_ = received;
+        loggerConfigs_.clear();
+        emitterConfigs_.clear();
+        formatterConfigs_.clear();
+
+        auto formatterConfig = std::make_unique<lumalink::logging::FormatterConfig>();
+        formatterConfig->name = "default";
+        formatterConfig->type = "capture";
+        formatterConfigs_["default"] = std::move(formatterConfig);
+
+        for (const std::string& sinkName : sinkNames)
+        {
+            auto emitterConfig = std::make_unique<lumalink::logging::EmitterConfig>();
+            emitterConfig->name = sinkName;
+            emitterConfig->type = "capture";
+            emitterConfigs_[sinkName] = std::move(emitterConfig);
+
+            lumalink::logging::SinkConfig sinkConfig;
+            sinkConfig.name = sinkName;
+            sinkConfig.level = lumalink::LogLevel::Trace;
+            sinkConfig.emitter = sinkName;
+            sinkConfig.formatter = "default";
+            loggerConfigs_[sinkName] = std::move(sinkConfig);
+        }
+
+        materializeSinksFromConfigs();
+    }
+
+  protected:
+    void installDefaultConfigs() override
+    {
+    }
+
+    lumalink::logging::LogEmitter materializeEmitter(const lumalink::logging::EmitterConfig* config) override
+    {
+        const std::string sinkName = config != nullptr ? config->name : std::string("unknown");
+        return [this, sinkName](const std::string& message)
+        {
+            if (received_ != nullptr)
+            {
+                received_->push_back(sinkName + ":" + message);
+            }
+        };
+    }
+
+    lumalink::logging::LogFormatter materializeFormatter(const lumalink::logging::FormatterConfig* config) override
+    {
+        (void)config;
+        return [](const LogEvent& event) { return event.message; };
+    }
+
+    std::unique_ptr<lumalink::logging::EmitterConfig> parseEmitter(const std::string& emitterName,
+                                                                   const JsonObjectConst& emitterConfig) override
+    {
+        (void)emitterName;
+        (void)emitterConfig;
+        return nullptr;
+    }
+
+    std::unique_ptr<lumalink::logging::FormatterConfig> parseFormatter(const std::string& formatterName,
+                                                                       const JsonObjectConst& formatterConfig) override
+    {
+        (void)formatterName;
+        (void)formatterConfig;
+        return nullptr;
+    }
+
+  private:
+    std::vector<std::string>* received_ = nullptr;
+};
+
 int sinkInvocationCount = 0;
 LogEvent lastEvent{};
 
@@ -75,7 +155,7 @@ void test_logger_accepts_deferred_message_factory()
     TEST_ASSERT_EQUAL_STRING("deferred message", lastEvent.message.c_str());
 }
 
-void test_logger_factory_uses_most_recent_matching_sink()
+void test_logger_factory_uses_first_matching_sink()
 {
     LoggerFactory factory;
     Logger logger = factory.createLogger("core.test");
@@ -89,10 +169,10 @@ void test_logger_factory_uses_most_recent_matching_sink()
     logger.log<LogLevel::Info>("routed");
 
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(received.size()));
-    TEST_ASSERT_EQUAL_STRING("second:routed", received[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("first:routed", received[0].c_str());
 }
 
-void test_logger_factory_falls_back_when_front_sink_filter_rejects()
+void test_logger_factory_uses_first_accepting_sink_in_registration_order()
 {
     LoggerFactory factory;
     Logger noisyLogger = factory.createLogger("core.noisy");
@@ -114,8 +194,21 @@ void test_logger_factory_falls_back_when_front_sink_filter_rejects()
 
     TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(received.size()));
     TEST_ASSERT_EQUAL_STRING("default:core.noisy", received[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("filtered:core.quiet", received[1].c_str());
-    TEST_ASSERT_EQUAL_STRING("filtered:core.noisy", received[2].c_str());
+    TEST_ASSERT_EQUAL_STRING("default:core.quiet", received[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("default:core.noisy", received[2].c_str());
+}
+
+void test_configured_logger_factory_prefers_longest_matching_prefix_sink()
+{
+    PrefixRoutingLoggerFactory factory;
+    std::vector<std::string> received;
+    factory.configureSinks({"core", "core.rendering", "core.rendering.loop"}, &received);
+
+    Logger logger = factory.createLogger("core.rendering.loop-start");
+    logger.log<LogLevel::Info>("tick");
+
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(received.size()));
+    TEST_ASSERT_EQUAL_STRING("core.rendering.loop:tick", received[0].c_str());
 }
 
 void test_logger_factory_replaces_existing_sink_with_same_name()
@@ -141,8 +234,9 @@ static int runUnitySuite()
     RUN_TEST(test_nil_log_sink_does_not_invoke_record_sink);
     RUN_TEST(test_logger_applies_explicit_source_to_formatted_messages);
     RUN_TEST(test_logger_accepts_deferred_message_factory);
-    RUN_TEST(test_logger_factory_uses_most_recent_matching_sink);
-    RUN_TEST(test_logger_factory_falls_back_when_front_sink_filter_rejects);
+    RUN_TEST(test_logger_factory_uses_first_matching_sink);
+    RUN_TEST(test_logger_factory_uses_first_accepting_sink_in_registration_order);
+    RUN_TEST(test_configured_logger_factory_prefers_longest_matching_prefix_sink);
     RUN_TEST(test_logger_factory_replaces_existing_sink_with_same_name);
     return UNITY_END();
 }

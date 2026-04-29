@@ -31,7 +31,6 @@ static constexpr std::string_view LoggerFactory = "logger-factory";
 static constexpr std::string_view FileSystem = "filesystem";
 static constexpr std::string_view NetworkTransportFactory = "network-transport-factory";
 static constexpr std::string_view Runtime = "runtime";
-static constexpr std::string_view ConfigPath = "config-path";
 static constexpr std::string_view RenderCommandQueue = "app.render-command-queue";
 } // namespace service_tags
 

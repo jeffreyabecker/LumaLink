@@ -50,7 +50,7 @@ void test_static_device_config_uses_compile_time_values()
 void test_typed_config_can_write_and_read_json_when_format_is_explicit()
 {
     lumalink::test::HostFsFixture fixture;
-    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem());
 
     const ExampleConfigDocument expected{7, "alpha"};
     TEST_ASSERT_TRUE((configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>(
@@ -64,7 +64,7 @@ void test_typed_config_can_write_and_read_json_when_format_is_explicit()
 void test_typed_config_can_switch_formats_without_compile_time_flags()
 {
     lumalink::test::HostFsFixture fixture;
-    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem());
 
     const ExampleConfigDocument jsonValue{11, "json-first"};
     TEST_ASSERT_TRUE((configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>(
@@ -82,7 +82,7 @@ void test_typed_config_can_switch_formats_without_compile_time_flags()
 void test_typed_config_remove_cleans_typed_alternate_and_legacy_paths()
 {
     lumalink::test::HostFsFixture fixture;
-    lumalink::ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    lumalink::ConfigurationManager configurationManager(fixture.filesystem());
 
     TEST_ASSERT_TRUE((configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>(
         "typed/example.json", ExampleConfigDocument{31, "cleanup"})));

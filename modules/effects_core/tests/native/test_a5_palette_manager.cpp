@@ -42,7 +42,7 @@ static void localTearDown()
 void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 {
     HostFsFixture fixture;
-    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    ConfigurationManager configManager(fixture.filesystem());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
@@ -66,7 +66,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 void test_palette_manager_accepts_inline_stop_sources_without_registration()
 {
     HostFsFixture fixture;
-    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    ConfigurationManager configManager(fixture.filesystem());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
@@ -88,7 +88,7 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
 void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palettes()
 {
     HostFsFixture fixture;
-    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    ConfigurationManager configManager(fixture.filesystem());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
@@ -115,7 +115,7 @@ void test_palette_manager_exposes_schema_documents_for_builtin_and_stopped_palet
 void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 {
     HostFsFixture fixture;
-    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    ConfigurationManager configManager(fixture.filesystem());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));
@@ -126,7 +126,7 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
     TEST_ASSERT_TRUE(persistedPalette.has_value());
     TEST_ASSERT_TRUE(persistedPalette->kind == lumalink::effects::PaletteKind::Stopped);
 
-    ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
+    ConfigurationManager reloadedConfigManager(fixture.filesystem());
     lumalink::effects::CatalogManager reloadedManager(reloadedConfigManager);
     const std::optional<lumalink::effects::PaletteRegistration> record = reloadedManager.findPalette("custom-dawn");
     TEST_ASSERT_TRUE(record.has_value());
@@ -139,7 +139,7 @@ void test_palette_manager_persists_palette_upserts_and_reloads_library_state()
 void test_palette_manager_rejects_invalid_stopped_palette_contracts()
 {
     HostFsFixture fixture;
-    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+    ConfigurationManager configManager(fixture.filesystem());
     lumalink::effects::CatalogManager paletteManager(configManager);
 
     TEST_ASSERT_TRUE(registerBuiltIns(paletteManager));

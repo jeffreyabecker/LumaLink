@@ -22,11 +22,7 @@ namespace lumalink
 class ConfigurationManager
 {
   public:
-    explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem, const char* configPath);
-    explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem, std::string configPath)
-        : ConfigurationManager(filesystem, configPath.c_str())
-    {
-    }
+    explicit ConfigurationManager(lumalink::platform::filesystem::IFileSystem& filesystem);
 
     enum class DocumentFormat : uint8_t
     {
@@ -58,20 +54,13 @@ class ConfigurationManager
     }
     static std::string withExtension(std::string_view documentKey, DocumentFormat format)
     {
-        std::string key(stripExtension(documentKey));
-
-        key += documentFormatExtension(format);
-        return key;
+        return lumalink::platform::filesystem::PathUtility::addExtension(
+            stripExtension(documentKey),
+            documentFormatExtension(format));
     }
     static std::string_view stripExtension(std::string_view documentKey)
     {
-        size_t dotPos = documentKey.find_last_of('.');
-        size_t slashPos = documentKey.find_last_of('/');
-        if (dotPos != std::string_view::npos && (slashPos == std::string_view::npos || dotPos > slashPos))
-        {
-            return documentKey.substr(0, dotPos);
-        }
-        return documentKey;
+        return lumalink::platform::filesystem::PathUtility::removeExtension(documentKey);
     }
 
     template <typename TDocument, typename TDocumentSpec, typename TBinding = void>
@@ -233,8 +222,7 @@ class ConfigurationManager
     bool ensureParentDirectory(std::string_view documentKey);
     std::string documentPath(std::string_view documentKey) const;
 
-    lumalink::platform::filesystem::IFileSystem& filesystem_;
-    std::string configPath_;
+    std::unique_ptr<lumalink::platform::filesystem::IFileSystem> filesystem_;
 };
 
 template <typename TDocument, typename TDocumentSpec> class TypedConfigManager
