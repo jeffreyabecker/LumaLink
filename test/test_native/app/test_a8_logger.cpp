@@ -7,6 +7,7 @@
 
 #include "Logger.h"
 #include "LoggerFactory.h"
+#include "NativeLoggerFactory.h"
 
 using lumalink::LogEvent;
 using lumalink::Logger;
@@ -94,6 +95,32 @@ class PrefixRoutingLoggerFactory final : public lumalink::logging::ConfigedLogge
 
   private:
     std::vector<std::string>* received_ = nullptr;
+};
+
+class BaseConfiguredLoggerFactoryProbe final : public lumalink::logging::ConfigedLoggerFactory
+{
+    public:
+        BaseConfiguredLoggerFactoryProbe()
+                : ConfigedLoggerFactory([]() { return lumalink::platform::time::MonotonicMillis{}; })
+        {
+        }
+
+        using ConfigedLoggerFactory::materializeEmitter;
+        using ConfigedLoggerFactory::materializeFormatter;
+        using ConfigedLoggerFactory::parseEmitter;
+        using ConfigedLoggerFactory::parseFormatter;
+
+    protected:
+        void installDefaultConfigs() override
+        {
+        }
+};
+
+class NativeLoggerFactoryProbe final : public lumalink::native_runtime::logging::NativeLoggerFactory
+{
+    public:
+        using NativeLoggerFactory::materializeFormatter;
+        using NativeLoggerFactory::parseFormatter;
 };
 
 int sinkInvocationCount = 0;
@@ -228,6 +255,60 @@ void test_logger_factory_replaces_existing_sink_with_same_name()
     TEST_ASSERT_EQUAL_STRING("second:updated", received[0].c_str());
 }
 
+void test_native_logger_factory_supports_empty_formatter_config()
+{
+    BaseConfiguredLoggerFactoryProbe factory;
+
+    JsonDocument formatterDocument;
+    formatterDocument["type"] = "empty";
+
+    std::unique_ptr<lumalink::logging::FormatterConfig> config =
+        factory.parseFormatter("muted", formatterDocument.as<JsonObjectConst>());
+
+    TEST_ASSERT_NOT_NULL(config.get());
+    TEST_ASSERT_EQUAL_STRING("empty", config->type.c_str());
+
+    const lumalink::logging::LogFormatter formatter = factory.materializeFormatter(config.get());
+    const std::string formatted = formatter(LogEvent{.level = LogLevel::Info, .source = "core.test", .message = "x"});
+
+    TEST_ASSERT_TRUE(formatted.empty());
+}
+
+void test_base_configured_logger_factory_supports_nil_emitter_config()
+{
+    BaseConfiguredLoggerFactoryProbe factory;
+
+    JsonDocument emitterDocument;
+    emitterDocument["type"] = "nil";
+
+    std::unique_ptr<lumalink::logging::EmitterConfig> config =
+        factory.parseEmitter("muted", emitterDocument.as<JsonObjectConst>());
+
+    TEST_ASSERT_NOT_NULL(config.get());
+    TEST_ASSERT_EQUAL_STRING("nil", config->type.c_str());
+
+    const lumalink::logging::LogEmitter emitter = factory.materializeEmitter(config.get());
+    TEST_ASSERT_TRUE(static_cast<bool>(emitter));
+    emitter("discarded");
+}
+
+void test_native_logger_factory_supports_colored_console_formatter_config()
+{
+    NativeLoggerFactoryProbe factory;
+
+    JsonDocument formatterDocument;
+    formatterDocument["type"] = "colored-console";
+
+    std::unique_ptr<lumalink::logging::FormatterConfig> config =
+        factory.parseFormatter("default", formatterDocument.as<JsonObjectConst>());
+
+    TEST_ASSERT_NOT_NULL(config.get());
+    TEST_ASSERT_EQUAL_STRING("colored-console", config->type.c_str());
+
+    const lumalink::logging::LogFormatter formatter = factory.materializeFormatter(config.get());
+    TEST_ASSERT_TRUE(static_cast<bool>(formatter));
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
@@ -238,6 +319,9 @@ static int runUnitySuite()
     RUN_TEST(test_logger_factory_uses_first_accepting_sink_in_registration_order);
     RUN_TEST(test_configured_logger_factory_prefers_longest_matching_prefix_sink);
     RUN_TEST(test_logger_factory_replaces_existing_sink_with_same_name);
+    RUN_TEST(test_native_logger_factory_supports_empty_formatter_config);
+    RUN_TEST(test_base_configured_logger_factory_supports_nil_emitter_config);
+    RUN_TEST(test_native_logger_factory_supports_colored_console_formatter_config);
     return UNITY_END();
 }
 

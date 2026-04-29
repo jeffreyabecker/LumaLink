@@ -73,6 +73,11 @@ struct FormatterConfig
     std::string type;
 };
 
+struct EmptyFormatterConfig : public FormatterConfig
+{
+    static constexpr std::string_view TypeToken = "empty";
+};
+
 struct SinkConfig
 {
     std::string name;
@@ -100,13 +105,13 @@ class ConfigedLoggerFactory : public LoggerFactory
     virtual void installDefaultConfigs() = 0;
     void materializeSinksFromConfigs();
 
-    virtual LogEmitter materializeEmitter(const EmitterConfig* config) = 0;
-    virtual LogFormatter materializeFormatter(const FormatterConfig* config) = 0;
+    virtual LogEmitter materializeEmitter(const EmitterConfig* config);
+    virtual LogFormatter materializeFormatter(const FormatterConfig* config);
 
     virtual std::unique_ptr<EmitterConfig> parseEmitter(const std::string& emitterName,
-                                                        const JsonObjectConst& emitterConfig) = 0;
+                                                        const JsonObjectConst& emitterConfig);
     virtual std::unique_ptr<FormatterConfig> parseFormatter(const std::string& formatterName,
-                                                            const JsonObjectConst& formatterConfig) = 0;
+                                                            const JsonObjectConst& formatterConfig);
     SinkConfig parseSinkConfig(const std::string& sinkName, const JsonObjectConst& sinkConfig);
     LogFilter materializeFilter(const SinkConfig& config);
 };

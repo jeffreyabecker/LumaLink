@@ -169,6 +169,11 @@ lumalink::logging::LogEmitter NativeLoggerFactory::buildEmitter(std::shared_ptr<
 
 lumalink::logging::LogEmitter NativeLoggerFactory::materializeEmitter(const lumalink::logging::EmitterConfig* config)
 {
+    if (const lumalink::logging::LogEmitter emitter = ConfigedLoggerFactory::materializeEmitter(config))
+    {
+        return emitter;
+    }
+
     if (config == nullptr || config->type.empty() || config->type == ConsoleEmitterConfig::TypeToken)
     {
         const ConsoleEmitterConfig* consoleConfig = static_cast<const ConsoleEmitterConfig*>(config);
@@ -178,31 +183,37 @@ lumalink::logging::LogEmitter NativeLoggerFactory::materializeEmitter(const luma
         return buildEmitter(makeStream(streamName), delimiter);
     }
 
-    if (config->type == lumalink::logging::NilEmitterConfig::TypeToken)
-    {
-        return lumalink::logging::nilEmitter();
-    }
-
-    return lumalink::logging::nilEmitter();
+    return {};
 }
 
 lumalink::logging::LogFormatter
 NativeLoggerFactory::materializeFormatter(const lumalink::logging::FormatterConfig* config)
 {
+    if (const lumalink::logging::LogFormatter formatter = ConfigedLoggerFactory::materializeFormatter(config))
+    {
+        return formatter;
+    }
+
     if (config != nullptr && config->type == "colored-console")
     {
         return lumalink::logging::makeColoredConsoleFormatter();
     }
 
-    return lumalink::logging::makeDefaultFormatter();
+    return {};
 }
 
 std::unique_ptr<lumalink::logging::EmitterConfig>
 NativeLoggerFactory::parseEmitter(const std::string& emitterName, const JsonObjectConst& emitterConfig)
 {
-    std::unique_ptr<lumalink::logging::EmitterConfig> config =
-        lumalink::logging::parseKnownEmitterConfigByType<ConsoleEmitterConfig, lumalink::logging::NilEmitterConfig>(
-            emitterName, emitterConfig);
+    std::unique_ptr<lumalink::logging::EmitterConfig> config = ConfigedLoggerFactory::parseEmitter(emitterName,
+                                                                                                    emitterConfig);
+
+    if (config)
+    {
+        return config;
+    }
+
+    config = lumalink::logging::parseKnownEmitterConfigByType<ConsoleEmitterConfig>(emitterName, emitterConfig);
 
     if (config)
     {
@@ -217,9 +228,16 @@ NativeLoggerFactory::parseEmitter(const std::string& emitterName, const JsonObje
 std::unique_ptr<lumalink::logging::FormatterConfig>
 NativeLoggerFactory::parseFormatter(const std::string& formatterName, const JsonObjectConst& formatterConfig)
 {
-    std::unique_ptr<lumalink::logging::FormatterConfig> config =
-        lumalink::logging::parseKnownFormatterConfigByType<ColoredConsoleFormatterConfig>(formatterName,
-                                                                                          formatterConfig);
+    std::unique_ptr<lumalink::logging::FormatterConfig> config = ConfigedLoggerFactory::parseFormatter(formatterName,
+                                                                                                        formatterConfig);
+
+    if (config)
+    {
+        return config;
+    }
+
+    config = lumalink::logging::parseKnownFormatterConfigByType<ColoredConsoleFormatterConfig>(formatterName,
+                                                                                                formatterConfig);
 
     if (config)
     {

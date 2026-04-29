@@ -307,6 +307,38 @@ Logger& ConfigedLoggerFactory::systemLogger()
     return *systemLogger_;
 }
 
+LogEmitter ConfigedLoggerFactory::materializeEmitter(const EmitterConfig* config)
+{
+    if (config != nullptr && config->type == NilEmitterConfig::TypeToken)
+    {
+        return nilEmitter();
+    }
+
+    return {};
+}
+
+LogFormatter ConfigedLoggerFactory::materializeFormatter(const FormatterConfig* config)
+{
+    if (config != nullptr && config->type == EmptyFormatterConfig::TypeToken)
+    {
+        return makeEmptyFormatter();
+    }
+
+    return {};
+}
+
+std::unique_ptr<EmitterConfig> ConfigedLoggerFactory::parseEmitter(const std::string& emitterName,
+                                                                   const JsonObjectConst& emitterConfig)
+{
+    return parseKnownEmitterConfigByType<NilEmitterConfig>(emitterName, emitterConfig);
+}
+
+std::unique_ptr<FormatterConfig> ConfigedLoggerFactory::parseFormatter(const std::string& formatterName,
+                                                                       const JsonObjectConst& formatterConfig)
+{
+    return parseKnownFormatterConfigByType<EmptyFormatterConfig>(formatterName, formatterConfig);
+}
+
 void ConfigedLoggerFactory::materializeSinksFromConfigs()
 {
     systemLogger_ = nullptr;

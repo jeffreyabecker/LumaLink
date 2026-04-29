@@ -5,22 +5,7 @@
             "stream": "err",
             "delimiter": "\n"
         },
-        "render_pipeline_state_nil": {
-            "type": "nil"
-        },
-        "render_pipeline_command_nil": {
-            "type": "nil"
-        },
-        "render_pipeline_frame_nil": {
-            "type": "nil"
-        },
-        "render_pipeline_output_nil": {
-            "type": "nil"
-        },
-        "render_pipeline_loop_nil": {
-            "type": "nil"
-        },
-        "render_pipeline_callback_nil": {
+        "muted": {
             "type": "nil"
         }
     },
@@ -46,22 +31,22 @@
             "level": "trace"
         },
         "core.render-pipeline.frame": {
-            "emitter": "render_pipeline_frame_nil",
+            "emitter": "muted",
             "formatter": "default",
             "level": "trace"
         },
         "core.render-pipeline.output": {
-            "emitter": "default",
+            "emitter": "muted",
             "formatter": "default",
             "level": "trace"
         },
         "core.render-pipeline.loop": {
-            "emitter": "render_pipeline_loop_nil",
+            "emitter": "muted",
             "formatter": "default",
             "level": "trace"
         },
         "core.render-pipeline.callback": {
-            "emitter": "render_pipeline_callback_nil",
+            "emitter": "muted",
             "formatter": "default",
             "level": "trace"
         }

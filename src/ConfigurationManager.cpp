@@ -17,10 +17,18 @@ static constexpr std::string_view ConfigScopeRoot = "config";
 std::unique_ptr<lumalink::platform::filesystem::IFileSystem>
 createScopedConfigFilesystem(lumalink::platform::filesystem::IFileSystem& filesystem)
 {
-    const std::string configRoot = std::string(lumalink::platform::filesystem::PathUtility::join("/", ConfigScopeRoot));
-    (void)filesystem.ensureDirectory(configRoot);
+    const std::string absoluteConfigRoot =
+        std::string(lumalink::platform::filesystem::PathUtility::join("/", ConfigScopeRoot));
+    (void)filesystem.ensureDirectory(absoluteConfigRoot);
 
-    return filesystem.getScoped(configRoot);
+    if (std::unique_ptr<lumalink::platform::filesystem::IFileSystem> scoped = filesystem.getScoped(absoluteConfigRoot))
+    {
+        return scoped;
+    }
+
+    const std::string normalizedConfigRoot = filesystem.normalizePath(ConfigScopeRoot);
+    (void)filesystem.ensureDirectory(normalizedConfigRoot);
+    return filesystem.getScoped(normalizedConfigRoot);
 }
 
 std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)

@@ -10,9 +10,9 @@
 
 #include <LumaLinkHttp.h>
 #include <LumaLinkPlatform.h>
+#include <lumalink/platform/memory/MemoryFileAdapter.h>
 
 #include "App.h"
-#include "HostFsFixture.h"
 #include "Logger.h"
 #include "LoggerFactory.h"
 #include "IRuntime.h"
@@ -28,7 +28,6 @@ using lumalink::KernelTaskRegistration;
 using lumalink::Logger;
 using lumalink::LoggerFactory;
 using lumalink::RuntimeControlSnapshot;
-using lumalink::test::HostFsFixture;
 
 namespace
 {
@@ -193,13 +192,15 @@ class RuntimeStub final : public IRuntime
 class AppStartupFixture
 {
   public:
+        static constexpr std::string_view ConfigRoot = "/config";
+
     AppStartupFixture()
-                : loggerFactory_(),
-                    logger_(loggerFactory_.createLogger("test.app.startup")),
+                                : loggerFactory_(),
+                                        logger_(loggerFactory_.createLogger("test.app.startup")),
           services_([this]()
                     {
                         lumalink::ServiceRegistry services;
-                        services.set(lumalink::service_tags::FileSystem, hostFs_.filesystem());
+                                                services.set(lumalink::service_tags::FileSystem, filesystem_);
                         services.set(lumalink::service_tags::Runtime,
                                      static_cast<lumalink::IRuntime*>(&runtime_));
                         services.set(lumalink::service_tags::NetworkTransportFactory,
@@ -216,13 +217,13 @@ class AppStartupFixture
 
     void setUp()
     {
-        TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
+        TEST_ASSERT_TRUE(filesystem_.mkdir(ConfigRoot));
         app_.setUp();
     }
 
     LoggerFactory loggerFactory_;
     Logger logger_;
-    HostFsFixture hostFs_;
+    lumalink::platform::memory::MemoryFileSystem filesystem_{};
     FakeTransportFactory transportFactory_{};
     std::uint16_t httpListenPort_ = 18123;
     lumalink::ServiceRegistry services_{};

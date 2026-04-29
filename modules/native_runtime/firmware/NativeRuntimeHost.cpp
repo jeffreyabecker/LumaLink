@@ -20,24 +20,6 @@
 
 namespace
 {
-
-std::unique_ptr<lumalink::platform::filesystem::IFileSystem> createNativeFilesystem(std::string_view dataRoot)
-{
-#if defined(_WIN32)
-    auto platformFileSystem = std::make_unique<lumalink::platform::windows::WindowsFs>();
-#else
-    auto platformFileSystem = std::make_unique<lumalink::platform::posix::PosixFS>();
-#endif
-
-    const std::string normalizedRoot = platformFileSystem->normalizePath(dataRoot);
-    if (!platformFileSystem->exists(normalizedRoot))
-    {
-        (void)platformFileSystem->mkdir(normalizedRoot);
-    }
-
-    return platformFileSystem->getScoped(normalizedRoot);
-}
-
 std::atomic<bool>* g_stopRequested = nullptr;
 
 void nativeSignalHandler(int)
@@ -109,9 +91,32 @@ std::string_view nativeLifecycleStateToken(const lumalink::NativeLifecycleState 
 namespace lumalink
 {
 
+std::unique_ptr<lumalink::platform::filesystem::IFileSystem> NativeRuntimeHost::createPlatformFilesystem()
+{
+#if defined(_WIN32)
+    return std::make_unique<lumalink::platform::windows::WindowsFs>();
+#else
+    return std::make_unique<lumalink::platform::posix::PosixFS>();
+#endif
+}
+
+std::unique_ptr<lumalink::platform::filesystem::IFileSystem>
+NativeRuntimeHost::createScopedFilesystem(lumalink::platform::filesystem::IFileSystem& filesystem,
+                                          const std::string_view dataRoot)
+{
+    const std::string normalizedRoot = filesystem.normalizePath(dataRoot);
+    if (!filesystem.exists(normalizedRoot))
+    {
+        (void)filesystem.mkdir(normalizedRoot);
+    }
+
+    return filesystem.getScoped(normalizedRoot);
+}
+
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
-      filesystem_(createNativeFilesystem(paths_.dataRoot)),
+      platformFilesystem_(createPlatformFilesystem()),
+      filesystem_(createScopedFilesystem(*platformFilesystem_, paths_.dataRoot)),
       logging_([this]() { return clock_.monotonicNow(); }),
       services_(
           [this]()

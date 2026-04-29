@@ -61,9 +61,13 @@ class NativeRuntimeHost : public IRuntime
     NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome) const;
     bool ensureDataDirectories();
     void installLogSink();
+    static std::unique_ptr<lumalink::platform::filesystem::IFileSystem> createPlatformFilesystem();
+    static std::unique_ptr<lumalink::platform::filesystem::IFileSystem>
+    createScopedFilesystem(lumalink::platform::filesystem::IFileSystem& filesystem, std::string_view dataRoot);
 
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
+    std::unique_ptr<lumalink::platform::filesystem::IFileSystem> platformFilesystem_{};
     std::unique_ptr<lumalink::platform::filesystem::IFileSystem> filesystem_{};
     NativeTaskRuntime taskRuntime_{};
     lumalink::platform::MonotonicClock clock_{};
