@@ -139,14 +139,16 @@ bool NativeLoggerFactory::installFromFile(const std::filesystem::path& configFil
 void NativeLoggerFactory::installDefaultConfigs()
 {
     auto consoleConfig = std::make_unique<ConsoleEmitterConfig>();
+    consoleConfig->name = "default";
     consoleConfig->type = std::string(ConsoleEmitterConfig::TypeToken);
     consoleConfig->stream = "log";
     consoleConfig->delimiter = std::string("\n");
-    emitterConfigs_["default"] = std::move(consoleConfig);
+    addOrReplaceEmitterConfig(std::move(consoleConfig));
 
     auto formatterConfig = std::make_unique<ColoredConsoleFormatterConfig>();
+    formatterConfig->name = "default";
     formatterConfig->type = std::string(ColoredConsoleFormatterConfig::TypeToken);
-    formatterConfigs_["default"] = std::move(formatterConfig);
+    addOrReplaceFormatterConfig(std::move(formatterConfig));
 }
 
 

@@ -63,6 +63,45 @@ Logger LoggerFactory::createLogger(std::string_view source)
 namespace logging
 {
 
+namespace
+{
+
+template <typename TConfig>
+void addOrReplaceNamedConfig(std::vector<std::unique_ptr<TConfig>>& configs, std::unique_ptr<TConfig> config)
+{
+    if (!config)
+    {
+        return;
+    }
+
+    const std::string_view name = config->name;
+    const auto existing = std::ranges::find_if(configs,
+                                               [name](const std::unique_ptr<TConfig>& candidate)
+                                               {
+                                                   return candidate != nullptr && candidate->name == name;
+                                               });
+    if (existing != configs.end())
+    {
+        *existing = std::move(config);
+        return;
+    }
+
+    configs.push_back(std::move(config));
+}
+
+template <typename TConfig>
+void removeNamedConfig(std::vector<std::unique_ptr<TConfig>>& configs, std::string_view name)
+{
+    configs.erase(std::remove_if(configs.begin(), configs.end(),
+                                 [name](const std::unique_ptr<TConfig>& candidate)
+                                 {
+                                     return candidate != nullptr && candidate->name == name;
+                                 }),
+                  configs.end());
+}
+
+} // namespace
+
 LogEmitter nilEmitter()
 {
     return [](const std::string&) {};
@@ -245,7 +284,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
             std::unique_ptr<EmitterConfig> config = parseEmitter(emitterName, emitterConfig);
             if (config)
             {
-                emitterConfigs_[emitterName] = std::move(config);
+                addOrReplaceEmitterConfig(std::move(config));
             }
         }
     }
@@ -272,7 +311,7 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
             std::unique_ptr<FormatterConfig> config = parseFormatter(formatterName, formatterConfig);
             if (config)
             {
-                formatterConfigs_[formatterName] = std::move(config);
+                addOrReplaceFormatterConfig(std::move(config));
             }
         }
     }
@@ -289,8 +328,11 @@ bool ConfigedLoggerFactory::installFromPayload(const JsonDocument& doc)
             }
 
             const JsonObjectConst sinkConfig = pair.value().as<JsonObjectConst>();
-            SinkConfig config = parseSinkConfig(sinkName, sinkConfig);
-            loggerConfigs_[sinkName] = std::move(config);
+            std::unique_ptr<SinkConfig> config = parseSinkConfig(sinkName, sinkConfig);
+            if (config)
+            {
+                addOrReplaceSinkConfig(std::move(config));
+            }
         }
     }
     materializeSinksFromConfigs();
@@ -305,6 +347,56 @@ Logger& ConfigedLoggerFactory::systemLogger()
     }
 
     return *systemLogger_;
+}
+
+void ConfigedLoggerFactory::installDefaultConfigs()
+{
+    auto emitterConfig = std::make_unique<NilEmitterConfig>();
+    emitterConfig->name = "default";
+    emitterConfig->type = std::string(NilEmitterConfig::TypeToken);
+    addOrReplaceEmitterConfig(std::move(emitterConfig));
+
+    auto formatterConfig = std::make_unique<EmptyFormatterConfig>();
+    formatterConfig->name = "default";
+    formatterConfig->type = std::string(EmptyFormatterConfig::TypeToken);
+    addOrReplaceFormatterConfig(std::move(formatterConfig));
+
+    auto sinkConfig = std::make_unique<SinkConfig>();
+    sinkConfig->name = "default";
+    sinkConfig->level = LogLevel::Trace;
+    sinkConfig->emitter = "default";
+    sinkConfig->formatter = "default";
+    addOrReplaceSinkConfig(std::move(sinkConfig));
+}
+
+void ConfigedLoggerFactory::addOrReplaceSinkConfig(std::unique_ptr<SinkConfig> config)
+{
+    addOrReplaceNamedConfig(loggerConfigs_, std::move(config));
+}
+
+void ConfigedLoggerFactory::removeSinkConfig(const std::string_view name)
+{
+    removeNamedConfig(loggerConfigs_, name);
+}
+
+void ConfigedLoggerFactory::addOrReplaceEmitterConfig(std::unique_ptr<EmitterConfig> config)
+{
+    addOrReplaceNamedConfig(emitterConfigs_, std::move(config));
+}
+
+void ConfigedLoggerFactory::removeEmitterConfig(const std::string_view name)
+{
+    removeNamedConfig(emitterConfigs_, name);
+}
+
+void ConfigedLoggerFactory::addOrReplaceFormatterConfig(std::unique_ptr<FormatterConfig> config)
+{
+    addOrReplaceNamedConfig(formatterConfigs_, std::move(config));
+}
+
+void ConfigedLoggerFactory::removeFormatterConfig(const std::string_view name)
+{
+    removeNamedConfig(formatterConfigs_, name);
 }
 
 LogEmitter ConfigedLoggerFactory::materializeEmitter(const EmitterConfig* config)
@@ -343,27 +435,38 @@ void ConfigedLoggerFactory::materializeSinksFromConfigs()
 {
     systemLogger_ = nullptr;
     sinks_.clear();
-    emitters_.clear();
-    formatters_.clear();
     if (loggerConfigs_.empty())
     {
         installDefaultConfigs();
     }
 
-    for (const auto& [emitterName, emitterConfig] : emitterConfigs_)
+    std::map<std::string, LogEmitter> emitters;
+    std::map<std::string, LogFormatter> formatters;
+
+    for (const auto& emitterConfig : emitterConfigs_)
     {
-        emitters_[emitterName] = materializeEmitter(emitterConfig.get());
+        if (emitterConfig)
+        {
+            emitters[emitterConfig->name] = materializeEmitter(emitterConfig.get());
+        }
     }
 
-    for (const auto& [formatterName, formatterConfig] : formatterConfigs_)
+    for (const auto& formatterConfig : formatterConfigs_)
     {
-        formatters_[formatterName] = materializeFormatter(formatterConfig.get());
+        if (formatterConfig)
+        {
+            formatters[formatterConfig->name] = materializeFormatter(formatterConfig.get());
+        }
     }
+
     std::vector<SinkConfig*> loggerConfigs;
     loggerConfigs.reserve(loggerConfigs_.size());
-    for (auto& cfg : loggerConfigs_ | std::views::values)
+    for (auto& cfg : loggerConfigs_)
     {
-        loggerConfigs.push_back(&cfg);
+        if (cfg)
+        {
+            loggerConfigs.push_back(cfg.get());
+        }
     }
 
     std::ranges::sort(loggerConfigs,
@@ -387,63 +490,69 @@ void ConfigedLoggerFactory::materializeSinksFromConfigs()
     for (const auto& loggerConfig : loggerConfigs)
     {
         LogEmitter emitter;
-        if (emitters_.find(loggerConfig->emitter) == emitters_.end())
+        if (emitters.find(loggerConfig->emitter) == emitters.end())
         {
             systemLogger().log<LogLevel::Warn>("Emitter `{}` for sink `{}` not found; using default emitter",
                                                loggerConfig->emitter, loggerConfig->name);
-            emitter = emitters_["default"];
+            emitter = emitters["default"];
         }
         else
         {
-            emitter = emitters_[loggerConfig->emitter];
+            emitter = emitters[loggerConfig->emitter];
         }
 
         LogFormatter formatter;
-        if (formatters_.find(loggerConfig->formatter) == formatters_.end())
+        if (formatters.find(loggerConfig->formatter) == formatters.end())
         {
             systemLogger().log<LogLevel::Warn>("Formatter `{}` for sink `{}` not found; using default formatter",
                                                loggerConfig->formatter, loggerConfig->name);
-            formatter = formatters_["default"];
+            formatter = formatters["default"];
         }
         else
         {
-            formatter = formatters_[loggerConfig->formatter];
+            formatter = formatters[loggerConfig->formatter];
         }
 
-        const LogFilter filter = materializeFilter(*loggerConfig);
+        const LogFilter filter = materializeFilter(loggerConfig);
         addSink(
             loggerConfig->name, [emitter, formatter](const LogEvent& event) { emitter(formatter(event)); },
             std::move(filter));
     }
 
     systemLogger().log<LogLevel::Trace>("Logger configuration reloaded with {} emitters, {} formatters, and {} loggers",
-                                        emitters_.size(), formatters_.size(), loggerConfigs_.size());
+                                        emitters.size(), formatters.size(), loggerConfigs_.size());
 }
 
-SinkConfig ConfigedLoggerFactory::parseSinkConfig(const std::string& sinkName, const JsonObjectConst& sinkConfig)
+std::unique_ptr<SinkConfig> ConfigedLoggerFactory::parseSinkConfig(const std::string& sinkName,
+                                                                   const JsonObjectConst& sinkConfig)
 {
-    SinkConfig config;
-    config.name = sinkName;
+    auto config = std::make_unique<SinkConfig>();
+    config->name = sinkName;
 
     const std::string_view emitterName = sinkConfig["emitter"] | "default";
-    config.emitter = std::string(emitterName);
+    config->emitter = std::string(emitterName);
 
     const std::string_view formatterName = sinkConfig["formatter"] | "default";
-    config.formatter = std::string(formatterName);
+    config->formatter = std::string(formatterName);
 
     const std::string_view levelToken = sinkConfig["level"] | "";
-    config.level = parseLogLevel(levelToken);
+    config->level = parseLogLevel(levelToken);
     return config;
 }
 
-LogFilter ConfigedLoggerFactory::materializeFilter(const SinkConfig& config)
+LogFilter ConfigedLoggerFactory::materializeFilter(const SinkConfig* config)
 {
-    if (config.name == "default")
+    if (config == nullptr)
+    {
+        return {};
+    }
+
+    if (config->name == "default")
     {
         return [](const LogEvent& event) { return true; };
     }
 
-    return [minLevel = config.level, prefix = config.name](const LogEvent& event)
+    return [minLevel = config->level, prefix = config->name](const LogEvent& event)
     { return event.source.starts_with(prefix); };
 }
 

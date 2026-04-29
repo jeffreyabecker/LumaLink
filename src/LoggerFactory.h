@@ -3,7 +3,6 @@
 #include <concepts>
 #include <string>
 #include <functional>
-#include <map>
 #include <memory>
 #include <optional>
 #include <type_traits>
@@ -94,26 +93,31 @@ class ConfigedLoggerFactory : public LoggerFactory
     Logger& systemLogger();
 
   protected:
-    std::map<std::string, LogEmitter> emitters_;
-    std::map<std::string, LogFormatter> formatters_;
-    std::map<std::string, SinkConfig> loggerConfigs_;
-    std::map<std::string, std::unique_ptr<EmitterConfig>> emitterConfigs_;
-    std::map<std::string, std::unique_ptr<FormatterConfig>> formatterConfigs_;
+    std::vector<std::unique_ptr<SinkConfig>> loggerConfigs_;
+    std::vector<std::unique_ptr<EmitterConfig>> emitterConfigs_;
+    std::vector<std::unique_ptr<FormatterConfig>> formatterConfigs_;
 
     std::unique_ptr<Logger> systemLogger_;
 
-    virtual void installDefaultConfigs() = 0;
+    virtual void installDefaultConfigs();
     void materializeSinksFromConfigs();
+
+    void addOrReplaceSinkConfig(std::unique_ptr<SinkConfig> config);
+    void removeSinkConfig(std::string_view name);
+    void addOrReplaceEmitterConfig(std::unique_ptr<EmitterConfig> config);
+    void removeEmitterConfig(std::string_view name);
+    void addOrReplaceFormatterConfig(std::unique_ptr<FormatterConfig> config);
+    void removeFormatterConfig(std::string_view name);
 
     virtual LogEmitter materializeEmitter(const EmitterConfig* config);
     virtual LogFormatter materializeFormatter(const FormatterConfig* config);
+    virtual LogFilter materializeFilter(const SinkConfig* config);
 
     virtual std::unique_ptr<EmitterConfig> parseEmitter(const std::string& emitterName,
                                                         const JsonObjectConst& emitterConfig);
     virtual std::unique_ptr<FormatterConfig> parseFormatter(const std::string& formatterName,
                                                             const JsonObjectConst& formatterConfig);
-    SinkConfig parseSinkConfig(const std::string& sinkName, const JsonObjectConst& sinkConfig);
-    LogFilter materializeFilter(const SinkConfig& config);
+    virtual std::unique_ptr<SinkConfig> parseSinkConfig(const std::string& sinkName, const JsonObjectConst& sinkConfig);
 };
 template <typename TEmitterConfig>
 concept HasConfigTypeToken = requires {
@@ -122,7 +126,8 @@ concept HasConfigTypeToken = requires {
 
 template <typename TEmitterConfig>
     requires std::derived_from<TEmitterConfig, EmitterConfig> && HasConfigTypeToken<TEmitterConfig>
-void populateBaseEmitterConfig(TEmitterConfig& config, const std::string& emitterName, const JsonObjectConst& emitterConfig)
+void populateBaseEmitterConfig(TEmitterConfig& config, const std::string& emitterName,
+                               const JsonObjectConst& emitterConfig)
 {
     config.name = emitterName;
     config.type = std::string(TEmitterConfig::TypeToken);
@@ -191,8 +196,8 @@ std::unique_ptr<TFormatterConfig> parseFormatterConfig(const std::string& format
 }
 
 template <typename... TEmitterConfigs>
-    requires (std::derived_from<TEmitterConfigs, EmitterConfig> && ...) &&
-             (std::default_initializable<TEmitterConfigs> && ...) && (HasConfigTypeToken<TEmitterConfigs> && ...)
+    requires(std::derived_from<TEmitterConfigs, EmitterConfig> && ...) &&
+            (std::default_initializable<TEmitterConfigs> && ...) && (HasConfigTypeToken<TEmitterConfigs> && ...)
 std::unique_ptr<EmitterConfig> parseKnownEmitterConfigByType(const std::string& emitterName,
                                                              const JsonObjectConst& emitterConfig)
 {
@@ -208,8 +213,8 @@ std::unique_ptr<EmitterConfig> parseKnownEmitterConfigByType(const std::string& 
 }
 
 template <typename... TFormatterConfigs>
-    requires (std::derived_from<TFormatterConfigs, FormatterConfig> && ...) &&
-             (std::default_initializable<TFormatterConfigs> && ...) && (HasConfigTypeToken<TFormatterConfigs> && ...)
+    requires(std::derived_from<TFormatterConfigs, FormatterConfig> && ...) &&
+            (std::default_initializable<TFormatterConfigs> && ...) && (HasConfigTypeToken<TFormatterConfigs> && ...)
 std::unique_ptr<FormatterConfig> parseKnownFormatterConfigByType(const std::string& formatterName,
                                                                  const JsonObjectConst& formatterConfig)
 {

@@ -34,21 +34,21 @@ class PrefixRoutingLoggerFactory final : public lumalink::logging::ConfigedLogge
         auto formatterConfig = std::make_unique<lumalink::logging::FormatterConfig>();
         formatterConfig->name = "default";
         formatterConfig->type = "capture";
-        formatterConfigs_["default"] = std::move(formatterConfig);
+        addOrReplaceFormatterConfig(std::move(formatterConfig));
 
         for (const std::string& sinkName : sinkNames)
         {
             auto emitterConfig = std::make_unique<lumalink::logging::EmitterConfig>();
             emitterConfig->name = sinkName;
             emitterConfig->type = "capture";
-            emitterConfigs_[sinkName] = std::move(emitterConfig);
+            addOrReplaceEmitterConfig(std::move(emitterConfig));
 
-            lumalink::logging::SinkConfig sinkConfig;
-            sinkConfig.name = sinkName;
-            sinkConfig.level = lumalink::LogLevel::Trace;
-            sinkConfig.emitter = sinkName;
-            sinkConfig.formatter = "default";
-            loggerConfigs_[sinkName] = std::move(sinkConfig);
+            auto sinkConfig = std::make_unique<lumalink::logging::SinkConfig>();
+            sinkConfig->name = sinkName;
+            sinkConfig->level = lumalink::LogLevel::Trace;
+            sinkConfig->emitter = sinkName;
+            sinkConfig->formatter = "default";
+            addOrReplaceSinkConfig(std::move(sinkConfig));
         }
 
         materializeSinksFromConfigs();
@@ -99,21 +99,22 @@ class PrefixRoutingLoggerFactory final : public lumalink::logging::ConfigedLogge
 
 class BaseConfiguredLoggerFactoryProbe final : public lumalink::logging::ConfigedLoggerFactory
 {
-    public:
-        BaseConfiguredLoggerFactoryProbe()
-                : ConfigedLoggerFactory([]() { return lumalink::platform::time::MonotonicMillis{}; })
-        {
-        }
+  public:
+    BaseConfiguredLoggerFactoryProbe()
+        : ConfigedLoggerFactory([]() { return lumalink::platform::time::MonotonicMillis{}; })
+    {
+    }
 
-        using ConfigedLoggerFactory::materializeEmitter;
-        using ConfigedLoggerFactory::materializeFormatter;
-        using ConfigedLoggerFactory::parseEmitter;
-        using ConfigedLoggerFactory::parseFormatter;
+    using ConfigedLoggerFactory::materializeEmitter;
+    using ConfigedLoggerFactory::materializeFormatter;
+    using ConfigedLoggerFactory::materializeSinksFromConfigs;
+    using ConfigedLoggerFactory::parseEmitter;
+    using ConfigedLoggerFactory::parseFormatter;
 
-    protected:
-        void installDefaultConfigs() override
-        {
-        }
+    const auto& loggerConfigs() const
+    {
+        return loggerConfigs_;
+    }
 };
 
 class NativeLoggerFactoryProbe final : public lumalink::native_runtime::logging::NativeLoggerFactory
@@ -292,6 +293,18 @@ void test_base_configured_logger_factory_supports_nil_emitter_config()
     emitter("discarded");
 }
 
+void test_base_configured_logger_factory_installs_noop_defaults_when_empty()
+{
+    BaseConfiguredLoggerFactoryProbe factory;
+
+    factory.materializeSinksFromConfigs();
+
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(factory.loggerConfigs().size()));
+
+    Logger logger = factory.createLogger("core.test");
+    logger.log<LogLevel::Info>("discarded");
+}
+
 void test_native_logger_factory_supports_colored_console_formatter_config()
 {
     NativeLoggerFactoryProbe factory;
@@ -321,6 +334,7 @@ static int runUnitySuite()
     RUN_TEST(test_logger_factory_replaces_existing_sink_with_same_name);
     RUN_TEST(test_native_logger_factory_supports_empty_formatter_config);
     RUN_TEST(test_base_configured_logger_factory_supports_nil_emitter_config);
+    RUN_TEST(test_base_configured_logger_factory_installs_noop_defaults_when_empty);
     RUN_TEST(test_native_logger_factory_supports_colored_console_formatter_config);
     return UNITY_END();
 }
