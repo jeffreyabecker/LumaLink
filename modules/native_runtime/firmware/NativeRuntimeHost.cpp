@@ -7,14 +7,17 @@
 
 #include <chrono>
 #include <csignal>
-#include <memory>
 #include <cstdint>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
+#include <iterator>
+#include <memory>
 #include <system_error>
 #include <thread>
-#include <cstdlib>
 
 #include "NativeThreadSafeQueue.h"
+#include "modules/native_runtime/firmware/logging/NativeLoggerConfigParser.h"
 #include "modules/http/firmware/ServiceTags.h"
 
 namespace
@@ -128,7 +131,7 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
               return services;
           }()),
-      app_(std::make_unique<App>(services_))
+      loggerRegistry_(logging::LoggerRegistry::create<native_runtime::logging::NativeLoggerRegistry>())
 {
 }
 
@@ -344,6 +347,25 @@ bool NativeRuntimeHost::ensureDataDirectories()
 
 void NativeRuntimeHost::installLogSink()
 {
+    loggerRegistry_ = logging::LoggerRegistry::create<native_runtime::logging::NativeLoggerRegistry>();
+
+    const std::filesystem::path loggerConfigPath =
+        std::filesystem::path(paths_.configRoot) / "native_runtime" / "logger.json";
+
+    if (std::ifstream configStream(loggerConfigPath, std::ios::binary); configStream)
+    {
+        const std::string payload((std::istreambuf_iterator<char>(configStream)), std::istreambuf_iterator<char>());
+        native_runtime::logging::NativeLoggerConfigParser parser;
+        const auto result = parser.populateRegistryFromPayload(payload, *loggerRegistry_);
+        if (!result)
+        {
+            std::cerr << "Failed to parse native logger config at " << loggerConfigPath << ": " << result.error()
+                      << std::endl;
+        }
+    }
+
+    loggerFactory_.configure(*loggerRegistry_);
+    services_.set<ILoggerFactory>(service_tags::LoggerFactory, static_cast<ILoggerFactory&>(loggerFactory_));
 }
 
 } // namespace lumalink

@@ -24,6 +24,8 @@
 #include "NativeTaskRuntime.h"
 #include "module/ServiceRegistry.h"
 #include "NativeRuntime.h"
+#include "logging/LoggerFactory.h"
+#include "modules/native_runtime/firmware/logging/NativeLoggerRegistry.h"
 
 namespace lumalink
 {
@@ -72,6 +74,8 @@ class NativeRuntimeHost : public IRuntime
     lumalink::platform::MonotonicClock clock_{};
     lumalink::platform::TransportFactory transportFactory_{};
     ServiceRegistry services_{};
+    std::unique_ptr<native_runtime::logging::NativeLoggerRegistry> loggerRegistry_{};
+    logging::LoggerFactory loggerFactory_{};
     std::unique_ptr<App> app_{};
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
     std::atomic<bool> stopRequested_{false};
