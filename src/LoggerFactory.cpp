@@ -9,11 +9,11 @@
 namespace lumalink
 {
 
-LoggerFactory::LoggerFactory(TimestampProvider timestampProvider) : timestampProvider_(std::move(timestampProvider))
+LoggerFactoryBase::LoggerFactoryBase(TimestampProvider timestampProvider) : timestampProvider_(std::move(timestampProvider))
 {
 }
 
-void LoggerFactory::addSink(std::string_view name, LoggerInvocation callback, LogFilter filter)
+void LoggerFactoryBase::addSink(std::string_view name, LoggerInvocation callback, LogFilter filter)
 {
     if (!callback)
     {
@@ -37,7 +37,7 @@ void LoggerFactory::addSink(std::string_view name, LoggerInvocation callback, Lo
     sinks_.push_back(std::move(entry));
 }
 
-void LoggerFactory::log(LogEvent& event)
+void LoggerFactoryBase::log(LogEvent& event)
 {
     event.timestamp = timestampProvider_();
     for (const LoggerSinkEntry& entry : sinks_)
@@ -50,7 +50,7 @@ void LoggerFactory::log(LogEvent& event)
     }
 }
 
-Logger LoggerFactory::createLogger(std::string_view source)
+Logger LoggerFactoryBase::createLogger(std::string_view source)
 {
     return Logger(source,
                   [this, source](LogEvent& event)
@@ -250,7 +250,7 @@ LogLevel parseLogLevel(std::string_view value)
 }
 
 ConfigedLoggerFactory::ConfigedLoggerFactory(TimestampProvider timestampProvider)
-    : LoggerFactory(std::move(timestampProvider))
+    : LoggerFactoryBase(std::move(timestampProvider))
 {
 }
 

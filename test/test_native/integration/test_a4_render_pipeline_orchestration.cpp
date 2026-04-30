@@ -52,7 +52,7 @@ struct OrchestrationFixture
     }
 
     lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
-    lumalink::LoggerFactory loggerFactory;
+    lumalink::LoggerFactoryBase loggerFactory;
     StubRenderingResources renderingResources;
     lumalink::RenderPipeline pipeline;
 };

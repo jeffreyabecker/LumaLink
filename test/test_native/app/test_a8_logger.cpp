@@ -11,7 +11,7 @@
 
 using lumalink::LogEvent;
 using lumalink::Logger;
-using lumalink::LoggerFactory;
+using lumalink::LoggerFactoryBase;
 using lumalink::LogLevel;
 
 namespace
@@ -185,7 +185,7 @@ void test_logger_accepts_deferred_message_factory()
 
 void test_logger_factory_uses_first_matching_sink()
 {
-    LoggerFactory factory;
+    LoggerFactoryBase factory;
     Logger logger = factory.createLogger("core.test");
     std::vector<std::string> received;
 
@@ -202,7 +202,7 @@ void test_logger_factory_uses_first_matching_sink()
 
 void test_logger_factory_uses_first_accepting_sink_in_registration_order()
 {
-    LoggerFactory factory;
+    LoggerFactoryBase factory;
     Logger noisyLogger = factory.createLogger("core.noisy");
     Logger quietLogger = factory.createLogger("core.quiet");
     std::vector<std::string> received;
@@ -241,7 +241,7 @@ void test_configured_logger_factory_prefers_longest_matching_prefix_sink()
 
 void test_logger_factory_replaces_existing_sink_with_same_name()
 {
-    LoggerFactory factory;
+    LoggerFactoryBase factory;
     Logger logger = factory.createLogger("core.test");
     std::vector<std::string> received;
 

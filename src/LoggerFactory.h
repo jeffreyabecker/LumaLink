@@ -15,10 +15,10 @@ namespace lumalink
 {
 using TimestampProvider = std::function<platform::time::MonotonicMillis()>;
 using LogFilter = std::function<bool(const LogEvent&)>;
-class LoggerFactory : public ILoggerFactory
+class LoggerFactoryBase : public ILoggerFactory
 {
   public:
-    explicit LoggerFactory(TimestampProvider timestampProvider = []() { return platform::time::MonotonicMillis{}; });
+    explicit LoggerFactoryBase(TimestampProvider timestampProvider = []() { return platform::time::MonotonicMillis{}; });
     void addSink(std::string_view name, LoggerInvocation callback, LogFilter filter = {});
     void log(LogEvent& event);
     Logger createLogger(std::string_view source) override;
@@ -85,7 +85,7 @@ struct SinkConfig
     std::string formatter;
 };
 lumalink::LogLevel parseLogLevel(std::string_view value);
-class ConfigedLoggerFactory : public LoggerFactory
+class ConfigedLoggerFactory : public LoggerFactoryBase
 {
   public:
     explicit ConfigedLoggerFactory(TimestampProvider timestampProvider);

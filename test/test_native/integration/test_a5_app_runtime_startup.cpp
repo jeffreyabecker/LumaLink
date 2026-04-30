@@ -26,7 +26,7 @@ using lumalink::App;
 using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;
 using lumalink::Logger;
-using lumalink::LoggerFactory;
+using lumalink::LoggerFactoryBase;
 using lumalink::RuntimeControlSnapshot;
 
 namespace
@@ -221,7 +221,7 @@ class AppStartupFixture
         app_.setUp();
     }
 
-    LoggerFactory loggerFactory_;
+    LoggerFactoryBase loggerFactory_;
     Logger logger_;
     lumalink::platform::memory::MemoryFileSystem filesystem_{};
     FakeTransportFactory transportFactory_{};
