@@ -17,6 +17,7 @@
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 #include "Tasks.h"
+#include "logging/LoggerFactory.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/ServiceTags.h"
 #include "render/RenderPipeline.h"
@@ -145,13 +146,14 @@ class AppStartupFixture
     static constexpr std::string_view ConfigRoot = "/config";
 
     AppStartupFixture()
-        : logger_(),
-          services_(
+        : services_(
               [this]()
               {
                   lumalink::ServiceRegistry services;
                   services.set(lumalink::service_tags::FileSystem, filesystem_);
                   services.set(lumalink::service_tags::Runtime, static_cast<lumalink::IRuntime*>(&runtime_));
+                  services.set(lumalink::service_tags::LoggerFactory,
+                               static_cast<lumalink::ILoggerFactory&>(loggerFactory_));
                   services.set(lumalink::service_tags::NetworkTransportFactory,
                                static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                   services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
@@ -168,7 +170,7 @@ class AppStartupFixture
         app_.setUp();
     }
 
-    Logger logger_;
+    lumalink::logging::LoggerFactory loggerFactory_{};
     lumalink::platform::memory::MemoryFileSystem filesystem_{};
     FakeTransportFactory transportFactory_{};
     std::uint16_t httpListenPort_ = 18123;

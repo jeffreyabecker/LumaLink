@@ -4,7 +4,6 @@
 #include <memory>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 
 #include <ArduinoJson.h>
 
@@ -49,8 +48,6 @@ class NativeLoggerConfigParser
     std::shared_ptr<std::mutex> consoleMutex() const;
     std::shared_ptr<std::mutex> fileMutexForPath(const std::string& path);
     static std::shared_ptr<std::ostream> consoleStreamForName(std::string_view streamName);
-
-    std::unordered_map<std::string, std::shared_ptr<std::mutex>> fileMutexes_{};
 };
 
 } // namespace lumalink::native_runtime::logging

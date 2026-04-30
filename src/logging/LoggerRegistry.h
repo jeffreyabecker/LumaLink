@@ -22,6 +22,7 @@ LogLevel parseLogLevel(std::string_view levelToken);
 
 struct EmitterDefinition
 {
+    virtual ~EmitterDefinition() = default;
     std::string name;
     std::string type;
     std::string delimiter = "\n";

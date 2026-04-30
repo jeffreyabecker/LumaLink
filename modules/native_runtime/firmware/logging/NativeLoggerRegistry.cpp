@@ -1,5 +1,7 @@
 #include "NativeLoggerRegistry.h"
 
+#include "NativeLoggers.h"
+
 namespace lumalink::native_runtime::logging
 {
 
@@ -15,14 +17,14 @@ void NativeLoggerRegistry::installDefaultEmittersAndFormatters()
     registerEmitterType(std::make_unique<FileEmitter>());
     registerFormatterType(std::make_unique<AnsiFormatter>());
 
-    addOrReplaceEmitter(std::make_unique<EmitterDefinition>(EmitterDefinition{
-        .name = "default",
-        .type = ConsoleEmitterTypeToken,
-        .delimiter = "\n",
-    }));
+    auto defaultEmitter = std::make_unique<EmitterDefinition>();
+    defaultEmitter->name = "default";
+    defaultEmitter->type = std::string(ConsoleEmitterTypeToken);
+    defaultEmitter->delimiter = "\n";
+    addOrReplaceEmitter(std::move(defaultEmitter));
 
-    addOrReplaceFormatter(
-        std::make_unique<FormatterDefinition>(FormatterDefinition{.name = "default", .type = AnsiFormatterTypeToken}));
+    addOrReplaceFormatter(std::make_unique<FormatterDefinition>(
+        FormatterDefinition{.name = "default", .type = std::string(AnsiFormatterTypeToken)}));
 }
 
 } // namespace lumalink::native_runtime::logging

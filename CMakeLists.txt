@@ -268,7 +268,9 @@ list(REMOVE_ITEM LUMALINK_CORE_SOURCES
 )
 
 set(LUMALINK_NATIVE_RUNTIME_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeLoggerFactory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/logging/NativeLoggerConfigParser.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/logging/NativeLoggerRegistry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/logging/NativeLoggers.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeRuntimeHost.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/modules/native_runtime/firmware/NativeTaskRuntime.cpp"

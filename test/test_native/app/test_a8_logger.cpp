@@ -1,5 +1,6 @@
 #include "ConsolidatedNativeSuite.h"
 
+#include <iostream>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -185,8 +186,11 @@ void test_registry_logger_factory_falls_back_to_default_emitter_and_formatter()
     registry->registerEmitterType(std::make_unique<CaptureEmitter>(&received));
     registry->registerFormatterType(std::make_unique<CaptureFormatter>());
 
-    registry->addOrReplaceEmitter(std::make_unique<lumalink::logging::EmitterDefinition>(
-        lumalink::logging::EmitterDefinition{.name = "default", .type = "capture", .delimiter = "\n"}));
+    auto defaultEmitter = std::make_unique<lumalink::logging::EmitterDefinition>();
+    defaultEmitter->name = "default";
+    defaultEmitter->type = "capture";
+    defaultEmitter->delimiter = "\n";
+    registry->addOrReplaceEmitter(std::move(defaultEmitter));
     registry->addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
         lumalink::logging::FormatterDefinition{.name = "default", .type = "capture"}));
     registry->addOrReplaceLogger(std::make_unique<lumalink::logging::LoggerDefinition>(
@@ -213,10 +217,17 @@ void test_registry_logger_factory_keeps_configured_named_route_after_registry_re
     registry->registerEmitterType(std::make_unique<CaptureEmitter>(&received));
     registry->registerFormatterType(std::make_unique<CaptureFormatter>());
 
-    registry->addOrReplaceEmitter(std::make_unique<lumalink::logging::EmitterDefinition>(
-        lumalink::logging::EmitterDefinition{.name = "default", .type = "capture", .delimiter = "\n"}));
-    registry->addOrReplaceEmitter(std::make_unique<lumalink::logging::EmitterDefinition>(
-        lumalink::logging::EmitterDefinition{.name = "render-emitter", .type = "capture", .delimiter = "\n"}));
+    auto defaultEmitter = std::make_unique<lumalink::logging::EmitterDefinition>();
+    defaultEmitter->name = "default";
+    defaultEmitter->type = "capture";
+    defaultEmitter->delimiter = "\n";
+    registry->addOrReplaceEmitter(std::move(defaultEmitter));
+
+    auto renderEmitter = std::make_unique<lumalink::logging::EmitterDefinition>();
+    renderEmitter->name = "render-emitter";
+    renderEmitter->type = "capture";
+    renderEmitter->delimiter = "\n";
+    registry->addOrReplaceEmitter(std::move(renderEmitter));
     registry->addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
         lumalink::logging::FormatterDefinition{.name = "default", .type = "capture"}));
     registry->addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
@@ -250,8 +261,11 @@ void test_registry_logger_factory_uses_empty_formatter_for_nil_emitters()
     int formatterInvocationCount = 0;
 
     registry->registerFormatterType(std::make_unique<CountingFormatter>(&formatterInvocationCount));
-    registry->addOrReplaceEmitter(std::make_unique<lumalink::logging::EmitterDefinition>(
-        lumalink::logging::EmitterDefinition{.name = "default", .type = "nil", .delimiter = "\n"}));
+    auto nilEmitter = std::make_unique<lumalink::logging::EmitterDefinition>();
+    nilEmitter->name = "default";
+    nilEmitter->type = "nil";
+    nilEmitter->delimiter = "\n";
+    registry->addOrReplaceEmitter(std::move(nilEmitter));
     registry->addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
         lumalink::logging::FormatterDefinition{.name = "default", .type = "counting"}));
     registry->addOrReplaceLogger(
@@ -391,10 +405,25 @@ void test_native_logger_config_parser_uses_shared_console_mutex_and_per_file_mut
     TEST_ASSERT_NOT_NULL(fileB);
     TEST_ASSERT_NOT_NULL(fileC);
 
-    TEST_ASSERT_TRUE(consoleA->streamMutex == consoleB->streamMutex);
-    TEST_ASSERT_TRUE(fileA->streamMutex == fileB->streamMutex);
-    TEST_ASSERT_TRUE(fileA->streamMutex != fileC->streamMutex);
-    TEST_ASSERT_TRUE(consoleB->stream.get() == &std::clog);
+    if (consoleA->streamMutex.get() != consoleB->streamMutex.get())
+    {
+        TEST_FAIL_MESSAGE("console emitters should share one mutex");
+    }
+
+    if (fileA->streamMutex.get() != fileB->streamMutex.get())
+    {
+        TEST_FAIL_MESSAGE("same file path should reuse one mutex");
+    }
+
+    if (fileA->streamMutex.get() == fileC->streamMutex.get())
+    {
+        TEST_FAIL_MESSAGE("different file paths should not reuse one mutex");
+    }
+
+    if (consoleB->stream.get() != &std::clog)
+    {
+        TEST_FAIL_MESSAGE("log console stream should map to std::clog");
+    }
 }
 
 static int runUnitySuite()

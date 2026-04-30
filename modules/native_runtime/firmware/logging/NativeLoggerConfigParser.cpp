@@ -1,5 +1,8 @@
 #include "NativeLoggerConfigParser.h"
 
+#include "NativeLoggers.h"
+
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 
@@ -40,22 +43,6 @@ std::string variantKindDescription(const JsonVariantConst& variant)
     return "value";
 }
 
-std::string readRequiredString(const JsonObjectConst& object, std::string_view propertyName, std::string_view ownerKind,
-                               std::string_view ownerName)
-{
-    if (object[propertyName].is<std::string_view>())
-    {
-        return std::string(object[propertyName].as<std::string_view>());
-    }
-
-    if (object[propertyName].is<const char*>())
-    {
-        return std::string(object[propertyName].as<const char*>());
-    }
-
-    return {};
-}
-
 std::string readDelimiter(const JsonObjectConst& object)
 {
     if (object[DelimiterPropertyName].is<std::string_view>())
@@ -79,6 +66,11 @@ std::string makeInlineEmitterName(const std::string& loggerName)
 std::string makeInlineFormatterName(const std::string& loggerName)
 {
     return loggerName + ".inline-formatter";
+}
+
+std::string normalizeFileMutexKey(const std::string& path)
+{
+    return std::filesystem::path(path).lexically_normal().generic_string();
 }
 
 } // namespace
@@ -274,7 +266,20 @@ NativeLoggerConfigParser::parseEmitterDefinition(const std::string& emitterName,
             return std::unexpected("Emitter `" + emitterName + "` with type `file` must define a string `path`");
         }
 
-        auto fileStream = std::make_shared<std::ofstream>(path, std::ios::app);
+        const std::filesystem::path filePath(path);
+        const std::filesystem::path parentPath = filePath.parent_path();
+        if (!parentPath.empty())
+        {
+            std::error_code createDirectoriesError;
+            std::filesystem::create_directories(parentPath, createDirectoriesError);
+            if (createDirectoriesError)
+            {
+                return std::unexpected("Emitter `" + emitterName + "` could not create parent directory `" +
+                                       parentPath.generic_string() + "`");
+            }
+        }
+
+        auto fileStream = std::make_shared<std::ofstream>(filePath, std::ios::app);
         if (!fileStream->is_open())
         {
             return std::unexpected("Emitter `" + emitterName + "` could not open file `" + path + "`");
@@ -338,12 +343,12 @@ NativeLoggerConfigParser::parseLoggerDefinition(const std::string& loggerName, c
         definition->level = lumalink::logging::parseLogLevel(loggerObject[LevelPropertyName].as<const char*>());
     }
 
-    if (!loggerObject.containsKey(EmitterPropertyName))
+    if (loggerObject[EmitterPropertyName].isNull())
     {
         return std::unexpected("Logger `" + loggerName + "` must define `emitter`");
     }
 
-    if (!loggerObject.containsKey(FormatterPropertyName))
+    if (loggerObject[FormatterPropertyName].isNull())
     {
         return std::unexpected("Logger `" + loggerName + "` must define `formatter`");
     }
@@ -434,15 +439,22 @@ std::shared_ptr<std::mutex> NativeLoggerConfigParser::consoleMutex() const
 
 std::shared_ptr<std::mutex> NativeLoggerConfigParser::fileMutexForPath(const std::string& path)
 {
-    const auto found = fileMutexes_.find(path);
-    if (found != fileMutexes_.end())
+    static std::mutex mutexMapMutex;
+    static std::unordered_map<std::string, std::shared_ptr<std::mutex>> sharedFileMutexes;
+
+    const std::string normalizedPath = normalizeFileMutexKey(path);
+
+    std::lock_guard<std::mutex> lock(mutexMapMutex);
+
+    const auto found = sharedFileMutexes.find(normalizedPath);
+    if (found != sharedFileMutexes.end())
     {
         return found->second;
     }
 
-    auto mutex = std::make_shared<std::mutex>();
-    fileMutexes_.emplace(path, mutex);
-    return mutex;
+    auto sharedMutex = std::make_shared<std::mutex>();
+    sharedFileMutexes.emplace(normalizedPath, sharedMutex);
+    return sharedMutex;
 }
 
 std::shared_ptr<std::ostream> NativeLoggerConfigParser::consoleStreamForName(std::string_view streamName)

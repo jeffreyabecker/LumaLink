@@ -297,11 +297,13 @@ void LoggerRegistry::installDefaultEmittersAndFormatters()
     registerEmitterType(std::make_unique<NilEmitter>());
     registerFormatterType(std::make_unique<EmptyFormatter>());
     registerFormatterType(std::make_unique<BasicFormatter>());
-    addOrReplaceEmitter(std::make_unique<EmitterDefinition>(EmitterDefinition{
-        .name = "default",
-        .type = "nil",
-        .delimiter = "\n",
-    }));
+
+    auto defaultEmitter = std::make_unique<EmitterDefinition>();
+    defaultEmitter->name = "default";
+    defaultEmitter->type = "nil";
+    defaultEmitter->delimiter = "\n";
+    addOrReplaceEmitter(std::move(defaultEmitter));
+
     addOrReplaceFormatter(
         std::make_unique<FormatterDefinition>(FormatterDefinition{.name = "default", .type = "basic"}));
     addOrReplaceLogger(std::make_unique<LoggerDefinition>(LoggerDefinition{
