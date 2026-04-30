@@ -14,7 +14,7 @@
             "type": "colored-console"
         }
     },
-    "sinks": {
+    "loggers": {
         "default": {
             "emitter": "default",
             "formatter": "default",

@@ -10,6 +10,27 @@ static constexpr std::string_view DefaultEntryName = "default";
 
 } // namespace
 
+std::string_view logLevelName(LogLevel level)
+{
+    switch (level)
+    {
+        case LogLevel::Trace:
+            return "TRACE";
+        case LogLevel::Debug:
+            return "DEBUG";
+        case LogLevel::Info:
+            return "INFO";
+        case LogLevel::Warn:
+            return "WARN";
+        case LogLevel::Error:
+            return "ERROR";
+        case LogLevel::Critical:
+            return "CRITICAL";
+    }
+
+    return "INFO";
+}
+
 void NilEmitter::emit(const std::string& message, const EmitterDefinition* definition) const
 {
     (void)message;
@@ -31,6 +52,19 @@ std::string EmptyFormatter::format(const LogEvent& event, const FormatterDefinit
 std::string_view EmptyFormatter::type() const
 {
     return EmptyFormatterTypeToken;
+}
+
+std::string BasicFormatter::format(const LogEvent& event, const FormatterDefinition* definition) const
+{
+    (void)definition;
+
+    return std::format("[{}] [{}] {}", logLevelName(event.level), (!event.source.empty() ? event.source : "UNKNOWN"),
+                       event.message);
+}
+
+std::string_view BasicFormatter::type() const
+{
+    return BasicFormatterTypeToken;
 }
 
 LoggerRegistry::LoggerRegistry()
@@ -225,12 +259,14 @@ void LoggerRegistry::installDefaultEmittersAndFormatters()
 {
     registerEmitterType(std::make_unique<NilEmitter>());
     registerFormatterType(std::make_unique<EmptyFormatter>());
+    registerFormatterType(std::make_unique<BasicFormatter>());
     addOrReplaceEmitter(std::make_unique<EmitterDefinition>(EmitterDefinition{
         .name = "default",
         .type = "nil",
         .delimiter = "\n",
     }));
-    addOrReplaceFormatter(std::make_unique<FormatterDefinition>(FormatterDefinition{.name = "default", .type = "empty"}));
+    addOrReplaceFormatter(
+        std::make_unique<FormatterDefinition>(FormatterDefinition{.name = "default", .type = "basic"}));
     addOrReplaceLogger(std::make_unique<LoggerDefinition>(LoggerDefinition{
         .name = "default",
         .level = lumalink::CompileTimeLogMinLevel,

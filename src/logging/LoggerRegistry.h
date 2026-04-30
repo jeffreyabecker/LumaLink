@@ -15,6 +15,9 @@ namespace lumalink::logging
 
 inline constexpr std::string_view NilEmitterTypeToken = "nil";
 inline constexpr std::string_view EmptyFormatterTypeToken = "empty";
+inline constexpr std::string_view BasicFormatterTypeToken = "basic";
+
+std::string_view logLevelName(LogLevel level);
 
 struct EmitterDefinition
 {
@@ -66,6 +69,13 @@ class EmptyFormatter : public IFormatLogMessages
     std::string format(const LogEvent& event, const FormatterDefinition* definition) const override;
     std::string_view type() const override;
 };
+class BasicFormatter : public IFormatLogMessages
+{
+  public:
+    std::string format(const LogEvent& event, const FormatterDefinition* definition) const override;
+    std::string_view type() const override;
+};
+
 
 class LoggerRegistry
 {

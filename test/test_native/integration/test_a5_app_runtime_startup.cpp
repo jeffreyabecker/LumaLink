@@ -14,7 +14,6 @@
 
 #include "App.h"
 #include "Logger.h"
-#include "LoggerFactory.h"
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 #include "Tasks.h"
@@ -26,7 +25,6 @@ using lumalink::App;
 using lumalink::IRuntime;
 using lumalink::KernelTaskRegistration;
 using lumalink::Logger;
-using lumalink::LoggerFactoryBase;
 using lumalink::RuntimeControlSnapshot;
 
 namespace
@@ -195,8 +193,7 @@ class AppStartupFixture
         static constexpr std::string_view ConfigRoot = "/config";
 
     AppStartupFixture()
-                                : loggerFactory_(),
-                                        logger_(loggerFactory_.createLogger("test.app.startup")),
+                                : logger_(),
           services_([this]()
                     {
                         lumalink::ServiceRegistry services;
@@ -206,8 +203,6 @@ class AppStartupFixture
                         services.set(lumalink::service_tags::NetworkTransportFactory,
                                      static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
                         services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
-                        services.set<lumalink::ILoggerFactory>(lumalink::service_tags::LoggerFactory,
-                                                               static_cast<lumalink::ILoggerFactory&>(loggerFactory_));
                         return services;
                     }()),
           app_(services_)
@@ -221,7 +216,6 @@ class AppStartupFixture
         app_.setUp();
     }
 
-    LoggerFactoryBase loggerFactory_;
     Logger logger_;
     lumalink::platform::memory::MemoryFileSystem filesystem_{};
     FakeTransportFactory transportFactory_{};

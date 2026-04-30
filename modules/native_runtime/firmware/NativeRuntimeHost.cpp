@@ -4,7 +4,6 @@
 
 #include "NativeRuntimeHost.h"
 #include "LumaLinkConfig.h"
-#include "NativeLoggerFactory.h"
 
 #include <chrono>
 #include <csignal>
@@ -117,7 +116,6 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
       platformFilesystem_(createPlatformFilesystem()),
       filesystem_(createScopedFilesystem(*platformFilesystem_, paths_.dataRoot)),
-      logging_([this]() { return clock_.monotonicNow(); }),
       services_(
           [this]()
           {
@@ -128,12 +126,10 @@ NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
               services.set(service_tags::NetworkTransportFactory,
                            static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
               services.set<uint16_t>(service_tags::HttpListenPort, options_.httpListenPort);
-              services.set<ILoggerFactory>(service_tags::LoggerFactory, static_cast<ILoggerFactory&>(logging_));
               return services;
           }()),
       app_(std::make_unique<App>(services_))
 {
-    logging_.setLogsRoot(paths_.logsRoot);
 }
 
 bool NativeRuntimeHost::start(KernelTaskRegistration& task)
@@ -179,13 +175,11 @@ NativeRuntimeReport NativeRuntimeHost::start()
     if (!ensureDataDirectories())
     {
         state_.store(NativeLifecycleState::Faulted);
-        logging_.systemLogger().log<LogLevel::Error>("Missing required data directory during startup");
         return makeReport(NativeRuntimeOutcome::BootstrapPathFailure);
     }
 
     if (!std::filesystem::exists(paths_.assetRoot))
     {
-        logging_.systemLogger().log<LogLevel::Warn>("Asset root is missing: {}", paths_.assetRoot);
     }
 
     state_.store(NativeLifecycleState::SettingUp);
@@ -198,12 +192,10 @@ NativeRuntimeReport NativeRuntimeHost::start()
     if (!app_->start())
     {
         state_.store(NativeLifecycleState::Faulted);
-        logging_.systemLogger().log<LogLevel::Error>("App start failed to realize registered tasks");
         return makeReport(NativeRuntimeOutcome::StartupDependencyFailure);
     }
 
     state_.store(NativeLifecycleState::Running);
-    logging_.systemLogger().log<LogLevel::Info>("Native runtime startup complete");
     return makeReport(NativeRuntimeOutcome::Running);
 }
 
@@ -229,7 +221,6 @@ NativeRuntimeReport NativeRuntimeHost::stop()
     app_->join();
     state_.store(NativeLifecycleState::Stopped);
 
-    logging_.systemLogger().log<LogLevel::Info>("Native runtime shutdown complete");
     return makeReport(NativeRuntimeOutcome::CleanStop);
 }
 
@@ -248,8 +239,6 @@ void NativeRuntimeHost::abort(const std::string_view reason)
 {
     stopRequested_.store(true);
     state_.store(NativeLifecycleState::Faulted);
-
-    logging_.systemLogger().log<LogLevel::Critical>("Unrecoverable runtime abort requested: {}", reason);
 
     std::abort();
 }
@@ -282,11 +271,6 @@ bool NativeRuntimeHost::requestReboot()
 App& NativeRuntimeHost::app()
 {
     return *app_;
-}
-
-Logger& NativeRuntimeHost::logger()
-{
-    return logging_.systemLogger();
 }
 
 const NativePathPolicy& NativeRuntimeHost::paths() const
@@ -331,9 +315,6 @@ bool NativeRuntimeHost::ensureDataDirectories()
         const bool exists = std::filesystem::exists(directoryPath, errorCode);
         if (errorCode)
         {
-            logging_.systemLogger().log<LogLevel::Error>("Failed to inspect runtime directory `{}`: {}",
-                                                         path,
-                                                         errorCode.message());
             return false;
         }
 
@@ -341,15 +322,11 @@ bool NativeRuntimeHost::ensureDataDirectories()
         {
             if (!std::filesystem::is_directory(directoryPath, errorCode))
             {
-                logging_.systemLogger().log<LogLevel::Error>("Runtime path is not a directory: {}", path);
                 return false;
             }
 
             if (errorCode)
             {
-                logging_.systemLogger().log<LogLevel::Error>("Failed to inspect runtime directory `{}`: {}",
-                                                             path,
-                                                             errorCode.message());
                 return false;
             }
 
@@ -358,13 +335,8 @@ bool NativeRuntimeHost::ensureDataDirectories()
 
         if (!std::filesystem::create_directories(directoryPath, errorCode) && errorCode)
         {
-            logging_.systemLogger().log<LogLevel::Error>("Failed to create runtime directory `{}`: {}",
-                                                         path,
-                                                         errorCode.message());
             return false;
         }
-
-        logging_.systemLogger().log<LogLevel::Info>("Created missing runtime directory: {}", path);
     }
 
     return true;
@@ -372,10 +344,6 @@ bool NativeRuntimeHost::ensureDataDirectories()
 
 void NativeRuntimeHost::installLogSink()
 {
-    const std::filesystem::path configFile =
-        std::filesystem::path(paths_.configRoot) / "native_runtime" / "logger.json";
-
-    (void)logging_.installFromFile(configFile);
 }
 
 } // namespace lumalink

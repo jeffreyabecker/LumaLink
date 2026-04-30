@@ -21,7 +21,6 @@
 
 #include "App.h"
 #include "IRuntime.h"
-#include "NativeLoggerFactory.h"
 #include "NativeTaskRuntime.h"
 #include "module/ServiceRegistry.h"
 #include "NativeRuntime.h"
@@ -71,7 +70,6 @@ class NativeRuntimeHost : public IRuntime
     std::unique_ptr<lumalink::platform::filesystem::IFileSystem> filesystem_{};
     NativeTaskRuntime taskRuntime_{};
     lumalink::platform::MonotonicClock clock_{};
-    native_runtime::logging::NativeLoggerFactory logging_;
     lumalink::platform::TransportFactory transportFactory_{};
     ServiceRegistry services_{};
     std::unique_ptr<App> app_{};
