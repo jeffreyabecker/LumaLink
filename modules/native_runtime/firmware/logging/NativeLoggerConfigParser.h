@@ -26,8 +26,7 @@ class NativeLoggerConfigParser
                                                    NativeLoggerRegistry& registry);
     std::expected<void, std::string> parseFormatters(const JsonObjectConst& formattersObject,
                                                      NativeLoggerRegistry& registry);
-    std::expected<void, std::string> parseLoggers(const JsonObjectConst& loggersObject,
-                                                  NativeLoggerRegistry& registry);
+    std::expected<void, std::string> parseLoggers(const JsonObjectConst& loggersObject, NativeLoggerRegistry& registry);
 
     std::expected<std::unique_ptr<EmitterDefinition>, std::string>
     parseEmitterDefinition(const std::string& emitterName, const JsonObjectConst& emitterObject);
@@ -36,7 +35,8 @@ class NativeLoggerConfigParser
     parseFormatterDefinition(const std::string& formatterName, const JsonObjectConst& formatterObject);
 
     std::expected<std::unique_ptr<LoggerDefinition>, std::string>
-    parseLoggerDefinition(const std::string& loggerName, const JsonObjectConst& loggerObject, NativeLoggerRegistry& registry);
+    parseLoggerDefinition(const std::string& loggerName, const JsonObjectConst& loggerObject,
+                          NativeLoggerRegistry& registry);
 
     std::expected<std::string, std::string> resolveEmitterReference(const std::string& loggerName,
                                                                     const JsonVariantConst& emitterValue,

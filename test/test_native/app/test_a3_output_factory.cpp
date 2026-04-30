@@ -10,7 +10,6 @@
 #include "module/ServiceRegistry.h"
 // Build minimal output definitions inline to avoid depending on removed test helpers.
 
-
 static void localSetUp()
 {
 }

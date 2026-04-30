@@ -19,9 +19,7 @@ namespace
 class FakeTaskRuntime final : public IRuntime
 {
   public:
-    explicit FakeTaskRuntime(const TickCount tickBase = 0) : tickBase_(tickBase)
-    {
-    }
+    explicit FakeTaskRuntime(const TickCount tickBase = 0) : tickBase_(tickBase) {}
 
     bool start(KernelTaskRegistration& task) override
     {
@@ -31,58 +29,30 @@ class FakeTaskRuntime final : public IRuntime
         return true;
     }
 
-    TickCount currentTickCount() const override
-    {
-        return tickBase_;
-    }
+    TickCount currentTickCount() const override { return tickBase_; }
 
-    TickCount millisecondsToTicks(const uint32_t milliseconds) const override
-    {
-        return milliseconds;
-    }
+    TickCount millisecondsToTicks(const uint32_t milliseconds) const override { return milliseconds; }
 
-    void delay(TickCount) const override
-    {
-    }
+    void delay(TickCount) const override {}
 
-    void yield() const override
-    {
-    }
+    void yield() const override {}
 
-    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override
-    {
-        lastWakeTime += periodTicks;
-    }
+    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override { lastWakeTime += periodTicks; }
 
-    void requestStop() override
-    {
-        ++requestStopCalls;
-    }
+    void requestStop() override { ++requestStopCalls; }
 
-    void join() override
-    {
-        ++joinCalls;
-    }
+    void join() override { ++joinCalls; }
 
-    void abort(std::string_view) override
-    {
-        ++abortCalls;
-    }
+    void abort(std::string_view) override { ++abortCalls; }
 
     lumalink::RuntimeControlSnapshot getRuntimeControlSnapshot() const override
     {
         return lumalink::RuntimeControlSnapshot{};
     }
 
-    bool requestOrderlyShutdown() override
-    {
-        return false;
-    }
+    bool requestOrderlyShutdown() override { return false; }
 
-    bool requestReboot() override
-    {
-        return false;
-    }
+    bool requestReboot() override { return false; }
 
     std::unique_ptr<lumalink::ThreadSafeQueue<lumalink::RenderCommandBatch>> createRenderCommandQueue() override
     {

@@ -97,8 +97,7 @@ void RenderStreamModule::captureDependencies(ServiceRegistry& services)
 {
     if (httpConfig_ == nullptr)
     {
-        httpConfig_ =
-            services.find<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
+        httpConfig_ = services.find<lumalink::http::server::WebServerConfig>(service_tags::HttpServerConfig);
     }
 
     if (renderPipeline_ == nullptr)
@@ -150,9 +149,8 @@ bool RenderStreamModule::registerRoutes()
             const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
             sessions_.erase(it, sessions_.end());
 
-            const auto pendingIt = std::remove(pendingInitialSnapshotSessions_.begin(),
-                                               pendingInitialSnapshotSessions_.end(),
-                                               &ws);
+            const auto pendingIt =
+                std::remove(pendingInitialSnapshotSessions_.begin(), pendingInitialSnapshotSessions_.end(), &ws);
             pendingInitialSnapshotSessions_.erase(pendingIt, pendingInitialSnapshotSessions_.end());
         };
 
@@ -161,9 +159,8 @@ bool RenderStreamModule::registerRoutes()
             const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
             sessions_.erase(it, sessions_.end());
 
-            const auto pendingIt = std::remove(pendingInitialSnapshotSessions_.begin(),
-                                               pendingInitialSnapshotSessions_.end(),
-                                               &ws);
+            const auto pendingIt =
+                std::remove(pendingInitialSnapshotSessions_.begin(), pendingInitialSnapshotSessions_.end(), &ws);
             pendingInitialSnapshotSessions_.erase(pendingIt, pendingInitialSnapshotSessions_.end());
         };
 
@@ -353,9 +350,7 @@ void RenderStreamModule::broadcastLoop()
     const auto pendingIt = std::remove_if(
         pendingInitialSnapshotSessions_.begin(), pendingInitialSnapshotSessions_.end(),
         [&pendingSessions](lumalink::http::websocket::WebSocketContext* session)
-        {
-            return std::find(pendingSessions.begin(), pendingSessions.end(), session) != pendingSessions.end();
-        });
+        { return std::find(pendingSessions.begin(), pendingSessions.end(), session) != pendingSessions.end(); });
     pendingInitialSnapshotSessions_.erase(pendingIt, pendingInitialSnapshotSessions_.end());
 }
 

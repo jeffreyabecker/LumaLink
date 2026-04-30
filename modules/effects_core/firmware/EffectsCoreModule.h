@@ -45,7 +45,6 @@ class EffectsCoreModule : public lumalink::Module
     bool initialize(ServiceRegistry& services) override;
     bool configure(ServiceRegistry& services) override;
     void shutdown(ServiceRegistry& services) override;
-
 };
 
-  } // namespace lumalink::effects
+} // namespace lumalink::effects

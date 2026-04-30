@@ -9,8 +9,8 @@
 #include "NativeThreadSafeQueue.h"
 #include "render/RenderCommand.h"
 
-using lumalink::NativeThreadSafeQueue;
 using lumalink::DeleteOutputRenderCommand;
+using lumalink::NativeThreadSafeQueue;
 using lumalink::RenderCommandBatch;
 
 namespace

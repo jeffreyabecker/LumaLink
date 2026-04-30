@@ -15,9 +15,7 @@ namespace
 class ScheduledTestEffect final : public lumalink::render::BaseEffect
 {
   public:
-    explicit ScheduledTestEffect(const uint32_t scheduleHintTicks) : scheduleHintTicks_(scheduleHintTicks)
-    {
-    }
+    explicit ScheduledTestEffect(const uint32_t scheduleHintTicks) : scheduleHintTicks_(scheduleHintTicks) {}
 
     uint32_t typeCode() const override { return 1U; }
 
@@ -48,14 +46,14 @@ class ScheduledTestEffect final : public lumalink::render::BaseEffect
 
 class UnscheduledTestEffect final : public lumalink::render::BaseEffect
 {
-    public:
-        uint32_t typeCode() const override { return 2U; }
+  public:
+    uint32_t typeCode() const override { return 2U; }
 
-    protected:
-        void renderEffect(lw::PixelView<lw::Color>&, lumalink::RuntimePaletteInterface&,
-                                            const lumalink::render::EffectRenderingContext&) override
-        {
-        }
+  protected:
+    void renderEffect(lw::PixelView<lw::Color>&, lumalink::RuntimePaletteInterface&,
+                      const lumalink::render::EffectRenderingContext&) override
+    {
+    }
 };
 
 void test_render_segment_state_skips_until_due_tick()

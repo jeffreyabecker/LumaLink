@@ -27,7 +27,6 @@ App::App(ServiceRegistry& services)
     : logger_(services.findRequired<ILoggerFactory>(service_tags::LoggerFactory).createLogger("core.app")),
       services_(services), runtime_(services.findRequired<IRuntime>(service_tags::Runtime)), moduleManager_()
 {
-
 }
 
 bool App::add(ModuleRegistration registration)

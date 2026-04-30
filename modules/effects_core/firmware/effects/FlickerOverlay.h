@@ -39,10 +39,11 @@ using FlickerOverlaySettingsPublicSpec =
                                  lumalink::json::spec::field<"density", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>>;
 
-using FlickerOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
-    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::passthrough<BackgroundMode>>;
+using FlickerOverlaySettingsNormalizationSpec =
+    lumalink::effects::normalization::spec<lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+                                           lumalink::effects::normalization::unit_interval<float>,
+                                           lumalink::effects::normalization::unit_interval<float>,
+                                           lumalink::effects::normalization::passthrough<BackgroundMode>>;
 
 using FlickerOverlayBase = TypedEffect<FlickerOverlaySettingsPublic, FlickerOverlaySettingsPublicSpec,
                                        FlickerOverlaySettingsNormalized, FlickerOverlaySettingsNormalizationSpec>;

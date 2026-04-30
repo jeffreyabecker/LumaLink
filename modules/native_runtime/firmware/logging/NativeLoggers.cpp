@@ -7,8 +7,8 @@ namespace lumalink::native_runtime::logging
 
 std::string AnsiFormatter::Colorization::toAnsiCode() const
 {
-    return "\033[" + std::string(bold ? "1;" : "0;") + std::to_string(foreground) + ";" +
-           std::to_string(background) + "m";
+    return "\033[" + std::string(bold ? "1;" : "0;") + std::to_string(foreground) + ";" + std::to_string(background) +
+           "m";
 }
 
 std::string AnsiFormatter::format(const LogEvent& event, const FormatterDefinition* definition) const

@@ -214,8 +214,7 @@ std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::
     }
 
     const std::optional<SceneDefinitionRecord> record =
-        configManager_.readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(
-            sceneDocumentKey(sceneId));
+        configManager_.readDocumentModel<SceneDefinitionRecord, SceneDefinitionDocumentSpec>(sceneDocumentKey(sceneId));
     if (!record.has_value() || record->id != sceneId)
     {
         return std::nullopt;

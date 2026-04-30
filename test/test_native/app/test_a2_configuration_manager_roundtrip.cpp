@@ -22,11 +22,12 @@ struct ExampleConfigDocument
     bool operator==(const ExampleConfigDocument& other) const = default;
 };
 
-using ExampleConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"revision", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"label", lumalink::json::spec::string<>>>;
+using ExampleConfigDocumentSpec =
+    lumalink::json::spec::object<lumalink::json::spec::field<"revision", lumalink::json::spec::integer<>>,
+                                 lumalink::json::spec::field<"label", lumalink::json::spec::string<>>>;
 
-void assertExampleConfigEquals(const std::optional<ExampleConfigDocument>& actual, const ExampleConfigDocument& expected)
+void assertExampleConfigEquals(const std::optional<ExampleConfigDocument>& actual,
+                               const ExampleConfigDocument& expected)
 {
     TEST_ASSERT_TRUE(actual.has_value());
     TEST_ASSERT_EQUAL_INT32(expected.revision, actual->revision);
@@ -58,7 +59,9 @@ void test_typed_config_can_write_and_read_json_when_format_is_explicit()
     TEST_ASSERT_TRUE(configurationManager.exists("typed/example.json"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example.msgpack"));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example"));
-    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json"), expected);
+    assertExampleConfigEquals(
+        configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json"),
+        expected);
 }
 
 void test_typed_config_can_switch_formats_without_compile_time_flags()
@@ -69,14 +72,18 @@ void test_typed_config_can_switch_formats_without_compile_time_flags()
     const ExampleConfigDocument jsonValue{11, "json-first"};
     TEST_ASSERT_TRUE((configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>(
         "typed/example.json", jsonValue)));
-    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.msgpack"), jsonValue);
+    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>(
+                                  "typed/example.msgpack"),
+                              jsonValue);
 
     const ExampleConfigDocument messagePackValue{23, "msgpack-second"};
     TEST_ASSERT_TRUE((configurationManager.writeDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>(
         "typed/example.msgpack", messagePackValue)));
     TEST_ASSERT_FALSE(configurationManager.exists("typed/example.json"));
     TEST_ASSERT_TRUE(configurationManager.exists("typed/example.msgpack"));
-    assertExampleConfigEquals(configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json"), messagePackValue);
+    assertExampleConfigEquals(
+        configurationManager.readDocumentModel<ExampleConfigDocument, ExampleConfigDocumentSpec>("typed/example.json"),
+        messagePackValue);
 }
 
 void test_typed_config_remove_cleans_typed_alternate_and_legacy_paths()
@@ -98,8 +105,6 @@ void test_typed_config_remove_cleans_typed_alternate_and_legacy_paths()
 }
 
 } // namespace
-
-
 
 static int runUnitySuite()
 {

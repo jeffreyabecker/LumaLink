@@ -20,10 +20,10 @@ bool SetSegmentDisplayRenderCommand::applyTo(RenderPipelineState& state) const
     if (!runtimeSegment.enabled || runtimeSegment.renderMode != SegmentRenderMode::External ||
         runtimeSegment.pixels.size() == 0U)
     {
-        state.logger.log<LogLevel::Trace>("Ignored external display update for segment {}: enabled={} mode={} pixels=",
-                                         segmentKey, runtimeSegment.enabled,
-                                         std::string(render::commands::renderModeName(runtimeSegment.renderMode)),
-                                         runtimeSegment.pixels.size());
+        state.logger.log<LogLevel::Trace>(
+            "Ignored external display update for segment {}: enabled={} mode={} pixels=", segmentKey,
+            runtimeSegment.enabled, std::string(render::commands::renderModeName(runtimeSegment.renderMode)),
+            runtimeSegment.pixels.size());
         return true;
     }
 

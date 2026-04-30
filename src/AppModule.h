@@ -19,9 +19,10 @@ class AppModule : public Module
     bool configure(ServiceRegistry& services) override;
     bool start(ServiceRegistry& services) override;
     void shutdown(ServiceRegistry& services) override;
-private:
+
+  private:
     bool createRenderTask(ServiceRegistry& services);
- DebugOnlyOutputTypeDescriptor debugOnlyOutputTypeDescriptor_{};    
+    DebugOnlyOutputTypeDescriptor debugOnlyOutputTypeDescriptor_{};
 };
 
 } // namespace lumalink

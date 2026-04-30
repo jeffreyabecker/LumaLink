@@ -116,7 +116,8 @@ bool SystemController::setupOpenApi(openapi::OpenApiBuilder& openApi)
     if constexpr (HttpOpenApiEnabled)
     {
         if (!openApi.registerSchemaComponent<SystemStatusSpec>(SystemStatusComponentName) ||
-            !openApi.registerSchemaComponent<SystemControlMutationResultSpec>(SystemControlMutationResultComponentName) ||
+            !openApi.registerSchemaComponent<SystemControlMutationResultSpec>(
+                SystemControlMutationResultComponentName) ||
             !openApi.registerSchemaComponent<HardwareSnapshotSpec>(HardwareSnapshotComponentName) ||
             !openApi.registerSchemaComponent<SystemRequestSpec>(SystemRequestComponentName))
         {
@@ -148,8 +149,7 @@ bool SystemController::setupOpenApi(openapi::OpenApiBuilder& openApi)
                                            "System request conflicted.")
                     .jsonResponse<lumalink::json::spec::error>(HttpStatus::BadRequest(),
                                                                "System request body could not be parsed.")
-                    .internalServerErrorResponse(
-                        "An unexpected error occurred while processing the system request.");
+                    .internalServerErrorResponse("An unexpected error occurred while processing the system request.");
             });
 
         openApi.addRoute("/api/system/hardware",

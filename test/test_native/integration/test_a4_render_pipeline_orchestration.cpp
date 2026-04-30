@@ -24,14 +24,14 @@ namespace
 class StubRenderingResources final : public lumalink::ICreateRenderingResources
 {
   public:
-        bool registerOutputType(lumalink::OutputTypeDescriptor&) override { return false; }
-        void clearOutputTypes() override {}
-        const lumalink::OutputTypeDescriptor* findOutputDescriptor(std::string_view) const override { return nullptr; }
-        std::vector<const lumalink::OutputTypeDescriptor*> descriptors() const override { return {}; }
-        std::unique_ptr<lw::IPixelBus<lw::Color>> createOutputBus(const lumalink::OutputDefinition&) const override
-        {
-                return nullptr;
-        }
+    bool registerOutputType(lumalink::OutputTypeDescriptor&) override { return false; }
+    void clearOutputTypes() override {}
+    const lumalink::OutputTypeDescriptor* findOutputDescriptor(std::string_view) const override { return nullptr; }
+    std::vector<const lumalink::OutputTypeDescriptor*> descriptors() const override { return {}; }
+    std::unique_ptr<lw::IPixelBus<lw::Color>> createOutputBus(const lumalink::OutputDefinition&) const override
+    {
+        return nullptr;
+    }
 
     lumalink::RuntimePaletteHandle createPalette(std::string_view) const override
     {
@@ -45,10 +45,7 @@ class StubRenderingResources final : public lumalink::ICreateRenderingResources
 
 struct OrchestrationFixture
 {
-    OrchestrationFixture()
-        : queue(lumalink::RenderCommandQueueDepth), pipeline(queue, renderingResources)
-    {
-    }
+    OrchestrationFixture() : queue(lumalink::RenderCommandQueueDepth), pipeline(queue, renderingResources) {}
 
     lumalink::NativeThreadSafeQueue<lumalink::RenderCommandBatch> queue;
     StubRenderingResources renderingResources;

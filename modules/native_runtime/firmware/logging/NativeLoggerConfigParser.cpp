@@ -40,9 +40,7 @@ std::string variantKindDescription(const JsonVariantConst& variant)
     return "value";
 }
 
-std::string readRequiredString(const JsonObjectConst& object,
-                               std::string_view propertyName,
-                               std::string_view ownerKind,
+std::string readRequiredString(const JsonObjectConst& object, std::string_view propertyName, std::string_view ownerKind,
                                std::string_view ownerName)
 {
     if (object[propertyName].is<std::string_view>())
@@ -253,7 +251,8 @@ NativeLoggerConfigParser::parseEmitterDefinition(const std::string& emitterName,
 
         if (!definition->stream)
         {
-            return std::unexpected("Emitter `" + emitterName + "` uses unsupported console stream `" + streamName + "`");
+            return std::unexpected("Emitter `" + emitterName + "` uses unsupported console stream `" + streamName +
+                                   "`");
         }
 
         return definition;
@@ -294,7 +293,8 @@ NativeLoggerConfigParser::parseEmitterDefinition(const std::string& emitterName,
 }
 
 std::expected<std::unique_ptr<FormatterDefinition>, std::string>
-NativeLoggerConfigParser::parseFormatterDefinition(const std::string& formatterName, const JsonObjectConst& formatterObject)
+NativeLoggerConfigParser::parseFormatterDefinition(const std::string& formatterName,
+                                                   const JsonObjectConst& formatterObject)
 {
     std::string type;
     if (formatterObject[TypePropertyName].is<std::string_view>())
@@ -323,8 +323,7 @@ NativeLoggerConfigParser::parseFormatterDefinition(const std::string& formatterN
 }
 
 std::expected<std::unique_ptr<LoggerDefinition>, std::string>
-NativeLoggerConfigParser::parseLoggerDefinition(const std::string& loggerName,
-                                                const JsonObjectConst& loggerObject,
+NativeLoggerConfigParser::parseLoggerDefinition(const std::string& loggerName, const JsonObjectConst& loggerObject,
                                                 NativeLoggerRegistry& registry)
 {
     auto definition = std::make_unique<LoggerDefinition>();
@@ -367,8 +366,7 @@ NativeLoggerConfigParser::parseLoggerDefinition(const std::string& loggerName,
 }
 
 std::expected<std::string, std::string>
-NativeLoggerConfigParser::resolveEmitterReference(const std::string& loggerName,
-                                                  const JsonVariantConst& emitterValue,
+NativeLoggerConfigParser::resolveEmitterReference(const std::string& loggerName, const JsonVariantConst& emitterValue,
                                                   NativeLoggerRegistry& registry)
 {
     if (emitterValue.is<std::string_view>())
@@ -398,10 +396,8 @@ NativeLoggerConfigParser::resolveEmitterReference(const std::string& loggerName,
     return inlineEmitterName;
 }
 
-std::expected<std::string, std::string>
-NativeLoggerConfigParser::resolveFormatterReference(const std::string& loggerName,
-                                                    const JsonVariantConst& formatterValue,
-                                                    NativeLoggerRegistry& registry)
+std::expected<std::string, std::string> NativeLoggerConfigParser::resolveFormatterReference(
+    const std::string& loggerName, const JsonVariantConst& formatterValue, NativeLoggerRegistry& registry)
 {
     if (formatterValue.is<std::string_view>())
     {

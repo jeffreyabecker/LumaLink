@@ -328,8 +328,7 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     effect.setParameters(parameters, parameterContext);
 
     lumalink::RuntimePalette palette =
-        lumalink::RuntimePalette::parse(
-            lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+        lumalink::RuntimePalette::parse(lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(2);
     fillSurface(surface, lw::Color{6000, 0, 0, 0, 0});
 
@@ -373,8 +372,7 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quan
     coarseTickEffect.setParameters(parameters, parameterContext);
 
     lumalink::RuntimePalette palette =
-        lumalink::RuntimePalette::parse(
-            lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+        lumalink::RuntimePalette::parse(lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface fastSurface(2);
     PixelSurface coarseSurface(2);
     fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});
@@ -409,8 +407,7 @@ void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
     slowStepEffect.setParameters(parameters, parameterContext);
 
     lumalink::RuntimePalette palette =
-        lumalink::RuntimePalette::parse(
-            lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+        lumalink::RuntimePalette::parse(lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface fastSurface(2);
     PixelSurface slowSurface(2);
     fillSurface(fastSurface, lw::Color{6000, 0, 0, 0, 0});

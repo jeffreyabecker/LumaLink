@@ -27,8 +27,9 @@ using ComplementOverlaySettingsPublicSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"blendAmount", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"rgbOnly", lumalink::json::spec::boolean<>>>;
 
-using ComplementOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
-    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>>;
+using ComplementOverlaySettingsNormalizationSpec =
+    lumalink::effects::normalization::spec<lumalink::effects::normalization::unit_interval<float>,
+                                           lumalink::effects::normalization::passthrough<bool>>;
 
 using ComplementOverlayBase = TypedEffect<ComplementOverlaySettingsPublic, ComplementOverlaySettingsPublicSpec,
                                           ComplementOverlaySettings, ComplementOverlaySettingsNormalizationSpec>;

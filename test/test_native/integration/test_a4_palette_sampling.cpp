@@ -45,9 +45,8 @@ void test_compute_tick_palette_phase_index_is_stable_for_zero_rate()
         lumalink::render::EffectRenderingContext{.renderSequence = 41U, .tickIndex = 1U, .millisecondsPerTick = 25U},
         zeroRate, PhaseOffsetFraction);
     const size_t thirdPhase = lumalink::effects::computeTickPalettePhaseIndex(
-        lumalink::render::EffectRenderingContext{.renderSequence = 999U,
-                                                 .tickIndex = 123456U,
-                                                 .millisecondsPerTick = 1U},
+        lumalink::render::EffectRenderingContext{
+            .renderSequence = 999U, .tickIndex = 123456U, .millisecondsPerTick = 1U},
         zeroRate, PhaseOffsetFraction);
 
     TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(expectedPhase), static_cast<uint32_t>(firstPhase));

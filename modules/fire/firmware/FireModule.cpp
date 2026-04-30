@@ -16,8 +16,7 @@ namespace lumalink::fire
 namespace
 {
 
-bool abortForMissingDependency(ServiceRegistry& services,
-                               const std::string_view moduleName,
+bool abortForMissingDependency(ServiceRegistry& services, const std::string_view moduleName,
                                const std::string_view dependency)
 {
     auto* runtime = services.find<IRuntime>(service_tags::Runtime);
@@ -71,7 +70,10 @@ lumalink::effects::EffectRegistration makeFireBrightnessOverlayRegistration()
     registration.tags = std::string(FireModule::FireBrightnessOverlayEffectTags);
     registration.stageKind = lumalink::effects::EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
-    { return lumalink::effects::generateEffectParameterSchemaDocument<render::FireBrightnessOverlaySettingsPublicSpec>(); };
+    {
+        return lumalink::effects::generateEffectParameterSchemaDocument<
+            render::FireBrightnessOverlaySettingsPublicSpec>();
+    };
     registration.validateParameters =
         lumalink::effects::makeTypedParameterValidator<render::FireBrightnessOverlaySettingsPublic,
                                                        render::FireBrightnessOverlaySettingsPublicSpec>();

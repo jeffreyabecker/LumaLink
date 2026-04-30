@@ -26,9 +26,8 @@ using UpdatePaletteSettingsPublicSpec =
 using UpdatePaletteSettingsNormalizationSpec = lumalink::effects::normalization::spec<
     lumalink::effects::normalization::clamp<uint32_t, 0U, lumalink::PaletteDomainMaxIndex>>;
 
-using UpdatePaletteEffectBase =
-    TypedEffect<UpdatePaletteSettingsPublic, UpdatePaletteSettingsPublicSpec, UpdatePaletteSettingsNormalized,
-                UpdatePaletteSettingsNormalizationSpec>;
+using UpdatePaletteEffectBase = TypedEffect<UpdatePaletteSettingsPublic, UpdatePaletteSettingsPublicSpec,
+                                            UpdatePaletteSettingsNormalized, UpdatePaletteSettingsNormalizationSpec>;
 
 class UpdatePalette : public UpdatePaletteEffectBase
 {
@@ -36,7 +35,7 @@ class UpdatePalette : public UpdatePaletteEffectBase
     using UpdatePaletteEffectBase::setParameters;
 
     static constexpr uint32_t SyncTypeCode = 0x55504450u;
-        static constexpr uint32_t ScheduleHintTicks = 1U;
+    static constexpr uint32_t ScheduleHintTicks = 1U;
 
     UpdatePalette() = default;
 

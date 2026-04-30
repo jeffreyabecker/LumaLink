@@ -46,7 +46,7 @@ class FillEffect : public FillEffectBase
     using FillEffectBase::setParameters;
 
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
-        static constexpr uint32_t ScheduleHintTicks = 1U;
+    static constexpr uint32_t ScheduleHintTicks = 1U;
     static constexpr float DefaultScrollDurationSeconds = 10.0f;
 
     FillEffect() = default;

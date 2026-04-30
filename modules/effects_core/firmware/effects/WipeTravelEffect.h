@@ -63,7 +63,7 @@ class WipeTravelEffect : public WipeTravelEffectBase
     using WipeTravelEffectBase::setParameters;
 
     static constexpr uint32_t SyncTypeCode = 0x5452464Cu;
-        static constexpr uint32_t ScheduleHintTicks = 1U;
+    static constexpr uint32_t ScheduleHintTicks = 1U;
     static constexpr float DefaultTravelDurationSeconds = 2.0f;
 
     WipeTravelEffect() = default;
@@ -76,7 +76,6 @@ class WipeTravelEffect : public WipeTravelEffectBase
     void renderEffect(lw::PixelView<lw::Color>& pixels, RuntimePaletteInterface& palette,
                       const render::EffectRenderingContext& timingContext) override
     {
-
 
         if (pixels.size() == 0U)
         {

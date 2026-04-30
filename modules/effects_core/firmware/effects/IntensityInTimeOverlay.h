@@ -85,7 +85,6 @@ class IntensityInTimeOverlay : public IntensityInTimeOverlayBase
             return;
         }
 
-
         const auto options = makeSamplingOptions();
         const waveform_engine::waveform_value_t progress =
             waveform_engine::computeLevel(timingContext, makeWaveformSettings());

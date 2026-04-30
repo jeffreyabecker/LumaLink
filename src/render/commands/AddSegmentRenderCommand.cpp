@@ -32,7 +32,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
     {
         runtimeSegment.effectStages.push_back(render::commands::makeEffectStageRuntime(
             state, makeConfiguredRenderEffectStage(std::string(effects::EffectsCoreModule::DefaultEffectId))));
-        state.logger.log<LogLevel::Trace>("Segment {} had no configured stages; inserted default stage", configured.segmentKey);
+        state.logger.log<LogLevel::Trace>("Segment {} had no configured stages; inserted default stage",
+                                          configured.segmentKey);
     }
     else
     {
@@ -74,8 +75,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
             auto outputIterator = state.outputs.find(run.outputKey);
             if (outputIterator == state.outputs.end() || outputIterator->second.bus == nullptr)
             {
-                state.logger.log<LogLevel::Trace>("Segment {} run[{}] could not bind output '{}'", configured.segmentKey, index,
-                                                 run.outputKey);
+                state.logger.log<LogLevel::Trace>("Segment {} run[{}] could not bind output '{}'",
+                                                  configured.segmentKey, index, run.outputKey);
                 state.logger.log<LogLevel::Warn>("Failed to resolve pixels for segment: {}", configured.segmentKey);
                 return false;
             }
@@ -84,9 +85,9 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
             const uint64_t physicalEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
             if (physicalEnd > pixels.size())
             {
-                state.logger.log<LogLevel::Trace>("Segment {} run[{}] out of range: start={} length={} outputPixels=",
-                                                 configured.segmentKey, index, run.physicalStart, run.physicalLength,
-                                                 pixels.size());
+                state.logger.log<LogLevel::Trace>(
+                    "Segment {} run[{}] out of range: start={} length={} outputPixels=", configured.segmentKey, index,
+                    run.physicalStart, run.physicalLength, pixels.size());
                 state.logger.log<LogLevel::Warn>("Failed to resolve pixels for segment: {}", configured.segmentKey);
                 return false;
             }
@@ -100,7 +101,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
         auto outputIterator = state.outputs.find(configured.segmentKey);
         if (outputIterator == state.outputs.end() || outputIterator->second.bus == nullptr)
         {
-            state.logger.log<LogLevel::Trace>("Segment {} could not bind implicit output with same key", configured.segmentKey);
+            state.logger.log<LogLevel::Trace>("Segment {} could not bind implicit output with same key",
+                                              configured.segmentKey);
             state.logger.log<LogLevel::Warn>("Failed to resolve pixels for segment: {}", configured.segmentKey);
             return false;
         }
@@ -122,7 +124,7 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
     {
         runtimeSegment.pixels = slices.front();
         state.logger.log<LogLevel::Trace>("Segment {} bound single pixel slice with {} pixels", configured.segmentKey,
-                                         runtimeSegment.pixels.size());
+                                          runtimeSegment.pixels.size());
     }
     else
     {
@@ -137,7 +139,7 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
             lw::PixelView<lw::Color>::concatenate(std::span<const std::reference_wrapper<lw::PixelView<lw::Color>>>{
                 sliceReferences.data(), sliceReferences.size()});
         state.logger.log<LogLevel::Trace>("Segment {} concatenated {} slices into {} pixels", configured.segmentKey,
-                                         slices.size(), runtimeSegment.pixels.size());
+                                          slices.size(), runtimeSegment.pixels.size());
     }
 
     render::commands::resetSegmentRuntime(runtimeSegment);
@@ -145,7 +147,8 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
     state.segments[runtimeSegment.segmentKey] = std::move(runtimeSegment);
 
     state.logger.log<LogLevel::Info>("{} runtime segment: {} (definition={})", wasExisting ? "Updated" : "Added",
-                                     configured.segmentKey, segmentDefinition.has_value() ? segmentDefinition->key : "none");
+                                     configured.segmentKey,
+                                     segmentDefinition.has_value() ? segmentDefinition->key : "none");
 
     return true;
 }

@@ -355,8 +355,7 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const RenderingManag
 
         for (const auto& [parameterId, parameterValue] : stage.parameters)
         {
-            if (!tryWriteResolvedValue(parameterObject, parameterId, parameterValue, resolvedParameters,
-                                       constants))
+            if (!tryWriteResolvedValue(parameterObject, parameterId, parameterValue, resolvedParameters, constants))
             {
                 return false;
             }
@@ -370,10 +369,9 @@ bool resolveSceneStages(const SceneDefinitionRecord& scene, const RenderingManag
 
 } // namespace
 
-SceneApplicationService::SceneApplicationService(const SceneManager& sceneManager,
-                                                 RenderingManager& renderingManager, IRuntime& runtime)
-    : sceneManager_(sceneManager), renderingManager_(renderingManager),
-      runtime_(runtime)
+SceneApplicationService::SceneApplicationService(const SceneManager& sceneManager, RenderingManager& renderingManager,
+                                                 IRuntime& runtime)
+    : sceneManager_(sceneManager), renderingManager_(renderingManager), runtime_(runtime)
 {
 }
 

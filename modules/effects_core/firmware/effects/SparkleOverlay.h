@@ -36,11 +36,11 @@ using SparkleOverlaySettingsPublicSpec =
                                  lumalink::json::spec::field<"backgroundMode", BackgroundModeSpec>,
                                  lumalink::json::spec::field<"backgroundLevel", lumalink::json::spec::number<>>>;
 
-using SparkleOverlaySettingsNormalizationSpec = lumalink::effects::normalization::spec<
-    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>,
-    lumalink::effects::normalization::passthrough<BackgroundMode>,
-    lumalink::effects::normalization::unit_interval<float>>;
+using SparkleOverlaySettingsNormalizationSpec =
+    lumalink::effects::normalization::spec<lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+                                           lumalink::effects::normalization::unit_interval<float>,
+                                           lumalink::effects::normalization::passthrough<BackgroundMode>,
+                                           lumalink::effects::normalization::unit_interval<float>>;
 
 using SparkleOverlayBase = TypedEffect<SparkleOverlaySettingsPublic, SparkleOverlaySettingsPublicSpec,
                                        SparkleOverlaySettingsNormalized, SparkleOverlaySettingsNormalizationSpec>;
@@ -67,8 +67,6 @@ class SparkleOverlay : public SparkleOverlayBase
         {
             return;
         }
-
-
 
         const auto options = makeSamplingOptions();
         const BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);

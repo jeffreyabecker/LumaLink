@@ -18,8 +18,8 @@ namespace lumalink
 // Module registration order is dependency-safe and must be preserved by ModuleManager.
 inline bool initializeModules(ModuleManager& moduleManager, ILoggerFactory& loggerFactory)
 {
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::module::http::Module>(
-            loggerFactory.createLogger("module.http"))))
+    if (!moduleManager.add(
+            ModuleRegistration::create<lumalink::module::http::Module>(loggerFactory.createLogger("module.http"))))
     {
         return false;
     }
@@ -30,8 +30,8 @@ inline bool initializeModules(ModuleManager& moduleManager, ILoggerFactory& logg
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::fire::FireModule>(
-            loggerFactory.createLogger("module.effects.fire"))))
+    if (!moduleManager.add(
+            ModuleRegistration::create<lumalink::fire::FireModule>(loggerFactory.createLogger("module.effects.fire"))))
     {
         return false;
     }
@@ -41,8 +41,8 @@ inline bool initializeModules(ModuleManager& moduleManager, ILoggerFactory& logg
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::WebFrontendModule>(
-            loggerFactory.createLogger("module.web-frontend"))))
+    if (!moduleManager.add(
+            ModuleRegistration::create<lumalink::WebFrontendModule>(loggerFactory.createLogger("module.web-frontend"))))
     {
         return false;
     }

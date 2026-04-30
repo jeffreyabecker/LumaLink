@@ -15,7 +15,7 @@ bool SetSegmentPaletteRenderCommand::applyTo(RenderPipelineState& state) const
 
     RenderSegmentState& runtimeSegment = iterator->second;
     state.logger.log<LogLevel::Debug>("Segment {} palette: source={} params={}", segmentKey, paletteSource,
-                                     paletteParameters.size());
+                                      paletteParameters.size());
 
     runtimeSegment.palette = render::commands::resolvePalette(state, paletteSource);
     render::commands::applyPaletteParameters(state, runtimeSegment.palette.get(), paletteParameters);

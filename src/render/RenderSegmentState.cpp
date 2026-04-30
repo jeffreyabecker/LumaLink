@@ -72,7 +72,6 @@ RenderSegmentState::renderDueFrame(const render::EffectRenderingContext& frameTi
         return {};
     }
 
-
     ++renderedFrames;
     lastRenderedTickIndex = tickIndex;
     const uint32_t tickDelay = std::max<uint32_t>(1U, nextScheduleHintTicks);

@@ -43,10 +43,7 @@ class FakePixelBus final : public lw::IPixelBus<lw::Color>
   private:
     lw::PixelView<lw::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan()
-    {
-        return {chunks_.data(), chunks_.size()};
-    }
+    std::span<lw::PixelView<lw::Color>::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
 
     std::vector<lw::Color> pixels_{};
     std::vector<lw::PixelView<lw::Color>::ChunkType> chunks_{};
@@ -59,14 +56,14 @@ class FakePixelBus final : public lw::IPixelBus<lw::Color>
 class StubRenderingResources final : public lumalink::ICreateRenderingResources
 {
   public:
-        bool registerOutputType(lumalink::OutputTypeDescriptor&) override { return false; }
-        void clearOutputTypes() override {}
-        const lumalink::OutputTypeDescriptor* findOutputDescriptor(std::string_view) const override { return nullptr; }
-        std::vector<const lumalink::OutputTypeDescriptor*> descriptors() const override { return {}; }
-        std::unique_ptr<lw::IPixelBus<lw::Color>> createOutputBus(const lumalink::OutputDefinition&) const override
-        {
-                return nullptr;
-        }
+    bool registerOutputType(lumalink::OutputTypeDescriptor&) override { return false; }
+    void clearOutputTypes() override {}
+    const lumalink::OutputTypeDescriptor* findOutputDescriptor(std::string_view) const override { return nullptr; }
+    std::vector<const lumalink::OutputTypeDescriptor*> descriptors() const override { return {}; }
+    std::unique_ptr<lw::IPixelBus<lw::Color>> createOutputBus(const lumalink::OutputDefinition&) const override
+    {
+        return nullptr;
+    }
 
     lumalink::render::BaseEffectPtr createEffect(std::string_view) const override
     {
@@ -129,8 +126,8 @@ void test_set_segment_display_external_segment_copies_and_zero_fills()
     segment.offPixelsCleared = true;
     fixture.state.segments["main"] = std::move(segment);
 
-    const lumalink::SetSegmentDisplayRenderCommand command(
-        "main", std::vector<lw::Color>{makeColor(101), makeColor(202)});
+    const lumalink::SetSegmentDisplayRenderCommand command("main",
+                                                           std::vector<lw::Color>{makeColor(101), makeColor(202)});
     TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.segments.find("main");
@@ -158,8 +155,8 @@ void test_set_segment_display_ignores_disabled_or_non_external_segments()
     segment.pixels[1] = makeColor(22);
     fixture.state.segments["main"] = std::move(segment);
 
-    const lumalink::SetSegmentDisplayRenderCommand command(
-        "main", std::vector<lw::Color>{makeColor(33), makeColor(44)});
+    const lumalink::SetSegmentDisplayRenderCommand command("main",
+                                                           std::vector<lw::Color>{makeColor(33), makeColor(44)});
     TEST_ASSERT_TRUE(command.applyTo(fixture.state));
 
     const auto runtimeSegmentIt = fixture.state.segments.find("main");
@@ -276,10 +273,8 @@ void test_add_segment_binds_mapped_runs_into_concatenated_pixel_view()
 
     lumalink::SegmentDefinitionConfig definition;
     definition.key = "seg";
-    definition.runs.push_back(
-        lumalink::SegmentRunConfig{.outputKey = "main", .physicalStart = 0, .physicalLength = 3});
-    definition.runs.push_back(
-        lumalink::SegmentRunConfig{.outputKey = "aux", .physicalStart = 0, .physicalLength = 2});
+    definition.runs.push_back(lumalink::SegmentRunConfig{.outputKey = "main", .physicalStart = 0, .physicalLength = 3});
+    definition.runs.push_back(lumalink::SegmentRunConfig{.outputKey = "aux", .physicalStart = 0, .physicalLength = 2});
 
     const lumalink::AddSegmentRenderCommand command(configured, definition);
     TEST_ASSERT_TRUE(command.applyTo(fixture.state));

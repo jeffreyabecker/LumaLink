@@ -13,13 +13,13 @@ namespace lumalink
 
 RenderPipeline::RenderPipeline(ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue,
                                const ICreateRenderingResources& renderingResources, ILoggerFactory& loggerFactory)
-        : RenderPipelineState(renderingResources, loggerFactory.createLogger("core.render-pipeline.state")),
-            renderCommandQueue_(renderCommandQueue),
-            commandLogger_(loggerFactory.createLogger("core.render-pipeline.command")),
-            frameLogger_(loggerFactory.createLogger("core.render-pipeline.frame")),
-            outputLogger_(loggerFactory.createLogger("core.render-pipeline.output")),
-            loopLogger_(loggerFactory.createLogger("core.render-pipeline.loop")),
-            callbackLogger_(loggerFactory.createLogger("core.render-pipeline.callback"))
+    : RenderPipelineState(renderingResources, loggerFactory.createLogger("core.render-pipeline.state")),
+      renderCommandQueue_(renderCommandQueue),
+      commandLogger_(loggerFactory.createLogger("core.render-pipeline.command")),
+      frameLogger_(loggerFactory.createLogger("core.render-pipeline.frame")),
+      outputLogger_(loggerFactory.createLogger("core.render-pipeline.output")),
+      loopLogger_(loggerFactory.createLogger("core.render-pipeline.loop")),
+      callbackLogger_(loggerFactory.createLogger("core.render-pipeline.callback"))
 {
 }
 
@@ -40,13 +40,13 @@ bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRender
                                        { return registration.ownerKey == ownerKey; });
     if (existing != postRenderCallbacks_.end())
     {
-        callbackLogger_.logIf<LogLevel::Warn>([&]()
-                                              { return std::format("Rejected duplicate post-render callback registration: owner={}", ownerKey); });
+        callbackLogger_.logIf<LogLevel::Warn>(
+            [&]() { return std::format("Rejected duplicate post-render callback registration: owner={}", ownerKey); });
         return false;
     }
 
-    callbackLogger_.logIf<LogLevel::Debug>([&]()
-                                           { return std::format("Registered post-render callback: owner={}", ownerKey); });
+    callbackLogger_.logIf<LogLevel::Debug>(
+        [&]() { return std::format("Registered post-render callback: owner={}", ownerKey); });
     postRenderCallbacks_.push_back(PostRenderCallbackRegistration{std::move(ownerKey), std::move(callback)});
     return true;
 }
@@ -58,8 +58,8 @@ const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments
 
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
-    commandLogger_.logIf<LogLevel::Trace>([&]()
-                                          { return std::format("Applying render command: {}", std::string(command.getName())); });
+    commandLogger_.logIf<LogLevel::Trace>(
+        [&]() { return std::format("Applying render command: {}", std::string(command.getName())); });
 
     return command.applyTo(*this);
 }
@@ -154,8 +154,8 @@ bool RenderPipeline::showOutputs()
         if (output.bus == nullptr)
         {
             output.busySkipCount = 0;
-            outputLogger_.logIf<LogLevel::Trace>([&]()
-                                                 { return std::format("Render output {} has no bus bound", std::string(key)); });
+            outputLogger_.logIf<LogLevel::Trace>(
+                [&]() { return std::format("Render output {} has no bus bound", std::string(key)); });
             continue;
         }
         if (!output.bus->isReadyToUpdate())
@@ -163,31 +163,30 @@ bool RenderPipeline::showOutputs()
             ++output.busySkipCount;
             if (output.busySkipCount == BusySkipWarningThreshold)
             {
-                outputLogger_.logIf<LogLevel::Warn>([&]()
-                                                    { return std::format("Render output is not ready to update: {}", std::string(key)); });
+                outputLogger_.logIf<LogLevel::Warn>(
+                    [&]() { return std::format("Render output is not ready to update: {}", std::string(key)); });
             }
             continue;
         }
         if (output.busySkipCount >= BusySkipWarningThreshold)
         {
-            outputLogger_.logIf<LogLevel::Info>([&]()
-                                                {
-                                                    return std::format(
-                                                        "Render output resumed after skipped updates: {} (skipped={})",
-                                                        std::string(key), output.busySkipCount);
-                                                });
+            outputLogger_.logIf<LogLevel::Info>(
+                [&]()
+                {
+                    return std::format("Render output resumed after skipped updates: {} (skipped={})", std::string(key),
+                                       output.busySkipCount);
+                });
         }
         if (!globalLightEnabled)
         {
             clearOutputPixels(output.bus->pixels());
         }
-        outputLogger_.logIf<LogLevel::Trace>([&]()
-                                             {
-                                                 return std::format(
-                                                     "Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
-                                                     std::string(key), globalBrightness, output.bus->pixels().size(),
-                                                     globalLightEnabled);
-                                             });
+        outputLogger_.logIf<LogLevel::Trace>(
+            [&]()
+            {
+                return std::format("Showing render output {}: brightness={} pixelCount={} globalLightEnabled={}",
+                                   std::string(key), globalBrightness, output.bus->pixels().size(), globalLightEnabled);
+            });
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;
@@ -217,12 +216,12 @@ bool RenderPipeline::loop()
     {
         if (!idleStatePublished_)
         {
-            loopLogger_.logIf<LogLevel::Trace>([&]()
-                                               {
-                                                   return std::format(
-                                                       "Render loop entered idle state: outputs={} segments={} pendingOutputShow={}",
-                                                       outputs.size(), segments.size(), pendingOutputShow);
-                                               });
+            loopLogger_.logIf<LogLevel::Trace>(
+                [&]()
+                {
+                    return std::format("Render loop entered idle state: outputs={} segments={} pendingOutputShow={}",
+                                       outputs.size(), segments.size(), pendingOutputShow);
+                });
             notifyPostRenderCallbacks();
             idleStatePublished_ = true;
         }
@@ -237,8 +236,8 @@ bool RenderPipeline::loop()
 
     if (!drainCommandQueue())
     {
-        loopLogger_.logIf<LogLevel::Trace>([&]()
-                                           { return std::format("Render loop tick {} halted after command drain returned false", tick); });
+        loopLogger_.logIf<LogLevel::Trace>(
+            [&]() { return std::format("Render loop tick {} halted after command drain returned false", tick); });
         return false;
     }
 
@@ -251,13 +250,13 @@ void RenderPipeline::notifyPostRenderCallbacks()
     {
         if (!registration.callback)
         {
-            callbackLogger_.logIf<LogLevel::Trace>([&]()
-                                                  { return std::format("Skipped empty post-render callback: owner={}", registration.ownerKey); });
+            callbackLogger_.logIf<LogLevel::Trace>(
+                [&]() { return std::format("Skipped empty post-render callback: owner={}", registration.ownerKey); });
             continue;
         }
 
-        callbackLogger_.logIf<LogLevel::Trace>([&]()
-                                              { return std::format("Invoking post-render callback: owner={}", registration.ownerKey); });
+        callbackLogger_.logIf<LogLevel::Trace>(
+            [&]() { return std::format("Invoking post-render callback: owner={}", registration.ownerKey); });
         registration.callback(*this);
     }
 }

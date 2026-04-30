@@ -26,9 +26,9 @@ class TaskContext
   public:
     using TickCount = IRuntime::TickCount;
 
-        explicit TaskContext(IRuntime& runtime) : runtime_(runtime) {}
+    explicit TaskContext(IRuntime& runtime) : runtime_(runtime) {}
 
-        void setRuntime(IRuntime& runtime) { runtime_ = runtime; }
+    void setRuntime(IRuntime& runtime) { runtime_ = runtime; }
 
     void requestStop() { stopRequested_.store(true); }
 
@@ -38,7 +38,7 @@ class TaskContext
 
     TickCount millisecondsToTicks(const uint32_t milliseconds) const
     {
-      return runtime_.get().millisecondsToTicks(milliseconds);
+        return runtime_.get().millisecondsToTicks(milliseconds);
     }
 
     void delay(const TickCount ticks) const { runtime_.get().delay(ticks); }
@@ -49,7 +49,7 @@ class TaskContext
 
     void delayUntil(TickCount& lastWakeTime, const TickCount periodTicks) const
     {
-      runtime_.get().delayUntil(lastWakeTime, periodTicks);
+        runtime_.get().delayUntil(lastWakeTime, periodTicks);
     }
 
   private:
@@ -79,9 +79,9 @@ struct KernelTaskRegistration
 class Tasks
 {
   public:
-        explicit Tasks(IRuntime& runtime);
+    explicit Tasks(IRuntime& runtime);
 
-        void setRuntime(IRuntime& runtime);
+    void setRuntime(IRuntime& runtime);
     bool registerTask(KernelTaskRegistration task);
     bool registerTask(std::string name, std::string owner, std::function<void(TaskContext&)> taskFunction,
                       uint32_t stackSizeWords = 2048, uint32_t priority = 1,

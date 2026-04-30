@@ -14,7 +14,7 @@ bool SetSegmentRenderModeRenderCommand::applyTo(RenderPipelineState& state) cons
     }
 
     RenderSegmentState& runtimeSegment = iterator->second;
-     state.logger.log<LogLevel::Debug>("Segment {} render mode: {}", segmentKey, static_cast<int>(renderMode));
+    state.logger.log<LogLevel::Debug>("Segment {} render mode: {}", segmentKey, static_cast<int>(renderMode));
     runtimeSegment.renderMode = renderMode;
     render::commands::resetSegmentRuntime(runtimeSegment);
     return true;

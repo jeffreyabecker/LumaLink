@@ -33,7 +33,6 @@ class App
     void join();
 
     ServiceRegistry& services();
-    
 
   private:
     //void runRenderIteration();
@@ -44,7 +43,7 @@ class App
     Logger logger_;
     ServiceRegistry& services_;
     IRuntime& runtime_;
-   
+
     ModuleManager moduleManager_{};
     bool started_ = false;
     bool modulesStarted_ = false;

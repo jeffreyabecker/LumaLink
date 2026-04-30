@@ -221,8 +221,8 @@ EffectRegistration makeUpdatePaletteRegistration()
     EffectRegistration registration;
     registration.id = std::string(EffectsCoreModule::UpdatePaletteEffectId);
     registration.displayName = std::string(EffectsCoreModule::UpdatePaletteEffectDisplayName);
-    registration.description =
-        "Palette-control effect that advances the runtime palette without mutating pixels, contributed by the built-in effects.core module";
+    registration.description = "Palette-control effect that advances the runtime palette without mutating pixels, "
+                               "contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::UpdatePaletteEffectTags);
     registration.stageKind = EffectStageKind::Filter;
     registration.getJsonSchema = []() -> JsonDocument
@@ -318,7 +318,7 @@ bool registerEffectsCoreCatalogEntries(CatalogManager& catalogManager, const std
            registerModuleEffect(catalogManager, sourceModule, makeIntensityInTimeOverlayRegistration()) &&
            registerModuleEffect(catalogManager, sourceModule, makeWipeTravelRegistration()) &&
            registerModuleEffect(catalogManager, sourceModule, makeColorLoopRegistration()) &&
-            registerModuleEffect(catalogManager, sourceModule, makeUpdatePaletteRegistration()) &&
+           registerModuleEffect(catalogManager, sourceModule, makeUpdatePaletteRegistration()) &&
            registerModuleEffect(catalogManager, sourceModule, makeIntensityInSpaceOverlayRegistration()) &&
            registerModuleEffect(catalogManager, sourceModule, makeFlickerOverlayRegistration()) &&
            registerModuleEffect(catalogManager, sourceModule, makeComplementOverlayRegistration()) &&

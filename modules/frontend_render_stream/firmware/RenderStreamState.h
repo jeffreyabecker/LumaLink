@@ -75,8 +75,7 @@ using PixelsSpec = json::spec::with_codec<json::spec::any<>, PixelsCodec>;
 
 using SegmentSnapshotSchemaSpec =
     json::spec::object<json::spec::field<"enabled", json::spec::boolean<>>,
-                       json::spec::field<"sequence", json::spec::integer<>>,
-                       json::spec::field<"pixels", PixelsSpec>>;
+                       json::spec::field<"sequence", json::spec::integer<>>, json::spec::field<"pixels", PixelsSpec>>;
 
 class SegmentSnapshotCodec
 {
@@ -121,10 +120,9 @@ class SegmentSnapshotCodec
 
 using SegmentSnapshotSpec = json::spec::with_codec<SegmentSnapshotSchemaSpec, SegmentSnapshotCodec>;
 
-using SnapshotStateSchemaSpec =
-    json::spec::object<json::spec::field<"type", json::spec::string<>>,
-                       json::spec::field<"sequence", json::spec::integer<>>,
-                       json::spec::field<"segments", json::spec::any<>>>;
+using SnapshotStateSchemaSpec = json::spec::object<json::spec::field<"type", json::spec::string<>>,
+                                                   json::spec::field<"sequence", json::spec::integer<>>,
+                                                   json::spec::field<"segments", json::spec::any<>>>;
 
 class SnapshotStateCodec
 {

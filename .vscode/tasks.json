@@ -198,6 +198,28 @@
 			"isBackground": true,
 			"group": "build",
 			"problemMatcher": []
+		},
+		{
+			"label": "Format: Clang Format",
+			"type": "shell",
+			"command": "pwsh",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"Get-ChildItem src,modules,test -Recurse -File -Include *.c,*.cc,*.cpp,*.cxx,*.h,*.hh,*.hpp,*.hxx,*.ino | ForEach-Object { clang-format -i $_.FullName }"
+			],
+			"linux": {
+				"command": "bash",
+				"args": [
+					"-lc",
+					"find src modules test -type f \\( -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' -o -name '*.ino' \\) -print0 | xargs -0 clang-format -i"
+				]
+			},
+			"group": "build",
+			"problemMatcher": []
 		}
 	]
 }

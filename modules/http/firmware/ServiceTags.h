@@ -12,4 +12,4 @@ static constexpr std::string_view HttpRenderingController = "http.rendering-cont
 static constexpr std::string_view HttpSystemController = "http.system-controller";
 static constexpr std::string_view HttpServerConfig = "http.server-config";
 static constexpr std::string_view HttpListenPort = "http.listen-port";
-}
+} // namespace lumalink::service_tags

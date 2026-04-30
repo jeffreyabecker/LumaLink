@@ -73,8 +73,7 @@ void LoggerFactory::configure(LoggerRegistry& registry)
         entry.callback = [emitter, formatter, emitterDefinition, formatterDefinition](LogEvent& event)
         { emitter->emit(formatter->format(event, formatterDefinition.get()), emitterDefinition.get()); };
 
-        entry.filter = [resolvedLogger](const LogEvent& event)
-        { return shouldLogToSink(event, *resolvedLogger); };
+        entry.filter = [resolvedLogger](const LogEvent& event) { return shouldLogToSink(event, *resolvedLogger); };
 
         sinks_.push_back(std::move(entry));
     }

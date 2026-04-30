@@ -38,8 +38,7 @@ bool shouldServeSpaFallback(std::string_view requestPath)
     return lastDot == std::string_view::npos || (lastSlash != std::string_view::npos && lastDot < lastSlash);
 }
 
-bool abortForMissingDependency(ServiceRegistry& services,
-                               const std::string_view moduleName,
+bool abortForMissingDependency(ServiceRegistry& services, const std::string_view moduleName,
                                const std::string_view dependency)
 {
     auto* runtime = services.find<IRuntime>(service_tags::Runtime);

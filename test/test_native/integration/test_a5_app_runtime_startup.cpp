@@ -37,34 +37,17 @@ constexpr std::string_view RenderStreamTaskName = "render-stream.broadcast";
 class FakeServer final : public lumalink::platform::transport::IServer
 {
   public:
-    explicit FakeServer(const std::uint16_t port) : port_(port)
-    {
-    }
+    explicit FakeServer(const std::uint16_t port) : port_(port) {}
 
-    std::unique_ptr<lumalink::platform::transport::IClient> accept() override
-    {
-        return nullptr;
-    }
+    std::unique_ptr<lumalink::platform::transport::IClient> accept() override { return nullptr; }
 
-    void begin() override
-    {
-        ++beginCount;
-    }
+    void begin() override { ++beginCount; }
 
-    std::uint16_t port() const override
-    {
-        return port_;
-    }
+    std::uint16_t port() const override { return port_; }
 
-    std::string_view localAddress() const override
-    {
-        return localAddress_;
-    }
+    std::string_view localAddress() const override { return localAddress_; }
 
-    void end() override
-    {
-        ++endCount;
-    }
+    void end() override { ++endCount; }
 
     int beginCount = 0;
     int endCount = 0;
@@ -90,15 +73,9 @@ class FakeTransportFactory final : public lumalink::platform::transport::ITransp
         return nullptr;
     }
 
-    std::unique_ptr<lumalink::platform::transport::IPeer> createPeer() override
-    {
-        return nullptr;
-    }
+    std::unique_ptr<lumalink::platform::transport::IPeer> createPeer() override { return nullptr; }
 
-    std::string getHostByName(std::string_view hostName) override
-    {
-        return std::string(hostName);
-    }
+    std::string getHostByName(std::string_view hostName) override { return std::string(hostName); }
 
     int createServerCallCount = 0;
     FakeServer* lastServer = nullptr;
@@ -115,48 +92,23 @@ class RuntimeStub final : public IRuntime
         return true;
     }
 
-    TickCount currentTickCount() const override
-    {
-        return 0;
-    }
+    TickCount currentTickCount() const override { return 0; }
 
-    TickCount millisecondsToTicks(const uint32_t milliseconds) const override
-    {
-        return milliseconds;
-    }
+    TickCount millisecondsToTicks(const uint32_t milliseconds) const override { return milliseconds; }
 
-    void delay(TickCount) const override
-    {
-    }
+    void delay(TickCount) const override {}
 
-    void yield() const override
-    {
-    }
+    void yield() const override {}
 
-    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override
-    {
-        lastWakeTime += periodTicks;
-    }
+    void delayUntil(TickCount& lastWakeTime, TickCount periodTicks) const override { lastWakeTime += periodTicks; }
 
-    void requestStop() override
-    {
-        stopRequested = true;
-    }
+    void requestStop() override { stopRequested = true; }
 
-    void join() override
-    {
-        joinCalled = true;
-    }
+    void join() override { joinCalled = true; }
 
-    void abort(std::string_view) override
-    {
-        abortCalled = true;
-    }
+    void abort(std::string_view) override { abortCalled = true; }
 
-    RuntimeControlSnapshot getRuntimeControlSnapshot() const override
-    {
-        return snapshot_;
-    }
+    RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot_; }
 
     bool requestOrderlyShutdown() override
     {
@@ -190,21 +142,21 @@ class RuntimeStub final : public IRuntime
 class AppStartupFixture
 {
   public:
-        static constexpr std::string_view ConfigRoot = "/config";
+    static constexpr std::string_view ConfigRoot = "/config";
 
     AppStartupFixture()
-                                : logger_(),
-          services_([this]()
-                    {
-                        lumalink::ServiceRegistry services;
-                                                services.set(lumalink::service_tags::FileSystem, filesystem_);
-                        services.set(lumalink::service_tags::Runtime,
-                                     static_cast<lumalink::IRuntime*>(&runtime_));
-                        services.set(lumalink::service_tags::NetworkTransportFactory,
-                                     static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
-                        services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
-                        return services;
-                    }()),
+        : logger_(),
+          services_(
+              [this]()
+              {
+                  lumalink::ServiceRegistry services;
+                  services.set(lumalink::service_tags::FileSystem, filesystem_);
+                  services.set(lumalink::service_tags::Runtime, static_cast<lumalink::IRuntime*>(&runtime_));
+                  services.set(lumalink::service_tags::NetworkTransportFactory,
+                               static_cast<lumalink::platform::transport::ITransportFactory&>(transportFactory_));
+                  services.set<uint16_t>(lumalink::service_tags::HttpListenPort, httpListenPort_);
+                  return services;
+              }()),
           app_(services_)
     {
         runtime_.snapshot_.millisecondsPerTick = 25;
@@ -229,8 +181,8 @@ std::unique_ptr<AppStartupFixture> ActiveFixture;
 
 bool containsTaskName(const std::vector<std::string>& taskNames, const std::string_view taskName)
 {
-    return std::any_of(taskNames.begin(), taskNames.end(), [taskName](const std::string& candidate)
-                       { return candidate == taskName; });
+    return std::any_of(taskNames.begin(), taskNames.end(),
+                       [taskName](const std::string& candidate) { return candidate == taskName; });
 }
 
 static void localSetUp()
@@ -246,15 +198,13 @@ static void localTearDown()
 
 void test_app_setup_uses_bootstrap_platform_services_without_globals()
 {
-    auto* runtime = ActiveFixture->services_.find<lumalink::IRuntime>(
-        lumalink::service_tags::Runtime);
-    auto* filesystem = ActiveFixture->services_.find<lumalink::platform::filesystem::IFileSystem>(
-        lumalink::service_tags::FileSystem);
+    auto* runtime = ActiveFixture->services_.find<lumalink::IRuntime>(lumalink::service_tags::Runtime);
+    auto* filesystem =
+        ActiveFixture->services_.find<lumalink::platform::filesystem::IFileSystem>(lumalink::service_tags::FileSystem);
     auto* transportFactory = ActiveFixture->services_.find<lumalink::platform::transport::ITransportFactory>(
         lumalink::service_tags::NetworkTransportFactory);
     auto* httpServer =
-        ActiveFixture->services_.find<lumalink::http::server::HttpServerBase>(
-            lumalink::service_tags::HttpServerBase);
+        ActiveFixture->services_.find<lumalink::http::server::HttpServerBase>(lumalink::service_tags::HttpServerBase);
     auto* httpConfig = ActiveFixture->services_.find<lumalink::http::server::WebServerConfig>(
         lumalink::service_tags::HttpServerConfig);
 

@@ -95,7 +95,7 @@ bool Module::configure(ServiceRegistry& services)
     {
         return abortConfigurationFailure(services, "rendering HTTP route registration");
     }
-    
+
     if constexpr (HttpOpenApiEnabled)
     {
         auto& openApiBuilder = services.findRequired<openapi::OpenApiBuilder>(service_tags::HttpOpenApi);
@@ -112,15 +112,14 @@ bool Module::configure(ServiceRegistry& services)
         httpConfig
             .on<lumalink::http::handlers::GetRequest>(
                 "/api/openapi.json",
-                WithoutParams{
-                    [&openApiBuilder](HttpRequestContext& context) -> HandlerResult
-                    {
-                        (void)context;
-                        const std::string_view document = openApiBuilder.getOpenApiDocument();
-                        return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
-                            lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
-                            std::string(document)));
-                    }})
+                WithoutParams{[&openApiBuilder](HttpRequestContext& context) -> HandlerResult
+                              {
+                                  (void)context;
+                                  const std::string_view document = openApiBuilder.getOpenApiDocument();
+                                  return HandlerResult::responseResult(lumalink::http::response::StringResponse::create(
+                                      lumalink::http::core::HttpStatus::Ok(), std::string_view{"application/json"},
+                                      std::string(document)));
+                              }})
             .allowMethods("GET");
     }
     return true;

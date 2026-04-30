@@ -76,7 +76,7 @@ using SystemControlMutationResultSpec =
 class SystemControlService
 {
   public:
-        SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager, IRuntime& runtime);
+    SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager, IRuntime& runtime);
     SystemStatus getSystemStatus() const;
     std::span<const HardwareResourcePool> resourcePools() const;
     std::span<const HardwareAllocation> allocations() const;
@@ -90,7 +90,7 @@ class SystemControlService
   private:
     RenderingManager& renderingManager_;
     const HardwareManager& hardwareManager_;
-        IRuntime& runtime_;
+    IRuntime& runtime_;
 };
 
 } // namespace lumalink

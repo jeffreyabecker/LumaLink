@@ -293,8 +293,7 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
     effect.setParameters(parameters, parameterContext);
 
     lumalink::RuntimePalette palette =
-        lumalink::RuntimePalette::parse(
-            lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+        lumalink::RuntimePalette::parse(lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(1);
     surface.view()[0] = lw::Color{6000, 0, 0, 0, 0};
 

@@ -21,7 +21,8 @@ void applyPaletteParameters(RenderPipelineState& state, RuntimePaletteInterface*
                             const JsonDocument& paletteParameters);
 void applyEffectParameters(render::BaseEffect* effect, const JsonDocument& effectParameters);
 render::BaseEffectPtr resolveEffect(RenderPipelineState& state, std::string_view effectId);
-render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineState& state, const ConfiguredRenderEffectStage& configuredStage);
+render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineState& state,
+                                             const ConfiguredRenderEffectStage& configuredStage);
 void resetSegmentRuntime(RenderSegmentState& runtimeSegment);
 
 } // namespace lumalink::render::commands

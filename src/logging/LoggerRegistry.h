@@ -24,7 +24,7 @@ struct EmitterDefinition
 {
     std::string name;
     std::string type;
-  std::string delimiter = "\n";
+    std::string delimiter = "\n";
 };
 
 struct FormatterDefinition
@@ -76,7 +76,6 @@ class BasicFormatter : public IFormatLogMessages
     std::string format(const LogEvent& event, const FormatterDefinition* definition) const override;
     std::string_view type() const override;
 };
-
 
 class LoggerRegistry
 {

@@ -66,4 +66,4 @@ struct NativeRuntimeReport
 
 std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
 std::string helpText(const char* programName);
-}
+} // namespace lumalink

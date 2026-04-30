@@ -5,13 +5,13 @@
 namespace lumalink::test
 {
 
- inline uint32_t& testTimeStorage()
+inline uint32_t& testTimeStorage()
 {
     static uint32_t currentTimeMs = 0;
     return currentTimeMs;
 }
 
- inline uint32_t currentTestTimeMs()
+inline uint32_t currentTestTimeMs()
 {
     return testTimeStorage();
 }

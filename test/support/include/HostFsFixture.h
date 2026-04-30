@@ -25,7 +25,7 @@ class HostFsFixture
 
     std::shared_ptr<lumalink::platform::filesystem::IFileSystem> filesystemOwner() const
     {
-      return std::static_pointer_cast<lumalink::platform::filesystem::IFileSystem>(fileSystem_);
+        return std::static_pointer_cast<lumalink::platform::filesystem::IFileSystem>(fileSystem_);
     }
 
     lumalink::platform::filesystem::IFileSystem& filesystem() const { return *fileSystem_; }

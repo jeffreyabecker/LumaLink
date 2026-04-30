@@ -30,7 +30,6 @@ struct EffectRenderingContext
     uint32_t millisecondsPerTick = RenderTickPeriodMs;
 };
 
-
 class BaseEffect
 {
   public:
@@ -73,7 +72,10 @@ class BaseEffect
     // Returns the number of ticks to wait before the next eligible render.
     // The default implementation returns the maximum value (render as infrequently as possible).
     // Skip-safe effects override this to return a rate-derived hint for efficiency.
-    virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return std::numeric_limits<uint32_t>::max(); }
+    virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const
+    {
+        return std::numeric_limits<uint32_t>::max();
+    }
 
   protected:
     void syncRuntimeStateTo(BaseEffect& target) const

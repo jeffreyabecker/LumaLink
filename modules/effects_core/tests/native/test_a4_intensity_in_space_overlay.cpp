@@ -243,8 +243,7 @@ void test_space_overlay_interpolates_against_fill_background()
     effect.setParameters(parameters, parameterContext);
 
     lumalink::RuntimePalette palette =
-        lumalink::RuntimePalette::parse(
-            lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+        lumalink::RuntimePalette::parse(lumalink::effects::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(1);
     fillSurface(surface, lw::Color{4000, 0, 0, 0, 0});
 

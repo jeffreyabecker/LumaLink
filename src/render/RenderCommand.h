@@ -51,9 +51,7 @@ class DeleteOutputRenderCommand final : public RenderCommand
   public:
     DeleteOutputRenderCommand() = default;
 
-    explicit DeleteOutputRenderCommand(std::string outputKey) : outputKey(std::move(outputKey))
-    {
-    }
+    explicit DeleteOutputRenderCommand(std::string outputKey) : outputKey(std::move(outputKey)) {}
 
     std::string_view getName() const override { return "DeleteOutput"; }
     bool applyTo(RenderPipelineState& state) const override;
@@ -84,9 +82,7 @@ class DeleteSegmentRenderCommand final : public RenderCommand
   public:
     DeleteSegmentRenderCommand() = default;
 
-    explicit DeleteSegmentRenderCommand(std::string segmentKey) : segmentKey(std::move(segmentKey))
-    {
-    }
+    explicit DeleteSegmentRenderCommand(std::string segmentKey) : segmentKey(std::move(segmentKey)) {}
 
     std::string_view getName() const override { return "DeleteSegment"; }
     bool applyTo(RenderPipelineState& state) const override;
@@ -99,9 +95,7 @@ class SetGlobalLightStateRenderCommand final : public RenderCommand
   public:
     SetGlobalLightStateRenderCommand() = default;
 
-    explicit SetGlobalLightStateRenderCommand(const bool enabled) : enabled(enabled)
-    {
-    }
+    explicit SetGlobalLightStateRenderCommand(const bool enabled) : enabled(enabled) {}
 
     std::string_view getName() const override { return "SetGlobalLightState"; }
     bool applyTo(RenderPipelineState& state) const override;
@@ -114,9 +108,7 @@ class SetGlobalBrightnessRenderCommand final : public RenderCommand
   public:
     SetGlobalBrightnessRenderCommand() = default;
 
-    explicit SetGlobalBrightnessRenderCommand(const lw::Color::ComponentType brightness) : brightness(brightness)
-    {
-    }
+    explicit SetGlobalBrightnessRenderCommand(const lw::Color::ComponentType brightness) : brightness(brightness) {}
 
     std::string_view getName() const override { return "SetGlobalBrightness"; }
     bool applyTo(RenderPipelineState& state) const override;

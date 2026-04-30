@@ -54,9 +54,8 @@ class ConfigurationManager
     }
     static std::string withExtension(std::string_view documentKey, DocumentFormat format)
     {
-        return lumalink::platform::filesystem::PathUtility::addExtension(
-            stripExtension(documentKey),
-            documentFormatExtension(format));
+        return lumalink::platform::filesystem::PathUtility::addExtension(stripExtension(documentKey),
+                                                                         documentFormatExtension(format));
     }
     static std::string_view stripExtension(std::string_view documentKey)
     {

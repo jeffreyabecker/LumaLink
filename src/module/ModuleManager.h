@@ -32,8 +32,6 @@ class ModuleManager
     void shutdown(ServiceRegistry& services);
 
   private:
-
-
     std::vector<ModuleRegistration> registrations_{};
     bool modulesSorted_ = true;
 };

@@ -18,51 +18,43 @@ namespace
 
 class CaptureEmitter final : public lumalink::logging::IEmitLogMessages
 {
-    public:
-        explicit CaptureEmitter(std::vector<std::string>* received) : received_(received)
+  public:
+    explicit CaptureEmitter(std::vector<std::string>* received) : received_(received) {}
+
+    void emit(const std::string& message, const lumalink::logging::EmitterDefinition* definition) const override
+    {
+        if (received_ == nullptr)
         {
+            return;
         }
 
-        void emit(const std::string& message, const lumalink::logging::EmitterDefinition* definition) const override
-        {
-                if (received_ == nullptr)
-                {
-                        return;
-                }
+        const std::string emitterName = definition != nullptr ? definition->name : std::string("unknown");
+        received_->push_back(emitterName + ":" + message);
+    }
 
-                const std::string emitterName = definition != nullptr ? definition->name : std::string("unknown");
-                received_->push_back(emitterName + ":" + message);
-        }
+    std::string_view type() const override { return "capture"; }
 
-        std::string_view type() const override
-        {
-                return "capture";
-        }
-
-    private:
-        std::vector<std::string>* received_;
+  private:
+    std::vector<std::string>* received_;
 };
 
 class CaptureFormatter final : public lumalink::logging::IFormatLogMessages
 {
-    public:
-        std::string format(const LogEvent& event, const lumalink::logging::FormatterDefinition* definition) const override
-        {
-                const std::string formatterName = definition != nullptr ? definition->name : std::string("unknown");
-                return formatterName + ":" + event.message;
-        }
+  public:
+    std::string format(const LogEvent& event, const lumalink::logging::FormatterDefinition* definition) const override
+    {
+        const std::string formatterName = definition != nullptr ? definition->name : std::string("unknown");
+        return formatterName + ":" + event.message;
+    }
 
-        std::string_view type() const override
-        {
-                return "capture";
-        }
+    std::string_view type() const override { return "capture"; }
 };
 
 class RegistryProbe final : public lumalink::logging::LoggerRegistry
 {
-    public:
-        using LoggerRegistry::registerEmitterType;
-        using LoggerRegistry::registerFormatterType;
+  public:
+    using LoggerRegistry::registerEmitterType;
+    using LoggerRegistry::registerFormatterType;
 };
 
 int sinkInvocationCount = 0;
@@ -113,11 +105,7 @@ void test_logger_accepts_deferred_message_factory()
 {
     Logger logger("core.test", recordSink);
 
-    logger.logIf<LogLevel::Warn>(
-        []()
-        {
-            return std::string{"deferred message"};
-        });
+    logger.logIf<LogLevel::Warn>([]() { return std::string{"deferred message"}; });
 
     TEST_ASSERT_EQUAL_UINT32(1, sinkInvocationCount);
     TEST_ASSERT_EQUAL_STRING("core.test", std::string(lastEvent.source).c_str());
@@ -181,11 +169,9 @@ void test_registry_logger_factory_keeps_configured_named_route_after_registry_re
         lumalink::logging::FormatterDefinition{.name = "default", .type = "capture"}));
     registry->addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
         lumalink::logging::FormatterDefinition{.name = "render-formatter", .type = "capture"}));
-    registry->addOrReplaceLogger(std::make_unique<lumalink::logging::LoggerDefinition>(
-        lumalink::logging::LoggerDefinition{.name = "default",
-                                            .level = lumalink::LogLevel::Trace,
-                                            .emitter = "default",
-                                            .formatter = "default"}));
+    registry->addOrReplaceLogger(
+        std::make_unique<lumalink::logging::LoggerDefinition>(lumalink::logging::LoggerDefinition{
+            .name = "default", .level = lumalink::LogLevel::Trace, .emitter = "default", .formatter = "default"}));
     registry->addOrReplaceLogger(std::make_unique<lumalink::logging::LoggerDefinition>(
         lumalink::logging::LoggerDefinition{.name = "core.render",
                                             .level = lumalink::LogLevel::Trace,

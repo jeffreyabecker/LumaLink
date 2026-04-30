@@ -31,9 +31,10 @@ using ColorLoopSettingsPublicSpec =
                                  lumalink::json::spec::field<"phaseOffsetFraction", lumalink::json::spec::number<>>,
                                  lumalink::json::spec::field<"scalePalette", lumalink::json::spec::boolean<>>>;
 
-using ColorLoopSettingsNormalizationSpec = lumalink::effects::normalization::spec<
-    lumalink::effects::normalization::rate_from_cycle_duration_seconds,
-    lumalink::effects::normalization::unit_interval<float>, lumalink::effects::normalization::passthrough<bool>>;
+using ColorLoopSettingsNormalizationSpec =
+    lumalink::effects::normalization::spec<lumalink::effects::normalization::rate_from_cycle_duration_seconds,
+                                           lumalink::effects::normalization::unit_interval<float>,
+                                           lumalink::effects::normalization::passthrough<bool>>;
 
 using ColorLoopEffectBase = TypedEffect<ColorLoopSettingsPublic, ColorLoopSettingsPublicSpec,
                                         ColorLoopSettingsNormalized, ColorLoopSettingsNormalizationSpec>;
@@ -44,7 +45,7 @@ class ColorLoopEffect : public ColorLoopEffectBase
     using ColorLoopEffectBase::setParameters;
 
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
-        static constexpr uint32_t ScheduleHintTicks = 1U;
+    static constexpr uint32_t ScheduleHintTicks = 1U;
     static constexpr float DefaultScrollDurationSeconds = 6.0f;
 
     ColorLoopEffect() = default;

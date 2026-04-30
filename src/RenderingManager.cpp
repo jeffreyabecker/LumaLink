@@ -288,8 +288,6 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
- 
-
     const std::string outputKey(outputConfig.key);
     if (outputKey.empty())
     {
@@ -470,7 +468,8 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
         const ConfiguredRenderSegmentState* configuredSegment =
             findConfiguredSegment(configuredSegments_, segmentDefinition.key);
         const ConfiguredRenderSegmentState runtimeSegment =
-            configuredSegment != nullptr ? *configuredSegment : makeDisabledConfiguredRenderSegment(segmentDefinition.key);
+            configuredSegment != nullptr ? *configuredSegment
+                                         : makeDisabledConfiguredRenderSegment(segmentDefinition.key);
 
         commands.push_back(std::make_unique<AddSegmentRenderCommand>(
             runtimeSegment, std::optional<SegmentDefinitionConfig>(std::move(segmentDefinition))));
@@ -811,7 +810,7 @@ bool RenderingManager::normalizeEffectStage(std::string effectId, JsonDocument e
     normalizedStage.requestedEffectId = std::move(effectId);
     normalizedStage.enabled = true;
 
-    if (normalizedStage.requestedEffectId.empty() )
+    if (normalizedStage.requestedEffectId.empty())
     {
         normalizedStage.parameterValues = std::move(effectParameters);
         return true;

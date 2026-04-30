@@ -37,9 +37,7 @@ std::string_view logLevelName(LogLevel level)
 LogLevel parseLogLevel(std::string_view levelToken)
 {
     std::string normalized(levelToken);
-    std::transform(normalized.begin(),
-                   normalized.end(),
-                   normalized.begin(),
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(),
                    [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
 
     if (normalized == "trace")
