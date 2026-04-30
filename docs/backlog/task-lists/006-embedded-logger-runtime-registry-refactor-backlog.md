@@ -11,6 +11,8 @@ Status legend:
 
 ## Source Documents
 
+- `src/logging/LoggerRegistry.h`
+- `src/logging/LoggerFactory.h`
 - `src/Logger.h`
 - `src/LoggerFactory.h`
 - `src/LoggerFactory.cpp`
@@ -23,18 +25,34 @@ Status legend:
 
 ## Current State
 
-- `logging::ConfigedLoggerFactory` currently owns three concerns in one class:
-  - live sink routing and logger creation
-  - mutable emitter, formatter, and sink configuration state
-  - ArduinoJson-based config parsing
-- The configured logger API is payload-first through `installFromPayload(const JsonDocument&)` rather than model-first.
+- `LoggerRegistry` now exists under `src/logging/` and is no longer only passive configuration data.
+- The registry owns named emitter, formatter, and logger definitions plus behavior registration seams for emitter, formatter, and filter implementations.
+- The current registry seam includes behavior abstractions such as `IEmitLogMessages` and `IFormatLogMessages`, and the filter seam is also moving toward an explicit registry-owned implementation contract.
+- The old top-level `lumalink::LoggerFactory` routing implementation has been renamed to `LoggerFactoryBase`.
+- A new `lumalink::logging::LoggerFactory` now exists with a stubbed `configure(LoggerRegistry& registry)` seam intended to materialize live routing state from the registry.
+- The legacy configured logger path still owns payload parsing and type-specific configuration parsing.
 - The concrete logging implementation is published from bootstrap as `ILoggerFactory`, and downstream runtime consumers already depend only on that interface.
-- Native host startup owns early logging bootstrap, but the current design still encourages the logging owner to understand JSON directly.
+- Native host startup still owns early logging bootstrap.
 - The repo ownership rules already state that storage medium does not define ownership and that persistence codecs should stay local to the owning boundary rather than being folded into a runtime owner.
+
+## Key Design Correction
+
+The earlier plan missed an important ownership boundary: downstream implementations must remain responsible for parsing the definition payloads for the emitter, formatter, and filter types they introduce.
+
+That matters because:
+
+- the owner of a concrete emitter or formatter type is also the owner of the config contract for that type
+- shared logger infrastructure should not need to know every supported type token across native, firmware, or future modules
+- centralizing parsing in the shared logger seam would collapse the extension boundary and push host-only or module-specific config knowledge into the core runtime layer
+
+The correct split is:
+
+- shared logging seams own registry structure, runtime routing, and generic bootstrap flow
+- downstream logging implementations own type availability, type-specific parsing, and registration of behavior implementations into the registry
 
 ## Problem Statement
 
-The current logger seam is shaped around a host-oriented JSON bootstrap path instead of an embedded-oriented runtime ownership model.
+The current logger seam is still partly shaped around a host-oriented JSON bootstrap path instead of an embedded-oriented runtime ownership model, and the first backlog draft also understated the role of downstream-owned type parsing.
 
 That creates several problems:
 
@@ -42,16 +60,20 @@ That creates several problems:
 - the logging configuration API is defined in terms of transport payloads instead of a transport-free model
 - the design implies filesystem-backed JSON as a privileged configuration source, even though embedded targets may prefer compile-time defaults, compact binary persistence, NVS-like storage, or no persisted override at all
 - adding another config source would require teaching the logger owner about another transport instead of reusing a shared runtime model
+- moving all parsing into the shared logging seam would make core logging code responsible for downstream-specific emitter and formatter type contracts that should remain owned by the implementations that provide those types
 
 ## Implementation Goal
 
 Land a runtime-registry logging design with these properties:
 
-- `LoggerFactory` remains the runtime-owned source-handle creation and event-routing seam
-- a transport-free in-memory `LoggerRegistry` model becomes the authoritative mutable logging policy representation
-- JSON decode and encode move to a dedicated boundary codec that produces or consumes `LoggerRegistry`
+- `LoggerFactoryBase` remains the low-level source-handle creation and event-routing seam
+- `logging::LoggerFactory` becomes the registry-driven runtime configuration seam that materializes live routing from `LoggerRegistry`
+- `LoggerRegistry` becomes the authoritative in-memory description of available logging types and configured named routes
+- the registry remains transport-free, but it is not only passive DTO state; it also owns interfaces for emitter, formatter, and filter behavior registration
+- JSON decode and encode move to dedicated boundary codecs or loaders that populate `LoggerRegistry`
 - persistence becomes an optional provider seam outside the core logger owner
 - native runtime startup may still load JSON, but JSON remains only one adapter around the same registry model
+- downstream implementations continue owning parsing for the type tokens they introduce and register the resulting behavior implementations into the registry
 - embedded targets can boot from compile-time defaults and optionally apply a compact persisted registry without changing the logger core
 
 ## Scope Guardrails
@@ -59,8 +81,9 @@ Land a runtime-registry logging design with these properties:
 - Keep downstream logger consumers on `ILoggerFactory`; do not widen logger dependencies through the app or module graph.
 - Do not introduce typed `ConfigurationManager` helpers or trait-based persistence abstractions for logging.
 - Keep JSON-specific code out of the core logger factory public header.
-- Keep the runtime registry model transport-free and storage-free.
-- Prefer plain model structs and explicit free functions over parser template layers in public headers.
+- Keep the runtime registry transport-free and storage-free.
+- Keep type-specific parsing owned by the downstream implementation that defines the supported type token.
+- Prefer small interfaces and owner-local parsing helpers over parser template layers in public headers.
 - Do not require a filesystem-backed config source for logger bootstrap.
 - Avoid broad module or app refactors beyond the logger seam, bootstrap integration, and focused docs or tests needed by this change.
 - Preserve safe default logging when no external configuration is available.
@@ -69,13 +92,15 @@ Land a runtime-registry logging design with these properties:
 
 ### Runtime ownership
 
-- `LoggerFactory` owns live sink callbacks, per-source logger creation, and rebuild of active routing state.
-- `LoggerRegistry` owns the desired logging policy model in RAM during bootstrap and reconfiguration.
+- `LoggerFactoryBase` owns low-level sink callbacks, per-source logger creation, and event dispatch.
+- `logging::LoggerFactory` owns registry-driven materialization of live routing state from `LoggerRegistry`.
+- `LoggerRegistry` owns the desired logging policy model in RAM during bootstrap and reconfiguration, including registered behavior implementations for known emitter, formatter, and filter types.
 - Bootstrap owners such as `NativeRuntimeHost` decide which registry source to apply and when.
 
 ### Boundary adapters
 
-- `JsonLoggerRegistryCodec` decodes and optionally encodes JSON documents to or from `LoggerRegistry`.
+- Boundary codecs or loaders decode and optionally encode configuration documents to or from `LoggerRegistry`.
+- Shared boundary code may decode generic registry structure, but downstream implementations remain responsible for parsing and validating type-specific emitter, formatter, and filter payloads for the types they own.
 - `ILoggerRegistryProvider` or equivalent provider seam loads an optional `LoggerRegistry` from platform-specific storage.
 - Native runtime may implement a filesystem JSON provider.
 - Embedded firmware may use compile-time defaults only, or later add a compact-storage provider without changing the logger core.
@@ -83,36 +108,41 @@ Land a runtime-registry logging design with these properties:
 ### Data flow
 
 1. Bootstrap creates a default `LoggerRegistry`.
-2. Bootstrap optionally asks a provider for an override registry.
-3. Bootstrap applies the resulting registry into `LoggerFactory`.
-4. Downstream code continues using `ILoggerFactory::createLogger(...)` only.
+2. Bootstrap or a downstream logging implementation registers available emitter, formatter, and filter behavior types into that registry.
+3. Bootstrap optionally asks a provider for an override registry payload and delegates type-specific parsing to the downstream implementation that owns those types.
+4. Bootstrap applies the resulting registry into `logging::LoggerFactory`.
+5. Downstream code continues using `ILoggerFactory::createLogger(...)` only.
 
 ## Task List
 
 ### 1. Define the transport-free runtime registry model
 
-- Status: `todo`
+- Status: `done`
 - Add a dedicated logging model seam, recommended under `src/logging/`.
-- Move emitter, formatter, and sink definitions out of `LoggerFactory.h` into transport-free model types.
-- Replace inheritance-heavy config parsing helpers with plain definition structs unless a specific runtime need justifies polymorphism.
+- Keep emitter, formatter, and logger definitions separate from transport payload formats.
+- Keep the registry transport-free, but allow it to own abstract behavior registration seams for emitters, formatters, and filters.
+- Use the registry to hold both named configured definitions and the available implementation types that can realize those definitions.
 - Define explicit fields for:
   - emitter name and type token
   - formatter name and type token
-  - sink name, level, emitter reference, and formatter reference
+  - logger name, level, emitter reference, and formatter reference
+- Deferred: Define and settle the filter abstraction shape so it matches the emitter and formatter seams as a first-class registry concept. 
 - Keep the registry model free of ArduinoJson, filesystem, and provider dependencies.
+- Do not move type-specific parse logic into this task; that remains downstream-owned even after the registry shape is finalized.
 
 ### 2. Make the logger factory model-first instead of payload-first
 
 - Status: `todo`
-- Replace `installFromPayload(const JsonDocument&)` with a model-oriented API such as `applyRegistry(const LoggerRegistry&)`.
-- Keep logger creation, sink routing, and runtime materialization in the factory.
+- Complete `logging::LoggerFactory::configure(LoggerRegistry& registry)` as the model-oriented materialization seam.
+- Keep `LoggerFactoryBase` focused on logger creation, sink routing, and low-level event dispatch.
+- Move registry-driven materialization into the new `logging::LoggerFactory` rather than continuing to grow payload-first behavior in `ConfigedLoggerFactory`.
 - Keep the current `ILoggerFactory` consumer contract stable so app and module code do not need to understand the registry.
-- Ensure the logger factory public header no longer needs ArduinoJson includes once the split is complete.
+- Ensure the registry-driven logger factory public header stays free of ArduinoJson includes.
 
 ### 3. Move default policy into the registry seam
 
-- Status: `todo`
-- Replace factory-local default config installation with a registry-owned default creation path such as `LoggerRegistry::createDefault()`.
+- Status: `done`
+- Keep default behavior registration and default named definitions in the registry seam rather than in payload-first configured logger classes.
 - Define defaults in terms of runtime policy, not missing JSON behavior.
 - Ensure there is always a deterministic fallback registry available during bootstrap.
 - Confirm the default model works for both native host and embedded firmware without depending on filesystem access.
@@ -120,11 +150,12 @@ Land a runtime-registry logging design with these properties:
 ### 4. Isolate JSON parsing into a boundary codec
 
 - Status: `todo`
-- Add a dedicated JSON codec seam, recommended as `JsonLoggerRegistryCodec`.
-- Move the current JSON-specific parse helpers out of `LoggerFactory.h` and `LoggerFactory.cpp` into that codec.
+- Add dedicated JSON boundary seams for registry loading.
+- Move shared JSON-structure handling out of `LoggerFactoryBase` and any future registry-driven factory code.
+- Keep type-specific parsing delegated to the downstream implementation that owns the relevant emitter, formatter, or filter type token.
 - Keep validation explicit and boundary-local.
 - Return structured success or failure results that bootstrap code can diagnose without coupling runtime routing logic to JSON internals.
-- If JSON encode is needed, keep it alongside the decode path in the same codec seam.
+- If JSON encode is needed, keep it alongside the decode path in the same boundary seam.
 
 ### 5. Define the provider seam for optional persisted registry loading
 
@@ -140,38 +171,40 @@ Land a runtime-registry logging design with these properties:
 - Status: `todo`
 - Add a native-only provider that reads logger config from the existing native runtime path policy.
 - Use filesystem plus ArduinoJson only inside the native boundary adapter and codec.
+- Keep native-specific emitter and formatter payload parsing inside the native logging implementation because native logging owns those type tokens.
 - Ensure missing or invalid config degrades to the default registry rather than preventing startup.
 - Reconcile this work with `005-native-runtime-logger-config-initialization-backlog.md` so native JSON initialization becomes one phase of the broader registry design rather than a competing seam.
 
 ### 7. Rework factory materialization around registry application
 
 - Status: `todo`
-- Update runtime materialization paths to consume registry definitions rather than parser-owned config objects.
+- Update runtime materialization paths to consume registry definitions and registered behavior implementations rather than parser-owned config objects.
 - Preserve current materialization concepts:
-  - emitter creation
-  - formatter creation
-  - sink-level filtering
-  - source-prefix routing or equivalent sink matching behavior
+  - emitter lookup and invocation
+  - formatter lookup and invocation
+  - filter lookup and invocation
+  - source-prefix routing or equivalent logger matching behavior
 - Keep runtime materialization isolated from persistence and transport concerns.
-- Ensure diagnostics for unsupported emitter or formatter references still remain available through bootstrap-safe paths.
+- Ensure diagnostics for missing or unsupported emitter, formatter, or filter references still remain available through bootstrap-safe paths.
 
 ### 8. Decide the extension seam for platform-specific emitter and formatter types
 
 - Status: `todo`
-- Define how native-only emitters such as console or file sinks participate in the registry-driven model.
+- Define how native-only emitters, formatters, and filters participate in the registry-driven model.
 - Recommended first pass:
   - keep core runtime tokens minimal
-  - let native bootstrap own registration or materialization of native sink types
+  - let downstream implementations own registration and parsing of the types they provide
   - avoid pushing host-only sink details into shared embedded-facing headers unless they are already part of the intended cross-platform contract
-- Document whether token support is fixed at compile time, extended by subclassing, or injected through bootstrap-owned helper registration.
+- Document whether token support is fixed at compile time, extended by subclassing, or injected through registry-owned helper registration.
 
 ### 9. Update bootstrap integration in native runtime
 
 - Status: `todo`
 - Refactor `NativeRuntimeHost` startup so it:
   - creates or acquires the default registry
+  - registers native-owned emitter, formatter, and filter implementations into that registry
   - optionally loads a native override registry through the provider seam
-  - applies the resulting registry into the bootstrap-owned logger factory
+  - applies the resulting registry into the bootstrap-owned `logging::LoggerFactory`
 - Keep bootstrap diagnostics understandable before the configured registry is active.
 - Preserve existing publication of the concrete logger implementation through `service_tags::LoggerFactory`.
 
@@ -190,6 +223,7 @@ Land a runtime-registry logging design with these properties:
 - Status: `todo`
 - Add tests for the transport-free registry model and factory application behavior.
 - Add codec-focused tests for valid and invalid JSON decode paths.
+- Add tests that confirm downstream-owned parsing is only responsible for the type tokens registered by that downstream implementation.
 - Add native bootstrap tests for:
   - missing config uses default registry
   - malformed JSON uses default registry with diagnostics
@@ -211,18 +245,18 @@ Land a runtime-registry logging design with these properties:
 ### 13. Clean up naming and migration details
 
 - Status: `todo`
-- Decide whether to keep the existing `ConfigedLoggerFactory` spelling temporarily for low churn or rename it as part of the refactor.
-- If renamed, do it deliberately and keep the change cohesive with the registry split rather than as a separate drive-by rename.
-- Remove now-unused JSON helper templates and includes from the logger factory seam.
+- Decide the end-state relationship between `LoggerFactoryBase`, the new registry-driven `logging::LoggerFactory`, and any remaining `ConfigedLoggerFactory` compatibility seam.
+- If `ConfigedLoggerFactory` remains temporarily, keep it explicitly transitional and avoid letting it become the long-term registry owner.
+- Remove now-unused JSON helper templates and includes from shared logger seams once downstream-owned parsing replacements are in place.
 - Keep backward-compatibility shims only if a concrete integration point still requires them during the transition.
 
 ## Suggested Delivery Order
 
 1. Define the transport-free registry model and default registry creation.
-2. Convert the logger factory to apply a registry rather than a JSON payload.
-3. Move JSON decode logic into a boundary codec.
+2. Complete the registry-driven `logging::LoggerFactory::configure(...)` path over that registry.
+3. Move JSON decode logic into boundary codecs or loaders while preserving downstream-owned type parsing.
 4. Add the optional provider seam.
-5. Integrate native runtime JSON loading through that provider seam.
+5. Integrate native runtime JSON loading through that provider seam and native-owned type parsers.
 6. Add focused tests for registry application, codec behavior, and native bootstrap fallback.
 7. Update ownership and usage docs to match the landed design.
 
@@ -230,10 +264,11 @@ Land a runtime-registry logging design with these properties:
 
 This backlog is complete when:
 
-- the core logger factory no longer depends on ArduinoJson in its public API
-- live logging policy is expressed through a transport-free `LoggerRegistry` model
+- the registry-driven logger factory no longer depends on ArduinoJson in its public API
+- live logging policy is expressed through `LoggerRegistry`, including registered emitter, formatter, and filter behavior types plus named configured routes
 - bootstrap applies a default or provider-loaded registry into the runtime logger factory
-- JSON decode is isolated to a dedicated codec or provider boundary
+- JSON decode is isolated to dedicated codec or provider boundaries
+- downstream implementations remain the owners of type-specific parsing for the emitter, formatter, and filter types they provide
 - native runtime JSON config remains supported only as one adapter around the shared registry model
 - embedded startup no longer implies filesystem-backed JSON as a required logging configuration path
 - downstream app, render, and module consumers continue depending only on `ILoggerFactory`

@@ -8,6 +8,8 @@
 #include "Logger.h"
 #include "LoggerFactory.h"
 #include "NativeLoggerFactory.h"
+#include "logging/LoggerFactory.h"
+#include "logging/LoggerRegistry.h"
 
 using lumalink::LogEvent;
 using lumalink::Logger;
@@ -122,6 +124,55 @@ class NativeLoggerFactoryProbe final : public lumalink::native_runtime::logging:
     public:
         using NativeLoggerFactory::materializeFormatter;
         using NativeLoggerFactory::parseFormatter;
+};
+
+class CaptureEmitter final : public lumalink::logging::IEmitLogMessages
+{
+    public:
+        explicit CaptureEmitter(std::vector<std::string>* received) : received_(received)
+        {
+        }
+
+        void emit(const std::string& message, const lumalink::logging::EmitterDefinition* definition) const override
+        {
+                if (received_ == nullptr)
+                {
+                        return;
+                }
+
+                const std::string emitterName = definition != nullptr ? definition->name : std::string("unknown");
+                received_->push_back(emitterName + ":" + message);
+        }
+
+        std::string_view type() const override
+        {
+                return "capture";
+        }
+
+    private:
+        std::vector<std::string>* received_;
+};
+
+class CaptureFormatter final : public lumalink::logging::IFormatLogMessages
+{
+    public:
+        std::string format(const LogEvent& event, const lumalink::logging::FormatterDefinition* definition) const override
+        {
+                const std::string formatterName = definition != nullptr ? definition->name : std::string("unknown");
+                return formatterName + ":" + event.message;
+        }
+
+        std::string_view type() const override
+        {
+                return "capture";
+        }
+};
+
+class RegistryProbe final : public lumalink::logging::LoggerRegistry
+{
+    public:
+        using LoggerRegistry::registerEmitterType;
+        using LoggerRegistry::registerFormatterType;
 };
 
 int sinkInvocationCount = 0;
@@ -322,6 +373,82 @@ void test_native_logger_factory_supports_colored_console_formatter_config()
     TEST_ASSERT_TRUE(static_cast<bool>(formatter));
 }
 
+void test_logger_registry_prevents_removing_default_named_entries()
+{
+    lumalink::logging::LoggerRegistry registry;
+
+    registry.removeEmitter("default");
+    registry.removeFormatter("default");
+    registry.removeLogger("default");
+
+    TEST_ASSERT_NOT_EQUAL(registry.emitters().end(), registry.emitters().find("default"));
+    TEST_ASSERT_NOT_EQUAL(registry.formatters().end(), registry.formatters().find("default"));
+    TEST_ASSERT_NOT_EQUAL(registry.sinks().end(), registry.sinks().find("default"));
+}
+
+void test_registry_logger_factory_falls_back_to_default_emitter_and_formatter()
+{
+    RegistryProbe registry;
+    std::vector<std::string> received;
+
+    registry.registerEmitterType(std::make_unique<CaptureEmitter>(&received));
+    registry.registerFormatterType(std::make_unique<CaptureFormatter>());
+
+    registry.addOrReplaceEmitter(std::make_unique<lumalink::logging::EmitterDefinition>(
+        lumalink::logging::EmitterDefinition{.name = "default", .type = "capture", .delimiter = std::nullopt}));
+    registry.addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
+        lumalink::logging::FormatterDefinition{.name = "default", .type = "capture"}));
+    registry.addOrReplaceLogger(std::make_unique<lumalink::logging::LoggerDefinition>(
+        lumalink::logging::LoggerDefinition{.name = "default",
+                                            .level = lumalink::LogLevel::Trace,
+                                            .emitter = "missing-emitter",
+                                            .formatter = "missing-formatter"}));
+
+    lumalink::logging::LoggerFactory factory;
+    factory.configure(registry);
+
+    Logger logger = factory.createLogger("core.test");
+    logger.log<LogLevel::Info>("fallback");
+
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(received.size()));
+    TEST_ASSERT_EQUAL_STRING("default:default:fallback", received[0].c_str());
+}
+
+void test_registry_logger_factory_falls_back_to_default_logger_definition_when_named_route_is_removed_after_configure()
+{
+    RegistryProbe registry;
+    std::vector<std::string> received;
+
+    registry.registerEmitterType(std::make_unique<CaptureEmitter>(&received));
+    registry.registerFormatterType(std::make_unique<CaptureFormatter>());
+
+    registry.addOrReplaceEmitter(std::make_unique<lumalink::logging::EmitterDefinition>(
+        lumalink::logging::EmitterDefinition{.name = "default", .type = "capture", .delimiter = std::nullopt}));
+    registry.addOrReplaceFormatter(std::make_unique<lumalink::logging::FormatterDefinition>(
+        lumalink::logging::FormatterDefinition{.name = "default", .type = "capture"}));
+    registry.addOrReplaceLogger(std::make_unique<lumalink::logging::LoggerDefinition>(
+        lumalink::logging::LoggerDefinition{.name = "default",
+                                            .level = lumalink::LogLevel::Trace,
+                                            .emitter = "default",
+                                            .formatter = "default"}));
+    registry.addOrReplaceLogger(std::make_unique<lumalink::logging::LoggerDefinition>(
+        lumalink::logging::LoggerDefinition{.name = "core.render",
+                                            .level = lumalink::LogLevel::Trace,
+                                            .emitter = "default",
+                                            .formatter = "default"}));
+
+    lumalink::logging::LoggerFactory factory;
+    factory.configure(registry);
+
+    registry.removeLogger("core.render");
+
+    Logger logger = factory.createLogger("core.render.loop");
+    logger.log<LogLevel::Info>("fallback-route");
+
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(received.size()));
+    TEST_ASSERT_EQUAL_STRING("default:default:fallback-route", received[0].c_str());
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
@@ -336,6 +463,9 @@ static int runUnitySuite()
     RUN_TEST(test_base_configured_logger_factory_supports_nil_emitter_config);
     RUN_TEST(test_base_configured_logger_factory_installs_noop_defaults_when_empty);
     RUN_TEST(test_native_logger_factory_supports_colored_console_formatter_config);
+    RUN_TEST(test_logger_registry_prevents_removing_default_named_entries);
+    RUN_TEST(test_registry_logger_factory_falls_back_to_default_emitter_and_formatter);
+    RUN_TEST(test_registry_logger_factory_falls_back_to_default_logger_definition_when_named_route_is_removed_after_configure);
     return UNITY_END();
 }
 
