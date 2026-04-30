@@ -11,7 +11,7 @@
 
 namespace lumalink::native_runtime::logging
 {
-using lumalink::logging;
+using namespace lumalink::logging;
 class NativeLoggerRegistry : public LoggerRegistry
 {
   public:

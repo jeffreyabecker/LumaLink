@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <expected>
+#include <memory>
 #include <mutex>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include "Logger.h"
@@ -12,7 +14,7 @@
 
 namespace lumalink::native_runtime::logging
 {
-using lumalink::logging;
+using namespace lumalink::logging;
 inline constexpr std::string_view ConsoleEmitterTypeToken = "console";
 inline constexpr std::string_view FileEmitterTypeToken = "file";
 inline constexpr std::string_view AnsiFormatterTypeToken = "ansi";

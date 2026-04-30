@@ -18,12 +18,13 @@ inline constexpr std::string_view EmptyFormatterTypeToken = "empty";
 inline constexpr std::string_view BasicFormatterTypeToken = "basic";
 
 std::string_view logLevelName(LogLevel level);
+LogLevel parseLogLevel(std::string_view levelToken);
 
 struct EmitterDefinition
 {
     std::string name;
     std::string type;
-    std::string_view delimiter = "\n";
+  std::string delimiter = "\n";
 };
 
 struct FormatterDefinition

@@ -1,5 +1,8 @@
 #include "LoggerRegistry.h"
 
+#include <algorithm>
+#include <cctype>
+
 namespace lumalink::logging
 {
 
@@ -29,6 +32,42 @@ std::string_view logLevelName(LogLevel level)
     }
 
     return "INFO";
+}
+
+LogLevel parseLogLevel(std::string_view levelToken)
+{
+    std::string normalized(levelToken);
+    std::transform(normalized.begin(),
+                   normalized.end(),
+                   normalized.begin(),
+                   [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
+
+    if (normalized == "trace")
+    {
+        return LogLevel::Trace;
+    }
+
+    if (normalized == "debug")
+    {
+        return LogLevel::Debug;
+    }
+
+    if (normalized == "warn" || normalized == "warning")
+    {
+        return LogLevel::Warn;
+    }
+
+    if (normalized == "error")
+    {
+        return LogLevel::Error;
+    }
+
+    if (normalized == "critical")
+    {
+        return LogLevel::Critical;
+    }
+
+    return LogLevel::Info;
 }
 
 void NilEmitter::emit(const std::string& message, const EmitterDefinition* definition) const
