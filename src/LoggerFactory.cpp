@@ -13,7 +13,7 @@ LoggerFactory::LoggerFactory(TimestampProvider timestampProvider) : timestampPro
 {
 }
 
-void LoggerFactory::addSink(std::string_view name, SinkCallback callback, LogFilter filter)
+void LoggerFactory::addSink(std::string_view name, LoggerInvocation callback, LogFilter filter)
 {
     if (!callback)
     {

@@ -34,7 +34,7 @@ struct LogEvent
     platform::time::MonotonicMillis timestamp{};
 };
 
-using SinkCallback = std::function<void(LogEvent& event)>;
+using LoggerInvocation = std::function<void(LogEvent& event)>;
 
 template <typename MessageFactory>
 concept MessageFactoryForLog =
@@ -44,10 +44,10 @@ class Logger
 {
   private:
     std::string_view source_{};
-    SinkCallback sinkCallback_{};
+    LoggerInvocation sinkCallback_{};
 
   public:
-    explicit Logger(std::string_view source, SinkCallback callback)
+    explicit Logger(std::string_view source, LoggerInvocation callback)
         : source_(source), sinkCallback_(std::move(callback))
     {
     }

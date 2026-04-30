@@ -19,7 +19,7 @@ class LoggerFactory : public ILoggerFactory
 {
   public:
     explicit LoggerFactory(TimestampProvider timestampProvider = []() { return platform::time::MonotonicMillis{}; });
-    void addSink(std::string_view name, SinkCallback callback, LogFilter filter = {});
+    void addSink(std::string_view name, LoggerInvocation callback, LogFilter filter = {});
     void log(LogEvent& event);
     Logger createLogger(std::string_view source) override;
 
@@ -27,7 +27,7 @@ class LoggerFactory : public ILoggerFactory
     struct LoggerSinkEntry
     {
         std::string name;
-        SinkCallback callback;
+        LoggerInvocation callback;
         LogFilter filter;
         bool operator==(const LoggerSinkEntry& other) const
         {
