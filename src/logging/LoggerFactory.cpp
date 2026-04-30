@@ -61,31 +61,33 @@ void LoggerFactory::configure(LoggerRegistry& registry)
             continue;
         }
 
-        const std::string loggerName = loggerDefinition->name;
+        auto resolvedLogger = registry.loggerOrDefault(loggerDefinition->name);
+        auto emitterDefinition = registry.emitterOrDefault(resolvedLogger->emitter);
+        auto formatterDefinition = registry.formatterOrDefault(resolvedLogger->formatter);
+        auto emitter = registry.emitterTypeOrDefault(emitterDefinition->type);
+        auto formatter = registry.formatterTypeOrDefault(formatterDefinition->type);
 
         LoggerSinkEntry entry{};
-        entry.name = loggerName;
+        entry.name = resolvedLogger->name;
 
-        entry.callback = [&registry, loggerName](LogEvent& event)
-        {
-            const LoggerDefinition& resolvedLogger = registry.loggerOrDefault(loggerName);
-            const EmitterDefinition& emitterDefinition = registry.emitterOrDefault(resolvedLogger.emitter);
-            const FormatterDefinition& formatterDefinition = registry.formatterOrDefault(resolvedLogger.formatter);
-            const IEmitLogMessages& emitter = registry.emitterTypeOrDefault(emitterDefinition.type);
-            const IFormatLogMessages& formatter = registry.formatterTypeOrDefault(formatterDefinition.type);
+        entry.callback = [emitter, formatter, emitterDefinition, formatterDefinition](LogEvent& event)
+        { emitter->emit(formatter->format(event, formatterDefinition.get()), emitterDefinition.get()); };
 
-            emitter.emit(formatter.format(event, &formatterDefinition), &emitterDefinition);
-        };
-
-        entry.filter = [&registry, loggerName](const LogEvent& event)
-        {
-            const LoggerDefinition& resolvedLogger = registry.loggerOrDefault(loggerName);
-            const LogMessageFilter& filter = registry.filterTypeOrDefault(DefaultFilterTokenType);
-            return filter(event, &resolvedLogger);
-        };
+        entry.filter = [resolvedLogger](const LogEvent& event)
+        { return shouldLogToSink(event, *resolvedLogger); };
 
         sinks_.push_back(std::move(entry));
     }
+}
+
+bool LoggerFactory::shouldLogToSink(const LogEvent& event, const LoggerDefinition& definition)
+{
+    if (definition.name == "default")
+    {
+        return event.level >= definition.level;
+    }
+
+    return event.source.starts_with(definition.name) && event.level >= definition.level;
 }
 
 void LoggerFactory::log(LogEvent& event)

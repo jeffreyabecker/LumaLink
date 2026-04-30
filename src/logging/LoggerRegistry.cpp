@@ -10,26 +10,6 @@ static constexpr std::string_view DefaultEntryName = "default";
 
 } // namespace
 
-std::string_view LogMessageFilter::type() const
-{
-    return DefaultFilterTokenType;
-}
-
-bool LogMessageFilter::operator()(const LogEvent& event, const LoggerDefinition* definition) const
-{
-    if (definition == nullptr)
-    {
-        return false;
-    }
-
-    if (definition->name == "default")
-    {
-        return event.level >= definition->level;
-    }
-
-    return event.source.starts_with(definition->name) && event.level >= definition->level;
-}
-
 void NilEmitter::emit(const std::string& message, const EmitterDefinition* definition) const
 {
     (void)message;
@@ -55,7 +35,6 @@ std::string_view EmptyFormatter::type() const
 
 LoggerRegistry::LoggerRegistry()
 {
-    installDefaultEmittersAndFormatters();
 }
 
 const LoggerRegistry::MapOfPointersToThings<IEmitLogMessages>& LoggerRegistry::emitterTypes() const
@@ -66,11 +45,6 @@ const LoggerRegistry::MapOfPointersToThings<IEmitLogMessages>& LoggerRegistry::e
 const LoggerRegistry::MapOfPointersToThings<IFormatLogMessages>& LoggerRegistry::formatterTypes() const
 {
     return formatterTypes_;
-}
-
-const LoggerRegistry::MapOfPointersToThings<LogMessageFilter>& LoggerRegistry::filterTypes() const
-{
-    return filterTypes_;
 }
 
 const LoggerRegistry::MapOfPointersToThings<EmitterDefinition>& LoggerRegistry::emitters() const
@@ -88,81 +62,68 @@ const LoggerRegistry::MapOfPointersToThings<LoggerDefinition>& LoggerRegistry::s
     return sinks_;
 }
 
-const LoggerDefinition& LoggerRegistry::loggerOrDefault(std::string_view name) const
+std::shared_ptr<const LoggerDefinition> LoggerRegistry::loggerOrDefault(std::string_view name) const
 {
     const auto found = sinks_.find(name);
     if (found != sinks_.end())
     {
-        return *found->second;
+        return found->second;
     }
 
-    return *sinks_.find(std::string(DefaultEntryName))->second;
+    return sinks_.find(std::string(DefaultEntryName))->second;
 }
 
-const EmitterDefinition& LoggerRegistry::emitterOrDefault(std::string_view name) const
+std::shared_ptr<const EmitterDefinition> LoggerRegistry::emitterOrDefault(std::string_view name) const
 {
     const auto found = emitters_.find(name);
     if (found != emitters_.end())
     {
-        return *found->second;
+        return found->second;
     }
 
-    return *emitters_.find(std::string(DefaultEntryName))->second;
+    return emitters_.find(std::string(DefaultEntryName))->second;
 }
 
-const FormatterDefinition& LoggerRegistry::formatterOrDefault(std::string_view name) const
+std::shared_ptr<const FormatterDefinition> LoggerRegistry::formatterOrDefault(std::string_view name) const
 {
     const auto found = formatters_.find(name);
     if (found != formatters_.end())
     {
-        return *found->second;
+        return found->second;
     }
 
-    return *formatters_.find(std::string(DefaultEntryName))->second;
+    return formatters_.find(std::string(DefaultEntryName))->second;
 }
 
-const IEmitLogMessages& LoggerRegistry::emitterTypeOrDefault(std::string_view type) const
+std::shared_ptr<const IEmitLogMessages> LoggerRegistry::emitterTypeOrDefault(std::string_view type) const
 {
     const auto found = emitterTypes_.find(type);
     if (found != emitterTypes_.end())
     {
-        return *found->second;
+        return found->second;
     }
 
-    return *emitterTypes_.find(std::string(NilEmitterTypeToken))->second;
+    return emitterTypes_.find(std::string(NilEmitterTypeToken))->second;
 }
 
-const IFormatLogMessages& LoggerRegistry::formatterTypeOrDefault(std::string_view type) const
+std::shared_ptr<const IFormatLogMessages> LoggerRegistry::formatterTypeOrDefault(std::string_view type) const
 {
     const auto found = formatterTypes_.find(type);
     if (found != formatterTypes_.end())
     {
-        return *found->second;
+        return found->second;
     }
 
-    return *formatterTypes_.find(std::string(EmptyFormatterTypeToken))->second;
-}
-
-const LogMessageFilter& LoggerRegistry::filterTypeOrDefault(std::string_view type) const
-{
-    const auto found = filterTypes_.find(type);
-    if (found != filterTypes_.end())
-    {
-        return *found->second;
-    }
-
-    return *filterTypes_.find(std::string(DefaultFilterTokenType))->second;
+    return formatterTypes_.find(std::string(EmptyFormatterTypeToken))->second;
 }
 
 void LoggerRegistry::clear()
 {
     emitterTypes_.clear();
     formatterTypes_.clear();
-    filterTypes_.clear();
     emitters_.clear();
     formatters_.clear();
     sinks_.clear();
-    installDefaultEmittersAndFormatters();
 }
 
 void LoggerRegistry::addOrReplaceEmitter(std::unique_ptr<EmitterDefinition> definition)
@@ -172,7 +133,8 @@ void LoggerRegistry::addOrReplaceEmitter(std::unique_ptr<EmitterDefinition> defi
         return;
     }
 
-    emitters_[definition->name] = std::move(definition);
+    const std::string name = definition->name;
+    emitters_[name] = std::shared_ptr<EmitterDefinition>(std::move(definition));
 }
 
 void LoggerRegistry::removeEmitter(std::string_view name)
@@ -192,7 +154,8 @@ void LoggerRegistry::addOrReplaceFormatter(std::unique_ptr<FormatterDefinition> 
         return;
     }
 
-    formatters_[definition->name] = std::move(definition);
+    const std::string name = definition->name;
+    formatters_[name] = std::shared_ptr<FormatterDefinition>(std::move(definition));
 }
 
 void LoggerRegistry::removeFormatter(std::string_view name)
@@ -212,7 +175,8 @@ void LoggerRegistry::addOrReplaceLogger(std::unique_ptr<LoggerDefinition> defini
         return;
     }
 
-    sinks_[definition->name] = std::move(definition);
+    const std::string name = definition->name;
+    sinks_[name] = std::shared_ptr<LoggerDefinition>(std::move(definition));
 }
 
 void LoggerRegistry::removeLogger(std::string_view name)
@@ -232,7 +196,8 @@ void LoggerRegistry::registerEmitterType(std::unique_ptr<IEmitLogMessages> emitt
         return;
     }
 
-    emitterTypes_[std::string(emitterType->type())] = std::move(emitterType);
+    const std::string type = std::string(emitterType->type());
+    emitterTypes_[type] = std::shared_ptr<IEmitLogMessages>(std::move(emitterType));
 }
 
 void LoggerRegistry::registerFormatterType(std::unique_ptr<IFormatLogMessages> formatterType)
@@ -242,7 +207,8 @@ void LoggerRegistry::registerFormatterType(std::unique_ptr<IFormatLogMessages> f
         return;
     }
 
-    formatterTypes_[std::string(formatterType->type())] = std::move(formatterType);
+    const std::string type = std::string(formatterType->type());
+    formatterTypes_[type] = std::shared_ptr<IFormatLogMessages>(std::move(formatterType));
 }
 
 void LoggerRegistry::removeEmitterType(std::string_view type)
@@ -255,35 +221,14 @@ void LoggerRegistry::removeFormatterType(std::string_view type)
     formatterTypes_.erase(std::string(type));
 }
 
-void LoggerRegistry::registerFilterType(std::unique_ptr<LogMessageFilter> filterType)
-{
-    if (!filterType)
-    {
-        return;
-    }
-
-    filterTypes_[std::string(filterType->type())] = std::move(filterType);
-}
-
-void LoggerRegistry::removeFilterType(std::string_view type)
-{
-    if (type == DefaultFilterTokenType)
-    {
-        return;
-    }
-
-    filterTypes_.erase(std::string(type));
-}
-
 void LoggerRegistry::installDefaultEmittersAndFormatters()
 {
     registerEmitterType(std::make_unique<NilEmitter>());
     registerFormatterType(std::make_unique<EmptyFormatter>());
-    registerFilterType(std::make_unique<LogMessageFilter>());
     addOrReplaceEmitter(std::make_unique<EmitterDefinition>(EmitterDefinition{
         .name = "default",
         .type = "nil",
-        .delimiter = std::nullopt,
+        .delimiter = "\n",
     }));
     addOrReplaceFormatter(std::make_unique<FormatterDefinition>(FormatterDefinition{.name = "default", .type = "empty"}));
     addOrReplaceLogger(std::make_unique<LoggerDefinition>(LoggerDefinition{

@@ -33,6 +33,8 @@ class LoggerFactory : public ILoggerFactory
         bool operator==(const LoggerSinkEntry& other) const;
     };
 
+    static bool shouldLogToSink(const LogEvent& event, const LoggerDefinition& definition);
+
   protected:
     TimestampProvider timestampProvider_;
     std::vector<LoggerSinkEntry> sinks_{};

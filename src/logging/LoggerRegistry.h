@@ -2,24 +2,25 @@
 
 #include "../Logger.h"
 
+#include <concepts>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace lumalink::logging
 {
 
 inline constexpr std::string_view NilEmitterTypeToken = "nil";
 inline constexpr std::string_view EmptyFormatterTypeToken = "empty";
-inline constexpr std::string_view DefaultFilterTokenType = "default";
 
 struct EmitterDefinition
 {
     std::string name;
     std::string type;
-    std::optional<std::string> delimiter;
+    std::string_view delimiter = "\n";
 };
 
 struct FormatterDefinition
@@ -52,15 +53,6 @@ class IFormatLogMessages
     virtual std::string_view type() const = 0;
 };
 
-class LogMessageFilter
-{
-  public:
-    virtual ~LogMessageFilter() = default;
-
-    virtual std::string_view type() const;
-    virtual bool operator()(const LogEvent& event, const LoggerDefinition* definition) const;
-};
-
 class NilEmitter : public IEmitLogMessages
 {
   public:
@@ -78,23 +70,32 @@ class EmptyFormatter : public IFormatLogMessages
 class LoggerRegistry
 {
   public:
-    template <typename TThing> using MapOfPointersToThings = std::map<std::string, std::unique_ptr<TThing>, std::less<>>;
+    template <typename TThing>
+    using MapOfPointersToThings = std::map<std::string, std::shared_ptr<TThing>, std::less<>>;
+
+    template <typename TRegistry = LoggerRegistry, typename... TArgs>
+    static std::unique_ptr<TRegistry> create(TArgs&&... args)
+    {
+        static_assert(std::derived_from<TRegistry, LoggerRegistry>);
+
+        auto registry = std::make_unique<TRegistry>(std::forward<TArgs>(args)...);
+        registry->installDefaultEmittersAndFormatters();
+        return registry;
+    }
 
     LoggerRegistry();
 
     const MapOfPointersToThings<IEmitLogMessages>& emitterTypes() const;
     const MapOfPointersToThings<IFormatLogMessages>& formatterTypes() const;
-    const MapOfPointersToThings<LogMessageFilter>& filterTypes() const;
     const MapOfPointersToThings<EmitterDefinition>& emitters() const;
     const MapOfPointersToThings<FormatterDefinition>& formatters() const;
     const MapOfPointersToThings<LoggerDefinition>& sinks() const;
 
-    const LoggerDefinition& loggerOrDefault(std::string_view name) const;
-    const EmitterDefinition& emitterOrDefault(std::string_view name) const;
-    const FormatterDefinition& formatterOrDefault(std::string_view name) const;
-    const IEmitLogMessages& emitterTypeOrDefault(std::string_view type) const;
-    const IFormatLogMessages& formatterTypeOrDefault(std::string_view type) const;
-    const LogMessageFilter& filterTypeOrDefault(std::string_view type) const;
+    std::shared_ptr<const LoggerDefinition> loggerOrDefault(std::string_view name) const;
+    std::shared_ptr<const EmitterDefinition> emitterOrDefault(std::string_view name) const;
+    std::shared_ptr<const FormatterDefinition> formatterOrDefault(std::string_view name) const;
+    std::shared_ptr<const IEmitLogMessages> emitterTypeOrDefault(std::string_view type) const;
+    std::shared_ptr<const IFormatLogMessages> formatterTypeOrDefault(std::string_view type) const;
 
     void clear();
 
@@ -113,14 +114,10 @@ class LoggerRegistry
     void removeEmitterType(std::string_view type);
     void removeFormatterType(std::string_view type);
 
-    void registerFilterType(std::unique_ptr<LogMessageFilter> filterType);
-    void removeFilterType(std::string_view type);
-
     virtual void installDefaultEmittersAndFormatters();
 
     MapOfPointersToThings<IEmitLogMessages> emitterTypes_{};
     MapOfPointersToThings<IFormatLogMessages> formatterTypes_{};
-    MapOfPointersToThings<LogMessageFilter> filterTypes_{};
     MapOfPointersToThings<EmitterDefinition> emitters_{};
     MapOfPointersToThings<FormatterDefinition> formatters_{};
     MapOfPointersToThings<LoggerDefinition> sinks_{};
