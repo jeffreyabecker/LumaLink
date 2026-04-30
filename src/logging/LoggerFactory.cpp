@@ -65,7 +65,9 @@ void LoggerFactory::configure(LoggerRegistry& registry)
         auto emitterDefinition = registry.emitterOrDefault(resolvedLogger->emitter);
         auto formatterDefinition = registry.formatterOrDefault(resolvedLogger->formatter);
         auto emitter = registry.emitterTypeOrDefault(emitterDefinition->type);
-        auto formatter = registry.formatterTypeOrDefault(formatterDefinition->type);
+        auto formatter = (emitterDefinition->type == NilEmitterTypeToken)
+                             ? emptyFormatter_
+                             : registry.formatterTypeOrDefault(formatterDefinition->type);
 
         LoggerSinkEntry entry{};
         entry.name = resolvedLogger->name;

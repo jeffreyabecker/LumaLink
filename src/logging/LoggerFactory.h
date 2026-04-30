@@ -5,6 +5,7 @@
 #include "LoggerRegistry.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -37,6 +38,7 @@ class LoggerFactory : public ILoggerFactory
 
   protected:
     TimestampProvider timestampProvider_;
+    std::shared_ptr<const IFormatLogMessages> emptyFormatter_{std::make_shared<EmptyFormatter>()};
     std::vector<LoggerSinkEntry> sinks_{};
 };
 
