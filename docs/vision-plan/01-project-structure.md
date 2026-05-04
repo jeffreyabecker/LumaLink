@@ -73,8 +73,6 @@ lumalink/
 │   ├── kernel/                 # The 5 core services
 │   │   ├── ConfigurationManager.h
 │   │   ├── ConfigurationManager.cpp
-│   │   ├── HardwareManager.h   # Coordinates which System Components and Modules have access to which pieces of hardware (pins, pios, DMAs, etc)
-│   │   ├── HardwareManager.cpp
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
 │   ├── platform/               # Project-owned platform seams and adapters around canonical lumalink platform imports

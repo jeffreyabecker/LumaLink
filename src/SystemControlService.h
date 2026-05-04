@@ -3,7 +3,6 @@
 #include <LumaLinkJson.h>
 
 #include <array>
-#include "HardwareManager.h"
 #include "RenderingManager.h"
 #include "IRuntime.h"
 #include "IdSpec.h"
@@ -32,18 +31,6 @@ using SystemStatusSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"degraded", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"millisecondsPerTick", lumalink::json::spec::integer<>>,
     lumalink::json::spec::field<"degradedReasons", lumalink::json::spec::array_of<lumalink::json::spec::string<>>>>;
-
-struct HardwareSnapshot
-{
-    std::vector<HardwareResourcePool> resourcePools;
-    std::vector<HardwareAllocation> allocations;
-
-    bool operator==(const HardwareSnapshot& other) const = default;
-};
-
-using HardwareSnapshotSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"resourcePools", lumalink::json::spec::array_of<HardwareResourcePoolSpec>>,
-    lumalink::json::spec::field<"allocations", lumalink::json::spec::array_of<HardwareAllocationSpec>>>;
 
 enum class SystemControlMutationOutcome
 {
@@ -76,12 +63,8 @@ using SystemControlMutationResultSpec =
 class SystemControlService
 {
   public:
-    SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager, IRuntime& runtime);
+        SystemControlService(RenderingManager& renderingManager, IRuntime& runtime);
     SystemStatus getSystemStatus() const;
-    std::span<const HardwareResourcePool> resourcePools() const;
-    std::span<const HardwareAllocation> allocations() const;
-    uint16_t allocatedCount(const HardwareResourceType& resourceType) const;
-    uint16_t availableCount(const HardwareResourceType& resourceType) const;
     SystemControlMutationResult setGlobalLightPower(bool enabled) const;
     SystemControlMutationResult setGlobalBrightness(uint32_t brightness) const;
     SystemControlMutationResult requestShutdown() const;
@@ -89,7 +72,6 @@ class SystemControlService
 
   private:
     RenderingManager& renderingManager_;
-    const HardwareManager& hardwareManager_;
     IRuntime& runtime_;
 };
 

@@ -35,7 +35,6 @@ The current emitted client exposes 31 operations across seven areas.
 
 - `getSystemStatus` -> `GET /api/system/`
 - `setSystemState` -> `POST /api/system/`
-- `getHardwareSnapshot` -> `GET /api/system/hardware`
 
 Current emitted `getSystemStatus` shape:
 
@@ -339,10 +338,10 @@ Implication:
 - Use the emitted generated-client catalog reads where they now exist.
 - Do not imply scene built-in lookup or metadata-driven editing support beyond what the emitted OpenAPI surface currently documents.
 
-### Decision 5. Hardware stays scoped
+### Decision 5. Hardware snapshot is absent for now
 
-- Treat `getHardwareSnapshot` as a diagnostics or settings-adjacent read, not as part of default shell hydration.
-- Revisit this only if a shell UX need appears that cannot be served from `getSystemStatus`.
+- Do not plan shell or settings flows around a hardware snapshot read in the current emitted API.
+- Revisit a dedicated diagnostics endpoint only when a concrete consumer needs resource-allocation visibility.
 
 ### Decision 6. Presets stay out of navigation for now
 

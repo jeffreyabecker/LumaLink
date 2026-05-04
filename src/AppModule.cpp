@@ -5,7 +5,6 @@
 
 #include "ConfigurationManager.h"
 #include "DeviceConfig.h"
-#include "HardwareManager.h"
 #include "ICreateRenderingResources.h"
 #include "IRuntime.h"
 #include "RenderingManager.h"
@@ -45,13 +44,11 @@ bool AppModule::initialize(ServiceRegistry& services)
                          return std::shared_ptr<ThreadSafeQueue<RenderCommandBatch>>(std::move(queue));
                      }});
 
-    services.registerService<HardwareManager>(service_tags::HardwareManager, {});
     services.registerService<RenderingManager, ConfigurationManager, ThreadSafeQueue<RenderCommandBatch>>(
         service_tags::RenderingManager, {service_tags::ConfigurationManager, service_tags::RenderCommandQueue});
 
-    services.registerService<SystemControlService, RenderingManager, HardwareManager, IRuntime>(
-        service_tags::SystemControl,
-        {service_tags::RenderingManager, service_tags::HardwareManager, service_tags::Runtime});
+    services.registerService<SystemControlService, RenderingManager, IRuntime>(
+        service_tags::SystemControl, {service_tags::RenderingManager, service_tags::Runtime});
     services.registerService<Tasks, IRuntime>(service_tags::Tasks, {service_tags::Runtime});
     services.registerService<RenderPipeline, ThreadSafeQueue<RenderCommandBatch>, ICreateRenderingResources,
                              ILoggerFactory>(
@@ -73,7 +70,6 @@ bool AppModule::configure(ServiceRegistry& services)
         }
     }
     OutputDefinitionCodec::bindOutputTypes(&createRenderingResources);
-    (void)services.findRequired<HardwareManager>(service_tags::HardwareManager).begin();
     (void)services.findRequired<RenderingManager>(service_tags::RenderingManager).begin();
     return true;
 }

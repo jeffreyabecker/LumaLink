@@ -21,7 +21,6 @@ namespace service_tags
 {
 static constexpr std::string_view ConfigurationManager = "configuration-manager";
 static constexpr std::string_view ICreateRenderingResources = "create-rendering-resources";
-static constexpr std::string_view HardwareManager = "hardware-manager";
 static constexpr std::string_view RenderingManager = "rendering-manager";
 static constexpr std::string_view RenderPipeline = "render-pipeline";
 static constexpr std::string_view SystemControl = "system-control";

@@ -50,9 +50,9 @@ The system is organized into five **kernel services** and an extensible **module
 │  │              ModuleManager                         │  │
 │  │   (lifecycle, events, typed data exchange)         │  │
 │  ├────────────────────────────────────────────────────┤  │
-│  │  ConfigManager  │ HardwareManager │ CatalogManager │  │
-│  │  (LittleFS r/w) │ (resource alloc) │ (palette/effect catalog) │  │
-│  ├─────────────────┴──────────────┴──────────────────┤  │
+│  │  ConfigManager           │ CatalogManager         │  │
+│  │  (LittleFS r/w)          │ (palette/effect catalog) │  │
+│  ├──────────────────────────┴────────────────────────┤  │
 │  │             OutputManager                          │  │
 │  │  (rendering pipeline, segment model, output I/O)  │  │
 │  └────────────────────────────────────────────────────┘  │
@@ -61,12 +61,11 @@ The system is organized into five **kernel services** and an extensible **module
 └──────────────────────────────────────────────────────────┘
 ```
 
-### Kernel Services (5 total)
+### Kernel Services (4 total)
 
 | Service | Responsibility |
 |---------|---------------|
 | **ConfigurationManager** | Centralized raw document persistence gateway for `/config` on LittleFS. Owning managers or modules handle serialization, defaults, validation, and change notification at the domain boundary. |
-| **HardwareManager** | Enumerates platform resources, tracks current allocations, and arbitrates ownership across modules and system components to prevent GPIO/PIO/DMA/bus contention. |
 | **OutputManager** | Owns the LED strip/light outputs (via LumaWave `IPixelBus<Color>` implementations where applicable), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
 | **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |
 | **CatalogManager** | Control-side owner of effect registrations plus persisted palette definitions, ordering, and catalog versioning. Render-owned code materializes runtime palettes from committed definitions through the palette factory and generator registry. |

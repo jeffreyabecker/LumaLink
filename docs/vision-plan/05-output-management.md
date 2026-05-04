@@ -12,7 +12,7 @@ Scope:
 - Addressable strip outputs built on `lw::IPixelBus<Color>`.
 - Clear separation between addressable strip outputs and light outputs.
 - Output configuration loading, validation, allocation, lifecycle, and runtime telemetry.
-- Integration points with rendering (`RenderPipeline`) and hardware ownership (`HardwareManager`).
+- Integration points with rendering (`RenderPipeline`) and output lifecycle management.
 
 Color policy:
 
@@ -194,7 +194,7 @@ Key fields:
 - `channelPins`: per-channel GPIO mapping for `kind: "light"`; only define the channels the light exposes.
 - `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
 
-Validation rules are schema-enforced first, then hardware-enforced by the rendering stack and `HardwareManager`.
+Validation rules are schema-enforced first, then enforced by rendering and output construction paths.
 
 Schema rule: lights are represented as `kind: "light"` and strips as `kind: "strip"`. Do not overload strip fields (`length`, `colorOrder`, pixel indexing) to represent a light.
 
@@ -245,7 +245,7 @@ Selection policy:
 
 1. Load `rendering/outputs.msgpack` via `ConfigurationManager` and the rendering-owned free codec functions.
 2. Validate against schema.
-3. Build output runtimes and claim resources through `HardwareManager`.
+3. Build output runtimes.
 4. Initialize each output surface.
 
 ### Reconfigure

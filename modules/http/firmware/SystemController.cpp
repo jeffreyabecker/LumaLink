@@ -10,7 +10,6 @@ namespace
 
 constexpr const char* SystemStatusComponentName = "SystemStatus";
 constexpr const char* SystemControlMutationResultComponentName = "SystemControlMutationResult";
-constexpr const char* HardwareSnapshotComponentName = "HardwareSnapshot";
 constexpr const char* SystemRequestComponentName = "SystemRequest";
 
 } // namespace
@@ -55,17 +54,6 @@ HandlerResult SystemController::setSystemState(HttpRequestContext& context, Json
     return internalServerErrorResponse("Unhandled system request action");
 }
 
-HandlerResult SystemController::getHardware(HttpRequestContext& context) const
-{
-    (void)context;
-    HardwareSnapshot responseView{
-        .resourcePools =
-            std::vector<HardwareResourcePool>(service_.resourcePools().begin(), service_.resourcePools().end()),
-        .allocations = std::vector<HardwareAllocation>(service_.allocations().begin(), service_.allocations().end()),
-    };
-    return jsonResponse<HardwareSnapshot, HardwareSnapshotSpec>(HttpStatus::Ok(), responseView);
-}
-
 HandlerResult SystemController::mutationResultResponse(const SystemControlMutationResult& result)
 {
     HttpStatus status = HttpStatus::BadRequest();
@@ -102,12 +90,6 @@ bool SystemController::setupHttp(lumalink::http::server::WebServerConfig& httpCo
                                               { return setSystemState(context, std::move(body)); }})
         .allowMethods("POST");
 
-    httpConfig
-        .on<lumalink::http::handlers::GetRequest>(
-            "/api/system/hardware",
-            WithoutParams{[this](HttpRequestContext& context) -> HandlerResult { return getHardware(context); }})
-        .allowMethods("GET");
-
     return true;
 }
 
@@ -118,7 +100,6 @@ bool SystemController::setupOpenApi(openapi::OpenApiBuilder& openApi)
         if (!openApi.registerSchemaComponent<SystemStatusSpec>(SystemStatusComponentName) ||
             !openApi.registerSchemaComponent<SystemControlMutationResultSpec>(
                 SystemControlMutationResultComponentName) ||
-            !openApi.registerSchemaComponent<HardwareSnapshotSpec>(HardwareSnapshotComponentName) ||
             !openApi.registerSchemaComponent<SystemRequestSpec>(SystemRequestComponentName))
         {
             return false;
@@ -152,16 +133,6 @@ bool SystemController::setupOpenApi(openapi::OpenApiBuilder& openApi)
                     .internalServerErrorResponse("An unexpected error occurred while processing the system request.");
             });
 
-        openApi.addRoute("/api/system/hardware",
-                         [](openapi::RouteBuilder& builder)
-                         {
-                             builder.get()
-                                 .operationId("getHardwareSnapshot")
-                                 .summary("Get current hardware allocation state")
-                                 .description("Returns hardware resource pools and their current allocations.")
-                                 .jsonComponentResponse(HttpStatus::Ok(), HardwareSnapshotComponentName,
-                                                        "Current hardware allocation snapshot.");
-                         });
     }
 
     return true;

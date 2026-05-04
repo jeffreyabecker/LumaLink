@@ -13,9 +13,8 @@ SystemControlMutationResult mutationResult(SystemControlMutationOutcome outcome)
 
 } // namespace
 
-SystemControlService::SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
-                                           IRuntime& runtime)
-    : renderingManager_(renderingManager), hardwareManager_(hardwareManager), runtime_(runtime)
+SystemControlService::SystemControlService(RenderingManager& renderingManager, IRuntime& runtime)
+    : renderingManager_(renderingManager), runtime_(runtime)
 {
 }
 
@@ -34,27 +33,6 @@ SystemStatus SystemControlService::getSystemStatus() const
 
     return status;
 }
-
-std::span<const HardwareResourcePool> SystemControlService::resourcePools() const
-{
-    return hardwareManager_.resourcePools();
-}
-
-std::span<const HardwareAllocation> SystemControlService::allocations() const
-{
-    return hardwareManager_.allocations();
-}
-
-uint16_t SystemControlService::allocatedCount(const HardwareResourceType& resourceType) const
-{
-    return hardwareManager_.allocatedCount(resourceType);
-}
-
-uint16_t SystemControlService::availableCount(const HardwareResourceType& resourceType) const
-{
-    return hardwareManager_.availableCount(resourceType);
-}
-
 SystemControlMutationResult SystemControlService::setGlobalLightPower(const bool enabled) const
 {
     if (!renderingManager_.setGlobalLightEnabled(enabled))

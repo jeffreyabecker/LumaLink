@@ -4,7 +4,6 @@
 
 #include "ConfigurationManager.h"
 #include "DeviceConfig.h"
-#include "HardwareManager.h"
 #include "ICreateRenderingResources.h"
 #include "IRuntime.h"
 #include "RenderingManager.h"
