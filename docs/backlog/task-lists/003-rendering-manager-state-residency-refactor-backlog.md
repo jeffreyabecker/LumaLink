@@ -89,9 +89,9 @@ The target shape is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RMR-20 | todo | Refactor `RenderingService` to use manager query seams instead of direct access to `outputsConfig()`, `segmentConfig()`, and `configuredSegments()` | RMR-10, RMR-11, RMR-12 | HTTP rendering reads and validation paths work through explicit manager queries without changing intended API behavior |
-| RMR-21 | todo | Refactor `SceneApplicationService` to use manager query seams for segment legality and current configured state | RMR-10, RMR-11, RMR-12 | Scene application no longer scans resident private cache containers directly and still preserves current scene-apply behavior |
-| RMR-22 | todo | Confirm there are no remaining required callers that depend on raw config-container access | RMR-20, RMR-21, RMR-DEC-5 | Remaining direct access sites are either removed or intentionally documented as transitional |
+| RMR-20 | done | Refactor `RenderingService` to use manager query seams instead of direct access to `outputsConfig()`, `segmentConfig()`, and `configuredSegments()` | RMR-10, RMR-11, RMR-12 | HTTP rendering reads and validation paths work through explicit manager queries without changing intended API behavior |
+| RMR-21 | done | Refactor `SceneApplicationService` to use manager query seams for segment legality and current configured state | RMR-10, RMR-11, RMR-12 | Scene application no longer scans resident private cache containers directly and still preserves current scene-apply behavior |
+| RMR-22 | done | Confirm there are no remaining required callers that depend on raw config-container access | RMR-20, RMR-21, RMR-DEC-5 | Remaining direct access sites are either removed or intentionally documented as transitional |
 
 ## Phase 4 - Configured Segment Residency Reduction
 

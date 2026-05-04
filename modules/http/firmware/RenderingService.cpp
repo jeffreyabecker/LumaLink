@@ -10,15 +10,7 @@ namespace
 
 const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager, std::string_view outputKey)
 {
-    const auto iterator =
-        std::find_if(renderingManager.outputsConfig().outputs.begin(), renderingManager.outputsConfig().outputs.end(),
-                     [outputKey](const OutputDefinition& output) { return output.key == outputKey; });
-    if (iterator == renderingManager.outputsConfig().outputs.end())
-    {
-        return nullptr;
-    }
-
-    return &(*iterator);
+    return renderingManager.findOutputByKey(outputKey);
 }
 
 bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
@@ -27,11 +19,7 @@ bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingMa
     return std::all_of(definition.runs.begin(), definition.runs.end(),
                        [&renderingManager](const SegmentRunConfig& run)
                        {
-                           return !run.outputKey.empty() &&
-                                  std::any_of(renderingManager.outputsConfig().outputs.begin(),
-                                              renderingManager.outputsConfig().outputs.end(),
-                                              [&run](const OutputDefinition& output)
-                                              { return output.key == run.outputKey; });
+                           return !run.outputKey.empty() && renderingManager.findOutputByKey(run.outputKey) != nullptr;
                        });
 }
 
@@ -71,7 +59,7 @@ RenderingService::RenderingService(RenderingManager& renderingManager,
 
 RenderingOutputsView RenderingService::listOutputs() const
 {
-    return RenderingOutputsView{renderingManager_.outputsConfig().outputs};
+    return RenderingOutputsView{renderingManager_.listOutputs()};
 }
 
 RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
@@ -103,16 +91,12 @@ RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
 
 const OutputDefinition* RenderingService::findOutputDefinition(std::string_view outputKey) const
 {
-    return findOutputByKey(renderingManager_, outputKey);
+    return renderingManager_.findOutputByKey(outputKey);
 }
 
 const SegmentDefinitionConfig* RenderingService::findSegmentDefinitionConfig(std::string_view segmentKey) const
 {
-    const auto& segments = renderingManager_.segmentConfig().segments;
-    const auto iterator =
-        std::find_if(segments.begin(), segments.end(),
-                     [segmentKey](const SegmentDefinitionConfig& segment) { return segment.key == segmentKey; });
-    return iterator == segments.end() ? nullptr : &(*iterator);
+    return renderingManager_.findSegmentDefinitionByKey(segmentKey);
 }
 
 RenderingLookupResult<OutputDefinition> RenderingService::findOutput(std::string_view outputKey) const
@@ -132,31 +116,17 @@ RenderingService::findSegmentDefinition(std::string_view segmentKey) const
 
 RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
 {
-    return RenderingSegmentDefinitionsView{renderingManager_.segmentConfig().segments};
+    return RenderingSegmentDefinitionsView{renderingManager_.listSegmentDefinitions()};
 }
 
 const ConfiguredRenderSegmentState* RenderingService::findConfiguredSegment(std::string_view segmentKey) const
 {
-    const std::span<const ConfiguredRenderSegmentState> segments = renderingManager_.configuredSegments();
-    const auto iterator =
-        std::find_if(segments.begin(), segments.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
-                     { return segment.segmentKey == segmentKey; });
-    return iterator == segments.end() ? nullptr : &(*iterator);
+    return renderingManager_.findConfiguredSegmentByKey(segmentKey);
 }
 
 bool RenderingService::isSegmentKeyAllowed(std::string_view segmentKey) const
 {
-    if (segmentKey.empty())
-    {
-        return false;
-    }
-
-    if (renderingManager_.segmentConfig().segments.empty())
-    {
-        return true;
-    }
-
-    return findSegmentDefinitionConfig(segmentKey) != nullptr;
+    return renderingManager_.isSegmentKeyAllowed(segmentKey);
 }
 
 RenderingMutationResult RenderingService::deleteOutput(std::string_view outputKey) const

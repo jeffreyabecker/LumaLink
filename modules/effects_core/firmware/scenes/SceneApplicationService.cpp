@@ -25,12 +25,7 @@ struct ResolvedSceneParameter
 const ConfiguredRenderSegmentState* findConfiguredSegment(const RenderingManager& renderingManager,
                                                           const std::string_view segmentKey)
 {
-    const std::span<const ConfiguredRenderSegmentState> configuredSegments = renderingManager.configuredSegments();
-    const auto iterator = std::find_if(configuredSegments.begin(), configuredSegments.end(),
-                                       [segmentKey](const ConfiguredRenderSegmentState& segment)
-                                       { return segment.segmentKey == segmentKey; });
-
-    return iterator == configuredSegments.end() ? nullptr : &(*iterator);
+    return renderingManager.findConfiguredSegmentByKey(segmentKey);
 }
 
 SceneApplyMutationResult mutationResult(const SceneApplyMutationOutcome outcome)
@@ -38,26 +33,9 @@ SceneApplyMutationResult mutationResult(const SceneApplyMutationOutcome outcome)
     return SceneApplyMutationResult{outcome};
 }
 
-bool hasSegmentDefinition(const RenderingManager& renderingManager, const std::string_view segmentKey)
-{
-    return std::any_of(
-        renderingManager.segmentConfig().segments.begin(), renderingManager.segmentConfig().segments.end(),
-        [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
-}
-
 bool isSegmentKeyAllowed(const RenderingManager& renderingManager, const std::string_view segmentKey)
 {
-    if (segmentKey.empty())
-    {
-        return false;
-    }
-
-    if (renderingManager.segmentConfig().segments.empty())
-    {
-        return true;
-    }
-
-    return hasSegmentDefinition(renderingManager, segmentKey);
+    return renderingManager.isSegmentKeyAllowed(segmentKey);
 }
 
 bool tryResolveLookupChoice(const SceneAbstractParameterDescriptor& descriptor,
