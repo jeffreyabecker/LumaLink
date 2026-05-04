@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "module/OutputTypeSpecs.h"
+#include "OutputDefinition.h"
 #include "render/commands/RenderCommandApplyShared.h"
 
 namespace lumalink

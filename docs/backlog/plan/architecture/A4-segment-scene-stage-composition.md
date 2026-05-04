@@ -57,8 +57,8 @@ enum class EffectStageKind : uint8_t
 
 struct ConfiguredRenderEffectStage
 {
-    std::string requestedEffectId;
-    std::vector<RenderEffectParameterDto> parameterValues;
+    std::string effectId;
+    JsonDocument parameterValues;
     bool enabled = true;
 };
 
@@ -130,7 +130,7 @@ Replace the runtime pair of pointers with one ordered stage vector:
 ```cpp
 struct RenderEffectStageRuntime
 {
-    std::string requestedEffectId{};
+    std::string effectId{};
     EffectStageKind stageKind = EffectStageKind::Source;
     render::BaseEffectPtr instance{};
 };
@@ -189,16 +189,14 @@ Suggested JSON shape:
   "paletteSource": { "kind": "stops", "stops": "0,000000|255,FFFFFF" },
   "effectStages": [
     {
-      "stageKey": "base",
       "enabled": true,
-      "effectId": "fill",
-      "parameters": []
+            "effectId": "fill",
+            "parameterValues": {}
     },
     {
-      "stageKey": "filter.intensity",
       "enabled": true,
-        "effectId": "intensity_in_time_overlay",
-      "parameters": []
+            "effectId": "intensity_in_time_overlay",
+            "parameterValues": {}
     }
   ]
 }
@@ -209,6 +207,7 @@ Suggested JSON shape:
 The migration seam is now closed:
 
 - persisted and read-model payloads use `effectStages[]` as the only supported configured shape,
+- each stage now persists the same field names used in runtime state: `effectId` and `parameterValues`,
 - legacy `effectId/effectParameters` and `overlayId/overlayParameters` fields are no longer synthesized into stage indexes on read,
 - writes continue to emit only the canonical `effectStages[]` shape.
 

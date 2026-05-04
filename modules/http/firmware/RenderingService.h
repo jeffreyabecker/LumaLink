@@ -41,7 +41,7 @@ struct RenderingOutputsView
 
 struct RenderingSegmentDefinitionsView
 {
-    std::span<const SegmentDefinitionConfig> definitions{};
+    std::span<const SegmentDefinition> definitions{};
 };
 
 struct RenderingMutationResult
@@ -70,20 +70,20 @@ class RenderingService
     [[nodiscard]] RenderingOutputsView listOutputs() const;
     [[nodiscard]] RenderingOutputCapabilitiesView listOutputCapabilities() const;
     [[nodiscard]] RenderingLookupResult<OutputDefinition> findOutput(std::string_view outputKey) const;
-    [[nodiscard]] RenderingLookupResult<SegmentDefinitionConfig>
+    [[nodiscard]] RenderingLookupResult<SegmentDefinition>
     findSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] RenderingSegmentDefinitionsView listSegmentDefinitions() const;
-    [[nodiscard]] const ConfiguredRenderSegmentState* findConfiguredSegment(std::string_view segmentKey) const;
+    [[nodiscard]] const SegmentRendering* findConfiguredSegment(std::string_view segmentKey) const;
     [[nodiscard]] bool isSegmentKeyAllowed(std::string_view segmentKey) const;
 
     [[nodiscard]] RenderingMutationResult deleteOutput(std::string_view outputKey) const;
     [[nodiscard]] RenderingMutationResult upsertOutput(OutputDefinition output) const;
     [[nodiscard]] RenderingMutationResult deleteSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] RenderingMutationResult upsertSegmentDefinition(SegmentDefinitionConfig segment) const;
+    [[nodiscard]] RenderingMutationResult upsertSegmentDefinition(SegmentDefinition segment) const;
 
   private:
     [[nodiscard]] const OutputDefinition* findOutputDefinition(std::string_view outputKey) const;
-    [[nodiscard]] const SegmentDefinitionConfig* findSegmentDefinitionConfig(std::string_view segmentKey) const;
+    [[nodiscard]] const SegmentDefinition* findSegmentDefinitionConfig(std::string_view segmentKey) const;
 
     RenderingManager& renderingManager_;
     const ICreateRenderingResources& renderingResources_;

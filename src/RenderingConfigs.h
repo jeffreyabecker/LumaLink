@@ -5,85 +5,20 @@
 
 #include <array>
 #include <cstdint>
-#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "OutputDefinition.h"
 #include "modules/effects_core/firmware/CatalogTypes.h"
-#include "IdSpec.h"
-#include "module/OutputTypeSpecs.h"
+#include "SegmentsDefinition.h"
 #include "render/BaseEffect.h"
 #include "render/JsonObjectDocument.h"
 #include "render/SegmentRenderMode.h"
 
 namespace lumalink
 {
-
-struct SegmentRunConfig
-{
-    std::string outputKey;
-    uint32_t physicalStart = 0;
-    uint32_t physicalLength = 0;
-
-    bool operator==(const SegmentRunConfig& other) const = default;
-};
-
-struct SegmentDefinitionConfig
-{
-    std::string title;
-    std::string key;
-    bool curated = false;
-    std::vector<SegmentRunConfig> runs;
-
-    bool operator==(const SegmentDefinitionConfig& other) const = default;
-};
-
-struct SegmentConfig
-{
-    std::vector<SegmentDefinitionConfig> segments;
-
-    bool operator==(const SegmentConfig& other) const = default;
-};
-
-namespace
-{
-
-inline bool segmentRunRangesOverlap(const uint32_t firstStart, const uint32_t firstLength, const uint32_t secondStart,
-                                    const uint32_t secondLength)
-{
-    const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
-    const uint64_t secondEnd = static_cast<uint64_t>(secondStart) + secondLength;
-    return static_cast<uint64_t>(firstStart) < secondEnd && static_cast<uint64_t>(secondStart) < firstEnd;
-}
-
-inline json::expected_void validateSegmentDefinitionShape(const SegmentDefinitionConfig& definition)
-{
-    for (std::size_t index = 0; index < definition.runs.size(); ++index)
-    {
-        const SegmentRunConfig& run = definition.runs[index];
-        for (std::size_t previousIndex = 0; previousIndex < index; ++previousIndex)
-        {
-            const SegmentRunConfig& previous = definition.runs[previousIndex];
-            if (previous.outputKey != run.outputKey)
-            {
-                continue;
-            }
-
-            if (segmentRunRangesOverlap(previous.physicalStart, previous.physicalLength, run.physicalStart,
-                                        run.physicalLength))
-            {
-                return std::unexpected(json::error{
-                    json::error_code::validation_failed, {}, "segment runs on the same output must not overlap"});
-            }
-        }
-    }
-
-    return {};
-}
-
-} // namespace
 
 using SegmentRenderModeSpec = lumalink::json::spec::enum_string<
     SegmentRenderMode,
@@ -94,29 +29,29 @@ using SegmentRenderModeSpec = lumalink::json::spec::enum_string<
         lumalink::json::spec::enum_value<SegmentRenderMode::External, "external",
                                          lumalink::json::schema_meta::title<"External">>>>;
 
-struct ConfiguredRenderEffectStage
+struct EffectStage
 {
-    std::string requestedEffectId{};
+    std::string effectId{};
     JsonDocument parameterValues = render::makeEmptyJsonObjectDocument();
     bool enabled = true;
 
-    bool operator==(const ConfiguredRenderEffectStage& other) const
+    bool operator==(const EffectStage& other) const
     {
-        return requestedEffectId == other.requestedEffectId && enabled == other.enabled &&
+        return effectId == other.effectId && enabled == other.enabled &&
                render::jsonDocumentEquals(parameterValues, other.parameterValues);
     }
 };
 
-struct ConfiguredRenderSegmentState
+struct SegmentRendering
 {
     std::string segmentKey{};
     bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     std::string paletteSource{};
     JsonDocument paletteParameters = render::makeEmptyJsonObjectDocument();
-    std::vector<ConfiguredRenderEffectStage> effectStages{};
+    std::vector<EffectStage> effectStages{};
 
-    bool operator==(const ConfiguredRenderSegmentState& other) const
+    bool operator==(const SegmentRendering& other) const
     {
         return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
                paletteSource == other.paletteSource &&
@@ -125,183 +60,71 @@ struct ConfiguredRenderSegmentState
     }
 };
 
-inline ConfiguredRenderEffectStage
-makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
+inline EffectStage
+makeConfiguredRenderEffectStage(std::string effectId = {},
                                 JsonDocument parameterValues = render::makeEmptyJsonObjectDocument(),
                                 const bool enabled = true)
 {
-    ConfiguredRenderEffectStage stage;
-    stage.requestedEffectId = std::move(requestedEffectId);
+    EffectStage stage;
+    stage.effectId = std::move(effectId);
     stage.parameterValues = std::move(parameterValues);
     stage.enabled = enabled;
     return stage;
 }
 
-struct OutputsConfig
+inline json::expected<JsonDocument> decodeJsonObjectDocument(const JsonVariantConst source, const char* errorMessage)
 {
-    std::vector<OutputDefinition> outputs;
+    if (source.isNull())
+    {
+        return render::makeEmptyJsonObjectDocument();
+    }
 
-    bool operator==(const OutputsConfig& other) const = default;
-};
+    if (!source.is<JsonObjectConst>())
+    {
+        return std::unexpected(json::error{.code = json::error_code::unexpected_type, .message = errorMessage});
+    }
 
-using OutputsConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"outputs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
+    return render::cloneJsonObjectDocument(source.as<JsonObjectConst>());
+}
 
-using SegmentRunConfigSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"outputKey", IdSpec>,
-    lumalink::json::spec::field<"physicalStart", lumalink::json::spec::integer<>>,
-    lumalink::json::spec::field<"physicalLength", lumalink::json::spec::integer<lumalink::json::opts::min_max_value<
-                                                      1, std::numeric_limits<uint32_t>::max(),
-                                                      "segment run physicalLength must be greater than zero">>>>;
-
-class SegmentDefinitionConfigCodec;
-
-using SegmentDefinitionConfigSchemaSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<
-        "title", lumalink::json::spec::string<lumalink::json::opts::not_empty<"segment title is required">>>,
-    lumalink::json::spec::field<"key", IdSpec>, lumalink::json::spec::field<"curated", lumalink::json::spec::boolean<>>,
-    lumalink::json::spec::field<"runs", lumalink::json::spec::array_of<SegmentRunConfigSpec>>>;
-
-using SegmentDefinitionConfigSpec =
-    lumalink::json::spec::with_codec<SegmentDefinitionConfigSchemaSpec, SegmentDefinitionConfigCodec>;
-
-class SegmentDefinitionConfigCodec
+inline json::expected<JsonVariantConst> requireJsonField(const JsonObjectConst object, const char* fieldName)
 {
-  public:
-    template <typename InnerSpec, typename T>
-    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state& state)
+    const JsonVariantConst value = object[fieldName];
+    if (value.isUnbound())
     {
-        static_assert(std::is_same_v<T, SegmentDefinitionConfig>,
-                      "SegmentDefinitionConfigCodec only supports SegmentDefinitionConfig");
-
-        auto decoded = json::decoder<InnerSpec, T>::decode(source, state);
-        if (!decoded.has_value())
-        {
-            return decoded;
-        }
-
-        const auto validation = validateSegmentDefinitionShape(*decoded);
-        if (!validation.has_value())
-        {
-            return std::unexpected(json::detail::make_error<InnerSpec>(validation.error().code, state.context,
-                                                                       validation.error().message));
-        }
-
-        return decoded;
+        return std::unexpected(
+            json::error{.code = json::error_code::validation_failed, .message = std::string("missing field: ") + fieldName});
     }
 
-    template <typename InnerSpec, typename T>
-    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state& state)
-    {
-        static_assert(std::is_same_v<T, SegmentDefinitionConfig>,
-                      "SegmentDefinitionConfigCodec only supports SegmentDefinitionConfig");
+    return json::expected<JsonVariantConst>(value);
+}
 
-        const auto validation = validateSegmentDefinitionShape(value);
-        if (!validation.has_value())
-        {
-            return std::unexpected(json::detail::make_error<InnerSpec>(validation.error().code, state.context,
-                                                                       validation.error().message));
-        }
-
-        return json::encoder<InnerSpec, T>::encode(value, destination, state);
-    }
-};
-
-using SegmentConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<SegmentDefinitionConfigSpec>>>;
-
-struct RenderPaletteParameterConfig
+inline void encodeJsonObjectDocument(const JsonDocument& value, JsonVariant destination)
 {
-    JsonDocument values = render::makeEmptyJsonObjectDocument();
-
-    bool operator==(const RenderPaletteParameterConfig& other) const
+    const JsonVariantConst objectValue = value.template as<JsonVariantConst>();
+    if (objectValue.is<JsonObjectConst>())
     {
-        return render::jsonDocumentEquals(values, other.values);
+        destination.set(objectValue);
     }
-};
-
-class RenderPaletteParameterConfigCodec
-{
-  public:
-    template <typename InnerSpec, typename T>
-    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state&)
+    else
     {
-        static_assert(std::is_same_v<T, RenderPaletteParameterConfig>,
-                      "RenderPaletteParameterConfigCodec only supports RenderPaletteParameterConfig");
-
-        RenderPaletteParameterConfig entry;
-        if (source.isNull())
-        {
-            return entry;
-        }
-
-        if (!source.is<JsonObjectConst>())
-        {
-            return std::unexpected(
-                json::error{.code = json::error_code::unexpected_type, .message = "expected paletteParameters object"});
-        }
-
-        entry.values = render::cloneJsonObjectDocument(source.as<JsonObjectConst>());
-        return entry;
+        destination.to<JsonObject>();
     }
+}
 
-    template <typename InnerSpec, typename T>
-    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
-    {
-        static_assert(std::is_same_v<T, RenderPaletteParameterConfig>,
-                      "RenderPaletteParameterConfigCodec only supports RenderPaletteParameterConfig");
-
-        const JsonVariantConst parameters = value.values.template as<JsonVariantConst>();
-        if (parameters.is<JsonObjectConst>())
-        {
-            destination.set(parameters);
-        }
-        else
-        {
-            destination.to<JsonObject>();
-        }
-
-        return {};
-    }
-
-    template <typename InnerSpec> static json::expected_void emit_schema(JsonVariant destination)
-    {
-        JsonObject schema = destination.to<JsonObject>();
-        schema["type"] = "object";
-        schema["description"] = "JSON object carrying authored palette parameter values.";
-        return {};
-    }
-};
-
-using RenderPaletteParameterConfigSpec =
-    lumalink::json::spec::with_codec<lumalink::json::spec::any<>, RenderPaletteParameterConfigCodec>;
-
-struct RenderEffectStageConfig
-{
-    std::string effectId;
-    JsonDocument parameters = render::makeEmptyJsonObjectDocument();
-    bool enabled = true;
-
-    bool operator==(const RenderEffectStageConfig& other) const
-    {
-        return effectId == other.effectId && enabled == other.enabled &&
-               render::jsonDocumentEquals(parameters, other.parameters);
-    }
-};
-
-using RenderEffectStageConfigSchemaSpec =
+using EffectStageSchemaSpec =
     lumalink::json::spec::object<lumalink::json::spec::field<"effectId", lumalink::json::spec::string<>>,
-                                 lumalink::json::spec::field<"parameters", lumalink::json::spec::any<>>,
+                                 lumalink::json::spec::field<"parameterValues", lumalink::json::spec::any<>>,
                                  lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>>;
 
-class RenderEffectStageConfigCodec
+class EffectStageCodec
 {
   public:
     template <typename InnerSpec, typename T>
     static json::expected<T> decode(const JsonVariantConst source, const json::decode_state&)
     {
-        static_assert(std::is_same_v<T, RenderEffectStageConfig>,
-                      "RenderEffectStageConfigCodec only supports RenderEffectStageConfig");
+        static_assert(std::is_same_v<T, EffectStage>,
+                      "EffectStageCodec only supports EffectStage");
 
         if (!source.is<JsonObjectConst>())
         {
@@ -310,21 +133,30 @@ class RenderEffectStageConfigCodec
         }
 
         const JsonObjectConst object = source.as<JsonObjectConst>();
-        RenderEffectStageConfig entry;
-        entry.effectId = std::string(object["effectId"] | "");
+        const auto effectId = requireJsonField(object, "effectId");
+        if (!effectId.has_value())
+        {
+            return std::unexpected(effectId.error());
+        }
+
+        const auto parameterValuesField = requireJsonField(object, "parameterValues");
+        if (!parameterValuesField.has_value())
+        {
+            return std::unexpected(parameterValuesField.error());
+        }
+
+        EffectStage entry;
+        const char* effectIdValue = effectId->as<const char*>();
+        entry.effectId = effectIdValue != nullptr ? effectIdValue : "";
         entry.enabled = object["enabled"] | true;
 
-        const JsonVariantConst parameters = object["parameters"];
-        if (!parameters.isNull())
+        const auto parameterValues =
+            decodeJsonObjectDocument(*parameterValuesField, "expected parameterValues object");
+        if (!parameterValues.has_value())
         {
-            if (!parameters.is<JsonObjectConst>())
-            {
-                return std::unexpected(
-                    json::error{.code = json::error_code::unexpected_type, .message = "expected parameters object"});
-            }
-
-            entry.parameters = render::cloneJsonObjectDocument(parameters.as<JsonObjectConst>());
+            return std::unexpected(parameterValues.error());
         }
+        entry.parameterValues = *parameterValues;
 
         return entry;
     }
@@ -332,22 +164,14 @@ class RenderEffectStageConfigCodec
     template <typename InnerSpec, typename T>
     static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
     {
-        static_assert(std::is_same_v<T, RenderEffectStageConfig>,
-                      "RenderEffectStageConfigCodec only supports RenderEffectStageConfig");
+        static_assert(std::is_same_v<T, EffectStage>,
+                      "EffectStageCodec only supports EffectStage");
 
         JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
         object["effectId"] = value.effectId;
         object["enabled"] = value.enabled;
 
-        const JsonVariantConst parameters = value.parameters.template as<JsonVariantConst>();
-        if (parameters.is<JsonObjectConst>())
-        {
-            object["parameters"].set(parameters);
-        }
-        else
-        {
-            object["parameters"] = JsonObject();
-        }
+        encodeJsonObjectDocument(value.parameterValues, object["parameterValues"]);
 
         return {};
     }
@@ -358,42 +182,161 @@ class RenderEffectStageConfigCodec
     }
 };
 
-using RenderEffectStageConfigSpec =
-    lumalink::json::spec::with_codec<RenderEffectStageConfigSchemaSpec, RenderEffectStageConfigCodec>;
+using EffectStageSpec =
+    lumalink::json::spec::with_codec<EffectStageSchemaSpec, EffectStageCodec>;
 
-struct SegmentRenderStateConfig
-{
-    std::string segmentKey;
-    bool enabled = true;
-    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
-    std::string paletteSource{};
-    RenderPaletteParameterConfig paletteParameters;
-    std::vector<RenderEffectStageConfig> effectStages;
-
-    bool operator==(const SegmentRenderStateConfig& other) const
-    {
-        return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
-               paletteSource == other.paletteSource && paletteParameters == other.paletteParameters &&
-               effectStages == other.effectStages;
-    }
-};
-
-using SegmentRenderStateConfigSpec = lumalink::json::spec::object<
+using RenderSegmentStateSchemaSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"segmentKey", IdSpec>,
     lumalink::json::spec::field<"enabled", lumalink::json::spec::boolean<>>,
     lumalink::json::spec::field<"renderMode", SegmentRenderModeSpec>,
     lumalink::json::spec::field<"paletteSource", lumalink::json::spec::string<>>,
-    lumalink::json::spec::field<"paletteParameters", RenderPaletteParameterConfigSpec>,
-    lumalink::json::spec::field<"effectStages", lumalink::json::spec::array_of<RenderEffectStageConfigSpec>>>;
+    lumalink::json::spec::field<"paletteParameters", lumalink::json::spec::any<>>,
+    lumalink::json::spec::field<"effectStages", lumalink::json::spec::array_of<EffectStageSpec>>>;
+
+class RenderSegmentStateCodec
+{
+  public:
+    template <typename InnerSpec, typename T>
+    static json::expected<T> decode(const JsonVariantConst source, const json::decode_state&)
+    {
+        static_assert(std::is_same_v<T, SegmentRendering>,
+                      "RenderSegmentStateCodec only supports RenderSegmentState");
+
+        if (!source.is<JsonObjectConst>())
+        {
+            return std::unexpected(
+                json::error{.code = json::error_code::unexpected_type, .message = "expected object"});
+        }
+
+        const JsonObjectConst object = source.as<JsonObjectConst>();
+        const auto segmentKey = requireJsonField(object, "segmentKey");
+        if (!segmentKey.has_value())
+        {
+            return std::unexpected(segmentKey.error());
+        }
+
+        const auto renderModeValue = requireJsonField(object, "renderMode");
+        if (!renderModeValue.has_value())
+        {
+            return std::unexpected(renderModeValue.error());
+        }
+
+        const auto paletteSource = requireJsonField(object, "paletteSource");
+        if (!paletteSource.has_value())
+        {
+            return std::unexpected(paletteSource.error());
+        }
+
+        const auto paletteParametersField = requireJsonField(object, "paletteParameters");
+        if (!paletteParametersField.has_value())
+        {
+            return std::unexpected(paletteParametersField.error());
+        }
+
+        const auto effectStagesField = requireJsonField(object, "effectStages");
+        if (!effectStagesField.has_value())
+        {
+            return std::unexpected(effectStagesField.error());
+        }
+
+        SegmentRendering entry;
+    const char* segmentKeyValue = segmentKey->as<const char*>();
+    entry.segmentKey = segmentKeyValue != nullptr ? segmentKeyValue : "";
+        entry.enabled = object["enabled"] | true;
+
+        const auto renderMode = lumalink::json::deserialize<SegmentRenderMode, SegmentRenderModeSpec>(
+            *renderModeValue);
+        if (!renderMode.has_value())
+        {
+            return std::unexpected(renderMode.error());
+        }
+        entry.renderMode = *renderMode;
+
+        const char* paletteSourceValue = paletteSource->as<const char*>();
+        entry.paletteSource = paletteSourceValue != nullptr ? paletteSourceValue : "";
+
+        const auto paletteParameters =
+            decodeJsonObjectDocument(*paletteParametersField, "expected paletteParameters object");
+        if (!paletteParameters.has_value())
+        {
+            return std::unexpected(paletteParameters.error());
+        }
+        entry.paletteParameters = *paletteParameters;
+
+        if (!effectStagesField->is<JsonArrayConst>())
+        {
+            return std::unexpected(
+                json::error{.code = json::error_code::unexpected_type, .message = "expected effectStages array"});
+        }
+
+        for (const JsonVariantConst stageValue : effectStagesField->as<JsonArrayConst>())
+        {
+            const auto stage =
+                lumalink::json::deserialize<EffectStage, EffectStageSpec>(stageValue);
+            if (!stage.has_value())
+            {
+                return std::unexpected(stage.error());
+            }
+
+            entry.effectStages.push_back(std::move(*stage));
+        }
+
+        return entry;
+    }
+
+    template <typename InnerSpec, typename T>
+    static json::expected_void encode(const T& value, JsonVariant destination, const json::encode_state&)
+    {
+        static_assert(std::is_same_v<T, SegmentRendering>,
+                      "ConfiguredRenderSegmentStateCodec only supports ConfiguredRenderSegmentState");
+
+        JsonObject object = destination.is<JsonObject>() ? destination.as<JsonObject>() : destination.to<JsonObject>();
+        object["segmentKey"] = value.segmentKey;
+        object["enabled"] = value.enabled;
+
+        const auto renderMode =
+            lumalink::json::serialize<SegmentRenderModeSpec>(value.renderMode, object["renderMode"]);
+        if (!renderMode.has_value())
+        {
+            return std::unexpected(renderMode.error());
+        }
+
+        object["paletteSource"] = value.paletteSource;
+
+        encodeJsonObjectDocument(value.paletteParameters, object["paletteParameters"]);
+
+        JsonArray effectStages = object["effectStages"].to<JsonArray>();
+        for (const EffectStage& effectStage : value.effectStages)
+        {
+            JsonVariant stageDestination = effectStages.add<JsonVariant>();
+            const auto encodedStage =
+                lumalink::json::serialize<EffectStageSpec>(effectStage, stageDestination);
+            if (!encodedStage.has_value())
+            {
+                return std::unexpected(encodedStage.error());
+            }
+        }
+
+        return {};
+    }
+
+    template <typename InnerSpec> static json::expected_void emit_schema(JsonVariant destination)
+    {
+        return lumalink::json::generate_schema<RenderSegmentStateSchemaSpec>(destination);
+    }
+};
+
+using ConfiguredRenderSegmentStateSpec =
+    lumalink::json::spec::with_codec<RenderSegmentStateSchemaSpec, RenderSegmentStateCodec>;
 
 struct RenderStateConfig
 {
-    std::vector<SegmentRenderStateConfig> segments;
+    std::vector<SegmentRendering> segments;
 
     bool operator==(const RenderStateConfig& other) const { return segments == other.segments; }
 };
 
 using RenderStateConfigDocumentSpec = lumalink::json::spec::object<
-    lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<SegmentRenderStateConfigSpec>>>;
+    lumalink::json::spec::field<"segments", lumalink::json::spec::array_of<ConfiguredRenderSegmentStateSpec>>>;
 
 } // namespace lumalink

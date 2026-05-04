@@ -3,15 +3,67 @@
 #include <ArduinoJson.h>
 #include <LumaLinkJson.h>
 
+#include <any>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 #include "IdSpec.h"
 #include "module/OutputTypeDescriptor.h"
 
 namespace lumalink
 {
+
+struct OutputDefinitionVariant
+{
+    virtual ~OutputDefinitionVariant() = default;
+
+    bool operator==(const OutputDefinitionVariant& other) const = default;
+};
+
+struct OutputDefinitionInfo
+{
+    std::optional<std::string> title = std::nullopt;
+    bool enabled = false;
+    uint32_t length = 0U;
+    std::string type;
+};
+
+struct OutputDefinition
+{
+    std::string key;
+    OutputDefinitionInfo info;
+    std::any variant{};
+
+    OutputDefinition() = default;
+
+    template <typename TVariant> const TVariant* tryAs() const { return std::any_cast<TVariant>(&variant); }
+};
+
+inline std::string_view outputKey(const OutputDefinition& output)
+{
+    return output.key;
+}
+
+inline std::string_view outputTitle(const OutputDefinition& output)
+{
+    return output.info.title.has_value() ? std::string_view(*output.info.title) : std::string_view{};
+}
+
+inline uint32_t outputLength(const OutputDefinition& output)
+{
+    return output.info.length;
+}
+
+struct OutputsConfig
+{
+    std::vector<OutputDefinition> outputs;
+
+    bool operator==(const OutputsConfig& other) const = default;
+};
 
 using OutputDefinitionInfoSpec = lumalink::json::spec::object<
     lumalink::json::spec::field<"title", lumalink::json::spec::optional<lumalink::json::spec::string<>>>,
@@ -111,11 +163,11 @@ class OutputDefinitionCodec
         object["key"] = value.key;
 
         JsonObject infoObject = object["info"].to<JsonObject>();
-        auto inforResult = lumalink::json::serialize<OutputDefinitionInfoSpec>(value.info, infoObject);
-        if (!inforResult.has_value())
+        auto infoResult = lumalink::json::serialize<OutputDefinitionInfoSpec>(value.info, infoObject);
+        if (!infoResult.has_value())
         {
             return std::unexpected(json::detail::make_error<InnerSpec>(json::error_code::validation_failed,
-                                                                       state.context, inforResult.error().message));
+                                                                       state.context, infoResult.error().message));
         }
         return {};
     }
@@ -199,5 +251,8 @@ class OutputDefinitionCodec
 
     inline static const IDescribeOutputTypes* describedOutputTypes_ = nullptr;
 };
+
+using OutputsConfigDocumentSpec = lumalink::json::spec::object<
+    lumalink::json::spec::field<"outputs", lumalink::json::spec::array_of<OutputDefinitionSpec>>>;
 
 } // namespace lumalink

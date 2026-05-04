@@ -59,7 +59,7 @@ class UnscheduledTestEffect final : public lumalink::render::BaseEffect
 void test_render_segment_state_skips_until_due_tick()
 {
     lumalink::test::PixelSurface surface(4U);
-    lumalink::RenderSegmentState segment;
+    lumalink::SegmentRendering segment;
     segment.palette = lumalink::RuntimePalette::parseDynamic("0,000000|255,FFFFFF");
     segment.pixels = surface.view();
 
@@ -74,7 +74,7 @@ void test_render_segment_state_skips_until_due_tick()
         .millisecondsPerTick = 33U,
     };
 
-    const lumalink::RenderSegmentState::FrameRenderResult firstResult = segment.renderDueFrame(firstContext);
+    const lumalink::SegmentRendering::FrameRenderResult firstResult = segment.renderDueFrame(firstContext);
     TEST_ASSERT_TRUE(firstResult.rendered);
     TEST_ASSERT_TRUE(firstResult.outputShowNeeded);
     TEST_ASSERT_EQUAL_UINT32(1U, effectPtr->renderCount());
@@ -89,7 +89,7 @@ void test_render_segment_state_skips_until_due_tick()
         .millisecondsPerTick = 33U,
     };
 
-    const lumalink::RenderSegmentState::FrameRenderResult skippedResult = segment.renderDueFrame(skippedContext);
+    const lumalink::SegmentRendering::FrameRenderResult skippedResult = segment.renderDueFrame(skippedContext);
     TEST_ASSERT_FALSE(skippedResult.rendered);
     TEST_ASSERT_FALSE(skippedResult.outputShowNeeded);
     TEST_ASSERT_EQUAL_UINT32(1U, effectPtr->renderCount());
@@ -102,7 +102,7 @@ void test_render_segment_state_skips_until_due_tick()
         .millisecondsPerTick = 33U,
     };
 
-    const lumalink::RenderSegmentState::FrameRenderResult dueResult = segment.renderDueFrame(dueContext);
+    const lumalink::SegmentRendering::FrameRenderResult dueResult = segment.renderDueFrame(dueContext);
     TEST_ASSERT_TRUE(dueResult.rendered);
     TEST_ASSERT_TRUE(dueResult.outputShowNeeded);
     TEST_ASSERT_EQUAL_UINT32(2U, effectPtr->renderCount());
@@ -121,7 +121,7 @@ void test_base_effect_default_schedule_hint_is_unscheduled()
 void test_render_segment_state_nil_effect_renders_next_tick()
 {
     lumalink::test::PixelSurface surface(2U);
-    lumalink::RenderSegmentState segment;
+    lumalink::SegmentRendering segment;
     segment.palette = lumalink::RuntimePalette::parseDynamic("0,000000|255,FFFFFF");
     segment.pixels = surface.view();
     segment.effectStages.push_back(std::make_unique<lumalink::render::NilEffect>());

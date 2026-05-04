@@ -9,12 +9,12 @@ namespace lumalink
 
 struct RenderPipelineTestAccess
 {
-    static const std::map<std::string, RenderSegmentState>& runtimeSegments(const RenderPipeline& pipeline)
+    static const std::map<std::string, SegmentRendering>& runtimeSegments(const RenderPipeline& pipeline)
     {
         return pipeline.runtimeSegments();
     }
 
-    static std::map<std::string, RenderSegmentState>& runtimeSegments(RenderPipeline& pipeline)
+    static std::map<std::string, SegmentRendering>& runtimeSegments(RenderPipeline& pipeline)
     {
         return pipeline.segments;
     }

@@ -77,7 +77,7 @@ void RenderStreamController::broadcastLoop()
     root["type"] = "render.snapshot.batch";
     root["sequence"] = snapshotsToBroadcast.back().sequence;
 
-    JsonArray snapshotsArray = root.createNestedArray("snapshots");
+    JsonArray snapshotsArray = root["snapshots"].to<JsonArray>();
 
     size_t totalSegments = 0;
     for (const SnapshotState& snapshot : snapshotsToBroadcast)
@@ -90,13 +90,13 @@ void RenderStreamController::broadcastLoop()
 
     for (const SnapshotState& snapshot : snapshotsToBroadcast)
     {
-        JsonObject snapshotObject = snapshotsArray.createNestedObject();
+        JsonObject snapshotObject = snapshotsArray.add<JsonObject>();
         snapshotObject["sequence"] = snapshot.sequence;
 
-        JsonObject segmentsObject = snapshotObject.createNestedObject("segments");
+        JsonObject segmentsObject = snapshotObject["segments"].to<JsonObject>();
         for (const SegmentSnapshot& segment : snapshot.segments)
         {
-            JsonObject segmentObject = segmentsObject.createNestedObject(segment.segmentKey);
+            JsonObject segmentObject = segmentsObject[segment.segmentKey].to<JsonObject>();
             segmentObject["enabled"] = true;
             segmentObject["sequence"] = snapshot.sequence;
 

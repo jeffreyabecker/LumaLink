@@ -14,7 +14,7 @@
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 using lumalink::App;
-using lumalink::ConfiguredRenderSegmentState;
+using lumalink::SegmentRendering;
 using lumalink::Logger;
 using lumalink::RuntimeControlSnapshot;
 using lumalink::SceneAbstractParameterDescriptor;
@@ -25,8 +25,8 @@ using lumalink::SceneExpressionValue;
 using lumalink::SceneReferenceValue;
 using lumalink::SceneScalarValue;
 using lumalink::SceneStageRecord;
-using lumalink::SegmentDefinitionConfig;
-using lumalink::SegmentRunConfig;
+using lumalink::SegmentDefinition;
+using lumalink::SegmentRun;
 using lumalink::test::HostFsFixture;
 // OutputTestBuilders dependency removed; tests in this file are mostly commented out.
 
@@ -96,7 +96,7 @@ namespace
 //         SegmentDefinitionConfig definition;
 //         definition.key = "main";
 //         definition.title = "Main";
-//         definition.runs.push_back(SegmentRunConfig{.outputKey = "main", .physicalStart = 0, .physicalLength = 8});
+//         definition.runs.push_back(SegmentRun{.outputKey = "main", .physicalStart = 0, .physicalLength = 8});
 //         TEST_ASSERT_TRUE(app_.renderingManager().addSegmentDefinition(std::move(definition)));
 //     }
 
@@ -196,8 +196,8 @@ static void localTearDown()
 //     TEST_ASSERT_EQUAL_INT(static_cast<int>(lumalink::SegmentRenderMode::Effect), static_cast<int>(segment->renderMode));
 //     TEST_ASSERT_EQUAL_STRING("lw.rainbow", segment->paletteSource.c_str());
 //     TEST_ASSERT_EQUAL_UINT32(2, segment->effectStages.size());
-//     TEST_ASSERT_EQUAL_STRING("colorloop", segment->effectStages[0].requestedEffectId.c_str());
-//     TEST_ASSERT_EQUAL_STRING("intensity_in_time", segment->effectStages[1].requestedEffectId.c_str());
+//     TEST_ASSERT_EQUAL_STRING("colorloop", segment->effectStages[0].effectId.c_str());
+//     TEST_ASSERT_EQUAL_STRING("intensity_in_time", segment->effectStages[1].effectId.c_str());
 // }
 
 // void test_scene_application_service_auto_activates_missing_segment_state()

@@ -14,19 +14,19 @@ const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager
 }
 
 bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingManager,
-                                             const SegmentDefinitionConfig& definition)
+                                             const SegmentDefinition& definition)
 {
     return std::all_of(definition.runs.begin(), definition.runs.end(),
-                       [&renderingManager](const SegmentRunConfig& run)
+                       [&renderingManager](const SegmentRun& run)
                        {
                            return !run.outputKey.empty() && renderingManager.findOutputByKey(run.outputKey) != nullptr;
                        });
 }
 
 bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
-                                       const SegmentDefinitionConfig& definition)
+                                       const SegmentDefinition& definition)
 {
-    for (const SegmentRunConfig& run : definition.runs)
+    for (const SegmentRun& run : definition.runs)
     {
         const OutputDefinition* output = findOutputByKey(renderingManager, run.outputKey);
         if (output == nullptr)
@@ -94,7 +94,7 @@ const OutputDefinition* RenderingService::findOutputDefinition(std::string_view 
     return renderingManager_.findOutputByKey(outputKey);
 }
 
-const SegmentDefinitionConfig* RenderingService::findSegmentDefinitionConfig(std::string_view segmentKey) const
+const SegmentDefinition* RenderingService::findSegmentDefinitionConfig(std::string_view segmentKey) const
 {
     return renderingManager_.findSegmentDefinitionByKey(segmentKey);
 }
@@ -106,11 +106,11 @@ RenderingLookupResult<OutputDefinition> RenderingService::findOutput(std::string
         output == nullptr ? RenderingLookupOutcome::NotFound : RenderingLookupOutcome::Ok, output};
 }
 
-RenderingLookupResult<SegmentDefinitionConfig>
+RenderingLookupResult<SegmentDefinition>
 RenderingService::findSegmentDefinition(std::string_view segmentKey) const
 {
-    const SegmentDefinitionConfig* definition = findSegmentDefinitionConfig(segmentKey);
-    return RenderingLookupResult<SegmentDefinitionConfig>{
+    const SegmentDefinition* definition = findSegmentDefinitionConfig(segmentKey);
+    return RenderingLookupResult<SegmentDefinition>{
         definition == nullptr ? RenderingLookupOutcome::NotFound : RenderingLookupOutcome::Ok, definition};
 }
 
@@ -119,7 +119,7 @@ RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
     return RenderingSegmentDefinitionsView{renderingManager_.listSegmentDefinitions()};
 }
 
-const ConfiguredRenderSegmentState* RenderingService::findConfiguredSegment(std::string_view segmentKey) const
+const SegmentRendering* RenderingService::findConfiguredSegment(std::string_view segmentKey) const
 {
     return renderingManager_.findConfiguredSegmentByKey(segmentKey);
 }
@@ -171,7 +171,7 @@ RenderingMutationResult RenderingService::deleteSegmentDefinition(std::string_vi
     return mutationResult(RenderingMutationOutcome::Deleted);
 }
 
-RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinitionConfig segment) const
+RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinition segment) const
 {
     if (!segmentDefinitionReferencesKnownOutputs(renderingManager_, segment) ||
         !segmentDefinitionFitsOutputBounds(renderingManager_, segment))

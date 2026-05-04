@@ -3,7 +3,8 @@
 #include <LumaLinkHttp.h>
 #include <LumaLinkJson.h>
 
-#include "RenderingConfigs.h"
+#include "OutputDefinition.h"
+#include "SegmentsDefinition.h"
 #include "modules/http/firmware/Common.h"
 #include "modules/http/firmware/OpenApiBuilder.h"
 #include "modules/http/firmware/RenderingService.h"

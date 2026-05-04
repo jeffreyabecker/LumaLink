@@ -9,7 +9,7 @@
       "effectStages": [
         {
           "effectId": "effects.core.fill",
-          "parameters": {
+          "parameterValues": {
             "scrollDurationSeconds": 0,
             "samplingOptions": {
               "brightnessScale": 65535,

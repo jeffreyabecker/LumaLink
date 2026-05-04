@@ -8,9 +8,9 @@
 #include <span>
 #include <vector>
 
+#include "OutputDefinition.h"
 #include "render/BaseEffect.h"
 #include "colors/palette/PaletteDomain.h"
-#include "module/OutputTypeSpecs.h"
 
 namespace lumalink
 {

@@ -64,8 +64,8 @@ class AddSegmentRenderCommand final : public RenderCommand
   public:
     AddSegmentRenderCommand() = default;
 
-    AddSegmentRenderCommand(ConfiguredRenderSegmentState configuredSegment,
-                            std::optional<SegmentDefinitionConfig> segmentDefinition = std::nullopt)
+    AddSegmentRenderCommand(SegmentRendering configuredSegment,
+                            std::optional<SegmentDefinition> segmentDefinition = std::nullopt)
         : configuredSegment(std::move(configuredSegment)), segmentDefinition(std::move(segmentDefinition))
     {
     }
@@ -73,8 +73,8 @@ class AddSegmentRenderCommand final : public RenderCommand
     std::string_view getName() const override { return "AddSegment"; }
     bool applyTo(RenderPipelineState& state) const override;
 
-    ConfiguredRenderSegmentState configuredSegment{};
-    std::optional<SegmentDefinitionConfig> segmentDefinition{};
+    SegmentRendering configuredSegment{};
+    std::optional<SegmentDefinition> segmentDefinition{};
 };
 
 class DeleteSegmentRenderCommand final : public RenderCommand
@@ -176,7 +176,7 @@ class SetSegmentEffectStageRenderCommand final : public RenderCommand
     SetSegmentEffectStageRenderCommand() = default;
 
     SetSegmentEffectStageRenderCommand(std::string segmentKey, const uint32_t stageIndex,
-                                       ConfiguredRenderEffectStage effectStage)
+                                       EffectStage effectStage)
         : segmentKey(std::move(segmentKey)), stageIndex(stageIndex), effectStage(std::move(effectStage))
     {
     }
@@ -186,7 +186,7 @@ class SetSegmentEffectStageRenderCommand final : public RenderCommand
 
     std::string segmentKey{};
     uint32_t stageIndex = 0;
-    ConfiguredRenderEffectStage effectStage{};
+    EffectStage effectStage{};
 };
 
 class DeleteSegmentEffectStageRenderCommand final : public RenderCommand

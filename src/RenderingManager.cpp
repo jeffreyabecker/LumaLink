@@ -35,50 +35,48 @@ constexpr std::string_view OutputsDocumentKey = "rendering/outputs";
 constexpr std::string_view SegmentDocumentKey = "rendering/segments";
 constexpr std::string_view RenderStateDocumentKey = "rendering/render-state";
 
-lumalink::ConfiguredRenderSegmentState makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
+lumalink::SegmentRendering makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 {
-    lumalink::ConfiguredRenderSegmentState segment;
+    lumalink::SegmentRendering segment;
     segment.segmentKey = segmentKey;
     return segment;
 }
 
-lumalink::ConfiguredRenderSegmentState makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
+lumalink::SegmentRendering makeDisabledConfiguredRenderSegment(const std::string_view segmentKey)
 {
-    lumalink::ConfiguredRenderSegmentState segment = makeDefaultConfiguredRenderSegment(segmentKey);
+    lumalink::SegmentRendering segment = makeDefaultConfiguredRenderSegment(segmentKey);
     segment.enabled = false;
     return segment;
 }
 
 lumalink::RenderStateConfig buildRenderStateConfig(
-    const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
-    const std::function<lumalink::SegmentRenderStateConfig(const lumalink::ConfiguredRenderSegmentState&)>&
-        convertSegment)
+    const std::span<const lumalink::SegmentRendering> segments)
 {
     lumalink::RenderStateConfig config;
     config.segments.reserve(segments.size());
 
-    for (const lumalink::ConfiguredRenderSegmentState& segment : segments)
+    for (const lumalink::SegmentRendering& segment : segments)
     {
-        config.segments.push_back(convertSegment(segment));
+        config.segments.push_back(segment);
     }
 
     return config;
 }
 
-bool containsConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
+bool containsConfiguredSegment(const std::span<const lumalink::SegmentRendering> segments,
                                const std::string_view segmentKey)
 {
     return std::any_of(segments.begin(), segments.end(),
-                       [segmentKey](const lumalink::ConfiguredRenderSegmentState& segment)
+                       [segmentKey](const lumalink::SegmentRendering& segment)
                        { return segment.segmentKey == segmentKey; });
 }
 
-const lumalink::ConfiguredRenderSegmentState*
-findConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentState> segments,
+const lumalink::SegmentRendering*
+findConfiguredSegment(const std::span<const lumalink::SegmentRendering> segments,
                       const std::string_view segmentKey)
 {
     const auto iterator = std::find_if(segments.begin(), segments.end(),
-                                       [segmentKey](const lumalink::ConfiguredRenderSegmentState& segment)
+                                       [segmentKey](const lumalink::SegmentRendering& segment)
                                        { return segment.segmentKey == segmentKey; });
 
     if (iterator == segments.end())
@@ -89,12 +87,12 @@ findConfiguredSegment(const std::span<const lumalink::ConfiguredRenderSegmentSta
     return &(*iterator);
 }
 
-const lumalink::SegmentDefinitionConfig*
-findSegmentDefinition(const std::span<const lumalink::SegmentDefinitionConfig> segments,
+const lumalink::SegmentDefinition*
+findSegmentDefinition(const std::span<const lumalink::SegmentDefinition> segments,
                       const std::string_view segmentKey)
 {
     const auto iterator =
-        std::find_if(segments.begin(), segments.end(), [segmentKey](const lumalink::SegmentDefinitionConfig& definition)
+        std::find_if(segments.begin(), segments.end(), [segmentKey](const lumalink::SegmentDefinition& definition)
                      { return definition.key == segmentKey; });
 
     if (iterator == segments.end())
@@ -105,15 +103,15 @@ findSegmentDefinition(const std::span<const lumalink::SegmentDefinitionConfig> s
     return &(*iterator);
 }
 
-lumalink::SegmentDefinitionConfig makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
+lumalink::SegmentDefinition makeOutputBackedSegmentDefinition(const lumalink::OutputDefinition& output)
 {
-    lumalink::SegmentDefinitionConfig definition;
+    lumalink::SegmentDefinition definition;
     definition.key = std::string(output.key);
     const std::string_view title =
         output.info.title.has_value() ? std::string_view(*output.info.title) : std::string_view{};
     definition.title = title.empty() ? definition.key : std::string(title);
     definition.curated = true;
-    definition.runs.push_back(lumalink::SegmentRunConfig{
+    definition.runs.push_back(lumalink::SegmentRun{
         .outputKey = definition.key,
         .physicalStart = 0,
         .physicalLength = output.info.length,
@@ -121,8 +119,8 @@ lumalink::SegmentDefinitionConfig makeOutputBackedSegmentDefinition(const lumali
     return definition;
 }
 
-RenderStateChange determineConfiguredSegmentChange(const lumalink::ConfiguredRenderSegmentState& current,
-                                                   const lumalink::ConfiguredRenderSegmentState& updated)
+RenderStateChange determineConfiguredSegmentChange(const lumalink::SegmentRendering& current,
+                                                   const lumalink::SegmentRendering& updated)
 {
     RenderStateChange changeMask = RenderStateChange::None;
 
@@ -154,8 +152,8 @@ RenderStateChange determineConfiguredSegmentChange(const lumalink::ConfiguredRen
     return changeMask;
 }
 
-bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>& segments,
-                             lumalink::ConfiguredRenderSegmentState segment)
+bool upsertConfiguredSegment(std::vector<lumalink::SegmentRendering>& segments,
+                             lumalink::SegmentRendering segment)
 {
     if (segment.segmentKey.empty())
     {
@@ -163,7 +161,7 @@ bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
     }
 
     const auto iterator = std::find_if(segments.begin(), segments.end(),
-                                       [&segment](const lumalink::ConfiguredRenderSegmentState& existingSegment)
+                                       [&segment](const lumalink::SegmentRendering& existingSegment)
                                        { return existingSegment.segmentKey == segment.segmentKey; });
     if (iterator == segments.end())
     {
@@ -185,10 +183,10 @@ bool upsertConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>
     return true;
 }
 
-bool removeConfiguredSegment(std::vector<lumalink::ConfiguredRenderSegmentState>& segments, std::string_view segmentKey)
+bool removeConfiguredSegment(std::vector<lumalink::SegmentRendering>& segments, std::string_view segmentKey)
 {
     const auto iterator = std::find_if(segments.begin(), segments.end(),
-                                       [segmentKey](const lumalink::ConfiguredRenderSegmentState& segment)
+                                       [segmentKey](const lumalink::SegmentRendering& segment)
                                        { return segment.segmentKey == segmentKey; });
     if (iterator == segments.end())
     {
@@ -210,8 +208,8 @@ void publishRenderCommands(lumalink::ThreadSafeQueue<lumalink::RenderCommandBatc
     (void)renderCommandQueue.enqueue(std::move(commandBatch));
 }
 
-void appendEffectStageDiffCommands(const lumalink::ConfiguredRenderSegmentState& startWith,
-                                   const lumalink::ConfiguredRenderSegmentState& moveTo,
+void appendEffectStageDiffCommands(const lumalink::SegmentRendering& startWith,
+                                   const lumalink::SegmentRendering& moveTo,
                                    lumalink::RenderCommandBatch& commands)
 {
     const std::size_t sharedPrefixCount = [&startWith, &moveTo]() -> std::size_t
@@ -243,8 +241,8 @@ void appendEffectStageDiffCommands(const lumalink::ConfiguredRenderSegmentState&
 }
 
 lumalink::RenderCommandBatch diffConfiguredRenderSegmentState(
-    const lumalink::ConfiguredRenderSegmentState& startWith,
-    const lumalink::ConfiguredRenderSegmentState& moveTo)
+    const lumalink::SegmentRendering& startWith,
+    const lumalink::SegmentRendering& moveTo)
 {
     lumalink::RenderCommandBatch commands;
     if (startWith == moveTo)
@@ -312,35 +310,33 @@ bool RenderingManager::begin()
             .value_or(OutputsConfig{});
 
     segmentConfig_ =
-        configurationManager_.readDocumentModel<SegmentConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey)
-            .value_or(SegmentConfig{});
+        configurationManager_.readDocumentModel<SegmentsConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey)
+            .value_or(SegmentsConfig{});
     const RenderStateConfig persistedRenderState =
         configurationManager_
             .readDocumentModel<RenderStateConfig, RenderStateConfigDocumentSpec>(RenderStateDocumentKey)
             .value_or(RenderStateConfig{});
 
-    std::vector<ConfiguredRenderSegmentState> candidateSegments;
+    std::vector<SegmentRendering> candidateSegments;
     if (!segmentConfig_.segments.empty())
     {
-        for (const SegmentRenderStateConfig& persistedSegment : persistedRenderState.segments)
+        for (const SegmentRendering& persistedSegment : persistedRenderState.segments)
         {
             if (hasSegmentDefinition(persistedSegment.segmentKey))
             {
-                (void)upsertConfiguredSegment(candidateSegments, toConfiguredRenderSegment(persistedSegment));
+                (void)upsertConfiguredSegment(candidateSegments, persistedSegment);
             }
         }
     }
     else
     {
-        for (const SegmentRenderStateConfig& persistedSegment : persistedRenderState.segments)
+        for (const SegmentRendering& persistedSegment : persistedRenderState.segments)
         {
-            (void)upsertConfiguredSegment(candidateSegments, toConfiguredRenderSegment(persistedSegment));
+            (void)upsertConfiguredSegment(candidateSegments, persistedSegment);
         }
     }
 
-    const RenderStateConfig normalizedRenderState =
-        buildRenderStateConfig(candidateSegments, [this](const ConfiguredRenderSegmentState& segment)
-                               { return toSegmentRenderStateConfig(segment); });
+    const RenderStateConfig normalizedRenderState = buildRenderStateConfig(candidateSegments);
     if (!(normalizedRenderState == persistedRenderState) &&
         !configurationManager_.writeDocumentModel<RenderStateConfig, RenderStateConfigDocumentSpec>(
             RenderStateDocumentKey, normalizedRenderState))
@@ -348,7 +344,7 @@ bool RenderingManager::begin()
         return false;
     }
 
-    configuredSegments_ = std::move(candidateSegments);
+    rebuildActiveConfiguredSegmentIndex(candidateSegments);
     initialized_ = true;
     publishFullState();
     return initialized_;
@@ -372,7 +368,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    const SegmentDefinitionConfig autoSegmentDefinition = makeOutputBackedSegmentDefinition(outputConfig);
+    const SegmentDefinition autoSegmentDefinition = makeOutputBackedSegmentDefinition(outputConfig);
 
     OutputsConfig nextOutputs = outputsConfig_;
     bool replaced = false;
@@ -397,7 +393,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         return false;
     }
 
-    SegmentConfig nextSegmentConfig = segmentConfig_;
+    SegmentsConfig nextSegmentConfig = segmentConfig_;
     bool createdSegmentDefinition = false;
     if (!replaced && !hasSegmentDefinition(outputKey))
     {
@@ -405,7 +401,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
         createdSegmentDefinition = true;
     }
 
-    std::vector<ConfiguredRenderSegmentState> nextConfiguredSegments = configuredSegments_;
+    std::vector<SegmentRendering> nextConfiguredSegments = loadConfiguredSegmentsFromPersistence();
     bool createdSegmentState = false;
     if (!replaced && !containsConfiguredSegment(nextConfiguredSegments, outputKey))
     {
@@ -413,7 +409,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
             upsertConfiguredSegment(nextConfiguredSegments, makeDisabledConfiguredRenderSegment(outputKey));
     }
 
-    if (createdSegmentDefinition && !configurationManager_.writeDocumentModel<SegmentConfig, SegmentConfigDocumentSpec>(
+    if (createdSegmentDefinition && !configurationManager_.writeDocumentModel<SegmentsConfig, SegmentConfigDocumentSpec>(
                                         SegmentDocumentKey, nextSegmentConfig))
     {
         return false;
@@ -426,7 +422,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     outputsConfig_ = std::move(nextOutputs);
     segmentConfig_ = std::move(nextSegmentConfig);
-    configuredSegments_ = std::move(nextConfiguredSegments);
+    rebuildActiveConfiguredSegmentIndex(nextConfiguredSegments);
 
     RenderCommandBatch commands;
     const auto outputIterator =
@@ -446,7 +442,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(outputKey), std::move(outputDocument)));
 
-    const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(configuredSegments_, outputKey);
+    const SegmentRendering* configuredSegment = findConfiguredSegment(nextConfiguredSegments, outputKey);
     if (configuredSegment != nullptr && hasSegmentDefinition(outputKey))
     {
         appendSegmentSnapshot(*configuredSegment, commands);
@@ -468,8 +464,8 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     std::erase_if(nextOutputs.outputs,
                   [outputKey](const OutputDefinition& outputConfig) { return outputConfig.key == outputKey; });
 
-    SegmentConfig nextSegmentConfig = segmentConfig_;
-    std::vector<ConfiguredRenderSegmentState> nextConfiguredSegments = configuredSegments_;
+    SegmentsConfig nextSegmentConfig = segmentConfig_;
+    std::vector<SegmentRendering> nextConfiguredSegments = loadConfiguredSegmentsFromPersistence();
     removeSegmentsMappedToOutput(outputKey, nextSegmentConfig, nextConfiguredSegments);
 
     if (!configurationManager_.writeDocumentModel<OutputsConfig, OutputsConfigDocumentSpec>(OutputsDocumentKey,
@@ -479,7 +475,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     }
 
     if (nextSegmentConfig.segments.size() != segmentConfig_.segments.size() &&
-        !configurationManager_.writeDocumentModel<SegmentConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey,
+        !configurationManager_.writeDocumentModel<SegmentsConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey,
                                                                                             nextSegmentConfig))
     {
         return false;
@@ -492,7 +488,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
 
     outputsConfig_ = std::move(nextOutputs);
     segmentConfig_ = std::move(nextSegmentConfig);
-    configuredSegments_ = std::move(nextConfiguredSegments);
+    rebuildActiveConfiguredSegmentIndex(nextConfiguredSegments);
 
     RenderCommandBatch commands;
     commands.push_back(std::make_unique<DeleteOutputRenderCommand>(std::string(outputKey)));
@@ -501,17 +497,17 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     return true;
 }
 
-bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefinition)
+bool RenderingManager::addSegmentDefinition(SegmentDefinition segmentDefinition)
 {
     if (!initialized_ || !segmentDefinitionReferencesKnownOutputs(segmentDefinition) || segmentDefinition.key.empty())
     {
         return false;
     }
 
-    SegmentConfig nextSegmentConfig = segmentConfig_;
+    SegmentsConfig nextSegmentConfig = segmentConfig_;
     bool replaced = false;
-    std::optional<SegmentDefinitionConfig> previousDefinition;
-    for (SegmentDefinitionConfig& existingDefinition : nextSegmentConfig.segments)
+    std::optional<SegmentDefinition> previousDefinition;
+    for (SegmentDefinition& existingDefinition : nextSegmentConfig.segments)
     {
         if (existingDefinition.key == segmentDefinition.key)
         {
@@ -527,13 +523,14 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
         nextSegmentConfig.segments.push_back(segmentDefinition);
     }
 
-    if (!configurationManager_.writeDocumentModel<SegmentConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey,
+    if (!configurationManager_.writeDocumentModel<SegmentsConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey,
                                                                                             nextSegmentConfig))
     {
         return false;
     }
 
     segmentConfig_ = std::move(nextSegmentConfig);
+    std::vector<SegmentRendering> configuredSegments = loadConfiguredSegmentsFromPersistence();
 
     RenderCommandBatch commands;
     const bool wasCurated = previousDefinition.has_value() && previousDefinition->curated;
@@ -543,14 +540,14 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
     }
     else if (segmentDefinition.curated)
     {
-        const ConfiguredRenderSegmentState* configuredSegment =
-            findConfiguredSegment(configuredSegments_, segmentDefinition.key);
-        const ConfiguredRenderSegmentState runtimeSegment =
+        const SegmentRendering* configuredSegment =
+            findConfiguredSegment(configuredSegments, segmentDefinition.key);
+        const SegmentRendering runtimeSegment =
             configuredSegment != nullptr ? *configuredSegment
                                          : makeDisabledConfiguredRenderSegment(segmentDefinition.key);
 
         commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-            runtimeSegment, std::optional<SegmentDefinitionConfig>(std::move(segmentDefinition))));
+            runtimeSegment, std::optional<SegmentDefinition>(std::move(segmentDefinition))));
     }
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -565,17 +562,17 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
         return false;
     }
 
-    SegmentConfig nextSegmentConfig = segmentConfig_;
+    SegmentsConfig nextSegmentConfig = segmentConfig_;
     std::erase_if(nextSegmentConfig.segments,
-                  [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
+                  [segmentKey](const SegmentDefinition& definition) { return definition.key == segmentKey; });
 
-    if (!configurationManager_.writeDocumentModel<SegmentConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey,
+    if (!configurationManager_.writeDocumentModel<SegmentsConfig, SegmentConfigDocumentSpec>(SegmentDocumentKey,
                                                                                             nextSegmentConfig))
     {
         return false;
     }
 
-    std::vector<ConfiguredRenderSegmentState> candidateSegments = configuredSegments_;
+    std::vector<SegmentRendering> candidateSegments = loadConfiguredSegmentsFromPersistence();
     const bool removedConfiguredSegment = removeConfiguredSegment(candidateSegments, segmentKey);
     if (removedConfiguredSegment && !persistConfiguredState(candidateSegments))
     {
@@ -583,7 +580,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     }
 
     segmentConfig_ = std::move(nextSegmentConfig);
-    configuredSegments_ = std::move(candidateSegments);
+    rebuildActiveConfiguredSegmentIndex(candidateSegments);
 
     RenderCommandBatch commands;
     commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(std::string(segmentKey)));
@@ -592,7 +589,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     return true;
 }
 
-bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
+bool RenderingManager::upsertSegment(SegmentRendering segment)
 {
     if (!initialized_)
     {
@@ -605,33 +602,33 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
     }
 
     const std::string segmentKey = segment.segmentKey;
-    std::optional<ConfiguredRenderSegmentState> previousSegment;
-    if (const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(configuredSegments_, segmentKey);
+    std::vector<SegmentRendering> candidateSegments = loadConfiguredSegmentsFromPersistence();
+    std::optional<SegmentRendering> previousSegment;
+    if (const SegmentRendering* existingSegment = findConfiguredSegment(candidateSegments, segmentKey);
         existingSegment != nullptr)
     {
         previousSegment = *existingSegment;
     }
 
-    std::vector<ConfiguredRenderSegmentState> candidateSegments = configuredSegments_;
     if (!upsertConfiguredSegment(candidateSegments, std::move(segment)))
     {
         return false;
     }
 
-    const ConfiguredRenderSegmentState* updatedSegment = findConfiguredSegment(candidateSegments, segmentKey);
+    const SegmentRendering* updatedSegment = findConfiguredSegment(candidateSegments, segmentKey);
     if (updatedSegment == nullptr)
     {
         return false;
     }
 
-    const ConfiguredRenderSegmentState currentSegment = *updatedSegment;
+    const SegmentRendering currentSegment = *updatedSegment;
 
     if (!persistConfiguredState(candidateSegments))
     {
         return false;
     }
 
-    configuredSegments_ = std::move(candidateSegments);
+    rebuildActiveConfiguredSegmentIndex(candidateSegments);
     publishConfiguredSegmentChange(previousSegment.has_value() ? &(*previousSegment) : nullptr, &currentSegment);
     return true;
 }
@@ -643,14 +640,14 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
         return false;
     }
 
-    std::optional<ConfiguredRenderSegmentState> previousSegment;
-    if (const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(configuredSegments_, segmentKey);
+    std::vector<SegmentRendering> candidateSegments = loadConfiguredSegmentsFromPersistence();
+    std::optional<SegmentRendering> previousSegment;
+    if (const SegmentRendering* existingSegment = findConfiguredSegment(candidateSegments, segmentKey);
         existingSegment != nullptr)
     {
         previousSegment = *existingSegment;
     }
 
-    std::vector<ConfiguredRenderSegmentState> candidateSegments = configuredSegments_;
     if (!removeConfiguredSegment(candidateSegments, segmentKey))
     {
         return false;
@@ -661,7 +658,7 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
         return false;
     }
 
-    configuredSegments_ = std::move(candidateSegments);
+    rebuildActiveConfiguredSegmentIndex(candidateSegments);
     publishConfiguredSegmentChange(previousSegment.has_value() ? &(*previousSegment) : nullptr, nullptr);
     return true;
 }
@@ -714,28 +711,30 @@ const OutputDefinition* RenderingManager::findOutputByKey(const std::string_view
     return iterator == outputsConfig_.outputs.end() ? nullptr : &(*iterator);
 }
 
-const SegmentDefinitionConfig* RenderingManager::findSegmentDefinitionByKey(const std::string_view segmentKey) const
+const SegmentDefinition* RenderingManager::findSegmentDefinitionByKey(const std::string_view segmentKey) const
 {
     return findSegmentDefinition(segmentConfig_.segments, segmentKey);
 }
 
-const ConfiguredRenderSegmentState* RenderingManager::findConfiguredSegmentByKey(
+const SegmentRendering* RenderingManager::findConfiguredSegmentByKey(
     const std::string_view segmentKey) const
 {
-    return findConfiguredSegment(configuredSegments_, segmentKey);
+    configuredSegmentScratch_.reset();
+
+    const std::vector<SegmentRendering> configuredSegments = loadConfiguredSegmentsFromPersistence();
+    const SegmentRendering* configuredSegment = findConfiguredSegment(configuredSegments, segmentKey);
+    if (configuredSegment == nullptr)
+    {
+        return nullptr;
+    }
+
+    configuredSegmentScratch_ = *configuredSegment;
+    return &(*configuredSegmentScratch_);
 }
 
 std::vector<ActiveConfiguredSegmentSummary> RenderingManager::listActiveConfiguredSegmentSummaries() const
 {
-    std::vector<ActiveConfiguredSegmentSummary> summaries;
-    summaries.reserve(configuredSegments_.size());
-
-    for (const ConfiguredRenderSegmentState& segment : configuredSegments_)
-    {
-        summaries.push_back(ActiveConfiguredSegmentSummary{.segmentKey = segment.segmentKey});
-    }
-
-    return summaries;
+    return activeConfiguredSegments_;
 }
 
 bool RenderingManager::isSegmentKeyAllowed(const std::string_view segmentKey) const
@@ -758,9 +757,52 @@ bool RenderingManager::hasOutputDefinition(const std::string_view outputKey) con
     return findOutputByKey(outputKey) != nullptr;
 }
 
-bool RenderingManager::segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const
+std::vector<SegmentRendering> RenderingManager::loadConfiguredSegmentsFromPersistence() const
 {
-    return std::all_of(definition.runs.begin(), definition.runs.end(), [this](const SegmentRunConfig& run)
+    const RenderStateConfig persistedRenderState =
+        configurationManager_
+            .readDocumentModel<RenderStateConfig, RenderStateConfigDocumentSpec>(RenderStateDocumentKey)
+            .value_or(RenderStateConfig{});
+
+    std::vector<SegmentRendering> configuredSegments;
+    configuredSegments.reserve(persistedRenderState.segments.size());
+
+    if (!segmentConfig_.segments.empty())
+    {
+        for (const SegmentRendering& persistedSegment : persistedRenderState.segments)
+        {
+            if (hasSegmentDefinition(persistedSegment.segmentKey))
+            {
+                (void)upsertConfiguredSegment(configuredSegments, persistedSegment);
+            }
+        }
+
+        return configuredSegments;
+    }
+
+    for (const SegmentRendering& persistedSegment : persistedRenderState.segments)
+    {
+        (void)upsertConfiguredSegment(configuredSegments, persistedSegment);
+    }
+
+    return configuredSegments;
+}
+
+void RenderingManager::rebuildActiveConfiguredSegmentIndex(
+    const std::span<const SegmentRendering> configuredSegments)
+{
+    activeConfiguredSegments_.clear();
+    activeConfiguredSegments_.reserve(configuredSegments.size());
+
+    for (const SegmentRendering& segment : configuredSegments)
+    {
+        activeConfiguredSegments_.push_back(ActiveConfiguredSegmentSummary{.segmentKey = segment.segmentKey});
+    }
+}
+
+bool RenderingManager::segmentDefinitionReferencesKnownOutputs(const SegmentDefinition& definition) const
+{
+    return std::all_of(definition.runs.begin(), definition.runs.end(), [this](const SegmentRun& run)
                        { return !run.outputKey.empty() && hasOutputDefinition(run.outputKey); });
 }
 
@@ -771,21 +813,21 @@ bool RenderingManager::shouldPublishRuntimeSegment(const std::string_view segmen
         return true;
     }
 
-    const SegmentDefinitionConfig* definition = findSegmentDefinition(segmentConfig_.segments, segmentKey);
+    const SegmentDefinition* definition = findSegmentDefinition(segmentConfig_.segments, segmentKey);
     return definition != nullptr && definition->curated;
 }
 
-void RenderingManager::removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
-                                                    std::vector<ConfiguredRenderSegmentState>& configuredSegments) const
+void RenderingManager::removeSegmentsMappedToOutput(std::string_view outputKey, SegmentsConfig& segmentConfig,
+                                                    std::vector<SegmentRendering>& configuredSegments) const
 {
     std::vector<std::string> removedSegmentKeys;
 
     std::erase_if(segmentConfig.segments,
-                  [&removedSegmentKeys, outputKey](const SegmentDefinitionConfig& definition)
+                  [&removedSegmentKeys, outputKey](const SegmentDefinition& definition)
                   {
                       const bool referencesOutput =
                           std::any_of(definition.runs.begin(), definition.runs.end(),
-                                      [outputKey](const SegmentRunConfig& run) { return run.outputKey == outputKey; });
+                                      [outputKey](const SegmentRun& run) { return run.outputKey == outputKey; });
                       if (referencesOutput)
                       {
                           removedSegmentKeys.push_back(definition.key);
@@ -802,7 +844,8 @@ void RenderingManager::removeSegmentsMappedToOutput(std::string_view outputKey, 
 
 void RenderingManager::publishFullState()
 {
-    const std::span<const ConfiguredRenderSegmentState> segments = configuredSegments_;
+    const std::vector<SegmentRendering> configuredSegments = loadConfiguredSegmentsFromPersistence();
+    const std::span<const SegmentRendering> segments = configuredSegments;
     RenderCommandBatch commands;
     commands.reserve(outputsConfig_.outputs.size() + segments.size() + 4U);
 
@@ -824,7 +867,7 @@ void RenderingManager::publishFullState()
 
     if (segmentConfig_.segments.empty())
     {
-        for (const ConfiguredRenderSegmentState& configuredSegment : segments)
+        for (const SegmentRendering& configuredSegment : segments)
         {
             commands.push_back(std::make_unique<AddSegmentRenderCommand>(configuredSegment, std::nullopt));
         }
@@ -833,29 +876,29 @@ void RenderingManager::publishFullState()
         return;
     }
 
-    for (const SegmentDefinitionConfig& definition : segmentConfig_.segments)
+    for (const SegmentDefinition& definition : segmentConfig_.segments)
     {
         if (!definition.curated)
         {
             continue;
         }
 
-        const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(segments, definition.key);
-        const ConfiguredRenderSegmentState runtimeSegment =
+        const SegmentRendering* configuredSegment = findConfiguredSegment(segments, definition.key);
+        const SegmentRendering runtimeSegment =
             configuredSegment != nullptr ? *configuredSegment : makeDisabledConfiguredRenderSegment(definition.key);
 
         commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-            runtimeSegment, std::optional<SegmentDefinitionConfig>(definition)));
+            runtimeSegment, std::optional<SegmentDefinition>(definition)));
     }
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
 }
 
-void RenderingManager::appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment,
+void RenderingManager::appendSegmentSnapshot(const SegmentRendering& segment,
                                              RenderCommandBatch& commands) const
 {
-    std::optional<SegmentDefinitionConfig> definition;
-    const SegmentDefinitionConfig* iterator = findSegmentDefinition(segmentConfig_.segments, segment.segmentKey);
+    std::optional<SegmentDefinition> definition;
+    const SegmentDefinition* iterator = findSegmentDefinition(segmentConfig_.segments, segment.segmentKey);
     if (iterator != nullptr)
     {
         definition = *iterator;
@@ -864,8 +907,8 @@ void RenderingManager::appendSegmentSnapshot(const ConfiguredRenderSegmentState&
     commands.push_back(std::make_unique<AddSegmentRenderCommand>(segment, std::move(definition)));
 }
 
-void RenderingManager::publishConfiguredSegmentChange(const ConfiguredRenderSegmentState* previousSegment,
-                                                      const ConfiguredRenderSegmentState* currentSegment)
+void RenderingManager::publishConfiguredSegmentChange(const SegmentRendering* previousSegment,
+                                                      const SegmentRendering* currentSegment)
 {
     if (previousSegment == nullptr && currentSegment == nullptr)
     {
@@ -918,21 +961,19 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
     return findSegmentDefinitionByKey(segmentKey) != nullptr;
 }
 
-bool RenderingManager::persistConfiguredState(const std::span<const ConfiguredRenderSegmentState> configuredSegments)
+bool RenderingManager::persistConfiguredState(const std::span<const SegmentRendering> configuredSegments)
 {
     return configurationManager_.writeDocumentModel<RenderStateConfig, RenderStateConfigDocumentSpec>(
-        RenderStateDocumentKey,
-        buildRenderStateConfig(configuredSegments, [this](const ConfiguredRenderSegmentState& segment)
-                               { return toSegmentRenderStateConfig(segment); }));
+        RenderStateDocumentKey, buildRenderStateConfig(configuredSegments));
 }
 
 bool RenderingManager::normalizeEffectStage(std::string effectId, JsonDocument effectParameters,
-                                            ConfiguredRenderEffectStage& normalizedStage) const
+                                            EffectStage& normalizedStage) const
 {
-    normalizedStage.requestedEffectId = std::move(effectId);
+    normalizedStage.effectId = std::move(effectId);
     normalizedStage.enabled = true;
 
-    if (normalizedStage.requestedEffectId.empty())
+    if (normalizedStage.effectId.empty())
     {
         normalizedStage.parameterValues = std::move(effectParameters);
         return true;
@@ -942,18 +983,18 @@ bool RenderingManager::normalizeEffectStage(std::string effectId, JsonDocument e
     return true;
 }
 
-bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
-                                             std::vector<ConfiguredRenderEffectStage>& normalizedStages) const
+bool RenderingManager::normalizeEffectStages(std::vector<EffectStage> effectStages,
+                                             std::vector<EffectStage>& normalizedStages) const
 {
     normalizedStages.clear();
     normalizedStages.reserve(effectStages.size());
 
-    for (ConfiguredRenderEffectStage& effectStage : effectStages)
+    for (EffectStage& effectStage : effectStages)
     {
-        ConfiguredRenderEffectStage normalizedStage;
+        EffectStage normalizedStage;
         normalizedStage.enabled = effectStage.enabled;
 
-        if (!normalizeEffectStage(std::move(effectStage.requestedEffectId), std::move(effectStage.parameterValues),
+        if (!normalizeEffectStage(std::move(effectStage.effectId), std::move(effectStage.parameterValues),
                                   normalizedStage))
         {
             return false;
@@ -971,58 +1012,6 @@ bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectS
     }
 
     return true;
-}
-
-ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const
-{
-    ConfiguredRenderSegmentState segment;
-    segment.segmentKey = config.segmentKey;
-    segment.enabled = config.enabled;
-    segment.renderMode = config.renderMode;
-    segment.paletteSource = config.paletteSource;
-    segment.paletteParameters = render::cloneJsonDocument(config.paletteParameters.values.as<JsonVariantConst>());
-
-    segment.effectStages.reserve(config.effectStages.size());
-    for (const RenderEffectStageConfig& effectStageConfig : config.effectStages)
-    {
-        ConfiguredRenderEffectStage normalizedStage;
-        normalizedStage.enabled = effectStageConfig.enabled;
-        if (!normalizeEffectStage(effectStageConfig.effectId,
-                                  render::cloneJsonDocument(effectStageConfig.parameters.as<JsonVariantConst>()),
-                                  normalizedStage))
-        {
-            normalizedStage.requestedEffectId = effectStageConfig.effectId;
-            normalizedStage.parameterValues =
-                render::cloneJsonDocument(effectStageConfig.parameters.as<JsonVariantConst>());
-            normalizedStage.enabled = effectStageConfig.enabled;
-        }
-
-        segment.effectStages.push_back(std::move(normalizedStage));
-    }
-
-    return segment;
-}
-
-SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const
-{
-    SegmentRenderStateConfig entry;
-    entry.segmentKey = segment.segmentKey;
-    entry.enabled = segment.enabled;
-    entry.renderMode = segment.renderMode;
-    entry.paletteSource = segment.paletteSource;
-    entry.paletteParameters.values = render::cloneJsonDocument(segment.paletteParameters.as<JsonVariantConst>());
-    entry.effectStages.reserve(segment.effectStages.size());
-    for (const ConfiguredRenderEffectStage& effectStage : segment.effectStages)
-    {
-        RenderEffectStageConfig stageConfig;
-        stageConfig.effectId = effectStage.requestedEffectId;
-        stageConfig.enabled = effectStage.enabled;
-        stageConfig.parameters = render::cloneJsonDocument(effectStage.parameterValues.as<JsonVariantConst>());
-
-        entry.effectStages.push_back(std::move(stageConfig));
-    }
-
-    return entry;
 }
 
 } // namespace lumalink

@@ -1,11 +1,16 @@
 {
     "files.exclude": {
-  
+        "**/.out": true,
+        "**/.out/**": true
     },
     "search.exclude": {
-        "**/.out": true
+        "**/.out": true,
+        "**/.out/**": true
     },
     "files.watcherExclude": {
+        "**/.out/**": true
+    },
+    "C_Cpp.files.exclude": {
         "**/.out/**": true
     },
     // Environment variables picked up by CMake configure (cmake --preset ...) and forwarded
@@ -16,41 +21,33 @@
         // -- Diagnostics (actively set for dev sessions) --
         "LUMALINK_LOG_MIN_LEVEL": "0",
         "LUMALINK_TRACE_RENDER_FRAME": "1",
-
         // -- Render tuning (default: 33ms tick, 32 command queue depth) --
         // "LUMALINK_RENDER_TICK_PERIOD_MS": "33",
         // "LUMALINK_RENDER_COMMAND_QUEUE_DEPTH": "32",
-
         // -- HTTP --
         // "LUMALINK_ENABLE_HTTP_OPENAPI": "1",
-
         // -- Preset store --
         // "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH": "",
         // "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES": "",
         // "LUMALINK_PRESET_VALUE_STORE_ROOT": "",
-
         // -- Data root --
         // "LUMALINK_APP_RUNTIME_DATA_DIR": ".app_runtime_data"
-        "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS":"5"
+        "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS": "5"
     },
     "terminal.integrated.env.linux": {
         // -- Diagnostics (actively set for dev sessions) --
         "LUMALINK_LOG_MIN_LEVEL": "0",
         "LUMALINK_TRACE_RENDER_FRAME": "0",
-        "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS":"5"
-
+        "LUMALINK_HTTP_MAX_CONCURRENT_CONNECTIONS": "5"
         // -- Render tuning (default: 33ms tick, 32 command queue depth) --
         // "LUMALINK_RENDER_TICK_PERIOD_MS": "33",
         // "LUMALINK_RENDER_COMMAND_QUEUE_DEPTH": "32",
-
         // -- HTTP --
         // "LUMALINK_ENABLE_HTTP_OPENAPI": "1",
-
         // -- Preset store --
         // "LUMALINK_PRESET_VALUE_STORE_MAX_KEY_LENGTH": "",
         // "LUMALINK_PRESET_VALUE_STORE_MAX_VALUE_BYTES": "",
         // "LUMALINK_PRESET_VALUE_STORE_ROOT": "",
-
         // -- Data root --
         // "LUMALINK_APP_RUNTIME_DATA_DIR": ".app_runtime_data"
     }

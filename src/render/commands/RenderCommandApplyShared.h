@@ -13,8 +13,8 @@ namespace lumalink::render::commands
 
 std::string_view renderModeName(SegmentRenderMode mode);
 std::string makeFullRangeStopPaletteSource(std::string_view startColorHex, std::string_view endColorHex);
-bool hasOverlappingRunWithinSegment(std::span<const SegmentRunConfig> existingRunsInSameSegment,
-                                    const SegmentRunConfig& run);
+bool hasOverlappingRunWithinSegment(std::span<const SegmentRun> existingRunsInSameSegment,
+                                    const SegmentRun& run);
 
 RuntimePaletteHandle resolvePalette(RenderPipelineState& state, std::string_view paletteSource);
 void applyPaletteParameters(RenderPipelineState& state, RuntimePaletteInterface* palette,
@@ -22,7 +22,7 @@ void applyPaletteParameters(RenderPipelineState& state, RuntimePaletteInterface*
 void applyEffectParameters(render::BaseEffect* effect, const JsonDocument& effectParameters);
 render::BaseEffectPtr resolveEffect(RenderPipelineState& state, std::string_view effectId);
 render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineState& state,
-                                             const ConfiguredRenderEffectStage& configuredStage);
+                                             const EffectStage& configuredStage);
 void resetSegmentRuntime(RenderSegmentState& runtimeSegment);
 
 } // namespace lumalink::render::commands

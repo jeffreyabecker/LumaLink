@@ -22,7 +22,7 @@ struct ResolvedSceneParameter
     ResolvedSceneParameterValue value = int32_t{0};
 };
 
-const ConfiguredRenderSegmentState* findConfiguredSegment(const RenderingManager& renderingManager,
+const SegmentRendering* findConfiguredSegment(const RenderingManager& renderingManager,
                                                           const std::string_view segmentKey)
 {
     return renderingManager.findConfiguredSegmentByKey(segmentKey);
@@ -318,7 +318,7 @@ bool tryWriteResolvedValue(JsonObject object, const std::string_view parameterId
 bool resolveSceneStages(const SceneDefinitionRecord& scene, const RenderingManager& renderingManager,
                         const RuntimeControlSnapshot& runtimeSnapshot,
                         const std::unordered_map<std::string, ResolvedSceneParameter>& resolvedParameters,
-                        std::vector<ConfiguredRenderEffectStage>& resolvedStages)
+                        std::vector<EffectStage>& resolvedStages)
 {
     resolvedStages.clear();
     resolvedStages.reserve(scene.stages.size());
@@ -374,14 +374,14 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
 
     const RuntimeControlSnapshot runtimeSnapshot = runtime_.getRuntimeControlSnapshot();
 
-    std::vector<ConfiguredRenderEffectStage> resolvedStages;
+    std::vector<EffectStage> resolvedStages;
     if (!resolveSceneStages(scene.value(), renderingManager_, runtimeSnapshot, resolvedParameters, resolvedStages))
     {
         return mutationResult(SceneApplyMutationOutcome::InvalidRequest);
     }
 
     std::vector<std::string> uniqueSegmentKeys;
-    std::vector<ConfiguredRenderSegmentState> segmentsToApply;
+    std::vector<SegmentRendering> segmentsToApply;
     segmentsToApply.reserve(request.segmentKeys.size());
 
     for (const std::string& segmentKey : request.segmentKeys)
@@ -399,10 +399,10 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
 
         uniqueSegmentKeys.push_back(segmentKey);
 
-        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(renderingManager_, segmentKey);
+        const SegmentRendering* existingSegment = findConfiguredSegment(renderingManager_, segmentKey);
 
-        ConfiguredRenderSegmentState configuredSegment =
-            existingSegment != nullptr ? *existingSegment : ConfiguredRenderSegmentState{};
+        SegmentRendering configuredSegment =
+            existingSegment != nullptr ? *existingSegment : SegmentRendering{};
         configuredSegment.segmentKey = segmentKey;
         configuredSegment.enabled = true;
         configuredSegment.renderMode = SegmentRenderMode::Effect;
@@ -412,9 +412,9 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     }
 
     bool changed = false;
-    for (const ConfiguredRenderSegmentState& configuredSegment : segmentsToApply)
+    for (const SegmentRendering& configuredSegment : segmentsToApply)
     {
-        const ConfiguredRenderSegmentState* existingSegment =
+        const SegmentRendering* existingSegment =
             findConfiguredSegment(renderingManager_, configuredSegment.segmentKey);
         if (existingSegment == nullptr || !(*existingSegment == configuredSegment))
         {
@@ -428,7 +428,7 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
         return mutationResult(SceneApplyMutationOutcome::NoChange);
     }
 
-    for (ConfiguredRenderSegmentState& configuredSegment : segmentsToApply)
+    for (SegmentRendering& configuredSegment : segmentsToApply)
     {
         if (!renderingManager_.upsertSegment(std::move(configuredSegment)))
         {

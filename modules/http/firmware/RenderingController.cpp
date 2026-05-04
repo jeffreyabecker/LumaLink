@@ -132,7 +132,7 @@ HandlerResult RenderingController::getSegmentDefinition(HttpRequestContext& cont
         return problemResponse(segmentKey.error().first, segmentKey.error().second);
     }
 
-    const RenderingLookupResult<SegmentDefinitionConfig> segment = service_.findSegmentDefinition(*segmentKey);
+    const RenderingLookupResult<SegmentDefinition> segment = service_.findSegmentDefinition(*segmentKey);
     if (segment.outcome != RenderingLookupOutcome::Ok || segment.value == nullptr)
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Requested segment definition was not found");
@@ -167,7 +167,7 @@ HandlerResult RenderingController::upsertSegmentDefinition(HttpRequestContext& c
 {
     (void)context;
     const auto request =
-        lumalink::json::deserialize<SegmentDefinitionConfig, SegmentDefinitionConfigSpec>(body.as<JsonVariantConst>());
+        lumalink::json::deserialize<SegmentDefinition, SegmentDefinitionConfigSpec>(body.as<JsonVariantConst>());
     if (!request.has_value())
     {
         return parserErrorResponse(request.error());
@@ -185,7 +185,7 @@ HandlerResult RenderingController::getSegmentsOverview(HttpRequestContext& conte
 
     JsonDocument response;
     JsonArray responseView = response.to<JsonArray>();
-    for (const SegmentDefinitionConfig& definition : definitions.definitions)
+    for (const SegmentDefinition& definition : definitions.definitions)
     {
         JsonObject item = responseView.add<JsonObject>();
         JsonDocument segmentDocument;

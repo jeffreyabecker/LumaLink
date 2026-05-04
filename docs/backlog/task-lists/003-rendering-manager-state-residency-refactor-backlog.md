@@ -97,10 +97,10 @@ The target shape is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RMR-30 | todo | Replace the resident `configuredSegments_` payload vector with a compact active-segment index | RMR-12, RMR-22, RMR-DEC-6 | `RenderingManager` no longer retains a full resident vector of `ConfiguredRenderSegmentState` entries as its steady-state model |
-| RMR-31 | todo | Add targeted configured-segment load helpers backed by persisted render-state storage | RMR-30, RMR-04 | One configured segment can be loaded on demand for reads, scene application, normalization, and command planning |
-| RMR-32 | todo | Refactor `upsertSegment()` and `removeSegment()` to use targeted read-modify-write paths instead of whole-vector cloning | RMR-30, RMR-31 | Per-segment writes no longer copy the full configured-segment collection as the default update strategy |
-| RMR-33 | todo | Preserve command-planning and render-command publication behavior while using the new configured-segment load path | RMR-32 | Segment update and delete command batches remain correct and batch-atomic |
+| RMR-30 | done | Replace the resident `configuredSegments_` payload vector with a compact active-segment index | RMR-12, RMR-22, RMR-DEC-6 | `RenderingManager` no longer retains a full resident vector of `ConfiguredRenderSegmentState` entries as its steady-state model |
+| RMR-31 | done | Add targeted configured-segment load helpers backed by persisted render-state storage | RMR-30, RMR-04 | One configured segment can be loaded on demand for reads, scene application, normalization, and command planning |
+| RMR-32 | done | Refactor `upsertSegment()` and `removeSegment()` to use targeted read-modify-write paths instead of whole-vector cloning | RMR-30, RMR-31 | Per-segment writes no longer copy the full configured-segment collection as the default update strategy |
+| RMR-33 | done | Preserve command-planning and render-command publication behavior while using the new configured-segment load path | RMR-32 | Segment update and delete command batches remain correct and batch-atomic |
 
 ## Phase 5 - Topology Mutation And Startup Hydration
 

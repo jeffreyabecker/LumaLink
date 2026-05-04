@@ -10,10 +10,11 @@
 
 #include "core/IPixelBus.h"
 #include "colors/Color.h"
-#include "module/OutputTypeDtos.h"
 
 namespace lumalink
 {
+
+struct OutputDefinition;
 
 class OutputTypeDescriptor
 {

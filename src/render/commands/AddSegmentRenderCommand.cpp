@@ -13,7 +13,7 @@ namespace lumalink
 
 bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
 {
-    const ConfiguredRenderSegmentState& configured = configuredSegment;
+    const SegmentRendering& configured = configuredSegment;
     if (configured.segmentKey.empty())
     {
         return false;
@@ -37,7 +37,7 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
     }
     else
     {
-        for (const ConfiguredRenderEffectStage& stage : configured.effectStages)
+        for (const EffectStage& stage : configured.effectStages)
         {
             runtimeSegment.effectStages.push_back(render::commands::makeEffectStageRuntime(state, stage));
         }
@@ -58,16 +58,16 @@ bool AddSegmentRenderCommand::applyTo(RenderPipelineState& state) const
 
         for (std::size_t index = 0; index < segmentDefinition->runs.size(); ++index)
         {
-            const SegmentRunConfig& run = segmentDefinition->runs[index];
+            const SegmentRun& run = segmentDefinition->runs[index];
             if (run.outputKey.empty() || run.physicalLength == 0 ||
                 render::commands::hasOverlappingRunWithinSegment(
-                    std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run))
+                    std::span<const SegmentRun>{segmentDefinition->runs.data(), index}, run))
             {
                 state.logger.log<LogLevel::Trace>(
                     "Segment {} run[{}] invalid: outputKey='{}' length={} overlapping={}", configured.segmentKey, index,
                     run.outputKey, run.physicalLength,
                     render::commands::hasOverlappingRunWithinSegment(
-                        std::span<const SegmentRunConfig>{segmentDefinition->runs.data(), index}, run));
+                        std::span<const SegmentRun>{segmentDefinition->runs.data(), index}, run));
                 state.logger.log<LogLevel::Warn>("Failed to resolve pixels for segment: {}", configured.segmentKey);
                 return false;
             }

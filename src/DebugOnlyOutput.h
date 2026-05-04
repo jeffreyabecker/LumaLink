@@ -7,8 +7,8 @@
 #include <string>
 #include <tuple>
 
+#include "OutputDefinition.h"
 #include "buses/ReferenceBus.h"
-#include "module/OutputTypeDescriptor.h"
 #include "protocols/NilProtocol.h"
 #include "transports/NilTransport.h"
 

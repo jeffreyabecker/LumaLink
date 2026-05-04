@@ -74,10 +74,10 @@ std::string makeFullRangeStopPaletteSource(const std::string_view startColorHex,
            std::to_string(static_cast<unsigned long long>(PaletteDomainMaxIndex)) + "," + std::string(endColorHex);
 }
 
-bool hasOverlappingRunWithinSegment(const std::span<const SegmentRunConfig> existingRunsInSameSegment,
-                                    const SegmentRunConfig& run)
+bool hasOverlappingRunWithinSegment(const std::span<const SegmentRun> existingRunsInSameSegment,
+                                    const SegmentRun& run)
 {
-    for (const SegmentRunConfig& existing : existingRunsInSameSegment)
+    for (const SegmentRun& existing : existingRunsInSameSegment)
     {
         if (existing.outputKey != run.outputKey)
         {
@@ -174,25 +174,25 @@ render::BaseEffectPtr resolveEffect(RenderPipelineState& state, const std::strin
 }
 
 render::BaseEffectPtr makeEffectStageRuntime(RenderPipelineState& state,
-                                             const ConfiguredRenderEffectStage& configuredStage)
+                                             const EffectStage& configuredStage)
 {
     if (!configuredStage.enabled)
     {
         return nullptr;
     }
 
-    render::BaseEffectPtr instance = resolveEffect(state, configuredStage.requestedEffectId);
+    render::BaseEffectPtr instance = resolveEffect(state, configuredStage.effectId);
     if (instance == nullptr)
     {
         state.logger.log<LogLevel::Trace>("Effect stage runtime creation returned null: effectId=",
-                                          configuredStage.requestedEffectId);
+                                          configuredStage.effectId);
         return nullptr;
     }
 
     applyEffectParameters(instance.get(), configuredStage.parameterValues);
     const JsonVariantConst effectParameters = configuredStage.parameterValues.as<JsonVariantConst>();
     state.logger.log<LogLevel::Trace>(
-        "Built effect stage runtime: effectId={} enabled={} params=", configuredStage.requestedEffectId,
+        "Built effect stage runtime: effectId={} enabled={} params=", configuredStage.effectId,
         configuredStage.enabled,
         effectParameters.is<JsonObjectConst>() ? effectParameters.as<JsonObjectConst>().size() : 0U);
     return instance;
