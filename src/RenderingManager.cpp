@@ -5,7 +5,7 @@
 #include <iterator>
 #include <utility>
 
-#include "RenderingConfigs.h"
+#include "SegmentRendering.h"
 
 namespace
 {

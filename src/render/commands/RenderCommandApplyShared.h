@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include "RenderingConfigs.h"
+#include "SegmentRendering.h"
 #include "render/RenderPipelineState.h"
 #include "render/SegmentRenderMode.h"
 

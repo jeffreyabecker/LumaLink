@@ -7,7 +7,8 @@
 #include <string_view>
 #include <vector>
 
-#include "RenderingConfigs.h"
+#include "colors/Color.h"
+#include "SegmentRendering.h"
 #include "render/SegmentRenderMode.h"
 
 namespace lumalink

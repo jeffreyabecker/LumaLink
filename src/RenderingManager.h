@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "RenderingConfigs.h"
+#include "SegmentRendering.h"
 #include "ConfigurationManager.h"
 #include "modules/effects_core/firmware/CatalogTypes.h"
 #include "ICreateRenderingResources.h"
