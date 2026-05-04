@@ -113,11 +113,29 @@ The intended split is:
   - `segmentKey`
   - active or present flag
   - optionally lightweight summary fields if required by common list APIs
+- Preserve the existing `JsonDocument`-bearing payload fields on full configured render payload types where they are semantically required; the phase-one change is to keep those payload shapes out of the compact resident summaries rather than to strip JSON-backed authored values from the persisted model.
 - Load full configured-segment payloads from persistence on demand for:
   - single-segment read
   - scene application to a target segment
   - command planning for changed segments
   - normalization or migration routines
+
+### Phase-one resident type sketch
+
+- Output resident summary should be a lightweight rendering-domain type carrying only the fields required for validation and common read routing, such as:
+  - `outputKey`
+  - optional display `title`
+  - output `type`
+  - output `length`
+- Segment-definition resident summary should be a lightweight rendering-domain type carrying only the fields required for legality checks and common summaries, such as:
+  - `segmentKey`
+  - `title`
+  - `curated`
+  - segment runs used for output routing and bounds validation
+- Active configured-segment resident summary should be a lightweight rendering-domain type centered on:
+  - `segmentKey`
+  - active or present identity
+- Full payload types remain the existing rendering payload structures such as `OutputDefinition`, `SegmentDefinitionConfig`, `ConfiguredRenderSegmentState`, and related stage or parameter-bearing types, including their justified `JsonDocument` fields.
 
 ### Persistence shape
 
@@ -126,6 +144,9 @@ The intended split is:
   - `rendering/segments.msgpack`
   - `rendering/render-state.msgpack`
 - In the first pass, allow `render-state.msgpack` to remain the persisted authoritative store while moving reads and writes toward targeted in-memory handling.
+- The staged rollout boundary for phase one is explicit:
+  - reduce `configuredSegments_` residency first
+  - keep `outputsConfig_` and `segmentConfig_` temporarily resident only as migration seams while query callers and topology mutation paths are moved over to compact resident summaries and explicit load seams
 - Defer any document-per-segment persistence split until after the read-model and mutation seams are decoupled from full resident vectors.
 
 ### Query model
@@ -138,6 +159,18 @@ The intended split is:
   - finding one configured segment by key with on-demand load
   - listing active segment summaries without returning full `JsonDocument` payloads by default
 - Remove adapter dependence on `const OutputsConfig&`, `const SegmentConfig&`, and `std::span<const ConfiguredRenderSegmentState>` as the long-term end state.
+
+### Operation-scoped snapshot pattern
+
+- Each logical `RenderingManager` operation should establish the document snapshot boundary once, then reuse that local snapshot for the rest of the call.
+- Operations that can satisfy their work from compact resident summaries alone should not load full persisted payloads.
+- Operations that need full payload detail should load the owning document once per call, extract or mutate the local record set they need, then persist once.
+- In phase one, that means:
+  - output and segment-definition list or validation paths should prefer compact resident summaries
+  - full output or segment-definition read responses may load the owning persisted document once per request when the exact response shape requires full payload detail
+  - configured-segment lookup, scene application, normalization, and command planning may load `rendering/render-state.msgpack` once per call and then work against that local snapshot
+  - configured-segment upsert or remove should load the monolithic render-state document once, mutate the local snapshot, persist once, update the compact active index, and then publish one ordered render-command batch
+- Repeated ad hoc `ConfigurationManager::readDocumentModel(...)` calls inside the same logical manager operation are explicitly out of bounds for this design.
 
 ### Mutation model
 
@@ -157,7 +190,7 @@ The intended split is:
 
 ### 1. Document the target ownership split
 
-- Status: `todo`
+- Status: `done`
 - Update `docs/usage/app-state-ownership.md` so it no longer implies that `RenderingManager` must keep full output, segment-definition, and configured-segment payload collections resident in RAM.
 - Describe the new intended split between:
   - compact resident indexes
@@ -167,14 +200,26 @@ The intended split is:
 
 ### 2. Define the compact resident data model
 
-- Status: `todo`
+- Status: `done`
 - Add explicit lightweight types for the data that must remain resident in `RenderingManager`.
 - Keep these types next to the rendering domain rather than embedding anonymous shape changes inside the manager.
 - The first pass should separate at least:
   - output summary or validation data
   - segment-definition summary or validation data
   - active-segment index entries
-- Ensure the resident model contains no `JsonDocument` fields unless a specific field is proven necessary.
+- Preserve existing `JsonDocument`-bearing payload fields where they are semantically required, but keep those payload shapes out of the compact resident summaries.
+
+### 2A. Document the phase-one persisted shape and rollout boundary
+
+- Status: `done`
+- Record that phase one keeps `rendering/render-state.msgpack` monolithic.
+- Record that `configuredSegments_` is the first residency target, while `outputsConfig_` and `segmentConfig_` may remain temporarily resident only as migration seams.
+
+### 2B. Define the operation-scoped snapshot pattern
+
+- Status: `done`
+- Record which operations should satisfy work from resident summaries and which operations may load a persisted document once per call for full payload detail.
+- Forbid repeated ad hoc document reloads inside the same logical manager operation.
 
 ### 3. Introduce explicit query seams on RenderingManager
 
