@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "Tasks.h"
+#include "modules/frontend_render_stream/firmware/RenderStreamController.h"
 #include "modules/frontend_render_stream/firmware/RenderStreamState.h"
 #include "module/Module.h"
 #include <LumaLinkHttp.h>
@@ -27,29 +28,7 @@ class RenderStreamModule : public Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
-    void captureDependencies(ServiceRegistry& services);
-    bool registerRoutes();
-    bool registerTasks();
-    bool registerRenderCallback();
-    void captureSnapshot(const RenderPipeline& pipeline);
-    void broadcastLoop();
-
-    std::vector<uint8_t> snapshotToMsgPack(const render_stream::SnapshotState& snapshot) const;
-
-    lumalink::http::server::WebServerConfig* httpConfig_ = nullptr;
-    RenderPipeline* renderPipeline_ = nullptr;
-    Tasks* tasks_ = nullptr;
-
-    std::vector<lumalink::http::websocket::WebSocketContext*> sessions_;
-    std::vector<lumalink::http::websocket::WebSocketContext*> pendingInitialSnapshotSessions_;
-
-    render_stream::SnapshotState snapshot_{};
-    uint64_t lastBroadcastSequence_ = 0;
-    uint64_t lastRemovedSegmentSequence_ = 0;
-
-    bool routesRegistered_ = false;
-    bool callbackRegistered_ = false;
-    bool taskRegistered_ = false;
+    lumalink::render_stream::RenderStreamController controller_;
 };
 
 } // namespace lumalink

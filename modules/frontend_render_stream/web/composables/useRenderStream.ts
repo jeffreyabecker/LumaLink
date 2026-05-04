@@ -3,11 +3,12 @@ import { getCurrentScope, onScopeDispose, ref, type Ref } from 'vue';
 import {
     parseRenderStreamSnapshot,
     type RenderStreamSnapshot,
+    type RenderStreamSnapshotBatch,
     type SegmentSnapshot as RenderStreamSegment,
 } from './SegmentSnapshot';
 
 export { parseRenderStreamSnapshot } from './SegmentSnapshot';
-export type { RenderStreamSnapshot, SegmentSnapshot as RenderStreamSegment } from './SegmentSnapshot';
+export type { RenderStreamSnapshot, RenderStreamSnapshotBatch, SegmentSnapshot as RenderStreamSegment } from './SegmentSnapshot';
 
 export interface RenderStreamSocket
 {
@@ -182,7 +183,13 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
             return;
         }
 
-        const snapshot = parseRenderStreamSnapshot(payload);
+        const snapshotBatch = parseRenderStreamSnapshot(payload);
+        if (snapshotBatch === null)
+        {
+            return;
+        }
+
+        const snapshot = snapshotBatch.snapshots[snapshotBatch.snapshots.length - 1] ?? null;
         if (snapshot === null)
         {
             return;
@@ -190,7 +197,7 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
 
         lastProcessedPayload = payload;
 
-        sequence.value = snapshot.sequence;
+        sequence.value = snapshotBatch.sequence;
 
         const mergedSegments = mergeSegmentMaps(segments.value, snapshot.segments);
         if (mergedSegments !== segments.value)

@@ -24,7 +24,7 @@ class RenderPipeline : private RenderPipelineState
 
     bool loop();
     bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
-
+    uint32_t currentTickIndex() const{ return frameTimingContext.tickIndex; }
     const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
 
   private:

@@ -10,9 +10,15 @@ export interface SegmentSnapshot
 
 export interface RenderStreamSnapshot
 {
-	type: string;
 	sequence: number;
 	segments: Map<string, SegmentSnapshot>;
+}
+
+export interface RenderStreamSnapshotBatch
+{
+	type: string;
+	sequence: number;
+	snapshots: RenderStreamSnapshot[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown>
@@ -88,7 +94,26 @@ export function parseSegmentSnapshotMap(value: unknown): Map<string, SegmentSnap
 	return segments;
 }
 
-export function parseRenderStreamSnapshot(payload: Uint8Array): RenderStreamSnapshot | null
+function parseRenderSnapshot(value: unknown): RenderStreamSnapshot | null
+{
+	if (!isRecord(value))
+	{
+		return null;
+	}
+
+	const sequence = toNumber(value.sequence);
+	if (sequence === null)
+	{
+		return null;
+	}
+
+	return {
+		sequence,
+		segments: parseSegmentSnapshotMap(value.segments),
+	};
+}
+
+export function parseRenderStreamSnapshot(payload: Uint8Array): RenderStreamSnapshotBatch | null
 {
 	let decoded: unknown;
 	try
@@ -107,14 +132,18 @@ export function parseRenderStreamSnapshot(payload: Uint8Array): RenderStreamSnap
 
 	const type = typeof decoded.type === 'string' ? decoded.type : null;
 	const sequence = toNumber(decoded.sequence);
-	if (type !== 'render.snapshot' || sequence === null)
+	if (type !== 'render.snapshot.batch' || sequence === null || !Array.isArray(decoded.snapshots))
 	{
 		return null;
 	}
 
+	const snapshots = decoded.snapshots
+		.map((snapshot) => parseRenderSnapshot(snapshot))
+		.filter((snapshot): snapshot is RenderStreamSnapshot => snapshot !== null);
+
 	return {
 		type,
 		sequence,
-		segments: parseSegmentSnapshotMap(decoded.segments),
+		snapshots,
 	};
 }

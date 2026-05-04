@@ -29,7 +29,6 @@ struct RenderPipelineState
     bool pendingOutputShow = false;
     bool globalLightEnabled = true;
     lw::Color::ComponentType globalBrightness = lw::Color::MaxComponent;
-    uint32_t pipelineTickIndex = 0;
     RenderPipelineState(const ICreateRenderingResources& resources, Logger logger)
         : renderingResources(resources), logger(std::move(logger))
     {

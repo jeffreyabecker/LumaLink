@@ -3,11 +3,10 @@ import { encode } from '@src/vendor/msgpack';
 
 import { parseRenderStreamSnapshot, useRenderStream, type RenderStreamSocket } from './useRenderStream';
 
-function makeRenderSnapshot(sequence: number,
+function createSnapshot(sequence: number,
     segments: Record<string, { enabled?: boolean; sequence: number; pixels: number[] }>)
 {
-    return encode({
-        type: 'render.snapshot',
+    return {
         sequence,
         segments: Object.fromEntries(
             Object.entries(segments).map(([segmentKey, segment]) => [segmentKey, {
@@ -16,6 +15,16 @@ function makeRenderSnapshot(sequence: number,
                 pixels: Uint8Array.from(segment.pixels),
             }]),
         ),
+    };
+}
+
+function makeRenderSnapshotBatch(sequence: number,
+    snapshots: Array<Record<string, { enabled?: boolean; sequence: number; pixels: number[] }>>)
+{
+    return encode({
+        type: 'render.snapshot.batch',
+        sequence,
+        snapshots: snapshots.map((segments, index) => createSnapshot(sequence - (snapshots.length - 1 - index), segments)),
     });
 }
 
@@ -74,20 +83,22 @@ async function flushScheduledPayloadProcessing()
 }
 
 describe('parseRenderStreamSnapshot', () => {
-    it('parses msgpack snapshots with binary pixel payloads', () => {
-        const payload = makeRenderSnapshot(42, {
+    it('parses msgpack snapshot batches with binary pixel payloads', () => {
+        const payload = makeRenderSnapshotBatch(42, [{
             main: {
                 enabled: false,
                 sequence: 128,
                 pixels: [1, 2, 3, 4, 5, 6],
             },
-        });
+        }]);
 
-        const snapshot = parseRenderStreamSnapshot(payload);
-        const mainSegment = snapshot?.segments.get('main');
+        const snapshotBatch = parseRenderStreamSnapshot(payload);
+        const firstSnapshot = snapshotBatch?.snapshots[0];
+        const mainSegment = firstSnapshot?.segments.get('main');
 
-        expect(snapshot).not.toBeNull();
-        expect(snapshot?.sequence).toBe(42);
+        expect(snapshotBatch).not.toBeNull();
+        expect(snapshotBatch?.sequence).toBe(42);
+        expect(snapshotBatch?.snapshots).toHaveLength(1);
         expect(mainSegment?.segmentKey).toBe('main');
         expect(mainSegment?.enabled).toBe(false);
         expect(mainSegment?.sequence).toBe(128);
@@ -137,12 +148,12 @@ describe('useRenderStream', () => {
         sockets[0]?.emitOpen();
         expect(store.connected.value).toBe(true);
 
-        sockets[0]?.emitMessage(makeRenderSnapshot(7, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(7, [{
             left: {
                 sequence: 9,
                 pixels: [9, 8, 7],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 
@@ -171,23 +182,23 @@ describe('useRenderStream', () => {
         });
 
         sockets[0]?.emitOpen();
-        sockets[0]?.emitMessage(makeRenderSnapshot(10, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(10, [{
             left: {
                 sequence: 11,
                 pixels: [1, 2, 3, 4],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 
         const firstSegmentsReference = store.segments.value;
 
-        sockets[0]?.emitMessage(makeRenderSnapshot(11, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(11, [{
             left: {
                 sequence: 11,
                 pixels: [1, 2, 3, 4],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 
@@ -209,7 +220,7 @@ describe('useRenderStream', () => {
         });
 
         sockets[0]?.emitOpen();
-        sockets[0]?.emitMessage(makeRenderSnapshot(20, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(20, [{
             left: {
                 sequence: 21,
                 pixels: [1, 2, 3, 4],
@@ -218,14 +229,14 @@ describe('useRenderStream', () => {
                 sequence: 21,
                 pixels: [5, 6, 7, 8],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 
         const firstLeftSegment = store.segments.value.get('left');
         const firstRightSegment = store.segments.value.get('right');
 
-        sockets[0]?.emitMessage(makeRenderSnapshot(21, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(21, [{
             left: {
                 sequence: 21,
                 pixels: [1, 2, 3, 4],
@@ -234,7 +245,7 @@ describe('useRenderStream', () => {
                 sequence: 22,
                 pixels: [9, 10, 11, 12],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 
@@ -256,18 +267,20 @@ describe('useRenderStream', () => {
         });
 
         sockets[0]?.emitOpen();
-        sockets[0]?.emitMessage(makeRenderSnapshot(30, {
-            left: {
-                sequence: 31,
-                pixels: [1, 2, 3, 4],
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(31, [
+            {
+                left: {
+                    sequence: 31,
+                    pixels: [1, 2, 3, 4],
+                },
             },
-        }));
-        sockets[0]?.emitMessage(makeRenderSnapshot(31, {
-            left: {
-                sequence: 32,
-                pixels: [9, 10, 11, 12],
+            {
+                left: {
+                    sequence: 32,
+                    pixels: [9, 10, 11, 12],
+                },
             },
-        }));
+        ]));
 
         await flushScheduledPayloadProcessing();
 
@@ -289,12 +302,12 @@ describe('useRenderStream', () => {
         });
 
         sockets[0]?.emitOpen();
-        sockets[0]?.emitMessage(makeRenderSnapshot(40, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(40, [{
             left: {
                 sequence: 41,
                 pixels: [1, 2, 3, 4],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 
@@ -307,12 +320,12 @@ describe('useRenderStream', () => {
         expect(store.sequence.value).toBe(40);
         expect(store.segments.value).toBe(previousSegments);
 
-        sockets[0]?.emitMessage(makeRenderSnapshot(41, {
+        sockets[0]?.emitMessage(makeRenderSnapshotBatch(41, [{
             left: {
                 sequence: 42,
                 pixels: [9, 10, 11, 12],
             },
-        }));
+        }]));
 
         await flushScheduledPayloadProcessing();
 

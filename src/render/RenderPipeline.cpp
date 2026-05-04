@@ -204,7 +204,7 @@ void RenderPipeline::clearOutputPixels(lw::PixelView<lw::Color>& pixels) const
 
 bool RenderPipeline::loop()
 {
-    const uint32_t tick = pipelineTickIndex++;
+    const uint32_t tick = this->frameTimingContext.tickIndex + 1;
     this->frameTimingContext = render::EffectRenderingContext{
         .renderSequence = tick,
         .tickIndex = tick,

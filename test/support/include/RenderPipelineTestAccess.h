@@ -19,7 +19,7 @@ struct RenderPipelineTestAccess
         return pipeline.segments;
     }
 
-    static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex; }
+    static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.currentTickIndex(); }
 };
 
 } // namespace lumalink
