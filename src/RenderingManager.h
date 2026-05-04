@@ -63,6 +63,8 @@ class RenderingManager
 
     ConfigurationManager& configurationManager_;
     ThreadSafeQueue<RenderCommandBatch>& renderCommandQueue_;
+    // Transitional resident caches for the staged residency refactor.
+    // Keep them until query seams and mutation paths stop depending on full in-memory snapshots.
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     std::vector<ConfiguredRenderSegmentState> configuredSegments_{};
