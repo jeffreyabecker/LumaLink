@@ -73,7 +73,7 @@ HandlerResult RenderingController::getOutput(HttpRequestContext& context, RouteP
     }
 
     const RenderingLookupResult<OutputDefinition> output = service_.findOutput(*outputKey);
-    if (output.outcome != RenderingLookupOutcome::Ok || output.value == nullptr)
+    if (output.outcome != RenderingLookupOutcome::Ok || !output.value.has_value())
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Requested output definition was not found");
     }
@@ -133,7 +133,7 @@ HandlerResult RenderingController::getSegmentDefinition(HttpRequestContext& cont
     }
 
     const RenderingLookupResult<SegmentDefinition> segment = service_.findSegmentDefinition(*segmentKey);
-    if (segment.outcome != RenderingLookupOutcome::Ok || segment.value == nullptr)
+    if (segment.outcome != RenderingLookupOutcome::Ok || !segment.value.has_value())
     {
         return problemResponse(HttpStatus::NotFound(), "not_found", "Requested segment definition was not found");
     }

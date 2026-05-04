@@ -22,8 +22,8 @@ struct ResolvedSceneParameter
     ResolvedSceneParameterValue value = int32_t{0};
 };
 
-const SegmentRendering* findConfiguredSegment(const RenderingManager& renderingManager,
-                                                          const std::string_view segmentKey)
+std::optional<SegmentRendering> findConfiguredSegment(const RenderingManager& renderingManager,
+                                                      const std::string_view segmentKey)
 {
     return renderingManager.findConfiguredSegmentByKey(segmentKey);
 }
@@ -399,10 +399,9 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
 
         uniqueSegmentKeys.push_back(segmentKey);
 
-        const SegmentRendering* existingSegment = findConfiguredSegment(renderingManager_, segmentKey);
+        const std::optional<SegmentRendering> existingSegment = findConfiguredSegment(renderingManager_, segmentKey);
 
-        SegmentRendering configuredSegment =
-            existingSegment != nullptr ? *existingSegment : SegmentRendering{};
+        SegmentRendering configuredSegment = existingSegment.has_value() ? *existingSegment : SegmentRendering{};
         configuredSegment.segmentKey = segmentKey;
         configuredSegment.enabled = true;
         configuredSegment.renderMode = SegmentRenderMode::Effect;
@@ -414,9 +413,9 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
     bool changed = false;
     for (const SegmentRendering& configuredSegment : segmentsToApply)
     {
-        const SegmentRendering* existingSegment =
+        const std::optional<SegmentRendering> existingSegment =
             findConfiguredSegment(renderingManager_, configuredSegment.segmentKey);
-        if (existingSegment == nullptr || !(*existingSegment == configuredSegment))
+        if (!existingSegment.has_value() || !(*existingSegment == configuredSegment))
         {
             changed = true;
             break;

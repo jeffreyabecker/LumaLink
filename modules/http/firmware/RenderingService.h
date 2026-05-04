@@ -1,6 +1,6 @@
 #pragma once
 
-#include <span>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -31,17 +31,17 @@ enum class RenderingMutationOutcome
 template <typename TValue> struct RenderingLookupResult
 {
     RenderingLookupOutcome outcome = RenderingLookupOutcome::NotFound;
-    const TValue* value = nullptr;
+    std::optional<TValue> value{};
 };
 
 struct RenderingOutputsView
 {
-    std::span<const OutputDefinition> outputs{};
+    std::vector<OutputDefinition> outputs{};
 };
 
 struct RenderingSegmentDefinitionsView
 {
-    std::span<const SegmentDefinition> definitions{};
+    std::vector<SegmentDefinition> definitions{};
 };
 
 struct RenderingMutationResult
@@ -73,7 +73,7 @@ class RenderingService
     [[nodiscard]] RenderingLookupResult<SegmentDefinition>
     findSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] RenderingSegmentDefinitionsView listSegmentDefinitions() const;
-    [[nodiscard]] const SegmentRendering* findConfiguredSegment(std::string_view segmentKey) const;
+    [[nodiscard]] std::optional<SegmentRendering> findConfiguredSegment(std::string_view segmentKey) const;
     [[nodiscard]] bool isSegmentKeyAllowed(std::string_view segmentKey) const;
 
     [[nodiscard]] RenderingMutationResult deleteOutput(std::string_view outputKey) const;
@@ -82,8 +82,8 @@ class RenderingService
     [[nodiscard]] RenderingMutationResult upsertSegmentDefinition(SegmentDefinition segment) const;
 
   private:
-    [[nodiscard]] const OutputDefinition* findOutputDefinition(std::string_view outputKey) const;
-    [[nodiscard]] const SegmentDefinition* findSegmentDefinitionConfig(std::string_view segmentKey) const;
+        [[nodiscard]] std::optional<OutputDefinition> findOutputDefinition(std::string_view outputKey) const;
+        [[nodiscard]] std::optional<SegmentDefinition> findSegmentDefinitionConfig(std::string_view segmentKey) const;
 
     RenderingManager& renderingManager_;
     const ICreateRenderingResources& renderingResources_;

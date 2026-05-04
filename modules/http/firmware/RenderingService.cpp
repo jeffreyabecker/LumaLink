@@ -8,7 +8,7 @@ namespace lumalink::module::http
 namespace
 {
 
-const OutputDefinition* findOutputByKey(const RenderingManager& renderingManager, std::string_view outputKey)
+std::optional<OutputDefinition> findOutputByKey(const RenderingManager& renderingManager, std::string_view outputKey)
 {
     return renderingManager.findOutputByKey(outputKey);
 }
@@ -19,7 +19,7 @@ bool segmentDefinitionReferencesKnownOutputs(const RenderingManager& renderingMa
     return std::all_of(definition.runs.begin(), definition.runs.end(),
                        [&renderingManager](const SegmentRun& run)
                        {
-                           return !run.outputKey.empty() && renderingManager.findOutputByKey(run.outputKey) != nullptr;
+                           return !run.outputKey.empty() && renderingManager.findOutputByKey(run.outputKey).has_value();
                        });
 }
 
@@ -28,14 +28,14 @@ bool segmentDefinitionFitsOutputBounds(const RenderingManager& renderingManager,
 {
     for (const SegmentRun& run : definition.runs)
     {
-        const OutputDefinition* output = findOutputByKey(renderingManager, run.outputKey);
-        if (output == nullptr)
+        const std::optional<OutputDefinition> output = findOutputByKey(renderingManager, run.outputKey);
+        if (!output.has_value())
         {
             return false;
         }
 
         const uint64_t runEnd = static_cast<uint64_t>(run.physicalStart) + run.physicalLength;
-        if (run.physicalLength == 0U || runEnd > (*output).info.length)
+        if (run.physicalLength == 0U || runEnd > output->info.length)
         {
             return false;
         }
@@ -89,29 +89,29 @@ RenderingOutputCapabilitiesView RenderingService::listOutputCapabilities() const
     return view;
 }
 
-const OutputDefinition* RenderingService::findOutputDefinition(std::string_view outputKey) const
+std::optional<OutputDefinition> RenderingService::findOutputDefinition(std::string_view outputKey) const
 {
     return renderingManager_.findOutputByKey(outputKey);
 }
 
-const SegmentDefinition* RenderingService::findSegmentDefinitionConfig(std::string_view segmentKey) const
+std::optional<SegmentDefinition> RenderingService::findSegmentDefinitionConfig(std::string_view segmentKey) const
 {
     return renderingManager_.findSegmentDefinitionByKey(segmentKey);
 }
 
 RenderingLookupResult<OutputDefinition> RenderingService::findOutput(std::string_view outputKey) const
 {
-    const OutputDefinition* output = findOutputDefinition(outputKey);
+    const std::optional<OutputDefinition> output = findOutputDefinition(outputKey);
     return RenderingLookupResult<OutputDefinition>{
-        output == nullptr ? RenderingLookupOutcome::NotFound : RenderingLookupOutcome::Ok, output};
+        output.has_value() ? RenderingLookupOutcome::Ok : RenderingLookupOutcome::NotFound, output};
 }
 
 RenderingLookupResult<SegmentDefinition>
 RenderingService::findSegmentDefinition(std::string_view segmentKey) const
 {
-    const SegmentDefinition* definition = findSegmentDefinitionConfig(segmentKey);
+    const std::optional<SegmentDefinition> definition = findSegmentDefinitionConfig(segmentKey);
     return RenderingLookupResult<SegmentDefinition>{
-        definition == nullptr ? RenderingLookupOutcome::NotFound : RenderingLookupOutcome::Ok, definition};
+        definition.has_value() ? RenderingLookupOutcome::Ok : RenderingLookupOutcome::NotFound, definition};
 }
 
 RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
@@ -119,7 +119,7 @@ RenderingSegmentDefinitionsView RenderingService::listSegmentDefinitions() const
     return RenderingSegmentDefinitionsView{renderingManager_.listSegmentDefinitions()};
 }
 
-const SegmentRendering* RenderingService::findConfiguredSegment(std::string_view segmentKey) const
+std::optional<SegmentRendering> RenderingService::findConfiguredSegment(std::string_view segmentKey) const
 {
     return renderingManager_.findConfiguredSegmentByKey(segmentKey);
 }
@@ -131,7 +131,7 @@ bool RenderingService::isSegmentKeyAllowed(std::string_view segmentKey) const
 
 RenderingMutationResult RenderingService::deleteOutput(std::string_view outputKey) const
 {
-    if (findOutputDefinition(outputKey) == nullptr)
+    if (!findOutputDefinition(outputKey).has_value())
     {
         return mutationResult(RenderingMutationOutcome::NotFound);
     }
@@ -147,7 +147,7 @@ RenderingMutationResult RenderingService::deleteOutput(std::string_view outputKe
 RenderingMutationResult RenderingService::upsertOutput(OutputDefinition output) const
 {
     const std::string outputKeyValue(outputKey(output));
-    const bool existed = findOutputDefinition(outputKeyValue) != nullptr;
+    const bool existed = findOutputDefinition(outputKeyValue).has_value();
     if (!renderingManager_.addOutput(std::move(output)))
     {
         return mutationResult(RenderingMutationOutcome::Conflict);
@@ -158,7 +158,7 @@ RenderingMutationResult RenderingService::upsertOutput(OutputDefinition output) 
 
 RenderingMutationResult RenderingService::deleteSegmentDefinition(std::string_view segmentKey) const
 {
-    if (findSegmentDefinitionConfig(segmentKey) == nullptr)
+    if (!findSegmentDefinitionConfig(segmentKey).has_value())
     {
         return mutationResult(RenderingMutationOutcome::NotFound);
     }
@@ -179,7 +179,7 @@ RenderingMutationResult RenderingService::upsertSegmentDefinition(SegmentDefinit
         return mutationResult(RenderingMutationOutcome::InvalidRequest);
     }
 
-    const bool existed = findSegmentDefinitionConfig(segment.key) != nullptr;
+    const bool existed = findSegmentDefinitionConfig(segment.key).has_value();
     if (!renderingManager_.addSegmentDefinition(std::move(segment)))
     {
         return mutationResult(RenderingMutationOutcome::Conflict);

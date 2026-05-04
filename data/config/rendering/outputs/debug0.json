@@ -1,0 +1,10 @@
+{
+  "key": "debug0",
+  "info": {
+    "title": "Debug Output",
+    "enabled": true,
+    "length": 600,
+    "type": "debug-only"
+  },
+  "variant": {}
+}

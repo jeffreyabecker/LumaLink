@@ -1,0 +1,12 @@
+{
+  "title": "Debug Output",
+  "key": "debug0",
+  "curated": true,
+  "runs": [
+    {
+      "outputKey": "debug0",
+      "physicalStart": 0,
+      "physicalLength": 500
+    }
+  ]
+}

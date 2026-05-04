@@ -1,0 +1,26 @@
+{
+  "segmentKey": "debug0",
+  "enabled": true,
+  "renderMode": "effect",
+  "paletteSource": "wled-40-magenta",
+  "paletteParameters": {},
+  "effectStages": [
+    {
+      "effectId": "effects.core.fill",
+      "parameterValues": {
+        "scrollDurationSeconds": 0,
+        "samplingOptions": {
+          "brightnessScale": 65535,
+          "outOfRangeColor": "000000",
+          "wrapMode": "mirror",
+          "blendMode": "linear",
+          "tieBreakPolicy": "stable",
+          "quantizedLevels": 0,
+          "scaledSampleCount": 0
+        },
+        "scalePalette": true
+      },
+      "enabled": true
+    }
+  ]
+}
