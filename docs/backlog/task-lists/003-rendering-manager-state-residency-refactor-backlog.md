@@ -80,10 +80,10 @@ The target shape is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RMR-10 | todo | Add explicit additive query methods on `RenderingManager` for output summaries and single-output lookup | RMR-03, RMR-05 | Callers can query outputs through manager-owned methods without reading `outputsConfig()` directly and each query operation defines a single local snapshot boundary |
-| RMR-11 | todo | Add explicit additive query methods on `RenderingManager` for segment-definition summaries and lookup | RMR-03, RMR-05 | Callers can query segment definitions without reading `segmentConfig()` directly and the query implementation does not repeat ad hoc document reads within one call |
-| RMR-12 | todo | Add explicit additive query methods on `RenderingManager` for configured-segment lookup and active-segment summaries | RMR-03, RMR-05, RMR-DEC-2 | A caller can load one configured segment and list active segment summaries without requiring a public `configuredSegments()` span |
-| RMR-13 | todo | Keep temporary compatibility accessors only as a migration seam while new queries land | RMR-10, RMR-11, RMR-12 | New manager query seams exist and compatibility accessors are clearly treated as transitional rather than the target public API |
+| RMR-10 | done | Add explicit additive query methods on `RenderingManager` for output summaries and single-output lookup | RMR-03, RMR-05 | Callers can query outputs through manager-owned methods without reading `outputsConfig()` directly and each query operation defines a single local snapshot boundary |
+| RMR-11 | done | Add explicit additive query methods on `RenderingManager` for segment-definition summaries and lookup | RMR-03, RMR-05 | Callers can query segment definitions without reading `segmentConfig()` directly and the query implementation does not repeat ad hoc document reads within one call |
+| RMR-12 | done | Add explicit additive query methods on `RenderingManager` for configured-segment lookup and active-segment summaries | RMR-03, RMR-05, RMR-DEC-2 | A caller can load one configured segment and list active segment summaries without requiring a public `configuredSegments()` span |
+| RMR-13 | done | Keep temporary compatibility accessors only as a migration seam while new queries land | RMR-10, RMR-11, RMR-12 | New manager query seams exist and compatibility accessors are clearly treated as transitional rather than the target public API |
 
 ## Phase 3 - Downstream Consumer Migration
 

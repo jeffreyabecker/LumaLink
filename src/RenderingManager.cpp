@@ -706,10 +706,56 @@ bool RenderingManager::setGlobalBrightness(const lw::Color::ComponentType bright
     return true;
 }
 
+const OutputDefinition* RenderingManager::findOutputByKey(const std::string_view outputKey) const
+{
+    const auto iterator = std::find_if(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
+                                       [outputKey](const OutputDefinition& outputConfig)
+                                       { return outputConfig.key == outputKey; });
+    return iterator == outputsConfig_.outputs.end() ? nullptr : &(*iterator);
+}
+
+const SegmentDefinitionConfig* RenderingManager::findSegmentDefinitionByKey(const std::string_view segmentKey) const
+{
+    return findSegmentDefinition(segmentConfig_.segments, segmentKey);
+}
+
+const ConfiguredRenderSegmentState* RenderingManager::findConfiguredSegmentByKey(
+    const std::string_view segmentKey) const
+{
+    return findConfiguredSegment(configuredSegments_, segmentKey);
+}
+
+std::vector<ActiveConfiguredSegmentSummary> RenderingManager::listActiveConfiguredSegmentSummaries() const
+{
+    std::vector<ActiveConfiguredSegmentSummary> summaries;
+    summaries.reserve(configuredSegments_.size());
+
+    for (const ConfiguredRenderSegmentState& segment : configuredSegments_)
+    {
+        summaries.push_back(ActiveConfiguredSegmentSummary{.segmentKey = segment.segmentKey});
+    }
+
+    return summaries;
+}
+
+bool RenderingManager::isSegmentKeyAllowed(const std::string_view segmentKey) const
+{
+    if (segmentKey.empty())
+    {
+        return false;
+    }
+
+    if (segmentConfig_.segments.empty())
+    {
+        return true;
+    }
+
+    return findSegmentDefinitionByKey(segmentKey) != nullptr;
+}
+
 bool RenderingManager::hasOutputDefinition(const std::string_view outputKey) const
 {
-    return std::any_of(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
-                       [outputKey](const OutputDefinition& outputConfig) { return outputConfig.key == outputKey; });
+    return findOutputByKey(outputKey) != nullptr;
 }
 
 bool RenderingManager::segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const
@@ -869,9 +915,7 @@ void RenderingManager::publishConfiguredSegmentChange(const ConfiguredRenderSegm
 
 bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) const
 {
-    return std::any_of(segmentConfig_.segments.begin(), segmentConfig_.segments.end(),
-                       [segmentKey](const SegmentDefinitionConfig& definition)
-                       { return definition.key == segmentKey; });
+    return findSegmentDefinitionByKey(segmentKey) != nullptr;
 }
 
 bool RenderingManager::persistConfiguredState(const std::span<const ConfiguredRenderSegmentState> configuredSegments)

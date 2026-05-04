@@ -18,6 +18,13 @@ namespace lumalink
 
 class RenderingManager;
 
+struct ActiveConfiguredSegmentSummary
+{
+  std::string segmentKey{};
+
+  bool operator==(const ActiveConfiguredSegmentSummary& other) const = default;
+};
+
 class RenderingManager
 {
   public:
@@ -38,6 +45,19 @@ class RenderingManager
     bool setGlobalBrightness(lw::Color::ComponentType brightness);
     bool globalLightEnabled() const { return globalLightEnabled_; }
     lw::Color::ComponentType globalBrightness() const { return globalBrightness_; }
+
+    [[nodiscard]] std::span<const OutputDefinition> listOutputs() const { return outputsConfig_.outputs; }
+    [[nodiscard]] const OutputDefinition* findOutputByKey(std::string_view outputKey) const;
+    [[nodiscard]] std::span<const SegmentDefinitionConfig> listSegmentDefinitions() const
+    {
+      return segmentConfig_.segments;
+    }
+    [[nodiscard]] const SegmentDefinitionConfig* findSegmentDefinitionByKey(std::string_view segmentKey) const;
+    [[nodiscard]] const ConfiguredRenderSegmentState* findConfiguredSegmentByKey(std::string_view segmentKey) const;
+    [[nodiscard]] std::vector<ActiveConfiguredSegmentSummary> listActiveConfiguredSegmentSummaries() const;
+    [[nodiscard]] bool isSegmentKeyAllowed(std::string_view segmentKey) const;
+
+    // Transitional raw-container accessors kept only while downstream callers migrate to explicit queries.
     const OutputsConfig& outputsConfig() const { return outputsConfig_; }
     const SegmentConfig& segmentConfig() const { return segmentConfig_; }
     std::span<const ConfiguredRenderSegmentState> configuredSegments() const { return configuredSegments_; }
