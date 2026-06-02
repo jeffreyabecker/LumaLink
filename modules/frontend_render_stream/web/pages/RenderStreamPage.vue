@@ -6,10 +6,10 @@ import EmptyState from '@src/components/EmptyState.vue';
 import { useRenderStream, type RenderStreamSegment } from '../composables/useRenderStream';
 
 const {
-    connected,
-    segments,
-    disconnect,
-} = useRenderStream();
+  connected,
+  segments,
+  disconnect,
+} = useRenderStream({ debug: true });
 
 const PackedPixelBytes = 4;
 const PreviewMaxPixels = 192;
@@ -232,6 +232,9 @@ function flushCanvasRedraw()
     ? Array.from(segments.value.keys())
     : Array.from(pendingRedrawSegmentKeys);
 
+  // eslint-disable-next-line no-console
+  console.debug('[RenderStreamPage] flushCanvasRedraw', { redrawAllSegments, segmentsToDrawCount: segmentsToDraw.length });
+
   redrawAllSegments = false;
   pendingRedrawSegmentKeys.clear();
 
@@ -296,6 +299,8 @@ function handleBeforeUnload()
 onMounted(() => {
     window.addEventListener('beforeunload', handleBeforeUnload);
   scheduleCanvasRedraw();
+  // eslint-disable-next-line no-console
+  console.debug('[RenderStreamPage] mounted', { connected: connected.value, segments: segments.value.size });
 });
 
 onUnmounted(() => {
@@ -329,6 +334,8 @@ watch(segments, (nextSegments: Map<string, RenderStreamSegment>, previousSegment
   }
 
   scheduleCanvasRedraw(changedSegmentKeys);
+  // eslint-disable-next-line no-console
+  console.debug('[RenderStreamPage] segments changed', { next: nextSegments.size, previous: previousSegments.size, changed: Array.from(changedSegmentKeys) });
 }, {
   flush: 'post',
 });

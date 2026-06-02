@@ -26,6 +26,7 @@ export interface UseRenderStreamOptions
 {
     url?: string;
     reconnectDelayMs?: number;
+    debug?: boolean;
     createSocket?: (url: string) => RenderStreamSocket;
 }
 
@@ -122,6 +123,14 @@ function defaultCreateSocket(url: string)
 
 export function useRenderStream(options: UseRenderStreamOptions = {})
 {
+    const debug = options.debug ?? false;
+    const logPrefix = '[useRenderStream]';
+    function dbg(...args: unknown[]) {
+        if (!debug) { return; }
+        // eslint-disable-next-line no-console
+        console.debug(logPrefix, ...args);
+    }
+
     const connected = ref(false);
     const sequence = ref<number | null>(null);
     const segments = ref<Map<string, RenderStreamSegment>>(new Map<string, RenderStreamSegment>());
@@ -180,28 +189,33 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
 
         if (lastProcessedPayload !== null && arraysEqual(lastProcessedPayload, payload))
         {
+            dbg('skipping identical payload to lastProcessedPayload');
             return;
         }
 
         const snapshotBatch = parseRenderStreamSnapshot(payload);
         if (snapshotBatch === null)
         {
+            dbg('failed to parse snapshot batch');
             return;
         }
 
         const snapshot = snapshotBatch.snapshots[snapshotBatch.snapshots.length - 1] ?? null;
         if (snapshot === null)
         {
+            dbg('snapshot batch contained no snapshots');
             return;
         }
 
         lastProcessedPayload = payload;
 
         sequence.value = snapshotBatch.sequence;
+        dbg('processing snapshot', { sequence: snapshotBatch.sequence, incomingSegments: snapshot.segments.size, currentSegments: segments.value.size });
 
         const mergedSegments = mergeSegmentMaps(segments.value, snapshot.segments);
         if (mergedSegments !== segments.value)
         {
+            dbg('segments changed; updating segments', { previous: segments.value.size, next: mergedSegments.size });
             segments.value = mergedSegments;
         }
     }
@@ -246,6 +260,8 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
             return;
         }
 
+        dbg('received message', { byteLength: payload.byteLength });
+
         if (pendingPayload !== null && arraysEqual(pendingPayload, payload))
         {
             return;
@@ -265,13 +281,16 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
         nextSocket.binaryType = 'arraybuffer';
         nextSocket.onopen = () => {
             connected.value = true;
+            dbg('socket opened', { url: socketUrl });
         };
         nextSocket.onmessage = (event) => {
             connected.value = true;
+            dbg('socket onmessage');
             void handleMessage(event);
         };
         nextSocket.onerror = () => {
             connected.value = nextSocket.readyState === (nextSocket.OPEN ?? openReadyState);
+            dbg('socket error', { readyState: nextSocket.readyState });
         };
         nextSocket.onclose = () => {
             connected.value = false;
@@ -303,6 +322,7 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
         manualDisconnect = false;
         clearReconnectTimer();
 
+        dbg('connecting', { url: socketUrl });
         socket = createSocket(socketUrl);
         attachSocket(socket);
     }
@@ -314,6 +334,8 @@ export function useRenderStream(options: UseRenderStreamOptions = {})
         cancelScheduledProcessing();
         pendingPayload = null;
         connected.value = false;
+
+        dbg('disconnect', { permanent });
 
         const activeSocket = socket;
         socket = null;

@@ -115,6 +115,11 @@ function parseRenderSnapshot(value: unknown): RenderStreamSnapshot | null
 
 export function parseRenderStreamSnapshot(payload: Uint8Array): RenderStreamSnapshotBatch | null
 {
+	console.log(
+		`payload: ${Array.from(payload)
+			.map((byte) => byte.toString(16).padStart(2, '0'))
+			.join('')}`
+	);
 	let decoded: unknown;
 	try
 	{

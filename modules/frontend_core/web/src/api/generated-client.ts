@@ -71,14 +71,6 @@ export const operationCatalog = {
     [],
     ["action", "brightness"],
   ),
-  getHardwareSnapshot: defineOperation(
-    "getHardwareSnapshot",
-    "getHardwareSnapshot",
-    "rest.GET",
-    "/api/system/hardware",
-    [],
-    [],
-  ),
   getRenderingOutputCapabilities: defineOperation(
     "getRenderingOutputCapabilities",
     "getRenderingOutputCapabilities",
@@ -280,27 +272,6 @@ export interface SystemStatus {
 
 export interface SystemControlMutationResult {
   outcome: ('updated'|'accepted'|'invalid_request'|'conflict');
-}
-
-export interface HardwareSnapshotResourcePoolsItem {
-  resourceType: string;
-  totalCount: number;
-  allocatedCount: number;
-  availableCount: number;
-  individuallyAddressable: boolean;
-}
-
-export interface HardwareSnapshotAllocationsItem {
-  resourceType: string;
-  index: number;
-  owner: string;
-  ownerKey: string;
-  purpose: string;
-}
-
-export interface HardwareSnapshot {
-  resourcePools: Array<HardwareSnapshotResourcePoolsItem>;
-  allocations: Array<HardwareSnapshotAllocationsItem>;
 }
 
 export interface SystemRequest {
@@ -514,10 +485,6 @@ export type GetSystemStatusResponse = SystemStatus;
 export type SetSystemStateRequest = SystemRequest;
 
 export type SetSystemStateResponse = SystemControlMutationResult;
-
-export type GetHardwareSnapshotRequest = undefined;
-
-export type GetHardwareSnapshotResponse = HardwareSnapshot;
 
 export type GetRenderingOutputCapabilitiesRequest = undefined;
 
@@ -787,11 +754,6 @@ export class GeneratedApiClient
   async setSystemState(payload: SetSystemStateRequest | undefined = undefined)
   {
     return this._invokeOperation<SetSystemStateResponse, SetSystemStateRequest>(operationCatalog.setSystemState, payload);
-  }
-
-  async getHardwareSnapshot()
-  {
-    return this._invokeOperation<GetHardwareSnapshotResponse>(operationCatalog.getHardwareSnapshot);
   }
 
   async getRenderingOutputCapabilities()

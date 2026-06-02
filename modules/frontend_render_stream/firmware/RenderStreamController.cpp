@@ -166,10 +166,11 @@ void RenderStreamController::captureSnapshot(const RenderPipeline& pipeline)
         segmentSnapshot.pixels = createPixelData(runtimeSegment.pixels);
         nextSnapshot.segments.push_back(std::move(segmentSnapshot));
     }
-    std::lock_guard<std::mutex> lock(stateMutex_);
     nextSnapshot.sequence =
         pipeline
             .currentTickIndex(); // use the pipeline's tick index as the snapshot sequence number to ensure monotonicity and to allow consumers to correlate snapshots with the pipeline's internal timing
+    std::lock_guard<std::mutex> lock(stateMutex_);
+
     pendingSnapshots_.push_back(std::move(nextSnapshot));
 }
 } // namespace lumalink::render_stream
