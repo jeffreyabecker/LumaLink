@@ -90,8 +90,6 @@ Twelve skills are proposed (four requirements-management sub-skills plus eight d
 | 8 | `rendering-effects-authoring` | Effects, overlays, palettes, render pipeline | cpp, state |
 | 9 | `web-ui-authoring` | Frontend pages, components, settings UIs, Vite | api-control |
 
-Twelve skills are proposed (four requirements-management sub-skills plus eight domain skills), organized by task domain:
-
 Each skill bundles the subset of vision-plan and usage docs relevant to its task domain,
 summarizes the key enforceable rules, and cross-references dependent skills.
 
@@ -102,10 +100,10 @@ summarizes the key enforceable rules, and cross-references dependent skills.
 | CS-DEC-1 | done | Should skills live under `.github/skills/<name>/SKILL.md` or `.agents/skills/<name>/SKILL.md`? | Resolved: `.github/skills/`. Workspace-shared, team-visible, and consistent with the skill authoring reference. |
 | CS-DEC-2 | done | Should `backlog-authoring` be the first skill implemented so it can author the plans for the remaining skills? | Resolved: yes. Zero dependencies, immediately useful. |
 | CS-DEC-3 | done | Should each skill duplicate cross-cutting base rules (Allman braces, naming, compiler constants) or rely on `copilot-instructions.md` to provide them? | Resolved: rely on base instructions. Skills add only domain-specific rules. |
-| CS-DEC-4 | todo | Should the `cpp-authoring` skill cover string/parsing rules and serialization placement, or should those be separate focused skills? | Recommended: keep in `cpp-authoring`; they are tightly coupled to C++ code generation |
-| CS-DEC-5 | todo | Should deprecated/removed seams (`src/msgbus/`, message-bus-parallel-port, msgbus-transport-bindings) have a dedicated guard-rail skill, or should each affected skill include the relevant prohibition? | Recommended: each affected skill includes its own prohibition; a standalone guard-rail skill would rarely match a task description |
+| CS-DEC-4 | done | Should the `cpp-authoring` skill cover string/parsing rules and serialization placement, or should those be separate focused skills? | Resolved: keep in `cpp-authoring`. Tightly coupled to C++ code generation; separate skills would fragment related rules. |
+| CS-DEC-5 | done | Should deprecated/removed seams (`src/msgbus/`, message-bus-parallel-port, msgbus-transport-bindings) have a dedicated guard-rail skill, or should each affected skill include the relevant prohibition? | Resolved: each affected skill includes its own prohibition. A standalone guard-rail skill would rarely match a task description. |
 | CS-DEC-6 | done | Should there be a `configuration-authoring` skill separate from `state-architecture` for ConfigurationManager work? | Resolved: yes. ConfigurationManager has its own persistence contract, document-model conventions, atomic-write policy, and serialization gateway rules that warrant a dedicated skill separate from state-architecture. |
-| CS-DEC-7 | todo | Should `backlog-authoring` be one monolithic skill or decomposed into focused sub-skills? | Recommended: decompose into `backlog-task-authoring`, `design-plan-authoring`, `usage-doc-authoring`, and `document-cross-referencing`. Each addresses a distinct document-management operation with different trigger phrases, source-document bundles, and output shapes. |
+| CS-DEC-7 | done | Should `backlog-authoring` be one monolithic skill or decomposed into focused sub-skills? | Resolved: decompose into `backlog-task-authoring`, `design-plan-authoring`, `usage-doc-authoring`, and `document-cross-referencing`. Each addresses a distinct document-management operation. |
 
 ## Phase 0 — Backlog Authoring Skill Decomposition
 
@@ -164,7 +162,7 @@ skill would either be too vague to be useful or too large to load efficiently.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CS-01 | doing | Resolve open decisions CS-DEC-4, CS-DEC-5, CS-DEC-7 | none | Decision table updated with `done` status and rationale for each remaining row |
+| CS-01 | done | Resolve open decisions CS-DEC-1 through CS-DEC-7 | none | All seven decisions resolved with `done` status and rationale in the decision table |
 | CS-02 | todo | Implement `backlog-task-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/backlog-task-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (purpose line, status legend, source documents section, problem statement, open decisions table with `XXX-DEC-N` pattern, phased task tables with ID/Status/Task/DependsOn/DefinitionOfDone columns), numeric prefix convention, and reference to `003-*.md` as canonical example |
 | CS-03 | todo | Implement `design-plan-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/design-plan-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (problem statement, current vs. target state, design goals, non-goals, recommended end state, open decisions), concrete code-reference requirement, and references to existing `docs/backlog/plan/*.md` examples |
 | CS-04 | todo | Implement `usage-doc-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/usage-doc-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (purpose statement, complement cross-reference section, numbered rules with concrete examples, anti-patterns), non-backlog intent rule, and references to `web-ui-authoring-guidance.md` and `settings-page-architecture.md` as canonical examples |
