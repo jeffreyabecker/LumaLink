@@ -18,6 +18,7 @@ Status legend:
 - `docs/vision-plan/01-project-structure.md`
 - `docs/vision-plan/02-coding-guidelines.md`
 - `docs/vision-plan/03-module-system.md`
+- `docs/vision-plan/04-configuration-system.md`
 - `docs/vision-plan/06-rendering-and-effects.md`
 - `docs/vision-plan/07-web-and-http.md`
 - `docs/vision-plan/08-control-interfaces.md`
@@ -72,18 +73,24 @@ so context stays lean and the right rules are applied at the right time.
 
 ## Skill Taxonomy
 
-Eight skills are proposed, organized by task domain rather than subsystem:
+Twelve skills are proposed (four requirements-management sub-skills plus eight domain skills), organized by task domain:
 
 | # | Skill Name | Trigger Domain | Depends On |
 |---|-----------|---------------|------------|
-| 1 | `backlog-authoring` | Task lists, backlogs, status tracking | none |
+| 1a | `backlog-task-authoring` | Creating task lists, adding tasks, updating status, phased work breakdowns | none |
+| 1b | `design-plan-authoring` | Architecture plans, problem analysis, design decisions, recommended end states | none |
+| 1c | `usage-doc-authoring` | Usage guides, contract docs, rule documents, pattern references | none |
+| 1d | `document-cross-referencing` | Source document sections, complement references, cross-document link consistency | none |
 | 2 | `cpp-authoring` | C++ headers, implementations, classes | base instructions |
 | 3 | `state-architecture` | State ownership, data flow, architecture decisions | base instructions |
 | 4 | `build-system` | CMake, presets, module metadata, build tooling | none |
-| 5 | `module-authoring` | Module creation, Module.cmake, module.json, registration | cpp, build, state |
-| 6 | `api-control-authoring` | HTTP endpoints, CQRS contracts, control interfaces | cpp, state |
-| 7 | `rendering-effects-authoring` | Effects, overlays, palettes, render pipeline | cpp, state |
-| 8 | `web-ui-authoring` | Frontend pages, components, settings UIs, Vite | api-control |
+| 5 | `configuration-authoring` | ConfigurationManager, persistence, config schemas, settings files | cpp, state |
+| 6 | `module-authoring` | Module creation, Module.cmake, module.json, registration | cpp, build, state, config |
+| 7 | `api-control-authoring` | HTTP endpoints, CQRS contracts, control interfaces | cpp, state |
+| 8 | `rendering-effects-authoring` | Effects, overlays, palettes, render pipeline | cpp, state |
+| 9 | `web-ui-authoring` | Frontend pages, components, settings UIs, Vite | api-control |
+
+Twelve skills are proposed (four requirements-management sub-skills plus eight domain skills), organized by task domain:
 
 Each skill bundles the subset of vision-plan and usage docs relevant to its task domain,
 summarizes the key enforceable rules, and cross-references dependent skills.
@@ -92,20 +99,77 @@ summarizes the key enforceable rules, and cross-references dependent skills.
 
 | ID | Status | Decision | Notes |
 |---|---|---|---|
-| CS-DEC-1 | todo | Should skills live under `.github/skills/<name>/SKILL.md` or `.agents/skills/<name>/SKILL.md`? | `.github/skills/` is recommended for workspace-shared, team-visible skills; `.agents/skills/` is also supported |
-| CS-DEC-2 | todo | Should `backlog-authoring` be the first skill implemented so it can author the plans for the remaining skills? | Recommended: yes, it has zero dependencies and immediately pays for itself |
-| CS-DEC-3 | todo | Should each skill duplicate cross-cutting base rules (Allman braces, naming, compiler constants) or rely on `copilot-instructions.md` to provide them? | Recommended: rely on base instructions; skills should only add domain-specific rules |
+| CS-DEC-1 | done | Should skills live under `.github/skills/<name>/SKILL.md` or `.agents/skills/<name>/SKILL.md`? | Resolved: `.github/skills/`. Workspace-shared, team-visible, and consistent with the skill authoring reference. |
+| CS-DEC-2 | done | Should `backlog-authoring` be the first skill implemented so it can author the plans for the remaining skills? | Resolved: yes. Zero dependencies, immediately useful. |
+| CS-DEC-3 | done | Should each skill duplicate cross-cutting base rules (Allman braces, naming, compiler constants) or rely on `copilot-instructions.md` to provide them? | Resolved: rely on base instructions. Skills add only domain-specific rules. |
 | CS-DEC-4 | todo | Should the `cpp-authoring` skill cover string/parsing rules and serialization placement, or should those be separate focused skills? | Recommended: keep in `cpp-authoring`; they are tightly coupled to C++ code generation |
 | CS-DEC-5 | todo | Should deprecated/removed seams (`src/msgbus/`, message-bus-parallel-port, msgbus-transport-bindings) have a dedicated guard-rail skill, or should each affected skill include the relevant prohibition? | Recommended: each affected skill includes its own prohibition; a standalone guard-rail skill would rarely match a task description |
-| CS-DEC-6 | todo | Should there be a `configuration-authoring` skill separate from `state-architecture` for ConfigurationManager work? | Recommended: defer. ConfigurationManager rules are currently simple enough to fold into `state-architecture` and `module-authoring`. Promote to its own skill if those docs grow unwieldy. |
+| CS-DEC-6 | done | Should there be a `configuration-authoring` skill separate from `state-architecture` for ConfigurationManager work? | Resolved: yes. ConfigurationManager has its own persistence contract, document-model conventions, atomic-write policy, and serialization gateway rules that warrant a dedicated skill separate from state-architecture. |
+| CS-DEC-7 | todo | Should `backlog-authoring` be one monolithic skill or decomposed into focused sub-skills? | Recommended: decompose into `backlog-task-authoring`, `design-plan-authoring`, `usage-doc-authoring`, and `document-cross-referencing`. Each addresses a distinct document-management operation with different trigger phrases, source-document bundles, and output shapes. |
 
-## Phase 1 - Skill Skeleton and Backlog Authoring
+## Phase 0 — Backlog Authoring Skill Decomposition
+
+This phase breaks the monolithic `backlog-authoring` concept into focused sub-skills.
+Each targets a distinct document-management operation in the LumaLink requirements workflow.
+
+### Why Decompose
+
+A single `backlog-authoring` skill would be triggered by too many unrelated prompts — creating
+a task list, writing a design plan, documenting a usage pattern, and fixing cross-references
+all produce different document shapes and reference different source materials. A monolithic
+skill would either be too vague to be useful or too large to load efficiently.
+
+### Sub-Skill Definitions
+
+#### 1a. `backlog-task-authoring`
+
+| Aspect | Detail |
+|--------|--------|
+| **Trigger phrases** | "create a backlog", "add a task", "write a task list", "new task", "update task status", "phase", "definition of done" |
+| **Output shape** | A `docs/backlog/task-lists/NNN-name-backlog.md` file with: purpose line, status legend, source documents section, problem statement, open decisions table (`XXX-DEC-N`), phased task tables (`ID`/`Status`/`Task`/`Depends On`/`Definition of Done`) |
+| **Key rules** | Numeric prefix convention (lowest available number), status values (`todo`/`doing`/`done`/`blocked`/`deferred`), task ID pattern (`PREFIX-NN`), dependency ordering (no forward references to uncreated tasks), each phase produces a working state |
+| **Canonical example** | `docs/backlog/task-lists/003-rendering-manager-state-residency-refactor-backlog.md` |
+| **Docs referenced** | `003-*.md` (format reference), `10-roadmap.md` (phase structure precedent) |
+
+#### 1b. `design-plan-authoring`
+
+| Aspect | Detail |
+|--------|--------|
+| **Trigger phrases** | "design plan", "architecture decision", "write a plan", "refactor plan", "end state", "problem analysis", "recommended design" |
+| **Output shape** | A `docs/backlog/plan/<topic>.md` file with: problem statement, current vs. target state comparison, design goals, non-goals, recommended end state, open decisions with rationale |
+| **Key rules** | Plans describe *what* and *why*, not implementation task sequences (those go in task lists). Plans are referenced by task lists via the source documents section. Open decisions in plans use the same `XXX-DEC-N` pattern as task lists. Plans should include concrete code references (file paths and symbol names) when describing current state. |
+| **Canonical example** | `docs/backlog/plan/rendering-manager-state-residency-refactor.md` |
+| **Docs referenced** | Existing `docs/backlog/plan/*.md` files, `00-overview.md` (architecture context) |
+
+#### 1c. `usage-doc-authoring`
+
+| Aspect | Detail |
+|--------|--------|
+| **Trigger phrases** | "usage doc", "contract document", "write a guide", "document a pattern", "authoring guidance", "rule document" |
+| **Output shape** | A `docs/usage/<topic>.md` file with: purpose statement, "This document complements" cross-reference list, numbered rules or sections with concrete examples, anti-patterns where applicable |
+| **Key rules** | Usage docs are intentionally non-backlog — they describe the current or target implemented state, not planned work. They complement vision-plan docs (which describe architecture) with concrete authoring rules. Every usage doc must include a cross-reference section listing which other docs it complements. Keep rules enforceable and concrete; avoid aspirational language. |
+| **Canonical example** | `docs/usage/web-ui-authoring-guidance.md` |
+| **Docs referenced** | Existing `docs/usage/*.md` files, relevant `docs/vision-plan/*.md` for architectural context |
+
+#### 1d. `document-cross-referencing`
+
+| Aspect | Detail |
+|--------|--------|
+| **Trigger phrases** | "update cross-references", "source documents", "complements", "fix links", "add reference", "document references" |
+| **Output shape** | Updates to existing documents: adds/removes entries from "Source Documents" and "This document complements" sections, verifies referenced files exist, ensures bidirectional links where appropriate |
+| **Key rules** | Every task list must list its plan document as a source document. Every usage doc must list the vision-plan docs it complements. Every plan must be referenced by at least one task list. Cross-reference lists should be sorted alphabetically within their category. Do not reference deprecated/removed docs (e.g., pre-reset msgbus docs) without noting their status. |
+| **Docs referenced** | All of `docs/vision-plan/`, `docs/usage/`, `docs/backlog/plan/`, `docs/backlog/task-lists/` |
+
+## Phase 1 - Backlog Authoring Skills Implementation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CS-01 | todo | Resolve open decisions CS-DEC-1 through CS-DEC-6 | none | Decision table updated with `done` status and rationale for each row |
-| CS-02 | todo | Implement `backlog-authoring` skill (`SKILL.md`) | CS-01, CS-DEC-2 | Skill file exists at chosen path with correct frontmatter, description with trigger phrases, bundled rules from existing backlog templates (status legend, task table format, decision registry pattern, source documents section, problem statement shape), and a reference to `003-*.md` as the canonical example |
-| CS-03 | todo | Validate `backlog-authoring` by using it to author the remaining Phase 2–4 task entries in this document | CS-02 | The agent, when prompted with backlog-authoring triggers, produces task entries that match existing backlog conventions |
+| CS-01 | doing | Resolve open decisions CS-DEC-4, CS-DEC-5, CS-DEC-7 | none | Decision table updated with `done` status and rationale for each remaining row |
+| CS-02 | todo | Implement `backlog-task-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/backlog-task-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (purpose line, status legend, source documents section, problem statement, open decisions table with `XXX-DEC-N` pattern, phased task tables with ID/Status/Task/DependsOn/DefinitionOfDone columns), numeric prefix convention, and reference to `003-*.md` as canonical example |
+| CS-03 | todo | Implement `design-plan-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/design-plan-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (problem statement, current vs. target state, design goals, non-goals, recommended end state, open decisions), concrete code-reference requirement, and references to existing `docs/backlog/plan/*.md` examples |
+| CS-04 | todo | Implement `usage-doc-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/usage-doc-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (purpose statement, complement cross-reference section, numbered rules with concrete examples, anti-patterns), non-backlog intent rule, and references to `web-ui-authoring-guidance.md` and `settings-page-architecture.md` as canonical examples |
+| CS-05 | todo | Implement `document-cross-referencing` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/document-cross-referencing/SKILL.md` with correct frontmatter, description with trigger phrases, bundled rules (every task list must reference its plan, every usage doc must complement vision-plan docs, every plan must be referenced by a task list, sorted references, no deprecated-doc references without status notation) |
+| CS-06 | todo | Validate all four backlog-authoring sub-skills by using them to author the remaining Phase 2–4 task entries and cross-references in this document | CS-02, CS-03, CS-04, CS-05 | The agent, when prompted with each sub-skill's trigger phrases, produces correctly formatted output matching existing document conventions; cross-references between this task list, any plan docs, and usage docs are consistent and bidirectional |
 
 ## Phase 2 - Foundation Skills
 
@@ -119,15 +183,16 @@ summarizes the key enforceable rules, and cross-references dependent skills.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CS-20 | todo | Implement `module-authoring` skill (`SKILL.md`) | CS-10, CS-11, CS-12 | Skill bundles rules from `03-module-system.md`, `module.schema.json`, `module.template.json`, `modules.schema.json`, `selected-module-manifest-contract.md`. Covers `Module.cmake` declaration shape, `module.json` metadata, dependency ordering, `TARGETS` gating, `TEST_SOURCE_ROOTS`, `WEB_DIRECTORY`, native test ownership placement, and `ModuleRegistry.h` generation. Cross-references `cpp-authoring`, `build-system`, and `web-ui-authoring` for dependent concerns. |
-| CS-21 | todo | Implement `api-control-authoring` skill (`SKILL.md`) | CS-10, CS-11 | Skill bundles rules from `07-web-and-http.md`, `08-control-interfaces.md`, `cqrs-contract-boundaries.md`, `frontend-http-api-baseline.md`, `web-ux-backend-contracts.md`. Covers transport-agnostic contract DTOs, no `src/msgbus/` code, free codec functions (no `JsonContractTraits<T>`), explicit HTTP contract ownership, `parserErrorResponse` vs `problemResponse` usage, OpenAPI generation from checked-in surface files, and `msgbus-implementation-task-rules.md` prohibitions. |
-| CS-22 | todo | Implement `rendering-effects-authoring` skill (`SKILL.md`) | CS-10, CS-11 | Skill bundles rules from `06-rendering-and-effects.md`, `12-effects-implementation-reference.md`, `13-power-limiting-abl.md`, `14-palette-catalog-and-storage.md`, `15-scene-library-and-storage.md`, `16-effect-settings-spec-and-scene-resolution.md`, `render-loop-lifecycle.md`, `render-runtime-rewrite-boundary.md`, `single-segment-render-timing-contract.md`, `effect-parameter-normalization.md`, `native-render-simulator-matrix.md`. Covers Effect vs Overlay naming, no shipped presets, parameter normalization domains, tick clock model, Palette spelling, output readiness contract, render-command batch atomicity, and simulator test matrix. |
-| CS-23 | todo | Implement `web-ui-authoring` skill (`SKILL.md`) | CS-21 | Skill bundles rules from `web-ui-authoring-guidance.md`, `settings-page-architecture.md`, `frontend-http-api-baseline.md`, `web-ui-module-integration-architecture.md`, `web-landing-page-ux-recommendations.md`, `web-ux-backend-contracts.md`, `07-web-and-http.md`. Covers Light DOM default, no Shadow DOM, framework-free, template cloning, reactive store primitive, primary/detail pattern, anti-patterns (state machines, snapshot pipelines, trivial helpers, action dispatch ceremony), responsive labeling, action button patterns, file structure, and settings page layout. |
+| CS-20 | todo | Implement `configuration-authoring` skill (`SKILL.md`) | CS-10, CS-11 | Skill bundles rules from `04-configuration-system.md`, the ConfigurationManager sections of `app-state-ownership.md`, and relevant portions of `02-coding-guidelines.md`. Covers `ConfigurationManager` as raw document persistence gateway, atomic-write policy, document-model conventions (`readDocumentModel`/`writeDocumentModel`), filesystem access serialization, owner-local serialization and defaults, and the rule that runtime code must go through `ConfigurationManager` rather than touching the filesystem directly. |
+| CS-21 | todo | Implement `module-authoring` skill (`SKILL.md`) | CS-10, CS-11, CS-12, CS-20 | Skill bundles rules from `03-module-system.md`, `module.schema.json`, `module.template.json`, `modules.schema.json`, `selected-module-manifest-contract.md`. Covers `Module.cmake` declaration shape, `module.json` metadata, dependency ordering, `TARGETS` gating, `TEST_SOURCE_ROOTS`, `WEB_DIRECTORY`, native test ownership placement, and `ModuleRegistry.h` generation. Cross-references `cpp-authoring`, `build-system`, `configuration-authoring`, and `web-ui-authoring` for dependent concerns. |
+| CS-22 | todo | Implement `api-control-authoring` skill (`SKILL.md`) | CS-10, CS-11 | Skill bundles rules from `07-web-and-http.md`, `08-control-interfaces.md`, `cqrs-contract-boundaries.md`, `frontend-http-api-baseline.md`, `web-ux-backend-contracts.md`. Covers transport-agnostic contract DTOs, no `src/msgbus/` code, free codec functions (no `JsonContractTraits<T>`), explicit HTTP contract ownership, `parserErrorResponse` vs `problemResponse` usage, OpenAPI generation from checked-in surface files, and `msgbus-implementation-task-rules.md` prohibitions. |
+| CS-23 | todo | Implement `rendering-effects-authoring` skill (`SKILL.md`) | CS-10, CS-11 | Skill bundles rules from `06-rendering-and-effects.md`, `12-effects-implementation-reference.md`, `13-power-limiting-abl.md`, `14-palette-catalog-and-storage.md`, `15-scene-library-and-storage.md`, `16-effect-settings-spec-and-scene-resolution.md`, `render-loop-lifecycle.md`, `render-runtime-rewrite-boundary.md`, `single-segment-render-timing-contract.md`, `effect-parameter-normalization.md`, `native-render-simulator-matrix.md`. Covers Effect vs Overlay naming, no shipped presets, parameter normalization domains, tick clock model, Palette spelling, output readiness contract, render-command batch atomicity, and simulator test matrix. |
+| CS-24 | todo | Implement `web-ui-authoring` skill (`SKILL.md`) | CS-22 | Skill bundles rules from `web-ui-authoring-guidance.md`, `settings-page-architecture.md`, `frontend-http-api-baseline.md`, `web-ui-module-integration-architecture.md`, `web-landing-page-ux-recommendations.md`, `web-ux-backend-contracts.md`, `07-web-and-http.md`. Covers Light DOM default, no Shadow DOM, framework-free, template cloning, reactive store primitive, primary/detail pattern, anti-patterns (state machines, snapshot pipelines, trivial helpers, action dispatch ceremony), responsive labeling, action button patterns, file structure, and settings page layout. |
 
 ## Phase 4 - Validation and Documentation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CS-30 | todo | Add skill cross-reference table to `.github/copilot-instructions.md` | CS-02, CS-10, CS-11, CS-12, CS-20, CS-21, CS-22, CS-23 | Base instructions include a brief table listing each skill, its trigger domain, and its file path so the agent knows skills exist and when to invoke them |
-| CS-31 | todo | Validate each skill by running a representative task in its domain and confirming the correct docs are loaded | CS-02 through CS-23 | For each skill, at least one task in its trigger domain produces output that follows the bundled rules and does not violate cross-cutting base rules |
+| CS-30 | todo | Add skill cross-reference table to `.github/copilot-instructions.md` | CS-02, CS-03, CS-04, CS-05, CS-10, CS-11, CS-12, CS-20, CS-21, CS-22, CS-23, CS-24 | Base instructions include a brief table listing each skill, its trigger domain, and its file path so the agent knows skills exist and when to invoke them |
+| CS-31 | todo | Validate each skill by running a representative task in its domain and confirming the correct docs are loaded | CS-02 through CS-24 | For each skill, at least one task in its trigger domain produces output that follows the bundled rules and does not violate cross-cutting base rules |
 | CS-32 | todo | Update this backlog with lessons learned during Phase 4 validation | CS-31 | Any missing rules, overlapping domains, or trigger-phrase gaps discovered during validation are captured as new decision rows or task entries |
