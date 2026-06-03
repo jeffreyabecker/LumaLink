@@ -50,7 +50,7 @@ The `render_stream` module fills this gap by registering as a post-render callba
 5. On each post-render callback invocation, the module serializes a compact frame document (tick index, per-segment pixel summaries) and broadcasts it to all connected WebSocket clients.
 6. The per-frame payload is compact: segment keys, pixel counts, and a thin pixel representation (e.g., packed hex or raw binary) rather than full JSON objects per pixel.
 7. Native tests validate the callback registration, frame broadcast plumbing, and serialization correctness against known segment states.
-8. The module does not implement frontend UI for consuming the stream — that is separate frontend work.
+8. The module includes a frontend web component that connects to the WebSocket endpoint, parses frame payloads, and renders a live pixel preview for each configured segment.
 
 ## Open Decisions
 
@@ -95,9 +95,9 @@ The `render_stream` module fills this gap by registering as a post-render callba
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | RST-29 | done | Define captured frame DTOs: `CapturedFrame` (tick index + segment count) and `CapturedSegment` (key, pixelCount, pixels vector) that hold a snapshot of render state independent of the pipeline | RST-DEC-5 | DTOs are defined in `modules/render_stream/firmware/`, are copyable/movable, and decouple the capture path from the serialization and transport paths |
-| RST-30 | todo | Define the per-frame WebSocket message schema: tick index, segment count, and per-segment { key, pixelCount, pixels[] } with a compact pixel representation | RST-DEC-1, RST-DEC-5 | Schema is documented in a code comment or module-level doc and is compact enough for embedded use |
-| RST-31 | todo | Implement the frame serializer that reads a `CapturedFrame` DTO and produces the frame payload string/buffer | RST-29, RST-30 | Serializer produces correct output for empty frames, single-segment, and multi-segment configurations |
-| RST-32 | todo | Decide and implement the pixel encoding: packed 16-bit-per-channel hex (e.g., `"RRGGBBCCWW"`) as used by `RenderPipeline::formatSegmentPixels`, or a denser binary encoding | RST-30, RST-DEC-1 | Pixel encoding is compact, correct, and round-trippable |
+| RST-30 | done | Define the per-frame WebSocket message schema: tick index, segment count, and per-segment { key, pixelCount, pixels[] } with a compact pixel representation | RST-DEC-1, RST-DEC-5 | Schema is documented in a code comment or module-level doc and is compact enough for embedded use |
+| RST-31 | done | Implement the frame serializer using `json::serialize<CapturedFrameSpec>` with a `CapturedSegmentCodec` that converts pixel vectors to packed hex strings | RST-29, RST-30 | Serializer uses the LumaLinkJson spec/codec pattern; `serializeFrame()` is a 3-line function: build JsonDocument, serialize via spec, serializeJson to string |
+| RST-32 | done | Downscale pixels to 8-bit per channel during serialization — browsers only support 8-bit color; use `(component + 128) / 257` conversion | RST-30, RST-DEC-1 | Each pixel encodes as 10 hex chars (`%02X` × 5 channels); payload is half the size of 16-bit encoding |
 
 ## Phase 5 - Native Tests
 
@@ -116,10 +116,20 @@ The `render_stream` module fills this gap by registering as a post-render callba
 | RST-50 | todo | Document the WebSocket endpoint path and frame payload schema in a module-level comment or a short doc in `docs/` | RST-30 | A frontend developer can implement a consumer from the documented contract alone |
 | RST-51 | todo | Update any relevant cross-references in existing docs that describe the post-render callback mechanism to mention the `render_stream` consumer | RST-50 | Post-render callback docs no longer imply the mechanism is unused |
 
+## Phase 7 - Frontend Consumer
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-60 | todo | Create `modules/render_stream/web/` directory with entry point and wire `WEB_DIRECTORY` into `Module.cmake` so Vite bundles it | RST-02 | Web source is compiled by Vite and served in the frontend build |
+| RST-61 | todo | Implement a `RenderStreamClient` that connects to `ws://host/ws/render-stream`, parses incoming JSON frames, and exposes parsed data via a callback or event | RST-20, RST-30 | Client successfully connects to the WebSocket endpoint, receives frame messages, and parses them into typed objects matching `{ tick, segments: [{ key, pixelCount, pixels }] }` |
+| RST-62 | todo | Implement a `<render-stream-preview>` web component that renders received segment pixel data as a live color strip using an HTML canvas or CSS gradient | RST-61 | Component displays a horizontal color strip for each segment, updating in real time as frames arrive; handles empty segments and disconnection gracefully |
+| RST-63 | todo | Implement automatic reconnection with exponential backoff when the WebSocket connection drops | RST-61 | Client reconnects without user intervention after connection loss, with a capped backoff delay |
+| RST-64 | todo | Add a render-stream preview panel to the frontend UI that hosts the `<render-stream-preview>` component and provides basic controls (connect/disconnect, segment selector if multiple segments) | RST-62 | Panel is accessible from the existing frontend navigation and shows live rendered output for configured segments |
+
 ## Sequencing Notes
 
-- Phase 1 (skeleton) and Phase 2 (callback) can proceed in parallel once decisions are resolved.
-- Phase 3 (WebSocket) depends on the HTTP module's WebSocket infrastructure already being present — it is, so no blocking dependency.
-- Phase 4 (serialization) benefits from a resolved RST-DEC-1 but can start with a provisional JSON encoding.
-- Phase 5 (tests) can be built incrementally as each production phase lands.
-- Frontend consumer work is explicitly out of scope for this backlog and should be tracked separately.
+- Phase 1 (skeleton) through Phase 4 are complete.
+- Phase 5 (native tests) validates the backend — frame DTOs, serialization, session tracking, callback registration.
+- Phase 6 (documentation) captures the WebSocket contract for frontend consumers.
+- Phase 7 (frontend) depends on the WebSocket endpoint (Phase 3) and the payload schema (Phase 4) being stable.
+- Phase 5, 6, and 7 can be worked in parallel once the backend transport and schema are stable.
