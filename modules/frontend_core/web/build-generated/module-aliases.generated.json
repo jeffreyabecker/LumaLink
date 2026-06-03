@@ -6,7 +6,6 @@
   "aliases": {
     "effects_core": "modules/effects_core/web",
     "fire": "modules/fire/web",
-    "frontend_render_stream": "modules/frontend_render_stream/web",
     "frontend_core": "modules/frontend_core/web",
     "frontend_outputs": "modules/frontend_outputs/web",
     "frontend_palettes_manager": "modules/frontend_palettes_manager/web",

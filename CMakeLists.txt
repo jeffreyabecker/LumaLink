@@ -24,7 +24,6 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_APP
     http
     effects_core
     fire
-    frontend_render_stream
     frontend_core
     frontend_outputs
     frontend_palettes_manager
@@ -34,7 +33,6 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     http
     effects_core
     fire
-    frontend_render_stream
     frontend_core
     frontend_outputs
     frontend_palettes_manager

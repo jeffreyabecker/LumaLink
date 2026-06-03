@@ -9,7 +9,6 @@
 #include "modules/http/firmware/Module.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
-#include "modules/frontend_render_stream/firmware/RenderStreamModule.h"
 #include "modules/frontend_core/firmware/WebFrontendModule.h"
 
 namespace lumalink
@@ -32,11 +31,6 @@ inline bool initializeModules(ModuleManager& moduleManager, ILoggerFactory& logg
 
     if (!moduleManager.add(
             ModuleRegistration::create<lumalink::fire::FireModule>(loggerFactory.createLogger("module.effects.fire"))))
-    {
-        return false;
-    }
-    if (!moduleManager.add(ModuleRegistration::create<lumalink::RenderStreamModule>(
-            loggerFactory.createLogger("module.render-stream"))))
     {
         return false;
     }

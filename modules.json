@@ -17,11 +17,6 @@
       "enabled": true
     },
     {
-      "name": "frontend_render_stream",
-      "path": "modules/frontend_render_stream",
-      "enabled": true
-    },
-    {
       "name": "frontend_core",
       "path": "modules/frontend_core",
       "enabled": true,

@@ -1,6 +1,5 @@
 import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
-import { routes as renderStreamRoutes } from '@modules/frontend_render_stream/routes';
 import { routes as frontendOutputsRoutes } from '@modules/frontend_outputs/routes';
 import { routes as palettesRoutes } from '@modules/frontend_palettes_manager/routes';
 import { routes as scenesRoutes } from '@modules/frontend_scenes_manager/routes';
@@ -42,7 +41,6 @@ const routes: RouteRecordRaw[] = [
             title: 'LumaLink - Tools',
         },
     },
-    ...renderStreamRoutes,
     ...frontendOutputsRoutes,
     ...palettesRoutes,
     ...scenesRoutes,
