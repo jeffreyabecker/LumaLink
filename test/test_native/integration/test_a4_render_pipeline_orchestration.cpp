@@ -61,7 +61,7 @@ void test_render_pipeline_drains_queued_commands_in_batch_order_when_idle()
 {
     OrchestrationFixture fixture;
 
-    lumalink::SegmentRendering segment;
+    lumalink::RenderSegmentState segment;
     segment.segmentKey = "seg";
     segment.enabled = true;
     segment.renderMode = lumalink::SegmentRenderMode::Effect;
@@ -89,7 +89,7 @@ void test_render_pipeline_applies_delete_segment_command_at_frame_boundary()
 {
     OrchestrationFixture fixture;
 
-    lumalink::SegmentRendering segment;
+    lumalink::RenderSegmentState segment;
     segment.segmentKey = "seg";
     segment.enabled = true;
     lumalink::RenderPipelineTestAccess::runtimeSegments(fixture.pipeline)["seg"] = std::move(segment);
@@ -106,7 +106,7 @@ void test_render_pipeline_drains_multiple_batches_in_fifo_order()
 {
     OrchestrationFixture fixture;
 
-    lumalink::SegmentRendering segment;
+    lumalink::RenderSegmentState segment;
     segment.segmentKey = "seg";
     segment.enabled = true;
     lumalink::RenderPipelineTestAccess::runtimeSegments(fixture.pipeline)["seg"] = std::move(segment);

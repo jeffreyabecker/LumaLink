@@ -14,7 +14,6 @@
 #include "IRuntime.h"
 #include "NativeThreadSafeQueue.h"
 using lumalink::App;
-using lumalink::SegmentRendering;
 using lumalink::Logger;
 using lumalink::RuntimeControlSnapshot;
 using lumalink::SceneAbstractParameterDescriptor;

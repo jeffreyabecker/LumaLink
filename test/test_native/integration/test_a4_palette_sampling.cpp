@@ -19,7 +19,7 @@
 #include "RenderPipelineTestAccess.h"
 
 using lumalink::ConfigurationManager;
-using lumalink::SegmentRendering;
+
 using lumalink::Logger;
 using lumalink::NativeThreadSafeQueue;
 using lumalink::RenderingManager;

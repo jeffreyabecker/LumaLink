@@ -38,6 +38,14 @@
       "name": "frontend_scenes_manager",
       "path": "modules/frontend_scenes_manager",
       "enabled": true
+    },
+    {
+      "name": "render_stream",
+      "path": "modules/render_stream",
+      "enabled": true,
+      "targets": {
+        "include": ["native_app", "native_tests"]
+      }
     }
   ]
 }

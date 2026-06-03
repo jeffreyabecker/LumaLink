@@ -1,0 +1,7 @@
+lumalink_declare_module(
+    NAME render_stream
+    DEPENDS http
+    TARGETS native_app native_tests
+    SOURCE_ROOTS
+        "${CMAKE_CURRENT_LIST_DIR}/firmware"
+)

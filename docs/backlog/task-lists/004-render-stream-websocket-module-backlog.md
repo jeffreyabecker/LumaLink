@@ -64,11 +64,11 @@ The `render_stream` module fills this gap by registering as a post-render callba
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RST-01 | todo | Create `modules/render_stream/module.json` with name `render_stream`, display name "Render Stream", dependency on `http`, and firmware class metadata | none | `module.json` validates against `docs/schemas/module.schema.json` and declares `http` as its sole dependency |
-| RST-02 | todo | Create `modules/render_stream/Module.cmake` declaring the module with `DEPENDS http`, `TARGETS native_app native_tests`, and `SOURCE_ROOTS` pointing to `firmware/` | none | CMake configuration succeeds and the module compiles as part of the native app and native test targets |
-| RST-03 | todo | Add `render_stream` entry to `modules.json` with `enabled: true` | RST-01 | `modules.json` includes the new module and it is picked up by module enumeration tools |
-| RST-04 | todo | Create `modules/render_stream/firmware/RenderStreamModule.h` with the `Module` subclass, constructor, and lifecycle overrides (`initialize`, `configure`, `start`, `shutdown`) | RST-02 | Header compiles and the class skeleton is ready for implementation |
-| RST-05 | todo | Create `modules/render_stream/firmware/RenderStreamModule.cpp` with stub lifecycle implementations that log module state transitions | RST-04 | Module links into the native app (no-op at runtime, but proves the build and registration pipeline works end to end) |
+| RST-01 | done | Create `modules/render_stream/module.json` with name `render_stream`, display name "Render Stream", dependency on `http`, and firmware class metadata | none | `module.json` validates against `docs/schemas/module.schema.json` and declares `http` as its sole dependency |
+| RST-02 | done | Create `modules/render_stream/Module.cmake` declaring the module with `DEPENDS http`, `TARGETS native_app native_tests`, and `SOURCE_ROOTS` pointing to `firmware/` | none | CMake configuration succeeds and the module compiles as part of the native app and native test targets |
+| RST-03 | done | Add `render_stream` entry to `modules.json` with `enabled: true` | RST-01 | `modules.json` includes the new module and it is picked up by module enumeration tools |
+| RST-04 | done | Create `modules/render_stream/firmware/RenderStreamModule.h` with the `Module` subclass, constructor, and lifecycle overrides (`initialize`, `configure`, `start`, `shutdown`) | RST-02 | Header compiles and the class skeleton is ready for implementation |
+| RST-05 | done | Create `modules/render_stream/firmware/RenderStreamModule.cpp` with stub lifecycle implementations that log module state transitions | RST-04 | Module links into the native app (no-op at runtime, but proves the build and registration pipeline works end to end) |
 
 ## Phase 2 - Post-Render Callback Integration
 

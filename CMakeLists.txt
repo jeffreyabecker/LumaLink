@@ -28,6 +28,7 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_APP
     frontend_outputs
     frontend_palettes_manager
     frontend_scenes_manager
+    render_stream
 )
 set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     http
@@ -37,6 +38,7 @@ set(LUMALINK_ENABLED_MODULES_NATIVE_TESTS
     frontend_outputs
     frontend_palettes_manager
     frontend_scenes_manager
+    render_stream
 )
 # BLD-41: Enabled-module lists live inline here in root CMakeLists.txt; this is intentional.
 # CMake owns active module selection.  Moving lists to presets or profile files would
