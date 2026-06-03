@@ -79,7 +79,6 @@ Rename migration ownership note:
 
 Control-plane reset note:
 
-- Phase E removed the old `src/msgbus/` runtime and the built-in control catalog from the shipped repo state.
 - `App` no longer owns or publishes a shared `MessageBus` service.
 - Browser-facing API discovery now comes from checked-in HTTP API surface files rather than runtime catalog publication.
 
@@ -268,7 +267,7 @@ Today, the codebase is only partially at the target task architecture.
 
 - Boot, configuration, and baseline registration are effectively Core 0 owned.
 - `App` tracks task registrations and start state in RAM, including the dedicated render task registered with Core 1 affinity and highest render priority.
-- `App` owns `RenderingManager`, begins it during startup, and exposes output or segment descriptor mutation through baseline rendering msgbus handlers.
+- `App` owns `RenderingManager`, begins it during startup, and exposes output or segment descriptor mutation through rendering service seams.
 
 ### Target ownership model
 

@@ -64,8 +64,6 @@ Every design plan must include these sections in order:
 ## Prohibitions
 
 - Do not include implementation task sequences in a design plan. Tasks go in task lists.
-- Do not reference `src/msgbus/` in new plans. That runtime was removed in the control-plane
-  reset. Reference current service, command/query, and HTTP contract seams instead.
 - Do not create a plan without a corresponding or planned task list. Every plan must have
   a path to implementation.
 - Do not skip the Non-Goals section. Explicit scope boundaries prevent misunderstanding.

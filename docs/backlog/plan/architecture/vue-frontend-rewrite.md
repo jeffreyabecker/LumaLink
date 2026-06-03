@@ -46,7 +46,7 @@ The rewrite replaces the entire frontend with **Vue 3** (Composition API + `<scr
 - Server-side rendering. The device serves static files only.
 - Pinia or Vuex for global state management (initially). Vue Router + composable-scoped `ref()` is sufficient. Pinia can be added later if a concrete cross-page shared state need appears.
 - TypeScript strict mode (initially). Enable incrementally; start with `strict: false` and tighten over time.
-- Changing the backend REST API surface, msgbus contracts, or firmware state ownership.
+- Changing the backend REST API surface or firmware state ownership.
 - Preserving any existing frontend source file, component, or build artifact.
 - Lazy-loaded route chunks (initially). All routes are bundled into the main entry. Code-splitting can be introduced later if payload budget requires it.
 

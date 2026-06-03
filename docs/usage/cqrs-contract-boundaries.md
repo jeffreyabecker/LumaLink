@@ -4,7 +4,7 @@
 
 This note defines where control-side contract DTOs should live in LumaLink and what must remain inside the executable control implementation.
 
-The current architecture does not use the removed `src/msgbus/` runtime. Commands, queries, and read models should therefore stay transport-agnostic without assuming a generic message-bus layer exists underneath them.
+Commands, queries, and read models should stay transport-agnostic.
 
 This document complements:
 
@@ -73,7 +73,7 @@ Transport support code may reference contract DTOs, but transport wrappers shoul
 - Control services and handlers belong under the owning runtime or service area.
 - Transport-specific request and response helpers belong next to the adapter that uses them.
 - HTTP adapters should prefer structured parse failures from `parserErrorResponse(...)` for spec-validation errors and reserve handwritten `problemResponse(...)` branches for boundary-owned or service-owned outcomes.
-- Shared helper code should be introduced only when it serves a current repeated need, not as a speculative replacement for the removed msgbus runtime.
+- Shared helper code should be introduced only when it serves a current repeated need.
 
 ## Review Checklist
 

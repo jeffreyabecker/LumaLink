@@ -280,19 +280,13 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - Any typed, templated, or trait-backed persistence helpers on `ConfigurationManager` are deprecated and out of bounds. Do not add or reintroduce APIs such as `readConfig<T>(...)`, `writeConfig<T>(...)`, `readJson<T>(...)`, `writeJson<T>(...)`, or any `JsonContractTraits<T>` or `DocumentTraits`-driven persistence wrapper around the manager.
 - Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
 - Use direct `JsonObject` field access only inside owner-side free codec functions or for intentionally dynamic, schema-less payloads.
-- Do not use trait-based JSON or MessagePack serialization patterns such as `JsonContractTraits<T>`, `DocumentTraits`, or similar specialization-driven codec systems for firmware-owned models, configuration DTOs, message contracts, read models, or msgbus message results.
-- Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or instance `toJsonObject()` for new firmware-owned models or msgbus message types.
+- Do not use trait-based JSON or MessagePack serialization patterns such as `JsonContractTraits<T>`, `DocumentTraits`, or similar specialization-driven codec systems for firmware-owned models, configuration DTOs, message contracts, or read models.
+- Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or instance `toJsonObject()` for new firmware-owned models.
 - Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `serializeControlCatalogSnapshot(...)`, `readWifiConfigDocument(...)`, `writeWifiConfigDocument(...)`, and `parseSegmentStateMessage(...)` next to the owning type or boundary.
 - Add only the codec direction the owning boundary actually needs. By default, request DTOs should not grow outbound serializer helpers, and response DTOs should not grow inbound parser helpers, unless a real caller in the same change needs that reverse direction.
 - Do not add reverse-direction codecs "for completeness", future-proofing, symmetry, or test convenience when no live caller needs them.
 - Serializer free functions should return a fresh `JsonDocument` directly when a document result is needed; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
 - JSON transport serialization belongs to explicit boundary-owned free codec functions, not to trait specializations or member codec methods.
-
-## Removed Runtime Rule
-
-- Do not add new code under `src/msgbus/`; the old runtime and registration stack were removed in Phase E.
-- Put surviving transport-neutral helpers under their owning domains such as `src/render/` or `src/util/` instead of recreating a generic cross-domain control runtime folder.
-- If a future replacement backlog introduces a new shared control runtime, it should arrive as explicit new architecture rather than by restoring deleted msgbus-era files.
 
 ## `` Usage
 

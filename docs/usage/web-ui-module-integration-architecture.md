@@ -830,6 +830,5 @@ Minimum useful coverage:
 
 - [app-state-ownership.md](./app-state-ownership.md)
 - [cqrs-contract-boundaries.md](./cqrs-contract-boundaries.md)
-- [msgbus-transport-bindings.md](./msgbus-transport-bindings.md)
 - [../vision-plan/07-web-and-http.md](../vision-plan/07-web-and-http.md)
 - [../vision-plan/09-build-system.md](../vision-plan/09-build-system.md)

@@ -37,7 +37,6 @@ What is still missing is the actual host-runtime architecture behind `native_app
 - the runtime bootstrap seam now owns the default logger, filesystem, and time binding, but `native_app` still needs the full live host-control root and its process-owned policy surface.
 - `native_app` now uses a durable host data-root policy rather than a temp-root default.
 - `src/kernel/Tasks.cpp` is now the project-owned task seam, with host-backed execution underneath.
-- `src/msgbus/` is still a parallel-port seam instead of the live native control root.
 - The native app target now gives us a dedicated build target, but not yet a dedicated host-control runtime architecture, verification lane, or packaging model.
 
 ## Required Capabilities
@@ -153,7 +152,7 @@ The ownership model in `docs/usage/app-state-ownership.md` still applies. On hos
 The control domain owns:
 
 - configuration persistence,
-- command/query or msgbus dispatch,
+- command/query dispatch,
 - module coordination,
 - control-surface request handling,
 - audit/event publication,
@@ -298,7 +297,7 @@ This classification should be explicit and startup-visible rather than implied b
 
 Examples:
 
-- effect, palette, preset, and msgbus-oriented modules should generally be host-capable,
+- effect, palette, preset, and control-oriented modules should generally be host-capable,
 - the `http` module should become host-capable through native transport/filesystem bindings,
 - firmware-specific board I/O or device-local transport modules may remain firmware-only until a host equivalent exists.
 
@@ -332,7 +331,7 @@ The recommended sequence is:
 3. add explicit native bootstrap and runtime-path policy,
 4. introduce project-owned task and executor seams with native and FreeRTOS adapters,
 5. move host persistence to a durable data-root layout,
-6. make msgbus and module-hosted HTTP part of the live native control host,
+6. make module-hosted HTTP and control dispatch part of the live native control host,
 7. add delegated outputs, verification, and delivery lanes.
 
 This lets the repo preserve the working simulator and embedded targets while turning `native_app` into its own first-class runtime.

@@ -53,7 +53,7 @@ Module selection is entirely a **build-time concern**. One of the primary target
 
 1. **First-class lifecycle** — Modules have well-defined stages: initialize, configure, start, shutdown.
 2. **Dependency-ordered execution** — Modules declare dependencies; lifecycle hooks execute in dependency-safe order (shutdown in reverse).
-3. **Service-mediated communication** — Modules interact through kernel-owned services and the message bus rather than tight coupling.
+3. **Service-mediated communication** — Modules interact through kernel-owned services rather than tight coupling.
 4. **Self-contained configuration** — Each module owns its config schema and persistence.
 5. **Web UI participation** — Modules declare their routes and UI contributions through lifecycle hooks and build-time metadata.
 6. **No artificial limit on count** — `std::vector` storage, not a fixed-size array.

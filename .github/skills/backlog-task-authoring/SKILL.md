@@ -74,7 +74,5 @@ Every task list document must include these sections in order:
 ## Prohibitions
 
 - Do not add new backlog files under `docs/backlog/task-lists/` without a numeric prefix.
-- Do not reference `src/msgbus/` in new task lists. That seam was removed in the control-plane
-  reset. Reference current service, command/query, and HTTP contract seams instead.
 - Do not add task lists that lack a Problem Statement section. Every backlog must justify
   why the work is needed.

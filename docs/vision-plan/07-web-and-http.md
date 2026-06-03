@@ -135,7 +135,6 @@ Even these core routes are hosted by the `http` module. They remain "core" in da
 
 Current adapter rule:
 
-- The shipped repo no longer generates REST routes from msgbus metadata.
 - The `http` module owns the explicit baseline API routes that remain in-tree and should continue to mount them under the shared `/api` prefix.
 - The current in-tree structure keeps controllers as the HTTP adapter boundary while routing system behavior through the kernel `SystemControlService`, rendering behavior through rendering-owned service seams, and catalog or preset reads and writes directly through their authoritative owners where a separate service seam would only forward calls.
 - Browser callers should depend on checked-in HTTP API clients or generated manifests, not runtime control-catalog discovery.

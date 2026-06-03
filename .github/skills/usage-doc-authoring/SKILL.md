@@ -70,8 +70,6 @@ This document complements:
 
 - Do not include backlog status tracking, task IDs, or phase tables in a usage doc.
   Those belong in task lists.
-- Do not reference `src/msgbus/` in new usage docs. That runtime was removed.
-  Reference current service, command/query, and HTTP contract seams instead.
 - Do not create a usage doc without cross-referencing at least one vision-plan doc.
 - Do not use aspirational language ("we should consider", "ideally we would").
   Usage docs state what IS the rule, not what might become the rule.

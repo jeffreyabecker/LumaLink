@@ -45,17 +45,10 @@ A plan without a path to implementation is aspirational, not actionable.
 Within each cross-reference list, sort entries alphabetically by filename within category.
 Code files first, then docs. Within docs, sort by path.
 
-### 5. Deprecated Document References
+### 5. File Existence Verification
 
-Do not reference deprecated or removed documents without noting their status.
-Examples of deprecated references to avoid or annotate:
-
-- `docs/usage/msgbus-implementation-task-rules.md` — Retained only for historical link resolution. Note its status if referenced.
-- `docs/usage/message-bus-parallel-port.md` — Historical; the parallel-port runtime was removed.
-- `docs/usage/msgbus-transport-bindings.md` — Historical; transport-binding metadata was removed.
-
-When a doc must reference a deprecated file for historical context, add a brief status
-note in parentheses: `(historical; runtime removed in Phase E reset)`.
+Before adding a cross-reference, verify the target file exists in the repo.
+Before removing or renaming a file, check all cross-reference lists for stale links.
 
 ### 6. Bidirectional Consistency
 
@@ -66,11 +59,6 @@ the task list). At minimum, verify that:
 - Every plan is referenced by at least one task list.
 - Every usage doc references the vision-plan doc(s) it complements.
 - No doc references a file that does not exist.
-
-### 7. File Existence Verification
-
-Before adding a cross-reference, verify the target file exists in the repo.
-Before removing or renaming a file, check all cross-reference lists for stale links.
 
 ## Update Procedure
 
@@ -85,6 +73,5 @@ When adding or changing a cross-reference:
 ## Prohibitions
 
 - Do not add a reference to a file that does not exist in the repo.
-- Do not reference `src/msgbus/` in new cross-reference lists. That code was removed.
 - Do not leave stale references when removing or renaming a document.
 - Do not create a usage doc without cross-referencing at least one vision-plan doc.

@@ -164,7 +164,6 @@ Do not use `<ranges>`, `<span>`, or `<expected>` directly in firmware code.
   `writeJsonObject(...)`, `toJsonObject()`) for new code. Prefer free functions.
 - Do not add codec directions "for completeness" — only implement the direction required by
   a live caller.
-- Do not add `src/msgbus/` code. That runtime was removed in the control-plane reset.
 - Do not introduce generic helper templates or wrapper classes when the implementation can
   be written directly as one function.
 - Do not use exceptions or RTTI-heavy patterns.

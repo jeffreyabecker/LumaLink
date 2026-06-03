@@ -15,9 +15,8 @@ That parity goal remains future-looking. The old serial-control path has been re
 
 Implementation status note:
 
-- The Phase E teardown removed the old `src/msgbus/` runtime and the built-in control catalog from the shipped repo state.
 - The surviving in-tree control surface is module-hosted HTTP plus the remaining legacy control ownership seams where they are still used internally.
-- Any future shared control runtime must be introduced by a separate replacement backlog rather than by reviving the deleted msgbus files.
+- Any future shared control runtime must be introduced by a separate replacement backlog.
 - Commands and queries remain useful domain vocabulary, but they should no longer imply separate runtime transport lanes.
 
 Control-hosting rule:
@@ -113,7 +112,7 @@ Current command acceptance seam:
 
 Replacement direction:
 
-- Future command-side unification should be designed as explicit replacement architecture work, not as restoration of the removed `src/msgbus/` runtime.
+- Future command-side unification should be designed as explicit replacement architecture work.
 - JSON request and response serialization should remain boundary-owned rather than being pushed back into generic runtime infrastructure.
 
 ### Query Side
@@ -129,7 +128,7 @@ Query services should provide:
 
 Replacement direction:
 
-- Query-side unification remains a future architecture problem and should not assume the deleted msgbus runtime returns.
+- Query-side unification remains a future architecture problem.
 - Query-specific behavior should stay in contract and handler semantics, not in a transport-specific bus split.
 
 ---
@@ -175,7 +174,6 @@ Current implementation note:
 
 Implementation note:
 
-- The old `src/msgbus/` path is gone from the shipped architecture.
 - JSON decode and encode behavior should remain an explicit boundary concern owned by the transport or API layer that exposes it.
 - The legacy control buses remain in place until a later replacement phase ports callers and handlers incrementally.
 - The command bus no longer owns a separate validator-registration path.
@@ -225,13 +223,13 @@ This should integrate with task/queue architecture from [11-freertos-tasks.md](1
 Migration note:
 
 - While the legacy control buses remain active, adapters may still enter through `ControlDispatcher`.
-- Future replacement work should use explicit service and adapter boundaries rather than restoring the removed `src/msgbus/` runtime.
+- Future replacement work should use explicit service and adapter boundaries.
 - Caller migration and legacy retirement remain deferred until the new path is fully implemented and vetted.
 
 Serial note:
 
 - The legacy `serial.control` module has been removed from the current architecture.
-- If serial control returns later, it should do so under a separate replacement backlog rather than by preserving the removed msgbus-era framing model.
+- If serial control returns later, it should do so under a separate replacement backlog.
 
 Implementation note:
 
