@@ -40,21 +40,6 @@ struct RenderStreamTestAccess
     {
         return module.takeCapturedFrame();
     }
-
-    static void addSession(RenderStreamModule& module, lumalink::http::websocket::WebSocketContext& session)
-    {
-        module.addSession(session);
-    }
-
-    static void removeSession(RenderStreamModule& module, lumalink::http::websocket::WebSocketContext& session)
-    {
-        module.removeSession(session);
-    }
-
-    static const std::vector<lumalink::http::websocket::WebSocketContext*>& sessions(const RenderStreamModule& module)
-    {
-        return module.wsSessions_;
-    }
 };
 
 } // namespace lumalink::render_stream

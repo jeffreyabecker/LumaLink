@@ -2,6 +2,7 @@ import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRa
 
 import { routes as frontendOutputsRoutes } from '@modules/frontend_outputs/routes';
 import { routes as palettesRoutes } from '@modules/frontend_palettes_manager/routes';
+import { routes as renderStreamRoutes } from '@modules/render_stream/routes';
 import { routes as scenesRoutes } from '@modules/frontend_scenes_manager/routes';
 import HomePage from '@src/pages/HomePage.vue';
 import SettingsOverview from '@shell/pages/SettingsOverview.vue';
@@ -43,6 +44,7 @@ const routes: RouteRecordRaw[] = [
     },
     ...frontendOutputsRoutes,
     ...palettesRoutes,
+    ...renderStreamRoutes,
     ...scenesRoutes,
 ];
 

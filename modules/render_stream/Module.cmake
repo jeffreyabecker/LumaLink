@@ -6,4 +6,5 @@ lumalink_declare_module(
         "${CMAKE_CURRENT_LIST_DIR}/firmware"
     TEST_SOURCE_ROOTS
         "${CMAKE_CURRENT_LIST_DIR}/tests/native"
+    WEB_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/web"
 )

@@ -9,6 +9,7 @@
     "frontend_core": "modules/frontend_core/web",
     "frontend_outputs": "modules/frontend_outputs/web",
     "frontend_palettes_manager": "modules/frontend_palettes_manager/web",
-    "frontend_scenes_manager": "modules/frontend_scenes_manager/web"
+    "frontend_scenes_manager": "modules/frontend_scenes_manager/web",
+    "render_stream": "modules/render_stream/web"
   }
 }

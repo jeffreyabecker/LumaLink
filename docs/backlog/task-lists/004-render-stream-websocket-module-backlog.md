@@ -120,11 +120,11 @@ The `render_stream` module fills this gap by registering as a post-render callba
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RST-60 | todo | Create `modules/render_stream/web/` directory with entry point and wire `WEB_DIRECTORY` into `Module.cmake` so Vite bundles it | RST-02 | Web source is compiled by Vite and served in the frontend build |
-| RST-61 | todo | Implement a `RenderStreamClient` that connects to `ws://host/ws/render-stream`, parses incoming JSON frames, and exposes parsed data via a callback or event | RST-20, RST-30 | Client successfully connects to the WebSocket endpoint, receives frame messages, and parses them into typed objects matching `{ tick, segments: [{ key, pixelCount, pixels }] }` |
-| RST-62 | todo | Implement a `<render-stream-preview>` web component that renders received segment pixel data as a live color strip using an HTML canvas or CSS gradient | RST-61 | Component displays a horizontal color strip for each segment, updating in real time as frames arrive; handles empty segments and disconnection gracefully |
-| RST-63 | todo | Implement automatic reconnection with exponential backoff when the WebSocket connection drops | RST-61 | Client reconnects without user intervention after connection loss, with a capped backoff delay |
-| RST-64 | todo | Add a render-stream preview panel to the frontend UI that hosts the `<render-stream-preview>` component and provides basic controls (connect/disconnect, segment selector if multiple segments) | RST-62 | Panel is accessible from the existing frontend navigation and shows live rendered output for configured segments |
+| RST-60 | done | Create `modules/render_stream/web/` directory with entry point and wire `WEB_DIRECTORY` into `Module.cmake` so Vite bundles it | RST-02 | Web source is compiled by Vite and served in the frontend build |
+| RST-61 | done | Implement a `RenderStreamClient` that connects to `ws://host/ws/render-stream`, parses incoming JSON frames, and exposes parsed data via a callback or event | RST-20, RST-30 | Client successfully connects to the WebSocket endpoint, receives frame messages, and parses them into typed objects matching `{ tick, segments: [{ key, pixelCount, pixels }] }` |
+| RST-62 | done | Implement a `<render-stream-preview>` web component that renders received segment pixel data as a live color strip using an HTML canvas or CSS gradient | RST-61 | Component displays a horizontal color strip for each segment, updating in real time as frames arrive; handles empty segments and disconnection gracefully |
+| RST-63 | done | Implement automatic reconnection with exponential backoff when the WebSocket connection drops | RST-61 | Client reconnects without user intervention after connection loss, with a capped backoff delay |
+| RST-64 | done | Add a render-stream preview panel to the frontend UI that hosts the `<render-stream-preview>` component and provides basic controls (connect/disconnect, segment selector if multiple segments) | RST-62 | Panel is accessible from the existing frontend navigation and shows live rendered output for configured segments |
 
 ## Sequencing Notes
 

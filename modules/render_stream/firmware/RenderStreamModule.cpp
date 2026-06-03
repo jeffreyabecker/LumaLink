@@ -1,20 +1,14 @@
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 
 #include <LumaLinkHttp.h>
-#include <LumaLinkJson.h>
 
-#include <algorithm>
-#include <cstdio>
 #include <string>
 
-#include "Logger.h"
 #include "Tasks.h"
 #include "module/ServiceRegistry.h"
 #include "modules/http/firmware/ServiceTags.h"
 #include "render/RenderPipeline.h"
 
-#include <lumalink/http/websocket/WebSocketCallbacks.h>
-#include <lumalink/http/websocket/WebSocketContext.h>
 #include <lumalink/http/websocket/WebSocketUpgradeHandler.h>
 
 namespace lumalink::render_stream
@@ -25,16 +19,6 @@ namespace
 
 constexpr uint32_t PushTaskStackSize = 4096;
 constexpr uint32_t PushTaskPriority = 1;
-
-std::string serializeFrame(const CapturedFrame& frame)
-{
-    JsonDocument doc;
-    lumalink::json::serialize<CapturedFrameSpec>(frame, doc);
-
-    std::string json;
-    serializeJson(doc, json);
-    return json;
-}
 
 } // namespace
 
@@ -55,17 +39,7 @@ bool RenderStreamModule::configure(ServiceRegistry& services)
     auto& httpConfig = services.findRequired<lumalink::http::server::WebServerConfig>(
         lumalink::service_tags::HttpServerConfig);
 
-    lumalink::http::websocket::WebSocketCallbacks wsCallbacks{
-        .onOpen =
-            [this](lumalink::http::websocket::WebSocketContext& session)
-        { addSession(session); },
-        .onText = nullptr,
-        .onBinary = nullptr,
-        .onClose =
-            [this](lumalink::http::websocket::WebSocketContext& session, std::uint16_t, std::string_view)
-        { removeSession(session); },
-        .onError = nullptr,
-    };
+    auto wsCallbacks = sessionManager_.makeCallbacks();
 
     httpConfig.add(
         [](lumalink::http::core::HttpRequestContext& context) -> bool
@@ -138,7 +112,7 @@ void RenderStreamModule::captureFrame(const RenderPipeline& pipeline)
     const uint32_t tick = pipeline.currentTickIndex();
 
     CapturedFrame frame;
-    frame.tick = tick;
+    frame.tick = tick;ww
 
     for (const auto& [key, runtimeSegment] : pipeline.runtimeSegments())
     {
@@ -161,44 +135,15 @@ std::unique_ptr<CapturedFrame> RenderStreamModule::takeCapturedFrame()
     return std::move(capturedFrame_);
 }
 
-void RenderStreamModule::addSession(lumalink::http::websocket::WebSocketContext& session)
-{
-    std::lock_guard<std::mutex> lock(sessionsMutex_);
-    wsSessions_.push_back(&session);
-}
-
-void RenderStreamModule::removeSession(lumalink::http::websocket::WebSocketContext& session)
-{
-    std::lock_guard<std::mutex> lock(sessionsMutex_);
-    wsSessions_.erase(std::remove(wsSessions_.begin(), wsSessions_.end(), &session), wsSessions_.end());
-}
-
 void RenderStreamModule::pushLoop(TaskContext& taskContext)
 {
     while (!taskContext.stopRequested() && !shutdownRequested_)
     {
         auto frame = takeCapturedFrame();
 
-        if (frame != nullptr)
+        if (frame != nullptr && sessionManager_.hasClients())
         {
-            std::vector<lumalink::http::websocket::WebSocketContext*> sessions;
-            {
-                std::lock_guard<std::mutex> lock(sessionsMutex_);
-                sessions = wsSessions_;
-            }
-
-            if (!sessions.empty())
-            {
-                std::string payload = serializeFrame(*frame);
-
-                for (auto* session : sessions)
-                {
-                    if (session->isOpen())
-                    {
-                        session->sendText(payload);
-                    }
-                }
-            }
+            sessionManager_.broadcastFrame(*frame);
         }
 
         taskContext.yield();
