@@ -7,16 +7,12 @@ description: "Use when: writing a usage doc, creating a contract document, writi
 
 ## Purpose
 
-This skill ensures consistent usage-document creation under `docs/usage/`.
-Usage docs are intentionally non-backlog — they describe the current or target implemented
-state, not planned work. They complement vision-plan docs (which describe architecture)
-with concrete, enforceable authoring rules.
+This skill ensures consistent documentation creation for the project.
+Docs should describe the current or target implemented state, not planned work.
 
 ## Canonical Examples
 
-- `docs/usage/web-ui-authoring-guidance.md` — component model, labels, action layout rules
-- `docs/usage/settings-page-architecture.md` — primary/detail pattern, file structure, anti-patterns
-- `docs/usage/app-state-ownership.md` — state ownership rules and inventory
+Review existing documentation in the codebase for patterns and conventions.
 
 ## Required Sections
 
@@ -38,12 +34,12 @@ Every usage doc must include these sections:
 
 ## Non-Backlog Intent
 
-- Usage docs describe the *current* or *target implemented* state. They are reference
+- Docs describe the *current* or *target implemented* state. They are reference
   material for authors, not planning artifacts.
-- If you find yourself writing implementation tasks or status tracking in a usage doc,
+- If you find yourself writing implementation tasks or status tracking in a doc,
   move that content to a task list under `docs/backlog/task-lists/`.
 - If you find yourself describing a future architecture that does not yet exist, write
-  a design plan under `docs/backlog/plan/` first, then update the usage doc when the
+  a design plan under `docs/backlog/plan/` first, then update the doc when the
   plan is implemented.
 
 ## Cross-Reference Format
@@ -51,11 +47,10 @@ Every usage doc must include these sections:
 ```markdown
 This document complements:
 
-- [other-usage-doc.md](./other-usage-doc.md) — what it covers
-- [../vision-plan/07-web-and-http.md](../vision-plan/07-web-and-http.md) — architectural context
+- [other-doc.md](./other-doc.md) — what it covers
 ```
 
-- List entries alphabetically within category (usage docs first, then vision-plan docs).
+- List entries alphabetically.
 - Each entry must include a brief parenthetical describing what the referenced doc covers.
 - Verify that every referenced file exists at the time of writing.
 

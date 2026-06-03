@@ -29,13 +29,7 @@ Every task list under `docs/backlog/task-lists/` must list its corresponding des
 (if one exists) in its Source Documents section. If no plan exists yet, note that in the
 Problem Statement.
 
-### 2. Usage Doc → Vision-Plan Linkage
-
-Every usage doc under `docs/usage/` must include a "This document complements" section
-that references at least one vision-plan doc. The vision-plan doc provides the
-architectural context that the usage doc's rules depend on.
-
-### 3. Plan → Task List Linkage
+### 2. Plan → Task List Linkage
 
 Every design plan under `docs/backlog/plan/` must be referenced by at least one task list.
 A plan without a path to implementation is aspirational, not actionable.
@@ -57,7 +51,7 @@ strictly one-directional (e.g., a task list references a plan, but the plan may 
 the task list). At minimum, verify that:
 
 - Every plan is referenced by at least one task list.
-- Every usage doc references the vision-plan doc(s) it complements.
+
 - No doc references a file that does not exist.
 
 ## Update Procedure

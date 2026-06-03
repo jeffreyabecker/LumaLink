@@ -7,22 +7,6 @@
 - Runtime architecture is modular around kernel services and modules.
 - Web UI uses Vite + vanilla JavaScript + standard HTML components (no Preact/React/TypeScript by default).
 
-## Source of Truth
-
-When generating or changing code, prefer consistency with these docs:
-
-- `docs/vision-plan/00-overview.md`
-- `docs/vision-plan/01-project-structure.md`
-- `docs/vision-plan/02-coding-guidelines.md`
-- `docs/usage/app-state-ownership.md`
-- `docs/usage/web-ui-authoring-guidance.md`
-- `docs/vision-plan/07-web-and-http.md`
-- `docs/vision-plan/08-control-interfaces.md`
-- `docs/vision-plan/09-build-system.md`
-
-When generating or changing code, documentation, or anything else, *IGNORE* the following files. they represent ideation which is not yet finalized:
- - `docs/backlog/plan/architecture/Z99-Ideas.md`
-
 ## C++ Rules
 
 - Use C++23 features as supported by the project toolchain.
@@ -84,7 +68,7 @@ static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 - Prefer semantic HTML and native browser APIs.
 - Prefer web components for reusable frontend behavior when that is a natural fit, but keep them in the light DOM by default and avoid Shadow DOM unless a specific requirement justifies it.
 - Prefer HTML `<template>` tags and template cloning/binding patterns over imperative DOM node construction for structured or repeated UI content.
-- Follow `docs/usage/web-ui-authoring-guidance.md` for frontend component structure, responsive labeling, action button patterns, and action-group layout rules.
+- Follow established frontend patterns for component structure, responsive labeling, action button patterns, and action-group layout rules.
 - Keep payload size small and embedded-friendly.
 - Until the user explicitly asks for UI implementation, do not build or modify actual web UI pages, components, styles, or generated `data/www/` assets. For UI-related requests, limit work to contracts, backend/control surfaces, metadata, and documentation that prepare for a later UI pass.
 - If a request touches both runtime contracts and UI, complete the non-UI contract/design work first and stop before frontend implementation unless the user clearly asks to proceed with the UI itself.
@@ -93,13 +77,13 @@ static constexpr <type> [CompilerConstant] = LUMALINK_[COMPILER_CONSTANT];
 
 - Make minimal, targeted changes.
 - Do not refactor unrelated files.
-- Preserve naming conventions from `docs/vision-plan/02-coding-guidelines.md`.
+- Preserve existing naming conventions used throughout the codebase.
 - Do not introduce trait-based serialization or persistence helpers such as `JsonContractTraits<T>`, `DocumentTraits`, or typed `ConfigurationManager` helper APIs. Prefer well-named free codec functions placed next to the owning domain or boundary.
 - Treat any historical trait-backed or typed `ConfigurationManager` persistence helpers as deprecated. Do not use them for new work and do not reintroduce them.
 - When adding a new backlog file under `docs/backlog/task-lists/`, prefix it with the lowest available numeric identifier in that directory rather than jumping to a high placeholder number.
 - For effect and overlay authoring, keep overlays named as overlays rather than effects; avoid names such as `*OverlayEffect` when the type is an overlay.
 - Do not add shipped/default presets for effects, overlays, palettes, or related render behaviors unless the user explicitly asks for preset work.
 - Do not rely on `rg` or `rg --files` in terminal guidance or automation. This team primarily develops on Windows systems where `rg` is not guaranteed to be installed; prefer VS Code search tools or standard PowerShell commands such as `Get-ChildItem` and `Select-String` instead.
-- When making design decisions that affect state shape, state ownership, task boundaries, storage location, cross-core access, or persistence flow, consult `docs/usage/app-state-ownership.md` and keep it up to date with the implemented design.
+- When making design decisions that affect state shape, state ownership, task boundaries, storage location, cross-core access, or persistence flow, keep the implemented design self-documenting and consistent with existing patterns in the codebase.
 - Update relevant docs when behavior or structure changes.
 - If a requirement is ambiguous, choose the simplest implementation consistent with existing docs.

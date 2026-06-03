@@ -13,8 +13,8 @@ native test ownership, build defines, and common workflows.
 
 ## Source of Truth
 
-Primary: `docs/vision-plan/09-build-system.md`
-Complement: `docs/usage/selected-module-manifest-contract.md`, `CMakePresets.json`, `modules.json`
+Primary: `CMakePresets.json`, `modules.json`, `cmake/ModuleMetadata.cmake`
+Complement: generator scripts under `tools/`
 
 ## Build Overview
 

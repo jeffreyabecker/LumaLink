@@ -15,8 +15,7 @@ placement, include, and parsing rules that apply specifically during code genera
 
 ## Source of Truth
 
-Primary: `docs/vision-plan/02-coding-guidelines.md`
-Complement: `.github/copilot-instructions.md` (cross-cutting rules, not duplicated here)
+Primary: `.github/copilot-instructions.md` (cross-cutting rules, not duplicated here)
 
 ## Naming Conventions
 
