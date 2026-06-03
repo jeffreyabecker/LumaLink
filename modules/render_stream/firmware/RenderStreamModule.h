@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <string>
+#include <vector>
 
 #include "module/Module.h"
 #include "modules/render_stream/firmware/CapturedFrame.h"
@@ -19,7 +21,16 @@ namespace lumalink
 {
 
 class RenderPipeline;
+class TaskContext;
+class Tasks;
 } // namespace lumalink
+
+namespace lumalink::http::websocket
+{
+
+class WebSocketContext;
+struct WebSocketCallbacks;
+} // namespace lumalink::http::websocket
 
 namespace lumalink::render_stream
 {
@@ -28,6 +39,8 @@ class RenderStreamModule : public lumalink::Module
 {
   public:
     static constexpr std::string_view ModuleName = "render.stream";
+    static constexpr std::string_view PushTaskName = "render-stream.push";
+    static constexpr std::string_view PushTaskOwner = "render_stream";
 
     RenderStreamModule();
     ~RenderStreamModule() override;
@@ -41,10 +54,19 @@ class RenderStreamModule : public lumalink::Module
 
   private:
     void captureFrame(const RenderPipeline& pipeline);
+    void pushLoop(TaskContext& taskContext);
+    void addSession(lumalink::http::websocket::WebSocketContext& session);
+    void removeSession(lumalink::http::websocket::WebSocketContext& session);
 
     RenderPipeline* pipeline_ = nullptr;
+    Tasks* tasks_ = nullptr;
+
     std::mutex frameMutex_{};
     std::unique_ptr<CapturedFrame> capturedFrame_{};
+
+    std::mutex sessionsMutex_{};
+    std::vector<lumalink::http::websocket::WebSocketContext*> wsSessions_{};
+
     bool shutdownRequested_ = false;
 };
 

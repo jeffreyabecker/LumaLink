@@ -85,10 +85,10 @@ The `render_stream` module fills this gap by registering as a post-render callba
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RST-20 | todo | In `start()`, register a WebSocket upgrade path (e.g., `/ws/render-stream`) on the HTTP server's `WebServerConfig` using the existing `lumalink::http::websocket::WebSocketUpgradeHandler` pattern | RST-05 | A WebSocket client can connect to `/ws/render-stream` and the upgrade handshake succeeds |
-| RST-21 | todo | Implement WebSocket session tracking: maintain a collection of active WebSocket session handles, add on connect, remove on disconnect | RST-20 | Connected clients are tracked and disconnected clients are cleaned up without leaking |
-| RST-22 | todo | Implement a task body (registered via `Tasks`) that observes new `CapturedFrame` DTOs, serializes the frame data, and sends to every connected WebSocket client | RST-12, RST-21, RST-29 | After each new captured tick, all connected clients receive a frame payload; task body never blocks the render loop |
-| RST-23 | todo | Short-circuit `broadcastFrame()` when no clients are connected (skip serialization entirely) | RST-22, RST-DEC-3 | Zero-allocation no-op when the client set is empty |
+| RST-20 | done | In `start()`, register a WebSocket upgrade path (e.g., `/ws/render-stream`) on the HTTP server's `WebServerConfig` using the existing `lumalink::http::websocket::WebSocketUpgradeHandler` pattern | RST-05 | A WebSocket client can connect to `/ws/render-stream` and the upgrade handshake succeeds |
+| RST-21 | done | Implement WebSocket session tracking: maintain a collection of active WebSocket session handles, add on connect, remove on disconnect | RST-20 | Connected clients are tracked and disconnected clients are cleaned up without leaking |
+| RST-22 | done | Implement a task body (registered via `Tasks`) that observes new `CapturedFrame` DTOs, serializes the frame data, and sends to every connected WebSocket client | RST-12, RST-21, RST-29 | After each new captured tick, all connected clients receive a frame payload; task body never blocks the render loop |
+| RST-23 | done | Short-circuit `broadcastFrame()` when no clients are connected (skip serialization entirely) | RST-22, RST-DEC-3 | Zero-allocation no-op when the client set is empty |
 
 ## Phase 4 - Frame Data Model And Serialization
 
