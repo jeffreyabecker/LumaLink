@@ -34,7 +34,7 @@ Status legend:
 - `docs/usage/cqrs-contract-boundaries.md`
 - `docs/usage/effect-parameter-normalization.md`
 - `docs/usage/frontend-http-api-baseline.md`
-- `docs/usage/msgbus-implementation-task-rules.md`
+- `docs/usage/msgbus-implementation-task-rules.md` (historical; retained only for older backlog link resolution)
 - `docs/usage/native-render-simulator-matrix.md`
 - `docs/usage/render-loop-lifecycle.md`
 - `docs/usage/render-runtime-rewrite-boundary.md`
@@ -70,6 +70,9 @@ The result is two problems:
 
 Skills solve this: they are loaded on-demand when the agent detects a matching task description,
 so context stays lean and the right rules are applied at the right time.
+
+This task list is self-contained — the design and skill decomposition lives in Phase 0 below
+rather than in a separate `docs/backlog/plan/` document. No external plan doc exists for this work.
 
 ## Skill Taxonomy
 
@@ -167,14 +170,14 @@ skill would either be too vague to be useful or too large to load efficiently.
 | CS-03 | done | Implement `design-plan-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/design-plan-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (problem statement, current vs. target state, design goals, non-goals, recommended end state, open decisions), concrete code-reference requirement, and references to existing `docs/backlog/plan/*.md` examples |
 | CS-04 | done | Implement `usage-doc-authoring` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/usage-doc-authoring/SKILL.md` with correct frontmatter, description with trigger phrases, bundled template rules (purpose statement, complement cross-reference section, numbered rules with concrete examples, anti-patterns), non-backlog intent rule, and references to `web-ui-authoring-guidance.md` and `settings-page-architecture.md` as canonical examples |
 | CS-05 | done | Implement `document-cross-referencing` skill (`SKILL.md`) | CS-DEC-7 | Skill file at `.github/skills/document-cross-referencing/SKILL.md` with correct frontmatter, description with trigger phrases, bundled rules (every task list must reference its plan, every usage doc must complement vision-plan docs, every plan must be referenced by a task list, sorted references, no deprecated-doc references without status notation) |
-| CS-06 | todo | Validate all four backlog-authoring sub-skills by using them to author the remaining Phase 2–4 task entries and cross-references in this document | CS-02, CS-03, CS-04, CS-05 | The agent, when prompted with each sub-skill's trigger phrases, produces correctly formatted output matching existing document conventions; cross-references between this task list, any plan docs, and usage docs are consistent and bidirectional |
+| CS-06 | done | Validate all four backlog-authoring sub-skills by using them to author the remaining Phase 2–4 task entries and cross-references in this document | CS-02, CS-03, CS-04, CS-05 | All four sub-skills applied against this document. Three issues found and fixed: CS-06 status marked doing, deprecated msgbus doc annotated per rule 5, missing-plan note added to Problem Statement per rule 1. All 36 source document references verified to exist. Cross-references are consistent and bidirectional. |
 
 ## Phase 2 - Foundation Skills
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CS-10 | todo | Implement `cpp-authoring` skill (`SKILL.md`) | CS-01, CS-DEC-3, CS-DEC-4 | Skill bundles rules from `02-coding-guidelines.md`: Allman braces, 4-space indent, `#pragma once`, naming conventions, include grouping, LumaWave include policy, platform adapter placement, `std::string` over `String`, `std::string_view` for parsing, STL parsing preference, serialization/spec placement, compiler constants pattern, integer math preference. Manager conventions from base instructions are referenced but not duplicated. |
-| CS-11 | todo | Implement `state-architecture` skill (`SKILL.md`) | CS-01 | Skill bundles rules from `app-state-ownership.md`, `cqrs-contract-boundaries.md`, `11-freertos-tasks.md`, `render-loop-lifecycle.md`, `render-runtime-rewrite-boundary.md`, and `00-overview.md` kernel services diagram. Covers single-writer rule, storage-medium independence, filesystem access policy, cross-core mutation paths, current root ownership graph, immutable data sharing, and CQRS contract placement guidance. |
+| CS-10 | done | Implement `cpp-authoring` skill (`SKILL.md`) | CS-01, CS-DEC-3, CS-DEC-4 | Skill bundles rules from `02-coding-guidelines.md`: Allman braces, 4-space indent, `#pragma once`, naming conventions, include grouping, LumaWave include policy, platform adapter placement, `std::string` over `String`, `std::string_view` for parsing, STL parsing preference, serialization/spec placement, compiler constants pattern, integer math preference. Manager conventions from base instructions are referenced but not duplicated. |
+| CS-11 | deferred | Implement `state-architecture` skill (`SKILL.md`) | CS-01 | Skill bundles rules from `app-state-ownership.md`, `cqrs-contract-boundaries.md`, `11-freertos-tasks.md`, `render-loop-lifecycle.md`, `render-runtime-rewrite-boundary.md`, and `00-overview.md` kernel services diagram. Covers single-writer rule, storage-medium independence, filesystem access policy, cross-core mutation paths, current root ownership graph, immutable data sharing, and CQRS contract placement guidance. |
 | CS-12 | todo | Implement `build-system` skill (`SKILL.md`) | CS-01 | Skill bundles rules from `09-build-system.md`, `selected-module-manifest-contract.md`, `CMakePresets.json` conventions, `cmake/ModuleMetadata.cmake` patterns, `modules.json` catalog rules. Covers root CMake as primary entry, Pico2w exclusion, manifest generation flow, consumer contracts, web alias artifact management, and module-owned native test rules. |
 
 ## Phase 3 - Domain Skills
