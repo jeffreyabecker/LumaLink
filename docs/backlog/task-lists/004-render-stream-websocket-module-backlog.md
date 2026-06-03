@@ -74,10 +74,10 @@ The `render_stream` module fills this gap by registering as a post-render callba
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RST-10 | todo | In `RenderStreamModule::start()`, discover `RenderPipeline` via `ServiceRegistry` using `service_tags::RenderPipeline` and store a reference or pointer | RST-05 | Module holds a usable reference to `RenderPipeline` after `start()` completes |
-| RST-11 | todo | Register a post-render callback on `RenderPipeline` with owner key `"render_stream"` during `start()` | RST-10 | Callback is registered exactly once and `registerPostRenderCallback` returns `true` |
-| RST-12 | todo | Implement the callback body to call an internal `broadcastFrame(const RenderPipeline&)` method | RST-11 | Callback is invoked after each render frame and delegates to the broadcast path |
-| RST-13 | todo | In `shutdown()`, ensure the callback is no longer invoked (document whether `RenderPipeline` supports unregistration or whether the module must guard with a shutdown flag) | RST-11 | Shutdown is safe even if a frame fires concurrently; no use-after-free |
+| RST-10 | done | In `RenderStreamModule::start()`, discover `RenderPipeline` via `ServiceRegistry` using `service_tags::RenderPipeline` and store a reference or pointer | RST-05 | Module holds a usable reference to `RenderPipeline` after `start()` completes |
+| RST-11 | done | Register a post-render callback on `RenderPipeline` with owner key `"render_stream"` during `start()` | RST-10 | Callback is registered exactly once and `registerPostRenderCallback` returns `true` |
+| RST-12 | done | Implement the callback body to call an internal `broadcastFrame(const RenderPipeline&)` method | RST-11 | Callback is invoked after each render frame and delegates to the broadcast path |
+| RST-13 | done | In `shutdown()`, ensure the callback is no longer invoked (document whether `RenderPipeline` supports unregistration or whether the module must guard with a shutdown flag) | RST-11 | Shutdown is safe even if a frame fires concurrently; no use-after-free |
 
 ## Phase 3 - WebSocket Transport
 
