@@ -13,10 +13,8 @@
 namespace
 {
 
-constexpr std::array<std::string_view, 3> IgnoredSuites = {
-    "test_a5_scene_application",
+constexpr std::array<std::string_view, 1> IgnoredSuites = {
     "test_a5_app_runtime_startup",
-    "test_a5_sample_options_spec",
 };
 
 bool shouldIgnoreSuite(const std::string_view suiteName)

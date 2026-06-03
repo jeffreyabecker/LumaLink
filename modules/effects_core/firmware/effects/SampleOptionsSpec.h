@@ -121,14 +121,21 @@ class Rgb8ColorCodec
     {
         static_assert(std::is_same_v<T, lw::Color>, "Rgb8ColorCodec only supports lw::Color");
 
-        std::array<char, lw::Color::serializedLength() + 1U> encoded{};
-        if (!value.serialize(encoded.data(), encoded.size()))
-        {
-            return std::unexpected(
-                json::error{json::error_code::validation_failed, {}, "failed to serialize RGB8 color"});
-        }
+        constexpr char HexDigits[] = "0123456789ABCDEF";
 
-        return json::serialize<Rgb8StringSpec>(std::string_view(encoded.data()), destination);
+        const auto component8 = [](lw::Color::ComponentType component) -> uint8_t
+        { return static_cast<uint8_t>((static_cast<uint32_t>(component) + 128U) / 257U); };
+
+        std::array<char, 7U> encoded{};
+        encoded[0] = HexDigits[(component8(value['R']) >> 4) & 0x0FU];
+        encoded[1] = HexDigits[component8(value['R']) & 0x0FU];
+        encoded[2] = HexDigits[(component8(value['G']) >> 4) & 0x0FU];
+        encoded[3] = HexDigits[component8(value['G']) & 0x0FU];
+        encoded[4] = HexDigits[(component8(value['B']) >> 4) & 0x0FU];
+        encoded[5] = HexDigits[component8(value['B']) & 0x0FU];
+        encoded[6] = '\0';
+
+        return json::serialize<Rgb8StringSpec>(std::string_view(encoded.data(), 6U), destination);
     }
 };
 
