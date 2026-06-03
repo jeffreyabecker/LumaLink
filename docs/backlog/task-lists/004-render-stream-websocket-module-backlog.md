@@ -103,11 +103,11 @@ The `render_stream` module fills this gap by registering as a post-render callba
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RST-40 | todo | Create `modules/render_stream/tests/native/` directory and wire it into the module's `Module.cmake` with `TEST_SOURCE_ROOTS` | RST-02 | Native test target compiles and links the render_stream test files |
-| RST-41 | todo | Add a test that verifies the module registers its post-render callback during `start()` | RST-11 | Test confirms callback registration succeeds with the expected owner key |
-| RST-42 | todo | Add a test that verifies frame serialization produces the expected payload for a known RenderPipeline state | RST-31 | Serialized output matches the schema and pixel values match the source segment state |
-| RST-43 | todo | Add a test that verifies `broadcastFrame()` is a no-op when no WebSocket clients are connected | RST-23 | Test confirms zero-allocation or minimal-cost short-circuit path |
-| RST-44 | todo | Add a test that verifies WebSocket session connect and disconnect lifecycle | RST-21 | Sessions are added on connect, removed on disconnect, and broadcast targets only active sessions |
+| RST-40 | done | Create `modules/render_stream/tests/native/` directory and wire it into the module's `Module.cmake` with `TEST_SOURCE_ROOTS` | RST-02 | Native test target compiles and links the render_stream test files |
+| RST-41 | done | Add a test that verifies the module registers its post-render callback during `start()` | RST-11 | Test confirms callback registration succeeds with the expected owner key |
+| RST-42 | done | Add a test that verifies frame serialization produces the expected payload for a known RenderPipeline state | RST-31 | Serialized output matches the schema and pixel values match the source segment state |
+| RST-43 | done | Add a test that verifies `broadcastFrame()` is a no-op when no WebSocket clients are connected | RST-23 | Test confirms zero-allocation or minimal-cost short-circuit path |
+| RST-44 | done | Add a test that verifies WebSocket session connect and disconnect lifecycle | RST-21 | Sessions are added on connect, removed on disconnect, and broadcast targets only active sessions |
 
 ## Phase 6 - Documentation And Cleanup
 

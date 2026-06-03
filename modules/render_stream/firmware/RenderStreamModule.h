@@ -37,6 +37,7 @@ namespace lumalink::render_stream
 
 class RenderStreamModule : public lumalink::Module
 {
+    friend struct RenderStreamTestAccess;
   public:
     static constexpr std::string_view ModuleName = "render.stream";
     static constexpr std::string_view PushTaskName = "render-stream.push";

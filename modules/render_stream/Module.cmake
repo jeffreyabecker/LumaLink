@@ -4,4 +4,6 @@ lumalink_declare_module(
     TARGETS native_app native_tests
     SOURCE_ROOTS
         "${CMAKE_CURRENT_LIST_DIR}/firmware"
+    TEST_SOURCE_ROOTS
+        "${CMAKE_CURRENT_LIST_DIR}/tests/native"
 )
