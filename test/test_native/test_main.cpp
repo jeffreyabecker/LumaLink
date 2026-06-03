@@ -13,19 +13,10 @@
 namespace
 {
 
-constexpr std::array<std::string_view, 12> IgnoredSuites = {
+constexpr std::array<std::string_view, 3> IgnoredSuites = {
     "test_a5_scene_application",
-    "test_a4_fill_effect",
-    "test_a4_flicker_overlay",
-    "test_a4_intensity_in_space_overlay",
-    "test_a4_intensity_in_time_overlay",
-    "test_a4_rate_fixed_point",
-    "test_a4_sparkle_overlay",
-    "test_a4_sweep_effect",
-    "test_a4_wipe_effect",
-    "test_a5_sample_options_spec",
     "test_a5_app_runtime_startup",
-    "test_a4_complement_overlay",
+    "test_a5_sample_options_spec",
 };
 
 bool shouldIgnoreSuite(const std::string_view suiteName)
