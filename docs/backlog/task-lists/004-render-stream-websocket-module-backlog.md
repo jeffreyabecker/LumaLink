@@ -20,6 +20,8 @@ Status legend:
 - `modules/http/firmware/Module.cpp`
 - `modules/http/firmware/RenderingController.h`
 - `modules/effects_core/module.json`
+- `modules/render_stream/firmware/RenderStreamModule.h`
+- `modules/render_stream/firmware/RenderStreamModule.cpp`
 - `modules/frontend_core/module.json`
 - `modules/frontend_core/Module.cmake`
 - `modules/effects_core/Module.cmake`
@@ -76,7 +78,7 @@ The `render_stream` module fills this gap by registering as a post-render callba
 |---|---|---|---|---|
 | RST-10 | done | In `RenderStreamModule::start()`, discover `RenderPipeline` via `ServiceRegistry` using `service_tags::RenderPipeline` and store a reference or pointer | RST-05 | Module holds a usable reference to `RenderPipeline` after `start()` completes |
 | RST-11 | done | Register a post-render callback on `RenderPipeline` with owner key `"render_stream"` during `start()` | RST-10 | Callback is registered exactly once and `registerPostRenderCallback` returns `true` |
-| RST-12 | done | Implement the callback body to call an internal `broadcastFrame(const RenderPipeline&)` method | RST-11 | Callback is invoked after each render frame and delegates to the broadcast path |
+| RST-12 | done | Implement the callback body to call an internal `captureFrame(const RenderPipeline&)` method that stores the latest tick index atomically as a frame-available signal | RST-11 | Callback is invoked after each render frame, stores the tick index with release semantics, and returns immediately without blocking |
 | RST-13 | done | In `shutdown()`, ensure the callback is no longer invoked (document whether `RenderPipeline` supports unregistration or whether the module must guard with a shutdown flag) | RST-11 | Shutdown is safe even if a frame fires concurrently; no use-after-free |
 
 ## Phase 3 - WebSocket Transport
@@ -85,15 +87,16 @@ The `render_stream` module fills this gap by registering as a post-render callba
 |---|---|---|---|---|
 | RST-20 | todo | In `start()`, register a WebSocket upgrade path (e.g., `/ws/render-stream`) on the HTTP server's `WebServerConfig` using the existing `lumalink::http::websocket::WebSocketUpgradeHandler` pattern | RST-05 | A WebSocket client can connect to `/ws/render-stream` and the upgrade handshake succeeds |
 | RST-21 | todo | Implement WebSocket session tracking: maintain a collection of active WebSocket session handles, add on connect, remove on disconnect | RST-20 | Connected clients are tracked and disconnected clients are cleaned up without leaking |
-| RST-22 | todo | Implement `broadcastFrame()` to serialize the current frame state and send it to every connected WebSocket client | RST-12, RST-21 | After each render tick, all connected clients receive a frame payload |
+| RST-22 | todo | Implement a task body (registered via `Tasks`) that observes new `CapturedFrame` DTOs, serializes the frame data, and sends to every connected WebSocket client | RST-12, RST-21, RST-29 | After each new captured tick, all connected clients receive a frame payload; task body never blocks the render loop |
 | RST-23 | todo | Short-circuit `broadcastFrame()` when no clients are connected (skip serialization entirely) | RST-22, RST-DEC-3 | Zero-allocation no-op when the client set is empty |
 
-## Phase 4 - Frame Payload Serialization
+## Phase 4 - Frame Data Model And Serialization
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
+| RST-29 | done | Define captured frame DTOs: `CapturedFrame` (tick index + segment count) and `CapturedSegment` (key, pixelCount, pixels vector) that hold a snapshot of render state independent of the pipeline | RST-DEC-5 | DTOs are defined in `modules/render_stream/firmware/`, are copyable/movable, and decouple the capture path from the serialization and transport paths |
 | RST-30 | todo | Define the per-frame WebSocket message schema: tick index, segment count, and per-segment { key, pixelCount, pixels[] } with a compact pixel representation | RST-DEC-1, RST-DEC-5 | Schema is documented in a code comment or module-level doc and is compact enough for embedded use |
-| RST-31 | todo | Implement the frame serializer that reads `pipeline.runtimeSegments()` and produces the frame payload string/buffer | RST-30 | Serializer produces correct output for empty segments, single-segment, and multi-segment configurations |
+| RST-31 | todo | Implement the frame serializer that reads a `CapturedFrame` DTO and produces the frame payload string/buffer | RST-29, RST-30 | Serializer produces correct output for empty frames, single-segment, and multi-segment configurations |
 | RST-32 | todo | Decide and implement the pixel encoding: packed 16-bit-per-channel hex (e.g., `"RRGGBBCCWW"`) as used by `RenderPipeline::formatSegmentPixels`, or a denser binary encoding | RST-30, RST-DEC-1 | Pixel encoding is compact, correct, and round-trippable |
 
 ## Phase 5 - Native Tests

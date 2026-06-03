@@ -42,7 +42,7 @@ bool RenderStreamModule::start(ServiceRegistry& services)
                 return;
             }
 
-            broadcastFrame(pipeline);
+            captureFrame(pipeline);
         });
 
     if (!registered)
@@ -60,9 +60,32 @@ void RenderStreamModule::shutdown(ServiceRegistry& services)
     shutdownRequested_ = true;
 }
 
-void RenderStreamModule::broadcastFrame(const RenderPipeline& pipeline)
+void RenderStreamModule::captureFrame(const RenderPipeline& pipeline)
 {
-    (void)pipeline;
+    const uint32_t tick = pipeline.currentTickIndex();
+
+    CapturedFrame frame;
+    frame.tick = tick;
+
+    for (const auto& [key, runtimeSegment] : pipeline.runtimeSegments())
+    {
+        CapturedSegment segment;
+        segment.key = key;
+        segment.pixelCount = static_cast<uint32_t>(runtimeSegment.pixels.size());
+        segment.pixels.assign(runtimeSegment.pixels.begin(), runtimeSegment.pixels.end());
+        frame.segments.push_back(std::move(segment));
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(frameMutex_);
+        capturedFrame_ = std::make_unique<CapturedFrame>(std::move(frame));
+    }
+}
+
+std::unique_ptr<CapturedFrame> RenderStreamModule::takeCapturedFrame()
+{
+    std::lock_guard<std::mutex> lock(frameMutex_);
+    return std::move(capturedFrame_);
 }
 
 } // namespace lumalink::render_stream

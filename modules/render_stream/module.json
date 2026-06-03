@@ -2,7 +2,7 @@
   "$schema": "../../docs/schemas/module.schema.json",
   "name": "render_stream",
   "displayName": "Render Stream",
-  "description": "Pushes rendered frame data to frontend clients over a WebSocket transport via the post-render callback mechanism.",
+  "description": "Pushes rendered frame data to frontend clients over a WebSocket transport via the post-render callback mechanism. Not supported on embedded systems — targets native_app and native_tests only.",
   "dependencies": ["http"],
   "firmware": {
     "header": "RenderStreamModule.h",
