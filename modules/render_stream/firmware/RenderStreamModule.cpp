@@ -9,6 +9,7 @@
 #include "modules/http/firmware/ServiceTags.h"
 #include "render/RenderPipeline.h"
 
+#include <lumalink/http/handlers/IHttpHandler.h>
 #include <lumalink/http/websocket/WebSocketUpgradeHandler.h>
 
 namespace lumalink::render_stream
@@ -111,8 +112,9 @@ void RenderStreamModule::captureFrame(const RenderPipeline& pipeline)
 {
     const uint32_t tick = pipeline.currentTickIndex();
 
+
     CapturedFrame frame;
-    frame.tick = tick;ww
+    frame.tick = tick;
 
     for (const auto& [key, runtimeSegment] : pipeline.runtimeSegments())
     {
