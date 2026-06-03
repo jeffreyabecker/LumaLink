@@ -1,0 +1,122 @@
+# Render Stream WebSocket Module Backlog
+
+Purpose: break down the work needed to add a `render_stream` module that subscribes to the post-render callback on `RenderPipeline` and pushes rendered frame data to frontend clients over a WebSocket transport.
+
+Status legend:
+- `todo`: not started
+- `doing`: active
+- `done`: completed
+- `blocked`: waiting on dependency
+- `deferred`: intentionally postponed
+
+## Source Documents
+
+- `src/render/RenderPipeline.h`
+- `src/render/RenderPipeline.cpp`
+- `src/render/RenderPipelineState.h`
+- `src/render/RenderSegmentState.h`
+- `src/module/Module.h`
+- `src/module/ServiceRegistry.h`
+- `modules/http/firmware/Module.cpp`
+- `modules/http/firmware/RenderingController.h`
+- `modules/effects_core/module.json`
+- `modules/frontend_core/module.json`
+- `modules/frontend_core/Module.cmake`
+- `modules/effects_core/Module.cmake`
+- `modules.json`
+- `docs/schemas/module.schema.json`
+- `vendor/ddp-protocol.md`
+
+## Problem Statement
+
+The render pipeline currently produces frames through `RenderPipeline::loop()`, which calls `renderDueFrame()` to compute per-segment pixel output and then `showOutputs()` to push to physical pixel buses. A `postRenderCallbacks_` vector already exists that notifies registered listeners after each frame is rendered. However, there is no module that uses this callback to stream rendered frame data to the browser frontend over a persistent connection.
+
+Without a render-stream transport:
+
+- the frontend has no way to observe rendered frame output in real time (each segment's pixel colors, tick index, render timing)
+- any future live preview, diagnostics panel, or remote monitoring UI would need to poll HTTP endpoints at high frequency instead of receiving push updates
+- the post-render callback mechanism exists but has no consumer, making it dead code from the user-facing perspective
+
+The `render_stream` module fills this gap by registering as a post-render callback owner and pushing a compact frame payload to every connected WebSocket client after each render tick. The module should depend on the `http` module (which already provides `lumalink::http::websocket` infrastructure including `WebSocketUpgradeHandler`, `WebSocketCallbacks`, and frame codec support) and should plug into the existing module lifecycle at `configure()` or `start()` time.
+
+## Recommended End State
+
+1. A new `modules/render_stream/` directory with `module.json`, `Module.cmake`, and `firmware/` source files.
+2. The module depends on `http` and targets `native_app` and `native_tests`.
+3. At `start()` time, the module registers a post-render callback on `RenderPipeline` (discovered through `ServiceRegistry` with tag `service_tags::RenderPipeline`).
+4. At `start()` time, the module registers a WebSocket endpoint path (e.g., `/ws/render-stream`) on the HTTP server's `WebServerConfig`.
+5. On each post-render callback invocation, the module serializes a compact frame document (tick index, per-segment pixel summaries) and broadcasts it to all connected WebSocket clients.
+6. The per-frame payload is compact: segment keys, pixel counts, and a thin pixel representation (e.g., packed hex or raw binary) rather than full JSON objects per pixel.
+7. Native tests validate the callback registration, frame broadcast plumbing, and serialization correctness against known segment states.
+8. The module does not implement frontend UI for consuming the stream — that is separate frontend work.
+
+## Open Decisions
+
+| ID | Status | Decision | Notes |
+|---|---|---|---|
+| RST-DEC-1 | done | Should the WebSocket frame payload use JSON (for debuggability) or a binary encoding (for throughput)? | Resolved: JSON envelope with a packed hex string per segment for pixel output (e.g., `"RRGGBBCCWW"` per pixel, matching `RenderPipeline::formatSegmentPixels` style) |
+| RST-DEC-2 | done | Should the module stream every frame unconditionally or support a per-client subscription model (e.g., subscribe/unsubscribe to specific segments)? | Resolved: broadcast all segments to all connected clients unconditionally; add per-client filtering later if needed |
+| RST-DEC-3 | done | Should the module throttle or drop frames when no WebSocket clients are connected? | Resolved: short-circuit serialization and broadcast when the client set is empty; no payload construction or allocation in the idle case |
+| RST-DEC-4 | done | Should the module own the WebSocket session lifetime directly or delegate to a separate stream session manager? | Resolved: direct ownership in `RenderStreamModule`; extract a session manager later if complexity grows |
+| RST-DEC-5 | done | What is the minimum per-frame payload shape? | Resolved: JSON object with `tick` (uint32), `segments` (array of `{ key: string, pixelCount: uint32, pixels: string }` where `pixels` is a packed hex string of 5-channel 16-bit values per pixel) |
+
+## Phase 1 - Module Skeleton And Registration
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-01 | todo | Create `modules/render_stream/module.json` with name `render_stream`, display name "Render Stream", dependency on `http`, and firmware class metadata | none | `module.json` validates against `docs/schemas/module.schema.json` and declares `http` as its sole dependency |
+| RST-02 | todo | Create `modules/render_stream/Module.cmake` declaring the module with `DEPENDS http`, `TARGETS native_app native_tests`, and `SOURCE_ROOTS` pointing to `firmware/` | none | CMake configuration succeeds and the module compiles as part of the native app and native test targets |
+| RST-03 | todo | Add `render_stream` entry to `modules.json` with `enabled: true` | RST-01 | `modules.json` includes the new module and it is picked up by module enumeration tools |
+| RST-04 | todo | Create `modules/render_stream/firmware/RenderStreamModule.h` with the `Module` subclass, constructor, and lifecycle overrides (`initialize`, `configure`, `start`, `shutdown`) | RST-02 | Header compiles and the class skeleton is ready for implementation |
+| RST-05 | todo | Create `modules/render_stream/firmware/RenderStreamModule.cpp` with stub lifecycle implementations that log module state transitions | RST-04 | Module links into the native app (no-op at runtime, but proves the build and registration pipeline works end to end) |
+
+## Phase 2 - Post-Render Callback Integration
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-10 | todo | In `RenderStreamModule::start()`, discover `RenderPipeline` via `ServiceRegistry` using `service_tags::RenderPipeline` and store a reference or pointer | RST-05 | Module holds a usable reference to `RenderPipeline` after `start()` completes |
+| RST-11 | todo | Register a post-render callback on `RenderPipeline` with owner key `"render_stream"` during `start()` | RST-10 | Callback is registered exactly once and `registerPostRenderCallback` returns `true` |
+| RST-12 | todo | Implement the callback body to call an internal `broadcastFrame(const RenderPipeline&)` method | RST-11 | Callback is invoked after each render frame and delegates to the broadcast path |
+| RST-13 | todo | In `shutdown()`, ensure the callback is no longer invoked (document whether `RenderPipeline` supports unregistration or whether the module must guard with a shutdown flag) | RST-11 | Shutdown is safe even if a frame fires concurrently; no use-after-free |
+
+## Phase 3 - WebSocket Transport
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-20 | todo | In `start()`, register a WebSocket upgrade path (e.g., `/ws/render-stream`) on the HTTP server's `WebServerConfig` using the existing `lumalink::http::websocket::WebSocketUpgradeHandler` pattern | RST-05 | A WebSocket client can connect to `/ws/render-stream` and the upgrade handshake succeeds |
+| RST-21 | todo | Implement WebSocket session tracking: maintain a collection of active WebSocket session handles, add on connect, remove on disconnect | RST-20 | Connected clients are tracked and disconnected clients are cleaned up without leaking |
+| RST-22 | todo | Implement `broadcastFrame()` to serialize the current frame state and send it to every connected WebSocket client | RST-12, RST-21 | After each render tick, all connected clients receive a frame payload |
+| RST-23 | todo | Short-circuit `broadcastFrame()` when no clients are connected (skip serialization entirely) | RST-22, RST-DEC-3 | Zero-allocation no-op when the client set is empty |
+
+## Phase 4 - Frame Payload Serialization
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-30 | todo | Define the per-frame WebSocket message schema: tick index, segment count, and per-segment { key, pixelCount, pixels[] } with a compact pixel representation | RST-DEC-1, RST-DEC-5 | Schema is documented in a code comment or module-level doc and is compact enough for embedded use |
+| RST-31 | todo | Implement the frame serializer that reads `pipeline.runtimeSegments()` and produces the frame payload string/buffer | RST-30 | Serializer produces correct output for empty segments, single-segment, and multi-segment configurations |
+| RST-32 | todo | Decide and implement the pixel encoding: packed 16-bit-per-channel hex (e.g., `"RRGGBBCCWW"`) as used by `RenderPipeline::formatSegmentPixels`, or a denser binary encoding | RST-30, RST-DEC-1 | Pixel encoding is compact, correct, and round-trippable |
+
+## Phase 5 - Native Tests
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-40 | todo | Create `modules/render_stream/tests/native/` directory and wire it into the module's `Module.cmake` with `TEST_SOURCE_ROOTS` | RST-02 | Native test target compiles and links the render_stream test files |
+| RST-41 | todo | Add a test that verifies the module registers its post-render callback during `start()` | RST-11 | Test confirms callback registration succeeds with the expected owner key |
+| RST-42 | todo | Add a test that verifies frame serialization produces the expected payload for a known RenderPipeline state | RST-31 | Serialized output matches the schema and pixel values match the source segment state |
+| RST-43 | todo | Add a test that verifies `broadcastFrame()` is a no-op when no WebSocket clients are connected | RST-23 | Test confirms zero-allocation or minimal-cost short-circuit path |
+| RST-44 | todo | Add a test that verifies WebSocket session connect and disconnect lifecycle | RST-21 | Sessions are added on connect, removed on disconnect, and broadcast targets only active sessions |
+
+## Phase 6 - Documentation And Cleanup
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RST-50 | todo | Document the WebSocket endpoint path and frame payload schema in a module-level comment or a short doc in `docs/` | RST-30 | A frontend developer can implement a consumer from the documented contract alone |
+| RST-51 | todo | Update any relevant cross-references in existing docs that describe the post-render callback mechanism to mention the `render_stream` consumer | RST-50 | Post-render callback docs no longer imply the mechanism is unused |
+
+## Sequencing Notes
+
+- Phase 1 (skeleton) and Phase 2 (callback) can proceed in parallel once decisions are resolved.
+- Phase 3 (WebSocket) depends on the HTTP module's WebSocket infrastructure already being present — it is, so no blocking dependency.
+- Phase 4 (serialization) benefits from a resolved RST-DEC-1 but can start with a provisional JSON encoding.
+- Phase 5 (tests) can be built incrementally as each production phase lands.
+- Frontend consumer work is explicitly out of scope for this backlog and should be tracked separately.
