@@ -45,7 +45,7 @@ const statusText = computed(() =>
 {
     if (connected.value)
     {
-        return `Connected · tick ${latestFrame.value?.tick ?? '—'}`;
+        return 'Connected';
     }
 
     if (reconnecting.value)

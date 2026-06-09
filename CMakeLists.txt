@@ -179,7 +179,7 @@ FetchContent_Declare(
 FetchContent_Declare(
     lumalink_dep_lumalink_http_source
     GIT_REPOSITORY https://github.com/jeffreyabecker/adv-http.git
-    GIT_TAG v0.9.1
+    GIT_TAG v0.10.0
     GIT_SHALLOW TRUE
     SOURCE_SUBDIR __lumalink_do_not_add_subdirectory__
 )

@@ -1,225 +1,202 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "CMake: Configure Native Debug",
-			"type": "shell",
-			"command": "cmake",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"--preset",
-				"windows-msvc-debug"
-			],
-			"linux": {
-				"args": [
-					"--preset",
-					"linux-gcc-debug"
-				]
-			},
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "CMake: Build Native App",
-			"type": "shell",
-			"command": "cmake",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"--build",
-				"--preset",
-				"windows-msvc-debug",
-				"--target",
-				"lumalink_native_app"
-			],
-			"linux": {
-				"args": [
-					"--build",
-					"--preset",
-					"linux-gcc-debug",
-					"--target",
-					"lumalink_native_app"
-				]
-			},
-			"dependsOn": "CMake: Configure Native Debug",
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "CMake: Build Native Tests",
-			"type": "shell",
-			"command": "cmake",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"--build",
-				"--preset",
-				"windows-msvc-debug",
-				"--target",
-				"lumalink_native_tests"
-			],
-			"linux": {
-				"args": [
-					"--build",
-					"--preset",
-					"linux-gcc-debug",
-					"--target",
-					"lumalink_native_tests"
-				]
-			},
-			"dependsOn": "CMake: Configure Native Debug",
-			"group": "test",
-			"problemMatcher": []
-		},
-		{
-			"label": "CMake: Test Native",
-			"type": "shell",
-			"command": "ctest",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"--preset",
-				"windows-msvc-debug"
-			],
-			"linux": {
-				"args": [
-					"--preset",
-					"linux-gcc-debug"
-				]
-			},
-			"dependsOn": "CMake: Build Native Tests",
-			"group": "test",
-			"problemMatcher": []
-		},
-		{
-			"label": "Stage: Native App Data",
-			"type": "shell",
-			"command": "pwsh",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"-NoProfile",
-				"-Command",
-				"New-Item -ItemType Directory -Force .out/app_runtime_data/config,.out/app_runtime_data/www,.out/app_runtime_data/logs,.out/app_runtime_data/cache,.out/app_runtime_data/runtime | Out-Null; Copy-Item -Recurse -Force data/config/* .out/app_runtime_data/config/; Copy-Item -Recurse -Force data/www/* .out/app_runtime_data/www/"
-			],
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "Native App: Start",
-			"type": "shell",
-			"command": "${workspaceFolder}\\.out\\build\\windows-msvc-debug\\lumalink_native_app.exe",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"--http-port",
-				"6402",
-				"--data-root",
-				"${workspaceFolder}\\.out\\app_runtime_data"
-			],
-			"linux": {
-				"command": "${workspaceFolder}/.out/build/linux-gcc-debug/lumalink_native_app",
-				"options": {
-					"cwd": "${workspaceFolder}"
-				},
-				"args": [
-					"--http-port",
-					"6402",
-					"--data-root",
-					"${workspaceFolder}/.out/app_runtime_data"
-				]
-			},
-			"dependsOn": ["Stage: Native App Data"],
-			"group": "build",
-			"isBackground": true,
-			"problemMatcher": []
-		},
-		{
-			"label": "Native App: Stop",
-			"type": "shell",
-			"command": "pwsh",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"-Command",
-				"Get-Process lumalink_native_app -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue"
-			],
-			"linux": {
-				"command": "pkill",
-				"args": [
-					"-f",
-					"lumalink_native_app"
-				]
-			},
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "Vite: Start Watch",
-			"type": "shell",
-			"command": "pwsh",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"-NoProfile",
-				"-Command",
-				"Get-NetTCPConnection -LocalPort 5174 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }; python tools/gen_web_http_api.py --root . --url http://localhost:6402/api/openapi.json; cmake --build --preset windows-msvc-debug --target web_module_aliases_native_app; Push-Location modules/frontend_core/web; Set-Item -Path Env:LUMALINK_API_BASE -Value 'http://localhost:6402'; npx vite dev --port 5174 --strictPort"
-			],
-			"isBackground": true,
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "Dev: Native App + Vite Proxy",
-			"type": "shell",
-			"command": "pwsh",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"-NoProfile",
-				"-Command",
-				"Write-Host 'Started Native App and Vite watch tasks.'"
-			],
-			"dependsOn": [
-				"Native App: Start",
-				"Vite: Start Watch"
-			],
-			"dependsOrder": "parallel",
-			"isBackground": true,
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "Format: Clang Format",
-			"type": "shell",
-			"command": "pwsh",
-			"options": {
-				"cwd": "${workspaceFolder}"
-			},
-			"args": [
-				"-NoProfile",
-				"-Command",
-				"Get-ChildItem src,modules,test -Recurse -File -Include *.c,*.cc,*.cpp,*.cxx,*.h,*.hh,*.hpp,*.hxx,*.ino | ForEach-Object { clang-format -i $_.FullName }"
-			],
-			"linux": {
-				"command": "bash",
-				"args": [
-					"-lc",
-					"find src modules test -type f \\( -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.h' -o -name '*.hh' -o -name '*.hpp' -o -name '*.hxx' -o -name '*.ino' \\) -print0 | xargs -0 clang-format -i"
-				]
-			},
-			"group": "build",
-			"problemMatcher": []
-		}
-	]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "CMake: Configure",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--preset",
+                "windows-msvc-debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": [],
+            "detail": "Run CMake configure with the windows-msvc-debug preset."
+        },
+        {
+            "label": "CMake: Build Native App",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "windows-msvc-debug",
+                "--target",
+                "lumalink_native_app"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "dependsOn": [
+                "CMake: Configure"
+            ],
+            "problemMatcher": [
+                "$msCompile"
+            ],
+            "detail": "Build the native app executable."
+        },
+        {
+            "label": "CMake: Build Native Tests",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "--preset",
+                "windows-msvc-debug",
+                "--target",
+                "lumalink_native_tests"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
+            "dependsOn": [
+                "CMake: Configure"
+            ],
+            "problemMatcher": [
+                "$msCompile"
+            ],
+            "detail": "Build the native test executable."
+        },
+        {
+            "label": "CMake: Test",
+            "type": "shell",
+            "command": "ctest",
+            "args": [
+                "--preset",
+                "windows-msvc-debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "dependsOn": [
+                "CMake: Build Native Tests"
+            ],
+            "problemMatcher": [],
+            "detail": "Run native tests via CTest."
+        },
+        {
+            "label": "Stage: App Runtime Data",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "New-Item -ItemType Directory -Force ${workspaceFolder}/.out/app_runtime_data/config,${workspaceFolder}/.out/app_runtime_data/www,${workspaceFolder}/.out/app_runtime_data/logs,${workspaceFolder}/.out/app_runtime_data/cache,${workspaceFolder}/.out/app_runtime_data/runtime | Out-Null; Copy-Item -Recurse -Force ${workspaceFolder}/data/config/* ${workspaceFolder}/.out/app_runtime_data/config/; Copy-Item -Recurse -Force ${workspaceFolder}/data/www/* ${workspaceFolder}/.out/app_runtime_data/www/"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": [],
+            "detail": "Stage config and www data into the app runtime data directory."
+        },
+        {
+            "label": "Native App: Start",
+            "type": "shell",
+            "command": "${workspaceFolder}/.out/build/windows-msvc-debug/lumalink_native_app.exe",
+            "args": [
+                "--http-port",
+                "6402",
+                "--data-root",
+                "${workspaceFolder}/.out/app_runtime_data"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "dependsOn": [
+                "CMake: Build Native App",
+                "Stage: App Runtime Data"
+            ],
+            "dependsOrder": "sequence",
+            "isBackground": true,
+            "problemMatcher": [],
+            "detail": "Start the native app with HTTP on port 6402."
+        },
+        {
+            "label": "Native App: Stop",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "Get-Process lumalink_native_app -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": [],
+            "detail": "Stop any running native app process."
+        },
+        {
+            "label": "Vite: Start Watch",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "python ${workspaceFolder}/tools/gen_web_http_api.py --root ${workspaceFolder} --url http://localhost:6402/api/openapi.json; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cmake --build --preset windows-msvc-debug --target web_module_aliases_native_app; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; Set-Item -Path Env:LUMALINK_API_BASE -Value 'http://localhost:6402'; Set-Location ${workspaceFolder}/modules/frontend_core/web; npx vite dev --port 5174 --strictPort"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "dependsOn": [
+                "CMake: Configure"
+            ],
+            "isBackground": true,
+            "problemMatcher": [],
+            "detail": "Generate API client, build module aliases, and start Vite dev server on port 5174."
+        },
+        {
+            "label": "Format: Clang Format",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "Get-ChildItem ${workspaceFolder}/src,${workspaceFolder}/modules,${workspaceFolder}/test -Recurse -File -Include *.c,*.cc,*.cpp,*.cxx,*.h,*.hh,*.hpp,*.hxx,*.ino | ForEach-Object { clang-format -i $_.FullName }"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": [],
+            "detail": "Format C/C++ sources with clang-format."
+        }
+    ]
 }

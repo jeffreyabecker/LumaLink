@@ -41,10 +41,19 @@ void SessionManager::broadcastFrame(const CapturedFrame& frame)
     std::string payload;
     serializeJson(doc, payload);
 
-    std::lock_guard<std::mutex> lock(sessionsMutex_);
-    lastPayload_ = payload;
+    if (payload.empty())
+    {
+        return;
+    }
 
-    for (auto* session : wsSessions_)
+    std::vector<lumalink::http::websocket::WebSocketContext*> sessions;
+    {
+        std::lock_guard<std::mutex> lock(sessionsMutex_);
+        lastPayload_ = payload;
+        sessions = wsSessions_;
+    }
+
+    for (auto* session : sessions)
     {
         if (session->isOpen())
         {
@@ -55,12 +64,16 @@ void SessionManager::broadcastFrame(const CapturedFrame& frame)
 
 void SessionManager::addSession(lumalink::http::websocket::WebSocketContext& session)
 {
-    std::lock_guard<std::mutex> lock(sessionsMutex_);
-    wsSessions_.push_back(&session);
-
-    if (!lastPayload_.empty() && session.isOpen())
+    std::string payload;
     {
-        session.sendText(lastPayload_);
+        std::lock_guard<std::mutex> lock(sessionsMutex_);
+        wsSessions_.push_back(&session);
+        payload = lastPayload_;
+    }
+
+    if (!payload.empty() && session.isOpen())
+    {
+        session.sendText(payload);
     }
 }
 
