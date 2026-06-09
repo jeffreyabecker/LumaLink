@@ -24,10 +24,16 @@ export interface RenderStreamState
 
 function resolveWebSocketUrl(): string
 {
-    // Always connect directly to the backend — Vite dev server does not
-    // forward WebSocket upgrades, so deriving the URL from window.location
-    // would target the proxy (port 5174) instead of the native app (port 6402).
-    return 'ws://localhost:6402/ws/render-stream';
+    // In dev mode (Vite proxy), connect directly to the native app backend
+    // on port 6402 — the Vite proxy does not reliably forward WebSocket
+    // upgrades, so we must bypass it.
+    // In production, the native app serves the page directly and
+    // window.location already carries the correct origin.
+    // @ts-ignore import.meta.env is provided by Vite at build time
+    const origin = import.meta.env.DEV
+        ? `http://${window.location.hostname}:6402`
+        : window.location.origin;
+    return origin.replace(/^http/, 'ws') + '/ws/render-stream';
 }
 
 const InitialBackoffMs = 500;

@@ -37,25 +37,51 @@ bool RenderStreamModule::initialize(ServiceRegistry& services)
 
 bool RenderStreamModule::configure(ServiceRegistry& services)
 {
-    auto& httpConfig = services.findRequired<lumalink::http::server::WebServerConfig>(
-        lumalink::service_tags::HttpServerConfig);
+    auto& httpConfig =
+        services.findRequired<lumalink::http::server::WebServerConfig>(lumalink::service_tags::HttpServerConfig);
 
     auto wsCallbacks = sessionManager_.makeCallbacks();
 
-    httpConfig.add(
-        [](lumalink::http::core::HttpRequestContext& context) -> bool
-        { return lumalink::http::websocket::WebSocketUpgradeHandler::isWebSocketUpgradeCandidate(context); },
-        [this, wsCallbacks = std::move(wsCallbacks)](
-            lumalink::http::core::HttpRequestContext& context) -> lumalink::http::handlers::HandlerResult
-        {
-            if (context.uriView().path() != "/ws/render-stream")
-            {
-                return nullptr;
-            }
+    httpConfig.add([](lumalink::http::core::HttpRequestContext& context) -> bool
+                   { return lumalink::http::websocket::WebSocketUpgradeHandler::isWebSocketUpgradeCandidate(context); },
+                   [this, wsCallbacks = std::move(wsCallbacks)](lumalink::http::core::HttpRequestContext& context)
+                       -> std::unique_ptr<lumalink::http::handlers::IHttpHandler>
+                   {
+                       if (context.uriView().path() != "/ws/render-stream")
+                       {
+                           return nullptr;
+                       }
 
-            lumalink::http::websocket::WebSocketUpgradeHandler upgradeHandler;
-            return upgradeHandler.handle(context, wsCallbacks);
-        });
+                       struct WebSocketRequestHandler : public lumalink::http::handlers::IHttpHandler
+                       {
+                           lumalink::http::websocket::WebSocketCallbacks callbacks;
+                           bool responseSent = false;
+
+                           explicit WebSocketRequestHandler(lumalink::http::websocket::WebSocketCallbacks cb)
+                               : callbacks(std::move(cb))
+                           {
+                           }
+
+                           HandlerResult handleStep(lumalink::http::core::HttpRequestContext& ctx) override
+                           {
+                               if (responseSent)
+                               {
+                                   return nullptr;
+                               }
+
+                               responseSent = true;
+                               lumalink::http::websocket::WebSocketUpgradeHandler upgradeHandler;
+                               return upgradeHandler.handle(ctx, callbacks);
+                           }
+
+                           void handleBodyChunk(lumalink::http::core::HttpRequestContext&, const uint8_t*,
+                                                std::size_t) override
+                           {
+                           }
+                       };
+
+                       return std::make_unique<WebSocketRequestHandler>(wsCallbacks);
+                   });
 
     return true;
 }
@@ -68,17 +94,16 @@ bool RenderStreamModule::start(ServiceRegistry& services)
         return false;
     }
 
-    const bool registered = pipeline_->registerPostRenderCallback(
-        std::string(ModuleName),
-        [this](const RenderPipeline& pipeline)
-        {
-            if (shutdownRequested_)
-            {
-                return;
-            }
+    const bool registered = pipeline_->registerPostRenderCallback(std::string(ModuleName),
+                                                                  [this](const RenderPipeline& pipeline)
+                                                                  {
+                                                                      if (shutdownRequested_)
+                                                                      {
+                                                                          return;
+                                                                      }
 
-            captureFrame(pipeline);
-        });
+                                                                      captureFrame(pipeline);
+                                                                  });
 
     if (!registered)
     {
@@ -92,9 +117,9 @@ bool RenderStreamModule::start(ServiceRegistry& services)
         return false;
     }
 
-    if (!tasks_->registerTask(std::string(PushTaskName), std::string(PushTaskOwner),
-                              [this](TaskContext& taskContext) { pushLoop(taskContext); }, PushTaskStackSize,
-                              PushTaskPriority, KernelTaskCore::Core0))
+    if (!tasks_->registerTask(
+            std::string(PushTaskName), std::string(PushTaskOwner), [this](TaskContext& taskContext)
+            { pushLoop(taskContext); }, PushTaskStackSize, PushTaskPriority, KernelTaskCore::Core0))
     {
         return false;
     }
@@ -111,7 +136,6 @@ void RenderStreamModule::shutdown(ServiceRegistry& services)
 void RenderStreamModule::captureFrame(const RenderPipeline& pipeline)
 {
     const uint32_t tick = pipeline.currentTickIndex();
-
 
     CapturedFrame frame;
     frame.tick = tick;
